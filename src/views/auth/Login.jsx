@@ -7,7 +7,7 @@ import VantaNetBackground from '../../components/layout/VantaNetBackground';
 import { useAuth } from '../../context/AuthContext';
 import api, { baseApiUrl } from '../../api/axios';
 import TwoFactorModal from '../../components/auth/TwoFactorModal';
-import { getRedirectTarget, getStoredRedirect, clearStoredRedirect, buildOAuthUrl } from '../../utils/navigation';
+import { getRedirectTarget, getStoredRedirect, clearStoredRedirect, buildOAuthUrl, stripAuthCredentialsFromRedirect } from '../../utils/navigation';
 import useAnalytics from '../../hooks/useAnalytics';
 
 export default function Login() {
@@ -44,21 +44,9 @@ export default function Login() {
     const target = getRedirectTarget(location.search) || getStoredRedirect() || '/feed';
     clearStoredRedirect();
     if (target.startsWith('http://') || target.startsWith('https://')) {
-      try {
-        const token = localStorage.getItem('cpa_access_token');
-        const targetUrl = new URL(target);
-        if (token) {
-          targetUrl.searchParams.set('token', token);
-          targetUrl.searchParams.set('cpa_access_token', token);
-          const cachedUser = localStorage.getItem('cpa_user');
-          if (cachedUser) {
-            targetUrl.searchParams.set('user', encodeURIComponent(cachedUser));
-          }
-        }
-        window.location.href = targetUrl.toString();
-      } catch {
-        window.location.href = target;
-      }
+      // The API has already issued its HttpOnly cpa_token session cookie.
+      // Never copy access/refresh tokens or profile JSON into another app URL.
+      window.location.href = stripAuthCredentialsFromRedirect(target);
     } else {
       navigate(target, { replace: true });
     }
