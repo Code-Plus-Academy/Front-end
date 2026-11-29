@@ -1,54 +1,72 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, cache } from 'react';
 import PostDetail from '../../../src/views/PostDetail';
 import { AppLayout } from '../../../src/components/layout/RouteWrappers';
+import {
+  buildPostShareMetadata,
+  buildUnavailablePostMetadata,
+  selectPostShareImage,
+} from '../../../src/lib/shareMetadata';
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+const configuredApiUrl =
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  'https://api.codeplusacademy.in/api';
+const apiUrl = configuredApiUrl.replace(/\/+$/, '').endsWith('/api')
+  ? configuredApiUrl.replace(/\/+$/, '')
+  : `${configuredApiUrl.replace(/\/+$/, '')}/api`;
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.codeplusacademy.in';
 
-async function getPost(id) {
-  const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(id);
-  const endpoint = isUuid ? `/posts/${id}` : `/posts/slug/${id}`;
+// React cache deduplicates the metadata and page data read during one render.
+// Next fetch revalidation bounds stale post metadata without making the browser
+// responsible for generating share tags.
+const getPost = cache(async (id) => {
+  const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(id);
+  const endpoint = isUuid ? `/posts/${encodeURIComponent(id)}` : `/posts/slug/${encodeURIComponent(id)}`;
+
   try {
     const res = await fetch(`${apiUrl}${endpoint}`, { next: { revalidate: 60 } });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error(`[post-share-metadata] API returned ${res.status} for post ${id}`);
+      return null;
+    }
+
     const data = await res.json();
-    return data.post;
+    // Private/follower-only API responses can return an auth gate instead of a
+    // post. Never generate public social metadata for a gated response.
+    return data?.post && typeof data.post === 'object' ? data.post : null;
   } catch (err) {
+    console.error(
+      `[post-share-metadata] Failed to fetch post ${id}:`,
+      err instanceof Error ? err.message : String(err),
+    );
     return null;
   }
-}
+});
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
   const post = await getPost(id);
+
   if (!post) {
-    return { title: 'Post Not Found' };
+    return buildUnavailablePostMetadata({ id, baseUrl });
   }
-  return {
-    title: post.title,
-    description: post.description || `Read ${post.title} on FocusGram`,
-    openGraph: {
-      title: post.title,
-      description: post.description,
-      type: 'article',
-      url: `${baseUrl}/posts/${id}`,
-      images: post.thumbnail_url ? [post.thumbnail_url] : undefined,
-    }
-  };
+
+  return buildPostShareMetadata(post, { id: post.slug || post.id || id, baseUrl });
 }
 
 export default async function Page({ params }) {
   const { id } = await params;
   const post = await getPost(id);
-  
+
   let jsonLd = null;
   if (post) {
+    const shareImage = selectPostShareImage(post, baseUrl);
     jsonLd = {
       '@context': 'https://schema.org',
       '@type': post.type === 'tutorial' || post.type === 'article' ? 'Article' : 'SocialMediaPosting',
       headline: post.title,
       description: post.description,
-      image: post.thumbnail_url,
+      ...(shareImage ? { image: shareImage } : {}),
       datePublished: post.created_at,
       dateModified: post.updated_at || post.created_at,
       author: {
@@ -66,7 +84,7 @@ export default async function Page({ params }) {
       },
       mainEntityOfPage: {
         '@type': 'WebPage',
-        '@id': `${baseUrl}/posts/${post.id || post.slug}`,
+        '@id': `${baseUrl}/posts/${post.slug || post.id || id}`,
       },
     };
   }
@@ -76,7 +94,7 @@ export default async function Page({ params }) {
       {jsonLd && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
         />
       )}
       <AppLayout>
