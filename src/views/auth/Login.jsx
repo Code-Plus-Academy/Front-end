@@ -24,12 +24,12 @@ export default function Login() {
 
   const urlParams = new URLSearchParams(location.search);
   const oauthError = urlParams.get('error') === 'oauth' && 'OAuth initialization failed. Try again.';
-  const isSimulationApp = 
-    urlParams.get('app') === 'simulation' || 
-    urlParams.get('app') === 'simulation_arena' || 
+  // Only an explicit registered application identifier enables the
+  // co-branded Simulation Arena experience. Never infer trust from URL substrings.
+  const isSimulationApp =
     urlParams.get('client_id') === 'simulation_arena' ||
-    (urlParams.get('redirect') && /simulation|3000/i.test(urlParams.get('redirect'))) ||
-    (urlParams.get('next') && /simulation|3000/i.test(urlParams.get('next')));
+    urlParams.get('app') === 'simulation_arena' ||
+    urlParams.get('app') === 'simulation';
 
   const handleGoogle = () => {
     trackEvent(GA_EVENTS.LOGIN_ATTEMPT, { method: 'google_oauth' });
@@ -123,8 +123,8 @@ export default function Login() {
         processName="IDENTITY_HANDSHAKE.EXE"
         pid="1024.SYS"
         classNameName="Session"
-      description="Initialize secure session. Enter credentials or mount OAuth payload."
-      logs={[
+      description={isSimulationApp ? "Sign in securely with your FocusGram account to continue to Simulation Arena." : "Sign in to your FocusGram account to continue."}
+      logs={isSimulationApp ? [] : [
         { time: '12:00:01', text: 'WAITING_FOR_CREDENTIALS' },
         { time: '12:00:03', text: 'Ready to establish secure handshake...', dim: true },
         { time: '12:00:05', text: 'AWAITING_INPUT', isCursor: true },
@@ -132,57 +132,67 @@ export default function Login() {
       onSubmit={handleSubmit}
       background={<VantaNetBackground color={0xd13fff} maxDistance={31} />}
     >
-      {/* Simulation Arena X FocusGram Co-Branded SSO Banner */}
+      {/* Simulation Arena × FocusGram co-branded SSO context */}
       {isSimulationApp && (
-        <div style={{
-          background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%)',
-          border: '1px solid rgba(6, 182, 212, 0.4)',
-          borderRadius: '12px',
-          padding: '12px 14px',
-          marginBottom: '18px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '12px',
-          boxShadow: '0 4px 16px rgba(6, 182, 212, 0.15)',
-        }}>
-          <div style={{
-            width: '36px',
-            height: '36px',
-            borderRadius: '9px',
-            background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
+        <section
+          aria-label="Simulation Arena sign-in"
+          style={{
+            background: 'linear-gradient(135deg, #e0f2fe 0%, #eff6ff 100%)',
+            border: '1px solid rgba(8, 145, 178, 0.38)',
+            borderRadius: '14px',
+            padding: '14px',
+            marginBottom: '18px',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: '18px',
-            flexShrink: 0,
-            boxShadow: '0 2px 8px rgba(6, 182, 212, 0.35)',
-          }}>
+            alignItems: 'flex-start',
+            gap: '12px',
+            boxShadow: '0 8px 24px rgba(14, 116, 144, 0.12)',
+          }}
+        >
+          <div
+            aria-hidden="true"
+            style={{
+              width: '38px',
+              height: '38px',
+              borderRadius: '11px',
+              background: 'linear-gradient(135deg, #7c3aed, #0891b2)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#ffffff',
+              fontSize: '19px',
+              flexShrink: 0,
+            }}
+          >
             ⚡
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '13px', fontWeight: '800', color: '#fff', letterSpacing: '0.02em' }}>
+              <span style={{ fontSize: '13px', fontWeight: 800, color: '#172033', letterSpacing: '0.01em' }}>
                 Simulation Arena
               </span>
-              <span style={{ fontSize: '12px', fontWeight: '900', color: '#06b6d4' }}>✕</span>
-              <span style={{ fontSize: '13px', fontWeight: '800', color: 'var(--green, #10b981)', letterSpacing: '0.02em' }}>
+              <span aria-hidden="true" style={{ fontSize: '12px', fontWeight: 900, color: '#0e7490' }}>×</span>
+              <span style={{ fontSize: '13px', fontWeight: 800, color: '#0e7490', letterSpacing: '0.01em' }}>
                 FocusGram
               </span>
             </div>
-            <p style={{ margin: '2px 0 0', fontSize: '11px', color: 'rgba(255, 255, 255, 0.7)', lineHeight: '1.3' }}>
-              Unified Login: Enter your FocusGram credentials to access 3D STEM Virtual Labs.
+            <p style={{ margin: '5px 0 0', fontSize: '12px', color: '#334155', lineHeight: 1.55 }}>
+              Sign in with FocusGram to continue to your 3D STEM laboratories. Your password is verified by FocusGram and is not shared with Simulation Arena.
             </p>
           </div>
-        </div>
+        </section>
       )}
 
       {/* Email */}
       <div className="auth-field">
-        <label className="auth-label">Declaration_Email</label>
+        <label className="auth-label" htmlFor="focusgram-login-email">Email address</label>
         <div className="auth-input-wrap">
           <span className="auth-prompt">&gt;</span>
           <input
+            id="focusgram-login-email"
             type="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             required
             className="auth-input"
             value={formData.email}
@@ -195,13 +205,15 @@ export default function Login() {
       {/* Password */}
       <div className="auth-field">
         <div className="auth-label-row">
-          <label className="auth-label">Secure_Key</label>
-          <Link to="/forgot-password" className="auth-bypass">[bypass]</Link>
+          <label className="auth-label" htmlFor="focusgram-login-password">Password</label>
+          <Link to="/forgot-password" className="auth-bypass" style={isSimulationApp ? { color: "#6d28d9", fontSize: "11px", fontWeight: 700, textTransform: "none", letterSpacing: 0 } : undefined}>Forgot password?</Link>
         </div>
         <div className="auth-input-wrap">
           <span className="auth-prompt">&gt;</span>
           <input
+            id="focusgram-login-password"
             type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
             required
             className="auth-input"
             value={formData.password}
@@ -241,7 +253,7 @@ export default function Login() {
       {/* Submit */}
       <button type="submit" disabled={loading} className="auth-btn-primary">
         <Terminal size={16} />
-        {loading ? 'AUTHENTICATING...' : 'EXECUTE_HANDSHAKE'}
+        {loading ? 'AUTHENTICATING...' : (isSimulationApp ? 'CONTINUE_TO_SIMULATION_ARENA' : 'EXECUTE_HANDSHAKE')}
       </button>
 
       {/* Social */}
@@ -254,20 +266,20 @@ export default function Login() {
             <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
             <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
           </svg>
-          MOUNT_VIA_GOOGLE
+          {isSimulationApp ? "CONTINUE_WITH_GOOGLE" : "MOUNT_VIA_GOOGLE"}
         </button>
         <button type="button" onClick={handleGithub} disabled={loading} className="auth-btn-social">
           <svg viewBox="0 0 24 24" style={{ width: 16, height: 16, fill: 'currentColor' }}>
             <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
           </svg>
-          MOUNT_VIA_GITHUB
+          {isSimulationApp ? "CONTINUE_WITH_GITHUB" : "MOUNT_VIA_GITHUB"}
         </button>
       </div>
 
       {/* Register link */}
       <p className="auth-footer-text">
-        No node cluster?{' '}
-        <Link to={`/register${location.search}`}>[INIT_REGISTRATION]</Link>
+        {isSimulationApp ? "New to FocusGram? " : "No node cluster? "}{' '}
+        <Link to={`/register${location.search}`}>{isSimulationApp ? "Create a FocusGram account" : "[INIT_REGISTRATION]"}</Link>
       </p>
     </AuthTerminalLayout>
     </>
