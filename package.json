@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
-    "start": "next start"
+    "start": "next start",
+    "test:auth-redirects": "node --test tests/authRedirects.test.js"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.4",
