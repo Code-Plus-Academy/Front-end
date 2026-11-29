@@ -1,7 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Terminal } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck, Terminal } from 'lucide-react';
 import AuthTerminalLayout from '../../components/layout/AuthTerminalLayout';
 import VantaNetBackground from '../../components/layout/VantaNetBackground';
 import { useAuth } from '../../context/AuthContext';
@@ -207,7 +207,7 @@ export default function Login() {
       <div className="auth-field">
         <div className="auth-label-row">
           <label className="auth-label" htmlFor="focusgram-login-password">Password</label>
-          <Link to="/forgot-password" className="auth-bypass" style={isSimulationApp ? { color: "#6d28d9", fontSize: "11px", fontWeight: 700, textTransform: "none", letterSpacing: 0 } : undefined}>Forgot password?</Link>
+          <Link to={`/forgot-password${location.search}`} className="auth-bypass" style={isSimulationApp ? { color: "#6d28d9", fontSize: "11px", fontWeight: 700, textTransform: "none", letterSpacing: 0 } : undefined}>Forgot password?</Link>
         </div>
         <div className="auth-input-wrap">
           <span className="auth-prompt">&gt;</span>
@@ -239,7 +239,6 @@ export default function Login() {
             onMouseEnter={(e) => (e.currentTarget.style.color = '#a855f7')}
             onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-dim)')}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
-            tabIndex={-1}
           >
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
@@ -248,18 +247,18 @@ export default function Login() {
 
       {/* Error */}
       {(error || oauthError) && (
-        <div className="auth-error">{error || oauthError}</div>
+        <div className="auth-error" role="alert">{error || oauthError}</div>
       )}
 
       {/* Submit */}
       <button type="submit" disabled={loading} className="auth-btn-primary" style={isSimulationApp ? { textTransform: "none", letterSpacing: "0.02em" } : undefined}>
-        <Terminal size={16} />
+        {isSimulationApp ? <ShieldCheck size={17} /> : <Terminal size={16} />}
         {loading ? 'AUTHENTICATING...' : (isSimulationApp ? 'Continue to Simulation Arena' : 'EXECUTE_HANDSHAKE')}
       </button>
 
       {/* Social */}
       <div className="auth-social">
-        <div className="auth-divider">or mount via</div>
+        <div className="auth-divider">{isSimulationApp ? "or continue with" : "or mount via"}</div>
         <button type="button" onClick={handleGoogle} disabled={loading} className="auth-btn-social" style={isSimulationApp ? { textTransform: "none", letterSpacing: "0.02em" } : undefined}>
           <svg viewBox="0 0 24 24" style={{ width: 16, height: 16 }}>
             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
