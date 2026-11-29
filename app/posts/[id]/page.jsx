@@ -2,7 +2,22 @@ import React, { Suspense } from 'react';
 import PostDetail from '../../../src/views/PostDetail';
 import { AppLayout } from '../../../src/components/layout/RouteWrappers';
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+// Match the production API configuration used by src/api/axios.js.
+// NEXT_PUBLIC_API_BASE_URL is primary; NEXT_PUBLIC_API_URL remains a legacy fallback.
+const configuredApiUrl =
+  process.env.NEXT_PUBLIC_API_BASE_URL || process.env.NEXT_PUBLIC_API_URL;
+const fallbackApiUrl =
+  process.env.NODE_ENV === 'production'
+    ? 'https://api.codeplusacademy.in/api'
+    : 'http://localhost:3001/api';
+const apiCandidate = String(configuredApiUrl || fallbackApiUrl).trim();
+const validApiUrl =
+  /^https?:\\/\\//i.test(apiCandidate) &&
+  !(process.env.NODE_ENV === 'production' && /localhost/i.test(apiCandidate));
+const normalizedApiUrl = (validApiUrl ? apiCandidate : fallbackApiUrl).replace(/\\/+$/, '');
+const apiUrl = /\\/api$/i.test(normalizedApiUrl)
+  ? normalizedApiUrl
+  : `${normalizedApiUrl}/api`;
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.codeplusacademy.in';
 
 async function getPost(id) {
@@ -81,7 +96,7 @@ export default async function Page({ params }) {
       )}
       <AppLayout>
         <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg)' }} />}>
-          <PostDetail />
+          <PostDetail key={id} overrideId={id} initialPost={post} />
         </Suspense>
       </AppLayout>
     </>
