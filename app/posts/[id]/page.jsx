@@ -12,10 +12,10 @@ const fallbackApiUrl =
     : 'http://localhost:3001/api';
 const apiCandidate = String(configuredApiUrl || fallbackApiUrl).trim();
 const validApiUrl =
-  /^https?:\\/\\//i.test(apiCandidate) &&
+  /^https?:\/\//i.test(apiCandidate) &&
   !(process.env.NODE_ENV === 'production' && /localhost/i.test(apiCandidate));
-const normalizedApiUrl = (validApiUrl ? apiCandidate : fallbackApiUrl).replace(/\\/+$/, '');
-const apiUrl = /\\/api$/i.test(normalizedApiUrl)
+const normalizedApiUrl = (validApiUrl ? apiCandidate : fallbackApiUrl).replace(/\/+$/, '');
+const apiUrl = /\/api$/i.test(normalizedApiUrl)
   ? normalizedApiUrl
   : `${normalizedApiUrl}/api`;
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.codeplusacademy.in';
