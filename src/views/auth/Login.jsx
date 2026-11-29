@@ -119,10 +119,11 @@ export default function Login() {
         description="Enter the 6-digit code from your authenticator app or use a backup code."
       />
       <AuthTerminalLayout
-        title="Login"
-        processName="IDENTITY_HANDSHAKE.EXE"
+        title={isSimulationApp ? "Continue to Simulation Arena" : "Login"}
+        processName={isSimulationApp ? "FOCUSGRAM_SSO" : "IDENTITY_HANDSHAKE.EXE"}
         pid="1024.SYS"
-        classNameName="Session"
+        pageClassName={isSimulationApp ? "simulation-arena-login" : ""}
+        classNameName={isSimulationApp ? "Sign in to continue" : "Session"}
       description={isSimulationApp ? "Sign in securely with your FocusGram account to continue to Simulation Arena." : "Sign in to your FocusGram account to continue."}
       logs={isSimulationApp ? [] : [
         { time: '12:00:01', text: 'WAITING_FOR_CREDENTIALS' },
