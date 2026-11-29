@@ -118,6 +118,94 @@ function parseDuration(str) {
   return 0;
 }
 
+/**
+ * Capture a representative frame from a locally selected video.
+ * The backend already accepts this as the multipart `thumbnail` field and
+ * persists it as posts.thumbnail_url. Failure is non-fatal.
+ */
+async function captureVideoPosterFile(file) {
+  if (!file || typeof document === 'undefined' || typeof URL === 'undefined') return null;
+  const isVideo = file.type?.startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv)$/i.test(file.name || '');
+  if (!isVideo) return null;
+
+  let objectUrl;
+  try {
+    objectUrl = URL.createObjectURL(file);
+  } catch {
+    return null;
+  }
+
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    let settled = false;
+    let timeoutId = null;
+
+    const finish = (poster) => {
+      if (settled) return;
+      settled = true;
+      if (timeoutId) clearTimeout(timeoutId);
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+      URL.revokeObjectURL(objectUrl);
+      resolve(poster);
+    };
+
+    const capture = () => {
+      if (settled || !video.videoWidth || !video.videoHeight) {
+        if (!settled && video.readyState >= 2) finish(null);
+        return;
+      }
+
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const context = canvas.getContext('2d');
+        if (!context) return finish(null);
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob((blob) => {
+          if (!blob) return finish(null);
+          try {
+            finish(new File([blob], 'post-video-thumbnail.jpg', {
+              type: 'image/jpeg',
+              lastModified: Date.now(),
+            }));
+          } catch {
+            finish(null);
+          }
+        }, 'image/jpeg', 0.88);
+      } catch {
+        finish(null);
+      }
+    };
+
+    video.preload = 'auto';
+    video.muted = true;
+    video.playsInline = true;
+    video.addEventListener('loadedmetadata', () => {
+      const duration = Number(video.duration);
+      const target = Number.isFinite(duration) && duration > 0.5
+        ? Math.min(Math.max(duration * 0.1, 0.25), duration - 0.1)
+        : 0;
+      if (target > 0) {
+        try {
+          video.currentTime = target;
+        } catch {
+          finish(null);
+        }
+      } else {
+        video.addEventListener('loadeddata', capture, { once: true });
+      }
+    }, { once: true });
+    video.addEventListener('seeked', capture, { once: true });
+    video.addEventListener('error', () => finish(null), { once: true });
+    timeoutId = setTimeout(() => finish(null), 8000);
+    video.src = objectUrl;
+    video.load();
+  });
+}
+
 function formatDurationDisplay(secs) {
   if (!secs) return '';
   const h = Math.floor(secs / 3600);
@@ -437,6 +525,7 @@ export default function NewPost() {
       setInstagramImport({
         url: targetUrl,
         media_items: items,
+        thumbnail_url: meta.thumbnail_url || meta.thumbnailUrl || null,
         aspect_ratio: meta.aspect_ratio || '1:1',
         original_creator_handle: meta.original_creator_handle || '',
         original_creator_name: meta.original_creator_name || '',
@@ -657,6 +746,7 @@ export default function NewPost() {
             original_creator_handle: instagramImport.original_creator_handle,
             original_creator_name: instagramImport.original_creator_name,
             media_items: instagramImport.media_items,
+            thumbnail_url: instagramImport.thumbnail_url || null,
             visibility: 'public',
           };
 
@@ -679,7 +769,10 @@ export default function NewPost() {
               source_platform: instagramImport.source_platform || (/instagram\.com/i.test(instagramImport.url) ? 'instagram' : 'direct'),
               original_creator_handle: instagramImport.original_creator_handle,
               original_creator_name: instagramImport.original_creator_name,
-              thumbnail_url: instagramImport.media_items?.[0]?.url || null,
+              thumbnail_url: instagramImport.thumbnail_url ||
+                instagramImport.media_items?.find(m => m.thumbnail_url || m.thumbnailUrl || m.poster_url || m.posterUrl)?.thumbnail_url ||
+                instagramImport.media_items?.find(m => m.type === 'image' || /\.(jpg|jpeg|png|webp|gif)(?:$|[?#])/i.test(m.url || ''))?.url ||
+                null,
               media: (instagramImport.media_items || []).map((m, idx) => ({
                 media_url: m.url,
                 media_type: m.type || (/\.(mp4|mov|webm|mkv)/i.test(m.url || '') ? 'video' : 'image'),
@@ -766,6 +859,14 @@ export default function NewPost() {
 
         socialFiles.forEach(f => fd.append('files', f));
         fd.append('aspect_ratio', aspectRatio);
+
+        const videoForPoster = socialFiles.find(f =>
+          f.type?.startsWith('video/') || /\.(mp4|m4v|mov|webm|mkv)$/i.test(f.name || '')
+        );
+        if (videoForPoster) {
+          const posterFile = await captureVideoPosterFile(videoForPoster).catch(() => null);
+          if (posterFile) fd.append('thumbnail', posterFile, posterFile.name);
+        }
 
         const res = await api.post('/posts', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
         const createdPost = res.data?.post;
