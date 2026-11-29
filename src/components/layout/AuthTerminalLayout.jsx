@@ -598,6 +598,237 @@ export default function AuthTerminalLayout({
             gap: 12px;
           }
         }
+
+        /* Simulation Arena SSO: a focused, accessible auth card rather than a
+           faux terminal. Scope every rule to this page so recovery/register
+           and standard FocusGram login screens retain their existing layout. */
+        .simulation-arena-login.auth-root {
+          min-height: 100svh;
+          font-family: 'Geist', system-ui, sans-serif;
+        }
+        .simulation-arena-login .auth-header {
+          max-width: 760px;
+          margin: 18px auto 10px;
+          width: calc(100% - 32px);
+          padding: 12px 22px;
+          background: rgba(255,255,255,.96);
+          border: 1px solid rgba(196,181,253,.5);
+          border-radius: 999px;
+          box-shadow: 0 8px 30px rgba(15,23,42,.13);
+          backdrop-filter: blur(12px);
+        }
+        .simulation-arena-login .auth-logo { color: #6d28d9; }
+        .simulation-arena-login .auth-badge {
+          display: inline-flex;
+          background: #f5f3ff;
+          color: #5b21b6;
+          border-color: #ddd6fe;
+          border-radius: 999px;
+          font-size: 10px;
+          letter-spacing: .04em;
+          padding: 5px 10px;
+        }
+        .simulation-arena-login .auth-help-btn {
+          color: #475569;
+          border-radius: 50%;
+          padding: 8px;
+        }
+        .simulation-arena-login .auth-help-btn:hover {
+          background: #f1f5f9;
+          color: #6d28d9;
+        }
+        .simulation-arena-login .auth-main {
+          width: 100%;
+          max-width: 560px;
+          margin: 10px auto 22px;
+          padding: 16px 20px 28px;
+        }
+        .simulation-arena-login .auth-panel {
+          max-width: 480px;
+          border: 1px solid rgba(226,232,240,.95);
+          border-top: 0;
+          border-radius: 24px;
+          overflow: hidden;
+          background: #ffffff;
+          color: #0f172a;
+          box-shadow: 0 28px 80px rgba(15,23,42,.24);
+        }
+        .simulation-arena-login .auth-titlebar,
+        .simulation-arena-login .auth-close {
+          display: none;
+        }
+        .simulation-arena-login .auth-body {
+          padding: 30px 30px 28px;
+        }
+        .simulation-arena-login .auth-class-header {
+          margin-bottom: 24px;
+        }
+        .simulation-arena-login .auth-class-header h1 {
+          font-family: 'Geist', system-ui, sans-serif;
+          font-size: clamp(1.45rem, 4vw, 1.8rem);
+          line-height: 1.2;
+          letter-spacing: -.035em;
+          color: #111827;
+        }
+        .simulation-arena-login .kw-class,
+        .simulation-arena-login .kw-brace {
+          display: none;
+        }
+        .simulation-arena-login .kw-name {
+          color: #111827;
+          font-weight: 800;
+        }
+        .simulation-arena-login .auth-desc {
+          color: #475569;
+          font-family: 'Geist', system-ui, sans-serif;
+          font-size: 13px;
+          line-height: 1.6;
+        }
+        .simulation-arena-login .auth-form {
+          gap: 18px;
+        }
+        .simulation-arena-login .auth-label {
+          color: #6d28d9;
+          font-family: 'Geist', system-ui, sans-serif;
+          font-size: 11px;
+          letter-spacing: .075em;
+        }
+        .simulation-arena-login .auth-input-wrap {
+          min-height: 50px;
+          padding: 12px 14px;
+          border: 1px solid #cbd5e1;
+          border-radius: 12px;
+          background: #f8fafc;
+          gap: 10px;
+        }
+        .simulation-arena-login .auth-input-wrap:hover {
+          border-color: #a78bfa;
+        }
+        .simulation-arena-login .auth-input-wrap:focus-within {
+          border-color: #7c3aed !important;
+          background: #ffffff;
+          box-shadow: 0 0 0 3px rgba(124,58,237,.14) !important;
+        }
+        .simulation-arena-login .auth-input {
+          color: #0f172a !important;
+          font-family: 'Geist', system-ui, sans-serif !important;
+          font-size: 15px !important;
+        }
+        .simulation-arena-login .auth-prompt {
+          color: #7c3aed;
+        }
+        .simulation-arena-login .auth-btn-primary {
+          min-height: 52px;
+          margin-top: 2px;
+          border-radius: 13px;
+          background: linear-gradient(110deg, #6d28d9 0%, #9333ea 58%, #7c3aed 100%);
+          box-shadow: 0 10px 24px rgba(109,40,217,.22);
+          font-family: 'Geist', system-ui, sans-serif;
+          font-size: 14px;
+          font-weight: 750;
+        }
+        .simulation-arena-login .auth-btn-primary:hover {
+          background: linear-gradient(110deg, #5b21b6 0%, #7e22ce 58%, #6d28d9 100%);
+          box-shadow: 0 12px 28px rgba(109,40,217,.28);
+        }
+        .simulation-arena-login .auth-social {
+          gap: 10px;
+        }
+        .simulation-arena-login .auth-divider {
+          color: #64748b;
+          font-family: 'Geist', system-ui, sans-serif;
+          font-size: 10px;
+          letter-spacing: .12em;
+        }
+        .simulation-arena-login .auth-btn-social {
+          min-height: 46px;
+          border-radius: 12px;
+          border-color: #dbe2ea;
+          background: #ffffff;
+          color: #334155;
+          font-family: 'Geist', system-ui, sans-serif;
+          font-size: 12px;
+        }
+        .simulation-arena-login .auth-btn-social:hover {
+          background: #f8fafc;
+          border-color: #a78bfa;
+          color: #4c1d95;
+        }
+        .simulation-arena-login .auth-error {
+          border-radius: 10px;
+          font-family: 'Geist', system-ui, sans-serif;
+          letter-spacing: 0;
+        }
+        .simulation-arena-login .auth-footer-text {
+          color: #475569;
+          font-family: 'Geist', system-ui, sans-serif;
+          font-size: 13px;
+          margin-top: 24px;
+        }
+        .simulation-arena-login .auth-footer-text a {
+          color: #6d28d9;
+          font-weight: 700;
+        }
+        .simulation-arena-login .auth-page-footer {
+          background: rgba(255,255,255,.94);
+          border-top: 1px solid rgba(226,232,240,.8);
+          padding-bottom: calc(20px + env(safe-area-inset-bottom));
+        }
+        .simulation-arena-login .auth-page-footer a {
+          color: #475569;
+          font-family: 'Geist', system-ui, sans-serif;
+        }
+        .simulation-arena-login .auth-page-footer p {
+          color: #64748b;
+          font-family: 'Geist', system-ui, sans-serif;
+        }
+        @media (max-width: 576px) {
+          .simulation-arena-login .auth-header {
+            width: calc(100% - 20px);
+            margin: 10px auto 8px;
+            padding: 10px 14px;
+          }
+          .simulation-arena-login .auth-main {
+            margin: 8px auto 14px;
+            padding: 10px 10px 18px;
+          }
+          .simulation-arena-login .auth-panel {
+            border-radius: 20px;
+          }
+          .simulation-arena-login .auth-body {
+            padding: 24px 20px 22px;
+          }
+          .simulation-arena-login .auth-class-header {
+            margin-bottom: 20px;
+          }
+          .simulation-arena-login .auth-form {
+            gap: 16px;
+          }
+          .simulation-arena-login .auth-input-wrap {
+            min-height: 48px;
+            padding: 11px 12px;
+          }
+          .simulation-arena-login .auth-btn-primary {
+            min-height: 50px;
+            font-size: 13px;
+          }
+          .simulation-arena-login .auth-page-footer {
+            padding: 16px 10px calc(16px + env(safe-area-inset-bottom));
+          }
+        }
+        @media (max-width: 360px) {
+          .simulation-arena-login .auth-header {
+            margin-top: 8px;
+          }
+          .simulation-arena-login .auth-main {
+            padding-left: 6px;
+            padding-right: 6px;
+          }
+          .simulation-arena-login .auth-body {
+            padding: 20px 15px;
+          }
+        }
+
       `}</style>
 
       {/* data-auth-theme drives the entire CSS token cascade */}
@@ -659,7 +890,7 @@ export default function AuthTerminalLayout({
                   <span className="kw-name">{classNameName} </span>
                   <span className="kw-brace">{'{'}</span>
                 </h1>
-                <p className="auth-desc">{'// '}{description}</p>
+                <p className="auth-desc">{pageClassName === 'simulation-arena-login' ? description : `// ${description}`}</p>
               </div>
 
               <form className="auth-form" onSubmit={onSubmit}>
