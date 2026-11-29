@@ -759,6 +759,22 @@ export default function NewPost() {
             }
           } catch (importErr) {
             // Fallback to standard /posts creation with media list and thumbnail
+            const importMediaItems = instagramImport.media_items || [];
+            const importedVideoPoster = importMediaItems.find(m =>
+              (m.type === 'video' || /\\.(mp4|mov|webm|mkv|m3u8)(?:$|[?#])/i.test(m.url || '')) &&
+              (m.thumbnail_url || m.thumbnailUrl || m.poster_url || m.posterUrl)
+            );
+            const firstImportedImage = importMediaItems.find(m =>
+              m.type === 'image' || /\\.(jpg|jpeg|png|webp|gif)(?:$|[?#])/i.test(m.url || '')
+            );
+            const importThumbnailUrl = instagramImport.thumbnail_url ||
+              importedVideoPoster?.thumbnail_url ||
+              importedVideoPoster?.thumbnailUrl ||
+              importedVideoPoster?.poster_url ||
+              importedVideoPoster?.posterUrl ||
+              firstImportedImage?.url ||
+              null;
+
             const standardPayload = {
               type: inferredType,
               title: importPayload.title,
@@ -769,10 +785,7 @@ export default function NewPost() {
               source_platform: instagramImport.source_platform || (/instagram\.com/i.test(instagramImport.url) ? 'instagram' : 'direct'),
               original_creator_handle: instagramImport.original_creator_handle,
               original_creator_name: instagramImport.original_creator_name,
-              thumbnail_url: instagramImport.thumbnail_url ||
-                instagramImport.media_items?.find(m => m.thumbnail_url || m.thumbnailUrl || m.poster_url || m.posterUrl)?.thumbnail_url ||
-                instagramImport.media_items?.find(m => m.type === 'image' || /\.(jpg|jpeg|png|webp|gif)(?:$|[?#])/i.test(m.url || ''))?.url ||
-                null,
+              thumbnail_url: importThumbnailUrl,
               media: (instagramImport.media_items || []).map((m, idx) => ({
                 media_url: m.url,
                 media_type: m.type || (/\.(mp4|mov|webm|mkv)/i.test(m.url || '') ? 'video' : 'image'),
