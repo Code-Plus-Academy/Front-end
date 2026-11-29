@@ -761,11 +761,11 @@ export default function NewPost() {
             // Fallback to standard /posts creation with media list and thumbnail
             const importMediaItems = instagramImport.media_items || [];
             const importedVideoPoster = importMediaItems.find(m =>
-              (m.type === 'video' || /\\.(mp4|mov|webm|mkv|m3u8)(?:$|[?#])/i.test(m.url || '')) &&
+              (m.type === 'video' || /\.(mp4|mov|webm|mkv|m3u8)(?:$|[?#])/i.test(m.url || '')) &&
               (m.thumbnail_url || m.thumbnailUrl || m.poster_url || m.posterUrl)
             );
             const firstImportedImage = importMediaItems.find(m =>
-              m.type === 'image' || /\\.(jpg|jpeg|png|webp|gif)(?:$|[?#])/i.test(m.url || '')
+              m.type === 'image' || /\.(jpg|jpeg|png|webp|gif)(?:$|[?#])/i.test(m.url || '')
             );
             const importThumbnailUrl = instagramImport.thumbnail_url ||
               importedVideoPoster?.thumbnail_url ||
