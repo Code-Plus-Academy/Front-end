@@ -108,7 +108,11 @@ function toAbsoluteImageUrl(value, baseUrl, { allowUnknownExtension = false } = 
 export function resolvePostPreviewImage(post, baseUrl) {
   if (!post || !baseUrl) return null;
 
-  const media = sortByMediaOrder(parseItems(post.media || post.media_items || post.mediaItems));
+  const directMedia = parseItems(post.media);
+  const legacyMedia = directMedia.length
+    ? directMedia
+    : parseItems(post.media_items || post.mediaItems);
+  const media = sortByMediaOrder(legacyMedia);
   const files = sortByMediaOrder(parseItems(post.files));
   const extraImages = [
     ...parseItems(post.images),
@@ -156,7 +160,9 @@ export function resolvePostPreviewImage(post, baseUrl) {
   // post_media response is already ordered by sort_order; sorting here also
   // protects against unordered GraphQL or legacy payloads.
   const firstImage = allItems.find(isImageItem);
-  const firstImageUrl = firstImage ? toAbsoluteImageUrl(getItemUrl(firstImage), baseUrl) : null;
+  const firstImageUrl = firstImage
+    ? toAbsoluteImageUrl(getItemUrl(firstImage), baseUrl, { allowUnknownExtension: true })
+    : null;
   if (firstImageUrl) return firstImageUrl;
 
   for (const imageItem of extraImages) {
