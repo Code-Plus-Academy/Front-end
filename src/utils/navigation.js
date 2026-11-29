@@ -1,4 +1,10 @@
 import { baseApiUrl } from '../api/axios';
+import {
+  extractSsoTransaction,
+  getStoredSsoTransaction,
+  persistSsoTransaction,
+  stripAuthCredentialsFromRedirect,
+} from './authRedirects.js';
 
 const AUTH_REDIRECT_KEY = 'cpa_auth_redirect';
 const LEGACY_KEYS = ['cpa_auth_return', 'cpa_post_login_redirect'];
@@ -34,8 +40,12 @@ export function isAuthorizedRedirect(urlStr) {
 
     const hostname = url.hostname.toLowerCase();
 
-    // Allow *.codeplusacademy.in and codeplusacademy.in
-    if (hostname === 'codeplusacademy.in' || hostname.endsWith('.codeplusacademy.in')) {
+    // Allow *.codeplusacademy.in, codeplusacademy.in, and exact registered Simulation Arena host
+    if (
+      hostname === 'codeplusacademy.in' ||
+      hostname.endsWith('.codeplusacademy.in') ||
+      hostname === 'simularena.vercel.app'
+    ) {
       return true;
     }
 
@@ -138,25 +148,54 @@ export function clearStoredRedirect() {
   }
 }
 
-export { stripAuthCredentialsFromRedirect } from './authRedirects.js';
+export {
+  stripAuthCredentialsFromRedirect,
+  isSimulationArenaRequest,
+  extractSsoTransaction,
+  buildSsoAuthorizePayload,
+  persistSsoTransaction,
+  getStoredSsoTransaction,
+  clearStoredSsoTransaction,
+} from './authRedirects.js';
 
 /**
- * Constructs an OAuth initialization URL for Google/GitHub while preserving the URL-based redirect target.
+ * Constructs an OAuth initialization URL for Google/GitHub while preserving
+ * either the PKCE SSO transaction (for registered apps) or the relative/safe
+ * return target. Never appends tokens or user JSON.
  */
 export function buildOAuthUrl(provider, searchOrPath = null) {
   if (typeof window === 'undefined') return '';
 
-  const target = getRedirectTarget(searchOrPath) || getStoredRedirect() || null;
-  if (target) {
-    setStoredRedirect(target);
+  const ssoTx = extractSsoTransaction(searchOrPath) || getStoredSsoTransaction();
+  if (ssoTx) {
+    persistSsoTransaction(ssoTx);
+  } else {
+    const target = getRedirectTarget(searchOrPath) || getStoredRedirect() || null;
+    if (target) {
+      setStoredRedirect(target);
+    }
   }
 
   const origin = window.location.origin;
   const query = new URLSearchParams({ origin });
-  
-  if (target) {
-    query.set('redirect', target);
-    query.set('next', target);
+
+  if (ssoTx) {
+    query.set('client_id', ssoTx.client_id);
+    query.set('redirect_uri', ssoTx.redirect_uri);
+    query.set('response_type', 'code');
+    query.set('code_challenge', ssoTx.code_challenge);
+    query.set('code_challenge_method', 'S256');
+    query.set('state', ssoTx.state);
+    if (ssoTx.scope) {
+      query.set('scope', ssoTx.scope);
+    }
+  } else {
+    const target = getRedirectTarget(searchOrPath) || getStoredRedirect() || null;
+    if (target) {
+      const cleanTarget = stripAuthCredentialsFromRedirect(target);
+      query.set('redirect', cleanTarget);
+      query.set('next', cleanTarget);
+    }
   }
 
   let apiRoot = baseApiUrl || 'https://api.codeplusacademy.in/api';

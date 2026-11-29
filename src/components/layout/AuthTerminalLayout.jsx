@@ -581,6 +581,19 @@ export default function AuthTerminalLayout({
         }
 
         /* 4. Ultra Small Mobile Devices (<= 360px) */
+        .simulation-arena-login :focus-visible {
+          outline: 2px solid #0891b2;
+          outline-offset: 2px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .simulation-arena-login *,
+          .simulation-arena-login *::before,
+          .simulation-arena-login *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+          }
+        }
         @media (max-width: 360px) {
           .auth-main {
             padding: 8px 0;
@@ -816,6 +829,19 @@ export default function AuthTerminalLayout({
             padding: 16px 10px calc(16px + env(safe-area-inset-bottom));
           }
         }
+        .simulation-arena-login :focus-visible {
+          outline: 2px solid #0891b2;
+          outline-offset: 2px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .simulation-arena-login *,
+          .simulation-arena-login *::before,
+          .simulation-arena-login *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+          }
+        }
         @media (max-width: 360px) {
           .simulation-arena-login .auth-header {
             margin-top: 8px;
@@ -861,7 +887,7 @@ export default function AuthTerminalLayout({
             <a href="/creator" style={{ textDecoration: 'none', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600 }}>Studio</a>
           </nav>
 
-          <button className="auth-help-btn">
+          <button type="button" className="auth-help-btn" aria-label="Sign-in help">
             <HelpCircle size={20} strokeWidth={1.5} />
           </button>
         </header>
@@ -893,7 +919,7 @@ export default function AuthTerminalLayout({
                 <p className="auth-desc">{pageClassName === 'simulation-arena-login' ? description : `// ${description}`}</p>
               </div>
 
-              <form className="auth-form" onSubmit={onSubmit}>
+                <form className="auth-form" onSubmit={onSubmit} noValidate={false}>
                 {children}
               </form>
 

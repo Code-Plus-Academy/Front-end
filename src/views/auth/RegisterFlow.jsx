@@ -43,7 +43,18 @@ import {
   PASSWORD_REGEX,
 } from '../../constants/registration';
 import { useAuth } from '../../context/AuthContext';
-import { getRedirectTarget, getStoredRedirect, clearStoredRedirect, stripAuthCredentialsFromRedirect } from '../../utils/navigation';
+import {
+  getRedirectTarget,
+  getStoredRedirect,
+  clearStoredRedirect,
+  stripAuthCredentialsFromRedirect,
+  isSimulationArenaRequest,
+  extractSsoTransaction,
+  buildSsoAuthorizePayload,
+  persistSsoTransaction,
+  getStoredSsoTransaction,
+  clearStoredSsoTransaction,
+} from '../../utils/navigation';
 
 const initialDraft = {
   email: '',
@@ -85,10 +96,18 @@ export default function RegisterFlow() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
+  const ssoTxFromUrl = extractSsoTransaction(location.search);
+  const storedSsoTx = getStoredSsoTransaction();
   const isSimulationApp =
-    searchParams.get('client_id') === 'simulation_arena' ||
-    searchParams.get('app') === 'simulation_arena' ||
-    searchParams.get('app') === 'simulation';
+    isSimulationArenaRequest(location.search) ||
+    Boolean((ssoTxFromUrl || storedSsoTx)?.client_id === 'simulation_arena');
+  const loginPath = `/login${location.search || ''}`;
+
+  useEffect(() => {
+    if (ssoTxFromUrl) {
+      persistSsoTransaction(ssoTxFromUrl);
+    }
+  }, [ssoTxFromUrl]);
   const { refreshUser } = useAuth();
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
@@ -172,6 +191,23 @@ export default function RegisterFlow() {
         if (!active) return;
         const data = res.data || {};
         if (data.completed) {
+          const activeSsoTx = extractSsoTransaction(window.location.search) || getStoredSsoTransaction();
+          if (activeSsoTx) {
+            try {
+              const ssoRes = await api.post('/auth/sso/authorize', buildSsoAuthorizePayload(activeSsoTx));
+              const redirectTo = ssoRes.data?.redirectTo;
+              if (redirectTo) {
+                clearStoredSsoTransaction();
+                clearStoredRedirect();
+                window.location.href = redirectTo;
+                return;
+              }
+            } catch {
+              // Fall through or navigate to login so the user can re-authenticate cleanly
+              navigate(loginPath, { replace: true });
+              return;
+            }
+          }
           const target = getRedirectTarget(window.location.search) || getStoredRedirect() || '/feed';
           clearStoredRedirect();
           if (target.startsWith('http://') || target.startsWith('https://')) {
@@ -261,7 +297,26 @@ export default function RegisterFlow() {
     return () => { cancelled = true; };
   }, [currentStep, completeAttempt, refreshUser]);
 
-  const handleFinishAndNavigate = () => {
+  const handleFinishAndNavigate = async () => {
+    const activeSsoTx = extractSsoTransaction(window.location.search) || getStoredSsoTransaction();
+    if (activeSsoTx) {
+      try {
+        const ssoRes = await api.post('/auth/sso/authorize', buildSsoAuthorizePayload(activeSsoTx));
+        const redirectTo = ssoRes.data?.redirectTo;
+        if (!redirectTo) {
+          throw new Error('Authorization server did not return a Simulation Arena callback URL.');
+        }
+        clearStoredSsoTransaction();
+        clearStoredRedirect();
+        window.location.href = redirectTo;
+        return;
+      } catch (error) {
+        setCompleteState('error');
+        setCompleteError(getErrorMessage(error));
+        return;
+      }
+    }
+
     const target = getRedirectTarget(window.location.search) || getStoredRedirect() || '/feed';
     clearStoredRedirect();
     if (target.startsWith('http://') || target.startsWith('https://')) {
@@ -839,7 +894,7 @@ export default function RegisterFlow() {
               <AlertCircle size={16} className="flex-shrink-0" />
               <span>{notice}</span>
               {notice.includes('already exists') && (
-                <Link to="/login" className="auth-link-shortcut">
+                <Link to={loginPath} className="auth-link-shortcut">
                   Sign in
                 </Link>
               )}

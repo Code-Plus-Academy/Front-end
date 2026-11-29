@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { Terminal, CheckCircle, AlertCircle, Shield, ShieldCheck } from 'lucide-react';
 import AuthTerminalLayout from '../../components/layout/AuthTerminalLayout';
 import VantaNetBackground from '../../components/layout/VantaNetBackground';
@@ -18,7 +18,16 @@ function PasswordRule({ met, label }) {
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const token = searchParams.get('token');
+  const safeSearch = (() => {
+    const p = new URLSearchParams(location.search);
+    p.delete('token');
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  })();
+  const loginPath = `/login${safeSearch}`;
+  const forgotPasswordPath = `/forgot-password${safeSearch}`;
   const [formData, setFormData] = useState({ password: '', confirmPassword: '' });
   const [status, setStatus] = useState('idle'); // idle | loading | success | error
   const [has2Fa, setHas2Fa] = useState(false);
@@ -80,7 +89,7 @@ export default function ResetPassword() {
           </div>
           <h2 style={{ color: '#ffffff', fontSize: '1.1rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8 }}>Password Updated</h2>
           <p style={{ color: '#6b7280', fontSize: 12, lineHeight: 1.6, marginBottom: 24 }}>Your system key has been successfully updated.</p>
-          <Link to="/login" className="auth-btn-primary" style={{ display: 'inline-flex', maxWidth: 240, textDecoration: 'none' }}>
+          <Link to={loginPath} className="auth-btn-primary" style={{ display: 'inline-flex', maxWidth: 240, textDecoration: 'none' }}>
             <Terminal size={16} /> RETURN_TO_LOGIN
           </Link>
         </div>
@@ -99,7 +108,7 @@ export default function ResetPassword() {
           </div>
           <h2 style={{ color: '#ffffff', fontSize: '1.1rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: 8 }}>Link Expired</h2>
           <p style={{ color: '#6b7280', fontSize: 12, lineHeight: 1.6, marginBottom: 24 }}>This recovery link is no longer valid. Please request a new one.</p>
-          <Link to="/forgot-password" className="auth-btn-primary" style={{ display: 'inline-flex', maxWidth: 240, textDecoration: 'none' }}>
+          <Link to={forgotPasswordPath} className="auth-btn-primary" style={{ display: 'inline-flex', maxWidth: 240, textDecoration: 'none' }}>
             REQUEST_NEW_LINK
           </Link>
         </div>
@@ -205,7 +214,7 @@ export default function ResetPassword() {
       </button>
 
             <p className="auth-footer-text">
-              <Link to="/login">← RETURN_TO_LOGIN</Link>
+              <Link to={loginPath}>← RETURN_TO_LOGIN</Link>
             </p>
           </>
         )}

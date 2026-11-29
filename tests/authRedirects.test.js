@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stripAuthCredentialsFromRedirect } from '../src/utils/authRedirects.js';
+import {
+  stripAuthCredentialsFromRedirect,
+  isSimulationArenaRequest,
+  extractSsoTransaction,
+  buildSsoAuthorizePayload,
+} from '../src/utils/authRedirects.js';
 
 test('removes bearer credentials and serialized user data from app redirects', () => {
   const result = new URL(stripAuthCredentialsFromRedirect(
@@ -28,4 +33,40 @@ test('removes supported legacy credential aliases without deleting unrelated par
 test('leaves non-URL and relative targets unchanged rather than guessing an origin', () => {
   assert.equal(stripAuthCredentialsFromRedirect('/feed?token=x'), '/feed?token=x');
   assert.equal(stripAuthCredentialsFromRedirect('not a URL'), 'not a URL');
+});
+
+test('isSimulationArenaRequest only accepts explicit simulation_arena client/app identifiers', () => {
+  assert.equal(isSimulationArenaRequest('?client_id=simulation_arena'), true);
+  assert.equal(isSimulationArenaRequest('?app=simulation_arena'), true);
+  assert.equal(isSimulationArenaRequest('?redirect=https://evil.example/?simularena=1'), false);
+  assert.equal(isSimulationArenaRequest('?app=simulation_evil&redirect=https://simularena.vercel.app'), false);
+  assert.equal(isSimulationArenaRequest(''), false);
+});
+
+test('extractSsoTransaction enforces S256 PKCE, state, code flow, and simulation_arena client_id', () => {
+  const validQuery =
+    '?client_id=simulation_arena&redirect_uri=https%3A%2F%2Fsimularena.vercel.app%2Fapi%2Fauth%2Fcallback&response_type=code&code_challenge=abc123_challenge&code_challenge_method=S256&state=state_xyz&scope=openid%20profile';
+
+  const tx = extractSsoTransaction(validQuery);
+  assert.deepEqual(tx, {
+    client_id: 'simulation_arena',
+    redirect_uri: 'https://simularena.vercel.app/api/auth/callback',
+    response_type: 'code',
+    code_challenge: 'abc123_challenge',
+    code_challenge_method: 'S256',
+    state: 'state_xyz',
+    scope: 'openid profile',
+  });
+
+  const payload = buildSsoAuthorizePayload(tx);
+  assert.deepEqual(payload, tx);
+
+  // Rejects plain method, missing state, wrong client_id, wrong response_type
+  assert.equal(
+    extractSsoTransaction(validQuery.replace('code_challenge_method=S256', 'code_challenge_method=plain')),
+    null,
+  );
+  assert.equal(extractSsoTransaction(validQuery.replace('&state=state_xyz', '')), null);
+  assert.equal(extractSsoTransaction(validQuery.replace('client_id=simulation_arena', 'client_id=other_app')), null);
+  assert.equal(extractSsoTransaction(validQuery.replace('response_type=code', 'response_type=token')), null);
 });
