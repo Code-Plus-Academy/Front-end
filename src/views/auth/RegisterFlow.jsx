@@ -43,7 +43,7 @@ import {
   PASSWORD_REGEX,
 } from '../../constants/registration';
 import { useAuth } from '../../context/AuthContext';
-import { getRedirectTarget, getStoredRedirect, clearStoredRedirect } from '../../utils/navigation';
+import { getRedirectTarget, getStoredRedirect, clearStoredRedirect, stripAuthCredentialsFromRedirect } from '../../utils/navigation';
 
 const initialDraft = {
   email: '',
@@ -85,12 +85,10 @@ export default function RegisterFlow() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
-  const isSimulationApp = 
-    searchParams.get('app') === 'simulation' || 
-    searchParams.get('app') === 'simulation_arena' || 
+  const isSimulationApp =
     searchParams.get('client_id') === 'simulation_arena' ||
-    (searchParams.get('redirect') && /simulation|3000/i.test(searchParams.get('redirect'))) ||
-    (searchParams.get('next') && /simulation|3000/i.test(searchParams.get('next')));
+    searchParams.get('app') === 'simulation_arena' ||
+    searchParams.get('app') === 'simulation';
   const { refreshUser } = useAuth();
   const avatarInputRef = useRef(null);
   const bannerInputRef = useRef(null);
@@ -177,21 +175,9 @@ export default function RegisterFlow() {
           const target = getRedirectTarget(window.location.search) || getStoredRedirect() || '/feed';
           clearStoredRedirect();
           if (target.startsWith('http://') || target.startsWith('https://')) {
-            try {
-              const token = localStorage.getItem('cpa_access_token');
-              const targetUrl = new URL(target);
-              if (token) {
-                targetUrl.searchParams.set('token', token);
-                targetUrl.searchParams.set('cpa_access_token', token);
-                const cachedUser = localStorage.getItem('cpa_user');
-                if (cachedUser) {
-                  targetUrl.searchParams.set('user', encodeURIComponent(cachedUser));
-                }
-              }
-              window.location.href = targetUrl.toString();
-            } catch {
-              window.location.href = target;
-            }
+            // Registration has already established the backend HttpOnly session.
+            // Do not propagate bearer credentials or cached identity in the URL.
+            window.location.href = stripAuthCredentialsFromRedirect(target);
           } else {
             navigate(target, { replace: true });
           }
@@ -279,21 +265,9 @@ export default function RegisterFlow() {
     const target = getRedirectTarget(window.location.search) || getStoredRedirect() || '/feed';
     clearStoredRedirect();
     if (target.startsWith('http://') || target.startsWith('https://')) {
-      try {
-        const token = typeof window !== 'undefined' ? localStorage.getItem('cpa_access_token') : null;
-        const targetUrl = new URL(target);
-        if (token) {
-          targetUrl.searchParams.set('token', token);
-          targetUrl.searchParams.set('cpa_access_token', token);
-          const cachedUser = localStorage.getItem('cpa_user');
-          if (cachedUser) {
-            targetUrl.searchParams.set('user', encodeURIComponent(cachedUser));
-          }
-        }
-        window.location.href = targetUrl.toString();
-      } catch {
-        window.location.href = target;
-      }
+      // Registration has already established the backend HttpOnly session.
+      // Do not propagate bearer credentials or cached identity in the URL.
+      window.location.href = stripAuthCredentialsFromRedirect(target);
     } else {
       navigate(target, { replace: true });
     }
