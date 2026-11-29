@@ -4,7 +4,12 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import api, { baseApiUrl } from '../api/axios';
 import { getGraphQLMe, normalizeGraphQLUser } from '../api/graphql';
 import supabase from '../lib/supabaseClient';
-import { getRedirectTarget, getStoredRedirect, clearStoredRedirect } from '../utils/navigation';
+import {
+  getRedirectTarget,
+  getStoredRedirect,
+  clearStoredRedirect,
+  stripAuthCredentialsFromRedirect,
+} from '../utils/navigation';
 
 const AuthContext = createContext(null);
 
@@ -132,17 +137,8 @@ export const AuthProvider = ({ children }) => {
 
         if (redirectTarget) {
           if (redirectTarget.startsWith('http://') || redirectTarget.startsWith('https://')) {
-            try {
-              const targetUrl = new URL(redirectTarget);
-              const activeToken = urlAccessToken || localStorage.getItem('cpa_access_token');
-              if (activeToken) {
-                targetUrl.searchParams.set('token', activeToken);
-                targetUrl.searchParams.set('cpa_access_token', activeToken);
-              }
-              window.location.href = targetUrl.toString();
-            } catch {
-              window.location.href = redirectTarget;
-            }
+            // Never copy bearer credentials or user payloads into external URLs.
+            window.location.href = stripAuthCredentialsFromRedirect(redirectTarget);
             return;
           } else if (window.location.pathname !== redirectTarget || window.location.pathname === '/login' || window.location.pathname === '/') {
             window.location.href = redirectTarget;
