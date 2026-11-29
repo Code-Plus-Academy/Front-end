@@ -1,8 +1,8 @@
 import { resolveCdnUrl } from './mediaUtils.js';
 
-const VIDEO_URL_PATTERN = /\\.(?:mp4|m4v|mov|webm|mkv|avi|m3u8|ts)(?:$|[?#])/i;
-const IMAGE_URL_PATTERN = /\\.(?:avif|gif|jpe?g|png|webp|bmp|svg)(?:$|[?#])/i;
-const NON_IMAGE_URL_PATTERN = /\\.(?:pdf|zip|rar|7z|docx?|xlsx?|pptx?|txt|mp3|wav|m4a)(?:$|[?#])/i;
+const VIDEO_URL_PATTERN = /\.(?:mp4|m4v|mov|webm|mkv|avi|m3u8|ts)(?:$|[?#])/i;
+const IMAGE_URL_PATTERN = /\.(?:avif|gif|jpe?g|png|webp|bmp|svg)(?:$|[?#])/i;
+const NON_IMAGE_URL_PATTERN = /\.(?:pdf|zip|rar|7z|docx?|xlsx?|pptx?|txt|mp3|wav|m4a)(?:$|[?#])/i;
 
 function parseItems(value) {
   if (Array.isArray(value)) return value.filter(Boolean);
