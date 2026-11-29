@@ -92,5 +92,5 @@ testCase('posts with no usable image do not return a video or document URL', () 
   assert.equal(image, null);
 });
 
-console.log(`\\nPost preview image tests: ${passed} passed, ${failed} failed.`);
+console.log(`\nPost preview image tests: ${passed} passed, ${failed} failed.`);
 if (failed > 0) process.exitCode = 1;
