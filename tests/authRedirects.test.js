@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stripAuthCredentialsFromRedirect } from '../src/utils/navigation.js';
+import { stripAuthCredentialsFromRedirect } from '../src/utils/authRedirects.js';
 
 test('removes bearer credentials and serialized user data from app redirects', () => {
   const result = new URL(stripAuthCredentialsFromRedirect(
