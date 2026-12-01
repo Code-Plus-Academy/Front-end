@@ -740,18 +740,26 @@ function VerticalEngagementStack({
 /* ══════════════════════════════════════════════
    MAIN COMPONENT: PostDetail
 ══════════════════════════════════════════════ */
-export default function PostDetail({ overrideId } = {}) {
+export default function PostDetail({ overrideId, initialPost = null } = {}) {
   const params = useParams();
   const id = overrideId || params.id;
   const { user } = useAuth();
   const navigate = useNavigate();
   const { openSaveToContainer } = useSaveToContainer();
 
-  const [post, setPost] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [clapped, setClapped] = useState(false);
-  const [clapCount, setClapCount] = useState(0);
-  const [saved, setSaved] = useState(false);
+  const initialPostMatchesRoute = Boolean(
+    initialPost &&
+    id &&
+    (String(initialPost.id) === String(id) || String(initialPost.slug || '') === String(id))
+  );
+
+  const [post, setPost] = useState(initialPostMatchesRoute ? initialPost : null);
+  const [loading, setLoading] = useState(!initialPostMatchesRoute);
+  const [clapped, setClapped] = useState(Boolean(initialPostMatchesRoute && initialPost.is_clapped));
+  const [clapCount, setClapCount] = useState(
+    initialPostMatchesRoute ? (parseInt(initialPost.clap_count, 10) || 0) : 0
+  );
+  const [saved, setSaved] = useState(Boolean(initialPostMatchesRoute && initialPost.is_saved));
   const [commentCount, setCommentCount] = useState(null);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -768,31 +776,64 @@ export default function PostDetail({ overrideId } = {}) {
       return;
     }
 
-    setLoading(true);
+    const hasInitialPost = Boolean(
+      initialPost &&
+      id &&
+      (String(initialPost.id) === String(id) || String(initialPost.slug || '') === String(id))
+    );
+
+    // Hydrate from the server-rendered post immediately. The background request below
+    // refreshes viewer-specific state (claps/saves) without replacing the first render
+    // with loading skeletons.
+    if (hasInitialPost) {
+      setPost(initialPost);
+      setClapped(Boolean(initialPost.is_clapped));
+      setClapCount(parseInt(initialPost.clap_count, 10) || 0);
+      setSaved(Boolean(initialPost.is_saved));
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
+
     const isUuid = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(id);
     const endpoint = isUuid ? `/posts/${id}` : `/posts/slug/${id}`;
+    let active = true;
+
+    const applyPost = (nextPost) => {
+      if (!active || !nextPost) return;
+      setPost(nextPost);
+      setClapped(Boolean(nextPost.is_clapped));
+      setClapCount(parseInt(nextPost.clap_count, 10) || 0);
+      setSaved(Boolean(nextPost.is_saved));
+    };
 
     getGraphQLPostBySlugOrId(id)
       .then((p) => {
         if (!p) throw new Error('Post not found in GraphQL');
-        setPost(p);
-        setClapped(p.is_clapped || false);
-        setClapCount(parseInt(p.clap_count) || 0);
-        setSaved(p.is_saved || false);
+        applyPost(p);
       })
       .catch((gqlErr) => {
+        if (!active) return null;
         logGraphQLFallback({ feature: 'Feed', operation: 'getPostBySlugOrId', error: gqlErr, fallbackEndpoint: endpoint });
         return api.get(endpoint).then((r) => {
-          const p = r.data.post;
-          setPost(p);
-          setClapped(p.is_clapped || false);
-          setClapCount(parseInt(p.clap_count) || 0);
-          setSaved(p.is_saved || false);
+          const p = r.data?.post;
+          if (!p) throw new Error('Post missing from REST response');
+          applyPost(p);
         });
       })
-      .catch(() => setPost(null))
-      .finally(() => setLoading(false));
-  }, [id, navigate]);
+      .catch((err) => {
+        if (!active) return;
+        // Keep valid SSR content during transient API failures, but respect a confirmed 404.
+        if (!hasInitialPost || err?.response?.status === 404) setPost(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, navigate, initialPost]);
 
   useEffect(() => {
     if (!id) return;

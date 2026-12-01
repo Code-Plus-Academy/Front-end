@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import PostDetail from '../../../src/views/PostDetail';
 import { AppLayout } from '../../../src/components/layout/RouteWrappers';
+import { resolvePostPreviewImage } from '../../../src/utils/postPreviewImage.js';
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.codeplusacademy.in';
@@ -24,16 +25,34 @@ export async function generateMetadata({ params }) {
   if (!post) {
     return { title: 'Post Not Found' };
   }
+
+  const title = post.title || 'FocusGram post';
+  const description = post.description || `Read ${title} on FocusGram`;
+  const canonicalUrl = `${baseUrl}/posts/${post.id || post.slug || id}`;
+  const previewImage = resolvePostPreviewImage(post, baseUrl);
+  const socialImage = previewImage
+    ? [{ url: previewImage, alt: title }]
+    : [];
+
   return {
-    title: post.title,
-    description: post.description || `Read ${post.title} on FocusGram`,
+    title,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
     openGraph: {
-      title: post.title,
-      description: post.description,
+      title,
+      description,
       type: 'article',
-      url: `${baseUrl}/posts/${id}`,
-      images: post.thumbnail_url ? [post.thumbnail_url] : undefined,
-    }
+      url: canonicalUrl,
+      images: socialImage,
+    },
+    twitter: {
+      card: previewImage ? 'summary_large_image' : 'summary',
+      title,
+      description,
+      images: previewImage ? [previewImage] : [],
+    },
   };
 }
 
@@ -43,12 +62,13 @@ export default async function Page({ params }) {
   
   let jsonLd = null;
   if (post) {
+    const previewImage = resolvePostPreviewImage(post, baseUrl);
     jsonLd = {
       '@context': 'https://schema.org',
       '@type': post.type === 'tutorial' || post.type === 'article' ? 'Article' : 'SocialMediaPosting',
       headline: post.title,
       description: post.description,
-      image: post.thumbnail_url,
+      image: previewImage ? [previewImage] : undefined,
       datePublished: post.created_at,
       dateModified: post.updated_at || post.created_at,
       author: {
@@ -81,7 +101,7 @@ export default async function Page({ params }) {
       )}
       <AppLayout>
         <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg)' }} />}>
-          <PostDetail />
+          <PostDetail key={id} overrideId={id} initialPost={post} />
         </Suspense>
       </AppLayout>
     </>
