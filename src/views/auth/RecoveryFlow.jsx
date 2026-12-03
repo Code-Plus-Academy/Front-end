@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { Terminal, ArrowLeft, CheckCircle, AlertCircle, Shield } from 'lucide-react';
 import AuthTerminalLayout from '../../components/layout/AuthTerminalLayout';
 import VantaNetBackground from '../../components/layout/VantaNetBackground';
@@ -17,7 +17,15 @@ function PasswordRule({ met, label }) {
 
 export default function RecoveryFlow() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const tokenUrl = searchParams.get('token');
+  const safeLoginSearch = (() => {
+    const p = new URLSearchParams(location.search);
+    p.delete('token');
+    const qs = p.toString();
+    return qs ? `?${qs}` : '';
+  })();
+  const loginPath = `/login${safeLoginSearch}`;
   
   // Steps: 'select_method' | 'otp_verify' | 'create_password' | 'success' | 'invalid_token'
   const [step, setStep] = useState(tokenUrl ? 'create_password' : 'select_method');
@@ -124,7 +132,7 @@ export default function RecoveryFlow() {
           <p style={{ color: '#6b7280', fontSize: 12, lineHeight: 1.6, maxWidth: 280, margin: '0 auto 24px' }}>
             If <span style={{ color: '#c084fc', fontWeight: 700 }}>{email}</span> is registered, you will receive password reset instructions.
           </p>
-          <Link to="/login" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#6b7280', fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', textDecoration: 'none' }}>
+          <Link to={loginPath} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: '#6b7280', fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', textDecoration: 'none' }}>
             <ArrowLeft size={14} /> RETURN_TO_LOGIN
           </Link>
         </div>
@@ -143,7 +151,7 @@ export default function RecoveryFlow() {
           </div>
           <h2 style={{ color: '#ffffff', fontSize: '1.1rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 8 }}>Password Updated</h2>
           <p style={{ color: '#6b7280', fontSize: 12, lineHeight: 1.6, marginBottom: 24 }}>Your system key has been successfully updated.</p>
-          <Link to="/login" className="auth-btn-primary" style={{ display: 'inline-flex', maxWidth: 240, textDecoration: 'none' }}>
+          <Link to={loginPath} className="auth-btn-primary" style={{ display: 'inline-flex', maxWidth: 240, textDecoration: 'none' }}>
             <Terminal size={16} /> RETURN_TO_LOGIN
           </Link>
         </div>
@@ -220,7 +228,7 @@ export default function RecoveryFlow() {
         <button type="submit" disabled={status === 'loading'} className="auth-btn-primary">
           {status === 'loading' ? 'EXECUTING...' : 'EXECUTE_SELECTION'}
         </button>
-        <p className="auth-footer-text"><Link to="/login">← ABORT_SESSION</Link></p>
+        <p className="auth-footer-text"><Link to={loginPath}>← ABORT_SESSION</Link></p>
       </AuthTerminalLayout>
     );
   }
@@ -294,7 +302,7 @@ export default function RecoveryFlow() {
           {status === 'loading' ? 'UPDATING...' : 'COMMIT_NEW_KEY'}
         </button>
 
-        <p className="auth-footer-text"><Link to="/login">← CANCEL</Link></p>
+        <p className="auth-footer-text"><Link to={loginPath}>← CANCEL</Link></p>
       </AuthTerminalLayout>
     );
   }

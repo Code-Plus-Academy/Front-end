@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Terminal, ArrowLeft, CheckCircle } from 'lucide-react';
 import AuthTerminalLayout from '../../components/layout/AuthTerminalLayout';
 import VantaNetBackground from '../../components/layout/VantaNetBackground';
 import api from '../../api/axios';
 
 export default function ForgotPassword() {
+  const location = useLocation();
+  const loginPath = `/login${location.search || ''}`;
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('idle'); // idle | loading | success | error
 
@@ -55,7 +57,7 @@ export default function ForgotPassword() {
           <p style={{ color: '#6b7280', fontSize: 12, lineHeight: 1.6, maxWidth: 280, margin: '0 auto 24px' }}>
             If <span style={{ color: '#c084fc', fontWeight: 700 }}>{email}</span> is registered, you will receive password reset instructions.
           </p>
-          <Link to="/login" style={{
+          <Link to={loginPath} style={{
             display: 'inline-flex', alignItems: 'center', gap: 8,
             color: '#6b7280', fontSize: 11, letterSpacing: '0.08em', textTransform: 'uppercase', textDecoration: 'none',
           }}>
@@ -110,7 +112,7 @@ export default function ForgotPassword() {
 
       {/* Back link */}
       <p className="auth-footer-text">
-        <Link to="/login" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <Link to={loginPath} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <ArrowLeft size={13} /> RETURN_TO_LOGIN
         </Link>
       </p>
