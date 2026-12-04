@@ -112,17 +112,39 @@ export default function DmNewMessageView({
     debounceTimerRef.current = setTimeout(async () => {
       try {
         let results = [];
-        // Primary: Elasticsearch section people search
+        // Primary: Canonical Search v2 people retrieval
         try {
-          const esRes = await api.get('/search/section', {
-            params: { type: 'people', q: trimmed, limit: 20 }
+          const v2Res = await api.post('/v2/search', {
+            query: trimmed,
+            contentTypes: ['people'],
+            limit: 20,
           });
-          results = esRes.data?.items || [];
+          results = (v2Res.data?.items || []).map((item) => ({
+            id: item.id,
+            name: item.title || item.creator?.name || item.creator?.username,
+            username: item.creator?.username || item.title,
+            avatar_url: item.thumbnailUrl || item.creator?.avatarUrl || null,
+            bio: item.snippet || '',
+            account_type: item.metadata?.accountType || 'personal',
+            is_active: true,
+          }));
         } catch {
-          // Silent fallback to SQL/direct user search
+          // Fall through cleanly to legacy section people search
         }
 
-        // Secondary: users search endpoint
+        // Secondary: legacy section people search
+        if (!results || results.length === 0) {
+          try {
+            const esRes = await api.get('/search/section', {
+              params: { type: 'people', q: trimmed, limit: 20 }
+            });
+            results = esRes.data?.items || [];
+          } catch {
+            // Silent fallback to SQL/direct user search
+          }
+        }
+
+        // Tertiary: direct SQL users search endpoint
         if (!results || results.length === 0) {
           try {
             const sqlRes = await api.get('/users/search', {
@@ -170,7 +192,7 @@ export default function DmNewMessageView({
             role: u.role || '',
             account_type: u.account_type || 'learner',
             tech_interests: u.tech_interests || [],
-            is_active: Boolean(u.is_active || u.isActive),
+            is_active: u.is_active !== false && u.isActive !== false,
           });
         });
 

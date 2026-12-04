@@ -1308,19 +1308,24 @@ export default function SearchPage() {
             );
           })()}
 
-          {/* Other Dynamic Sections (People, Articles) */}
+          {/* Other Dynamic Sections (People, Articles, Notes, Posts) */}
           {results.sections.filter(s => s.type !== 'videos' && s.type !== 'shorts' && s.type !== 'more_videos').map((sec, i) => {
             if (!sec.items || sec.items.length === 0) return null;
 
             const sectionTitles = {
               'people': 'People',
               'articles': 'Articles',
-              'notes': 'Notes & Study Material'
+              'notes': 'Notes & Study Material',
+              'posts': 'Posts'
             };
             const displayTitle = sectionTitles[sec.type] || sec.type;
 
             const handleViewAll = () => {
-              const targetTab = sec.type === 'people' ? 'People' : (sec.type === 'articles' ? 'Articles' : (sec.type === 'notes' ? 'Notes' : 'All'));
+              const targetTab = sec.type === 'people'
+                ? 'People'
+                : (sec.type === 'articles'
+                    ? 'Articles'
+                    : (sec.type === 'notes' ? 'Notes' : (sec.type === 'posts' ? 'Posts' : 'All')));
               setActiveTab(targetTab);
               if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
             };
@@ -1384,7 +1389,7 @@ export default function SearchPage() {
               );
             }
 
-            if (sec.type === 'articles') {
+            if (sec.type === 'articles' || sec.type === 'posts') {
               return (
                 <div key={i} style={{ background: t.card, borderRadius: 20, padding: 18, border: `1px solid ${t.cardBorder}` }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
@@ -1400,7 +1405,22 @@ export default function SearchPage() {
                     </span>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {sec.items.map(article => <ArticleSearchCard key={article.id} article={article} t={t} />)}
+                    {sec.items.map(entry => (
+                      sec.type === 'posts'
+                        ? (
+                          <div
+                            key={entry.id}
+                            onClick={() => navigate(`/posts/${entry.slug || entry.id}`)}
+                            style={{ padding: '12px 0', borderBottom: `1px solid ${t.border}`, cursor: 'pointer' }}
+                          >
+                            <div style={{ fontSize: 14, fontWeight: 700, color: t.text }}>{entry.title}</div>
+                            {entry.description && (
+                              <div style={{ fontSize: 12, color: t.sub, marginTop: 4 }}>{entry.description}</div>
+                            )}
+                          </div>
+                        )
+                        : <ArticleSearchCard key={entry.id} article={entry} t={t} />
+                    ))}
                   </div>
                   {renderLoadMoreBtn()}
                 </div>
@@ -1414,9 +1434,12 @@ export default function SearchPage() {
     }
 
     // Specific Tabs Rendering
-    const typeMap = { 'Posts': 'videos', 'People': 'people', 'Articles': 'articles', 'Notes': 'notes' };
+    const typeMap = { 'Posts': 'posts', 'People': 'people', 'Articles': 'articles', 'Notes': 'notes' };
     const tabType = typeMap[activeTab];
-    const section = results.sections.find(s => s.type === tabType || (tabType === 'videos' && (s.type === 'more_videos' || s.type === 'shorts')));
+    const section = results.sections.find(s => (
+      s.type === tabType ||
+      (tabType === 'posts' && (s.type === 'videos' || s.type === 'more_videos' || s.type === 'shorts'))
+    ));
     
     if (!section || !section.items || section.items.length === 0) {
       return (
@@ -1449,23 +1472,51 @@ export default function SearchPage() {
     };
 
     if (activeTab === 'Posts') {
-      const allVideos = section.items;
+      const postsSec = results.sections.find(s => s.type === 'posts');
+      const videosSec = results.sections.find(s => s.type === 'videos' || s.type === 'more_videos');
+      const allPosts = postsSec?.items || [];
+      const allVideos = videosSec?.items || [];
       const visibleVideos = allVideos.slice(0, visibleVideoCount);
       const shortsSec = results.sections.find(s => s.type === 'shorts');
       const allShorts = shortsSec?.items || [];
-      
+
       return (
-        <div style={{ background: t.card, borderRadius: 20, padding: 18, border: `1px solid ${t.cardBorder}` }}>
-          <VideoDiscoveryBlock videos={visibleVideos} shorts={allShorts} query={query} />
-          {visibleVideoCount < allVideos.length ? (
-            <button onClick={() => setVisibleVideoCount(prev => prev + 6)} style={{
-              width: '100%', padding: 12, background: t.purpleTint, color: t.purple,
-              border: 'none', borderRadius: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'Inter',sans-serif",
-              transition: 'opacity 0.2s', marginTop: 16
-            }}>
-              Load more
-            </button>
-          ) : renderLoadMoreBtn()}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {allPosts.length > 0 && (
+            <div style={{ background: t.card, borderRadius: 20, padding: 18, border: `1px solid ${t.cardBorder}` }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 12px', color: t.text, fontFamily: "'Geist',sans-serif" }}>
+                Posts
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {allPosts.map(post => (
+                  <div
+                    key={post.id}
+                    onClick={() => navigate(`/posts/${post.slug || post.id}`)}
+                    style={{ padding: '12px 0', borderBottom: `1px solid ${t.border}`, cursor: 'pointer' }}
+                  >
+                    <div style={{ fontSize: 14, fontWeight: 700, color: t.text }}>{post.title}</div>
+                    {post.description && (
+                      <div style={{ fontSize: 12, color: t.sub, marginTop: 4 }}>{post.description}</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {(allVideos.length > 0 || allShorts.length > 0) && (
+            <div style={{ background: t.card, borderRadius: 20, padding: 18, border: `1px solid ${t.cardBorder}` }}>
+              <VideoDiscoveryBlock videos={visibleVideos} shorts={allShorts} query={query} />
+              {visibleVideoCount < allVideos.length ? (
+                <button onClick={() => setVisibleVideoCount(prev => prev + 6)} style={{
+                  width: '100%', padding: 12, background: t.purpleTint, color: t.purple,
+                  border: 'none', borderRadius: 12, fontWeight: 600, cursor: 'pointer', fontFamily: "'Inter',sans-serif",
+                  transition: 'opacity 0.2s', marginTop: 16
+                }}>
+                  Load more
+                </button>
+              ) : renderLoadMoreBtn()}
+            </div>
+          )}
         </div>
       );
     }

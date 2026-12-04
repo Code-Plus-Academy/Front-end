@@ -12,6 +12,19 @@
 
 import api from './axios';
 import { resolveCdnUrl } from '../utils/mediaUtils';
+import {
+  normalizeGraphQLSearchSection,
+  normalizeGraphQLSearchResults,
+  mapSearchV2ItemToLegacy,
+  mapSearchV2ResponseToLegacyResults,
+} from './searchV2Adapter';
+
+export {
+  normalizeGraphQLSearchSection,
+  normalizeGraphQLSearchResults,
+  mapSearchV2ItemToLegacy,
+  mapSearchV2ResponseToLegacyResults,
+};
 
 let isGraphQLCircuitOpen = false;
 let lastCircuitTripTime = 0;
@@ -1543,95 +1556,12 @@ export function normalizeGraphQLTopProfile(topProfileCard) {
   };
 }
 
-export function normalizeGraphQLSearchSection(section) {
-  if (!section) return null;
-  const items = (section.items || []).map(item => {
-    if (!item) return null;
-    if (section.type === 'people' || item.accountType !== undefined || item.account_type !== undefined) {
-      return {
-        ...item,
-        avatar_url: item.avatar_url || item.avatarUrl,
-        followers_count: item.followers_count || item.followersCount || 0,
-        following_count: item.following_count || item.followingCount || 0,
-        is_verified: item.is_verified !== undefined ? item.is_verified : (item.isVerified || false),
-        post_count: item.post_count || item.postCount || 0,
-      };
-    }
-    if (section.type === 'videos' || section.type === 'shorts') {
-      return {
-        ...item,
-        thumbnail_url: item.thumbnail_url || item.thumbnailUrl,
-        playback_url: item.playback_url || item.playbackUrl,
-        creator_avatar_url: item.creator_avatar_url || item.creatorAvatarUrl,
-        creator_username: item.creator_username || item.creatorUsername,
-        creator_name: item.creator_name || item.creatorName,
-        duration_secs: item.duration_secs || item.durationSecs,
-      };
-    }
-    if (section.type === 'articles') {
-      return {
-        ...item,
-        og_image_url: item.og_image_url || item.ogImageUrl,
-        creator_username: item.creator_username || item.creatorUsername,
-        creator_display_name: item.creator_display_name || item.creatorDisplayName,
-        creator_avatar_url: item.creator_avatar_url || item.creatorAvatarUrl,
-        creator_verified: item.creator_verified !== undefined ? item.creator_verified : item.creatorVerified,
-        clap_count: item.clap_count !== undefined ? item.clap_count : (item.clapCount || 0),
-        view_count: item.view_count !== undefined ? item.view_count : (item.viewCount || 0),
-        read_time_mins: item.read_time_mins || item.readTimeMins,
-        page_type: item.page_type || item.pageType || 'standard-article',
-        meta: item.meta || {},
-        content_blocks: item.content_blocks || item.contentBlocks || [],
-      };
-    }
-    if (section.type === 'notes') {
-      return {
-        ...item,
-        title: item.title || '',
-        slug: item.slug || item.id,
-        description: item.description || '',
-        type: item.type || 'notes',
-        file_url: item.file_url || item.fileUrl,
-        file_type: item.file_type || item.fileType || 'pdf',
-        scope: item.scope || 'global',
-        college_name: item.college_name || item.collegeName || '',
-        course_name: item.course_name || item.courseName || '',
-        subject_name: item.subject_name || item.subjectName || '',
-        topic_name: item.topic_name || item.topicName || '',
-        semester: item.semester || null,
-        uploader_name: item.uploader_name || item.uploaderName || '',
-        uploader_username: item.uploader_username || item.uploaderUsername || '',
-        upvote_count: item.upvote_count !== undefined ? item.upvote_count : (item.upvoteCount || 0),
-        download_count: item.download_count !== undefined ? item.download_count : (item.downloadCount || 0),
-        created_at: item.created_at || item.createdAt
-      };
-    }
-    return item;
-  }).filter(Boolean);
-
-  return {
-    type: section.type,
-    items,
-    hasMore: Boolean(section.hasMore),
-    total: section.total || items.length,
-    maxScore: section.maxScore || 0,
-  };
-}
-
-export function normalizeGraphQLSearchResults(results) {
-  if (!results) return { topProfileCard: null, sections: [] };
-  return {
-    topProfileCard: normalizeGraphQLTopProfile(results.topProfileCard),
-    sections: (results.sections || []).map(normalizeGraphQLSearchSection).filter(Boolean),
-  };
-}
-
 /* ─────────────────────────────────────────────────────────────────────────────
    TYPED FEED & EXPLORE API FUNCTIONS (Exported for view components)
 ───────────────────────────────────────────────────────────────────────────── */
 
 /**
- * Search multimodal explore index (videos, shorts, articles, people, topProfileCard)
+ * Search multimodal explore index (videos, shorts, articles, posts, notes, projects, people, topProfileCard)
  */
 export async function getGraphQLSearch({ query, limit = 12, offset = 0 }) {
   if (!query || !query.trim()) {
@@ -1645,18 +1575,26 @@ export async function getGraphQLSearch({ query, limit = 12, offset = 0 }) {
       feature: 'Search',
       operation: 'getGraphQLSearch',
       error: err,
-      fallbackEndpoint: '/search',
+      fallbackEndpoint: '/v2/search',
     });
     try {
-      const res = await api.get('/search', { params: { q: query, limit, offset } });
-      return normalizeGraphQLSearchResults(res.data);
+      const v2Res = await api.post('/v2/search', {
+        query: query.trim(),
+        limit: Math.min(Number(limit) || 12, 50),
+      });
+      return mapSearchV2ResponseToLegacyResults(v2Res.data);
     } catch {
-      return { topProfileCard: null, sections: [] };
+      try {
+        const res = await api.get('/search', { params: { q: query, limit, offset } });
+        return normalizeGraphQLSearchResults(res.data);
+      } catch {
+        return { topProfileCard: null, sections: [] };
+      }
     }
   }
 }
 
-const VALID_SEARCH_SECTION_TYPES = new Set(['videos', 'shorts', 'articles', 'people', 'notes']);
+const VALID_SEARCH_SECTION_TYPES = new Set(['videos', 'shorts', 'articles', 'people', 'notes', 'posts', 'projects']);
 
 /**
  * Fetch a specific search section with offset pagination
@@ -1675,13 +1613,37 @@ export async function getGraphQLSearchSection({ query = '', type, limit = 12, of
       feature: 'Search',
       operation: 'getGraphQLSearchSection',
       error: err,
-      fallbackEndpoint: `/search/${type}`,
+      fallbackEndpoint: cleanQuery.trim() ? '/v2/search' : `/search/section?type=${normalizedType}`,
     });
+    if (cleanQuery.trim()) {
+      try {
+        const v2Res = await api.post('/v2/search', {
+          query: cleanQuery.trim(),
+          contentTypes: [normalizedType],
+          limit: Math.min((Number(offset) || 0) + (Number(limit) || 12), 50),
+        });
+        const items = (v2Res.data?.items || []).map(mapSearchV2ItemToLegacy).filter(Boolean);
+        const safeOffset = Math.max(Number(offset) || 0, 0);
+        const safeLimit = Math.max(Number(limit) || 12, 1);
+        const sliced = items.slice(safeOffset, safeOffset + safeLimit);
+        return normalizeGraphQLSearchSection({
+          type: normalizedType,
+          items: sliced,
+          hasMore: items.length > safeOffset + safeLimit || Boolean(v2Res.data?.pageInfo?.hasMore),
+          total: items.length,
+          maxScore: sliced.length > 0 ? 10 : 0,
+        });
+      } catch {
+        // Continue to legacy section endpoint
+      }
+    }
     try {
-      const res = await api.get(`/search/${type}`, { params: { q: query || '', limit, offset } });
-      return normalizeGraphQLSearchSection(res.data);
+      const res = await api.get('/search/section', {
+        params: { type: normalizedType, q: cleanQuery, limit, offset },
+      });
+      return normalizeGraphQLSearchSection({ type: normalizedType, ...(res.data || {}) });
     } catch {
-      return { type, items: [], hasMore: false, total: 0, maxScore: 0 };
+      return { type: normalizedType, items: [], hasMore: false, total: 0, maxScore: 0 };
     }
   }
 }
@@ -1691,16 +1653,37 @@ export async function getGraphQLSearchSection({ query = '', type, limit = 12, of
  */
 export async function getGraphQLSearchSuggestions(query) {
   if (!query || !query.trim()) return [];
+  const cleanQ = query.trim();
   try {
-    const data = await fetchGraphQL(SEARCH_SUGGESTIONS_QUERY, { query: query.trim() });
-    return data?.searchSuggestions || [];
-  } catch (err) {
-    try {
-      const res = await api.get(`/search/suggest?q=${encodeURIComponent(query.trim())}`);
-      return res.data || [];
-    } catch {
-      return [];
+    const data = await fetchGraphQL(SEARCH_SUGGESTIONS_QUERY, { query: cleanQ });
+    const list = data?.searchSuggestions || [];
+    if (list.length > 0) return list;
+  } catch {
+    // Fall through cleanly to Search v2 suggestions
+  }
+  try {
+    const v2Res = await api.post('/v2/search/suggestions', { query: cleanQ, limit: 10 });
+    const d = v2Res.data || {};
+    const out = [];
+    for (const c of d.creatorSuggestions || []) {
+      const val = String(c.handle || '').replace(/^@/, '') || c.label;
+      if (val) out.push({ value: val, label: c.handle ? `${c.label} (${c.handle})` : c.label, logo: c.avatarUrl || null });
     }
+    for (const c of d.contentSuggestions || []) {
+      if (c.label) out.push({ value: c.label, label: c.label, logo: c.thumbnailUrl || null });
+    }
+    for (const qItem of d.querySuggestions || []) {
+      if (qItem.label) out.push({ value: qItem.value, label: qItem.label, logo: null });
+    }
+    if (out.length > 0) return out.slice(0, 10);
+  } catch {
+    // Fall through cleanly to legacy suggest endpoint
+  }
+  try {
+    const res = await api.get(`/search/suggest?q=${encodeURIComponent(cleanQ)}`);
+    return res.data || [];
+  } catch {
+    return [];
   }
 }
 
@@ -1723,6 +1706,21 @@ export async function getGraphQLSearchCreators({ query = null, accountType = nul
       error: err,
       fallbackEndpoint: '/users/search',
     });
+    if (query && String(query).trim()) {
+      try {
+        const v2Res = await api.post('/v2/search', {
+          query: String(query).trim(),
+          contentTypes: ['people'],
+          limit: Math.min(Number(limit) || 24, 50),
+        });
+        const v2Users = (v2Res.data?.items || []).map(mapSearchV2ItemToLegacy).filter(Boolean);
+        if (v2Users.length > 0) {
+          return v2Users.map(normalizeGraphQLUser).filter(Boolean);
+        }
+      } catch {
+        // Fall through cleanly to /users/search
+      }
+    }
     try {
       const params = { limit };
       if (query) params.q = query;
