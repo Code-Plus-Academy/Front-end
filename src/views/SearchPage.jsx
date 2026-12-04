@@ -10,6 +10,8 @@ import { TopProfileCard, PeopleCard } from '../components/people/PeopleCards';
 import VideoCard from '../components/videos/VideoCard';
 import VideoDiscoveryBlock from '../components/videos/VideoDiscoveryBlock';
 import { ShortCard } from '../components/videos/VideoShortsRow';
+import NoteCard from '../components/notes/NoteCard';
+import PostCard from '../components/posts/PostCard';
 import LazyImage from '../components/common/LazyImage';
 import {
   Search,
@@ -297,133 +299,6 @@ function ArticleSearchCard({ article, t }) {
           >
             bookmark
           </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// -------------------------------------------------------------
-// Note Search Card
-// -------------------------------------------------------------
-function NoteSearchCard({ note, t }) {
-  const navigate = useNavigate();
-  const noteType = note.type || 'notes';
-  const isPyq = noteType === 'question_paper';
-
-  const badgeBg = isPyq ? 'rgba(239, 68, 68, 0.12)' : 'rgba(14, 165, 233, 0.12)';
-  const badgeColor = isPyq ? '#EF4444' : '#0EA5E9';
-  const badgeBorder = isPyq ? 'rgba(239, 68, 68, 0.25)' : 'rgba(14, 165, 233, 0.25)';
-  const badgeLabel = isPyq ? 'PYQ' : (noteType === 'book' ? 'BOOK' : (noteType === 'cheatsheet' ? 'CHEATSHEET' : 'NOTES'));
-
-  const subjectOrTopic = note.subject_name || note.topic_name || note.course_name || '';
-
-  return (
-    <div
-      onClick={() => navigate(`/notes/resource/${note.slug || note.id}`)}
-      style={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        gap: 14,
-        padding: '14px 0',
-        borderBottom: `1px solid ${t.border}`,
-        cursor: 'pointer',
-        transition: 'opacity 0.2s',
-      }}
-      onMouseEnter={e => { e.currentTarget.style.opacity = 0.92; }}
-      onMouseLeave={e => { e.currentTarget.style.opacity = 1; }}
-    >
-      {/* Icon Badge */}
-      <div style={{
-        width: 44,
-        height: 44,
-        borderRadius: 12,
-        background: badgeBg,
-        border: `1px solid ${badgeBorder}`,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexShrink: 0,
-        color: badgeColor,
-      }}>
-        <GraduationCap size={22} />
-      </div>
-
-      {/* Details */}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
-          <span style={{
-            fontSize: 10,
-            fontWeight: 800,
-            padding: '2px 6px',
-            borderRadius: 4,
-            background: badgeBg,
-            color: badgeColor,
-            border: `1px solid ${badgeBorder}`,
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-          }}>
-            {badgeLabel}
-          </span>
-          {subjectOrTopic && (
-            <span style={{
-              fontSize: 11,
-              fontWeight: 600,
-              color: t.sub,
-              fontFamily: "'Inter', sans-serif",
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              maxWidth: 240,
-            }}>
-              {subjectOrTopic}
-            </span>
-          )}
-        </div>
-
-        <h4 style={{
-          fontSize: 14,
-          fontWeight: 700,
-          margin: '0 0 6px 0',
-          color: t.text,
-          fontFamily: "'Geist', sans-serif",
-          lineHeight: 1.35,
-          display: '-webkit-box',
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: 'vertical',
-          overflow: 'hidden',
-        }}>
-          {note.title}
-        </h4>
-
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          fontSize: 12,
-          color: t.muted,
-          fontFamily: "'Inter', sans-serif",
-          flexWrap: 'wrap',
-        }}>
-          {note.college_name && (
-            <span style={{
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              maxWidth: 200,
-            }}>
-              🏛️ {note.college_name}
-            </span>
-          )}
-          {note.uploader_name && (
-            <span>By {note.uploader_name}</span>
-          )}
-          {note.upvote_count !== undefined && note.upvote_count > 0 && (
-            <span>▲ {note.upvote_count} upvotes</span>
-          )}
-          {note.download_count !== undefined && note.download_count > 0 && (
-            <span>⬇ {note.download_count}</span>
-          )}
         </div>
       </div>
     </div>
@@ -1381,8 +1256,8 @@ export default function SearchPage() {
                       View all
                     </span>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {sec.items.map(note => <NoteSearchCard key={note.id} note={note} t={t} />)}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
+                    {sec.items.map(note => <NoteCard key={note.id} note={note} />)}
                   </div>
                   {renderLoadMoreBtn()}
                 </div>
@@ -1404,21 +1279,10 @@ export default function SearchPage() {
                       View all
                     </span>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: sec.type === 'posts' ? 14 : 4 }}>
                     {sec.items.map(entry => (
                       sec.type === 'posts'
-                        ? (
-                          <div
-                            key={entry.id}
-                            onClick={() => navigate(`/posts/${entry.slug || entry.id}`)}
-                            style={{ padding: '12px 0', borderBottom: `1px solid ${t.border}`, cursor: 'pointer' }}
-                          >
-                            <div style={{ fontSize: 14, fontWeight: 700, color: t.text }}>{entry.title}</div>
-                            {entry.description && (
-                              <div style={{ fontSize: 12, color: t.sub, marginTop: 4 }}>{entry.description}</div>
-                            )}
-                          </div>
-                        )
+                        ? <PostCard key={entry.id} post={entry} refSource="search" />
                         : <ArticleSearchCard key={entry.id} article={entry} t={t} />
                     ))}
                   </div>
@@ -1487,18 +1351,9 @@ export default function SearchPage() {
               <h3 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 12px', color: t.text, fontFamily: "'Geist',sans-serif" }}>
                 Posts
               </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {allPosts.map(post => (
-                  <div
-                    key={post.id}
-                    onClick={() => navigate(`/posts/${post.slug || post.id}`)}
-                    style={{ padding: '12px 0', borderBottom: `1px solid ${t.border}`, cursor: 'pointer' }}
-                  >
-                    <div style={{ fontSize: 14, fontWeight: 700, color: t.text }}>{post.title}</div>
-                    {post.description && (
-                      <div style={{ fontSize: 12, color: t.sub, marginTop: 4 }}>{post.description}</div>
-                    )}
-                  </div>
+                  <PostCard key={post.id} post={post} refSource="search" />
                 ))}
               </div>
             </div>
@@ -1535,8 +1390,8 @@ export default function SearchPage() {
     if (activeTab === 'Notes') {
       return (
         <div style={{ background: t.card, borderRadius: 20, padding: 18, border: `1px solid ${t.cardBorder}` }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {section.items.map(note => <NoteSearchCard key={note.id} note={note} t={t} />)}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
+            {section.items.map(note => <NoteCard key={note.id} note={note} />)}
           </div>
           {renderLoadMoreBtn()}
         </div>
