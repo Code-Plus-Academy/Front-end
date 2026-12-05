@@ -827,8 +827,8 @@ const handleCropConfirm = async () => {
     fd.append('file', croppedBlob, `cropped_${cropTarget}.jpg`);
     
     if (isBanner) {
-      fd.append('folder', 'banners');
-      const res = await api.post('/upload/media', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      fd.append('asset_type', 'banner');
+      const res = await api.post('/upload/profile-asset', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
       await api.patch('/account/profile', { banner_url: res.data.url });
       setBannerUrl(res.data.url);
       updateUser({ ...user, banner_url: res.data.url });
