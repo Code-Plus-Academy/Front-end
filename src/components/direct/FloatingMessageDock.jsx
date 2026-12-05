@@ -318,7 +318,7 @@ export default function FloatingMessageDock() {
           });
         }
 
-        // Upload to S3/Cloudinary in background and save to user library (direct client call via api)
+        // Upload content to S3 in background and save to user library (direct client call via api)
         const formData = new FormData();
         formData.append('file', file);
         formData.append('resource_type', 'image');
