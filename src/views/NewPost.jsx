@@ -333,8 +333,8 @@ export default function NewPost() {
   // ── Video Upload Handler ──
   const startFileUpload = async (file) => {
     if (!file) return;
-    if (file.size > 500 * 1024 * 1024) {
-      toast.error('Video file size exceeds 500 MB limit');
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error('Video file size exceeds the current 50 MB upload limit');
       return;
     }
 
@@ -646,8 +646,6 @@ export default function NewPost() {
             instagramImport.type === 'video'
           );
 
-          const inferredType = isCarousel ? 'carousel' : (hasVideoItem ? 'video' : 'image');
-
           const importPayload = {
             url: instagramImport.url,
             title: instagramImport.title || caption.slice(0, 100) || 'Community Post',
@@ -660,44 +658,28 @@ export default function NewPost() {
             visibility: 'public',
           };
 
-          let res;
-          try {
-            if (/instagram\.com\//i.test(instagramImport.url)) {
-              res = await api.post('/posts/import-instagram', importPayload);
-            } else {
-              throw new Error('Not an Instagram URL');
-            }
-          } catch (importErr) {
-            // Fallback to standard /posts creation with media list and thumbnail
-            const standardPayload = {
-              type: inferredType,
-              title: importPayload.title,
-              description: importPayload.description,
-              tags: socialTags,
-              aspect_ratio: importPayload.aspect_ratio,
-              source_link: instagramImport.url,
-              source_platform: instagramImport.source_platform || (/instagram\.com/i.test(instagramImport.url) ? 'instagram' : 'direct'),
-              original_creator_handle: instagramImport.original_creator_handle,
-              original_creator_name: instagramImport.original_creator_name,
-              thumbnail_url: instagramImport.media_items?.[0]?.url || null,
-              media: (instagramImport.media_items || []).map((m, idx) => ({
-                media_url: m.url,
-                media_type: m.type || (/\.(mp4|mov|webm|mkv)/i.test(m.url || '') ? 'video' : 'image'),
-                aspect_ratio: instagramImport.aspect_ratio || aspectRatio,
-                sort_order: idx,
-              })),
-              media_items: instagramImport.media_items,
-              visibility: 'public',
-            };
-            res = await api.post('/posts', standardPayload);
+          if (!/instagram\\.com\\//i.test(instagramImport.url)) {
+            throw new Error('A valid Instagram post URL is required');
           }
+
+          // Instagram media must pass through the dedicated ingestion endpoint.
+          // It stores every item permanently before creating the post.
+          // Never fall back to /posts with expiring third-party CDN URLs.
+          const res = await api.post('/posts/import-instagram', importPayload);
 
           const createdPost = res.data?.post || res.data;
 
           if (hasVideoItem && instagramImport.url && createdPost?.id) {
             try {
+              const persistedVideo = Array.isArray(createdPost.media)
+                ? createdPost.media.find(media =>
+                    media?.media_type === 'video' && typeof media.media_url === 'string' && media.media_url.trim()
+                  )
+                : null;
               const jobRes = await api.post('/videos/studio/publish', {
-                source_url: instagramImport.url,
+                // Prefer the durable media URL returned after backend ingestion.
+                // Fall back to the Instagram page for older response shapes.
+                source_url: persistedVideo?.media_url || instagramImport.url,
                 video_id: createdPost.id,
                 destination: 'feed',
                 feed_post_data: {
@@ -713,12 +695,12 @@ export default function NewPost() {
               }
             } catch (jobErr) {
               console.error('Background transcoding error:', jobErr);
-              if (instagramImport.media_items?.length > 0) {
-                toast.success('Post published to Community Feed with imported media!');
-                navigate(`/posts/${createdPost.id}?ref=new`);
-                return;
-              }
-              toast.error(jobErr.response?.data?.message || 'Failed to initialize video processing pipeline');
+              toast.error(
+                jobErr.response?.data?.message ||
+                'The post was created, but video processing could not be started.'
+              );
+              navigate(`/posts/${createdPost.id}?ref=new`);
+              return;
             }
           }
 
@@ -841,21 +823,31 @@ export default function NewPost() {
         const res = await api.post('/videos', payload);
         const videoId = res.data.video.id;
 
-        if (videoForm.source_platform === 'instagram' && videoForm.source_url) {
-          const canonicalUrl = videoForm.source_url.replace(/instagram\.com\/reels\//i, 'instagram.com/reel/');
+        const needsTranscoding = ['instagram', 'upload', 'direct'].includes(videoForm.source_platform);
+        if (needsTranscoding) {
+          const processingSourceUrl = videoForm.source_platform === 'instagram'
+            ? (videoForm.source_url || videoForm.video_url).replace(/instagram\\.com\\/reels\\//i, 'instagram.com/reel/')
+            : videoForm.video_url;
           try {
             const jobRes = await api.post('/videos/studio/publish', {
-              source_url: canonicalUrl,
+              source_url: processingSourceUrl,
               video_id: videoId,
             });
-            const jobId = jobRes.data.jobId;
+            const jobId = jobRes.data?.jobId;
+            if (!jobId) throw new Error('Video processing service did not return a job ID');
             setPublishingJobId(jobId);
             setPublishingVideoId(videoId);
             toast.success('Video processing pipeline initiated!');
             navigate(`/posts/publish?job_id=${jobId}&video_id=${videoId}`);
             return;
           } catch (jobErr) {
-            toast.error('Failed to initialize video processing pipeline');
+            toast.error(
+              jobErr.response?.data?.message ||
+              jobErr.response?.data?.error ||
+              jobErr.message ||
+              'Failed to initialize video processing pipeline'
+            );
+            return;
           }
         }
 
