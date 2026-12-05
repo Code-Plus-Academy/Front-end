@@ -929,7 +929,7 @@ title: title.trim(),
 
 <div style={{ width: `${uploadProgress}%`, height: '100%', background: 'linear-gradient(90deg, var(--green-dim), var(--green))', transition: 'width 0.25s ease' }} />
                   </div>
-                  <p style={{ fontSize: 11, color: 'var(--sub)', marginTop: 6 }}>Please wait while your file is securely transferred to Cloudinary...</p>
+                  <p style={{ fontSize: 11, color: 'var(--sub)', marginTop: 6 }}>Please wait while your file is securely transferred to S3...</p>
                 </div>
               )}
 
