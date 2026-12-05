@@ -4,7 +4,8 @@
  * Implements strict classification and routing rules:
  * - Instagram /p/       -> 'social' (Media Post)
  * - Instagram /reel(s)/ -> 'video'  (Video Explorer)
- * - YouTube watch/shorts/youtu.be -> 'video' (Video Explorer)
+ * - YouTube watch/youtu.be -> 'video' (Video Explorer)
+ * - YouTube Shorts URLs -> explicitly unsupported
  * - Direct video files  -> 'video'  (Video Explorer)
  * - Unsupported / Invalid -> returns isValid: false with explanatory error
  */
@@ -92,18 +93,17 @@ export function classifyMediaUrl(inputUrl) {
 
   // ─── 2. YouTube ──────────────────────────────────────────────────────────────
   if (hostname === 'youtube.com' || hostname.endsWith('.youtube.com') || hostname === 'youtu.be') {
-    // YouTube Shorts: /shorts/VIDEO_ID
-    const shortsMatch = pathname.match(/^\/shorts\/([A-Za-z0-9_-]{11})/i);
-    if (shortsMatch) {
-      const mediaId = shortsMatch[1];
+    // YouTube Shorts URL imports are intentionally unsupported.
+    // Reject before parsing watch/embed/short-video metadata.
+    if (pathname.toLowerCase() === '/shorts' || pathname.toLowerCase().startsWith('/shorts/')) {
       return {
-        isValid: true,
+        isValid: false,
         provider: 'youtube',
-        type: 'short',
-        mediaId,
-        targetWorkflow: 'video',
-        canonicalUrl: `https://www.youtube.com/shorts/${mediaId}`,
-        error: null,
+        type: 'unsupported',
+        mediaId: null,
+        targetWorkflow: null,
+        canonicalUrl: null,
+        error: 'YouTube Shorts links cannot be imported. Use a standard long-form YouTube video link or upload a video file.',
       };
     }
 
@@ -160,7 +160,7 @@ export function classifyMediaUrl(inputUrl) {
       mediaId: null,
       targetWorkflow: null,
       canonicalUrl: null,
-      error: 'Unsupported YouTube format. Use standard watch, shorts, or youtu.be links.',
+      error: 'Unsupported YouTube format. Use a standard watch, embed, or youtu.be link.',
     };
   }
 
