@@ -658,7 +658,7 @@ export default function NewPost() {
             visibility: 'public',
           };
 
-          if (!/instagram\\.com\\//i.test(instagramImport.url)) {
+          if (!/instagram\.com\//i.test(instagramImport.url)) {
             throw new Error('A valid Instagram post URL is required');
           }
 
@@ -826,7 +826,7 @@ export default function NewPost() {
         const needsTranscoding = ['instagram', 'upload', 'direct'].includes(videoForm.source_platform);
         if (needsTranscoding) {
           const processingSourceUrl = videoForm.source_platform === 'instagram'
-            ? (videoForm.source_url || videoForm.video_url).replace(/instagram\\.com\\/reels\\//i, 'instagram.com/reel/')
+            ? (videoForm.source_url || videoForm.video_url).replace(/instagram\.com\/reels\//i, 'instagram.com/reel/')
             : videoForm.video_url;
           try {
             const jobRes = await api.post('/videos/studio/publish', {
