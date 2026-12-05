@@ -95,7 +95,7 @@ export function classifyMediaUrl(inputUrl) {
   if (hostname === 'youtube.com' || hostname.endsWith('.youtube.com') || hostname === 'youtu.be') {
     // YouTube Shorts URL imports are intentionally unsupported.
     // Reject before parsing watch/embed/short-video metadata.
-    if (/^\\/shorts(?:\\/|$)/i.test(pathname)) {
+    if (pathname.toLowerCase() === '/shorts' || pathname.toLowerCase().startsWith('/shorts/')) {
       return {
         isValid: false,
         provider: 'youtube',
