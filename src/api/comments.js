@@ -18,11 +18,12 @@ export const COMMENT_CONTENT_TYPES = Object.freeze([
   'note',
 ]);
 
-const COMMENTS_V2_ENABLED = process.env.NEXT_PUBLIC_COMMENTS_V2_ENABLED === 'true';
+const COMMENTS_V2_ENABLED = process.env.NEXT_PUBLIC_COMMENTS_V2_ENABLED !== 'false';
 const ULID_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+let runtimeV2UpgradeRequired = false;
 
 export function isCommentsV2Enabled() {
-  return COMMENTS_V2_ENABLED;
+  return COMMENTS_V2_ENABLED || runtimeV2UpgradeRequired;
 }
 
 function normalizeTarget({ contentType, contentId }) {
@@ -55,6 +56,16 @@ function normalizeCommentPage(data) {
 
 function isV2DisabledResponse(error) {
   return error?.response?.status === 503;
+}
+
+function isUpgradeRequiredResponse(error) {
+  return (
+    error?.response?.status === 426 ||
+    error?.status === 426 ||
+    error?.extensions?.code === 'UPGRADE_REQUIRED' ||
+    error?.extensions?.http?.status === 426 ||
+    error?.response?.data?.error === 'UPGRADE_REQUIRED'
+  );
 }
 
 async function listLegacyComments(target, limit, cursor, { allowRestFallback = true } = {}) {
@@ -209,20 +220,69 @@ export function clearPendingCommentUlid(target, userId, parentId, ulid) {
   }
 }
 
+async function listV2Comments(normalized, { limit = 20, cursor = null } = {}) {
+  const response = await api.get(`${targetPath(normalized)}/comments`, {
+    params: { limit, ...(cursor ? { cursor } : {}) },
+  });
+  return normalizeCommentPage(response.data);
+}
+
+async function listV2Replies(normalized, parentId, { limit = 20, cursor = null } = {}) {
+  const response = await api.get(
+    `${targetPath(normalized)}/comments/${encodeURIComponent(parentId)}/replies`,
+    { params: { limit, ...(cursor ? { cursor } : {}) } },
+  );
+  return normalizeCommentPage(response.data);
+}
+
+async function createV2Comment(normalized, { text, parentId = null, ulid, files = [], attachmentKinds = [] }) {
+  const path = `${targetPath(normalized)}/comments`;
+  const effectiveUlid = ulid || createCommentUlid();
+  const payload = files.length ? new FormData() : { ulid: effectiveUlid, text };
+  if (files.length) {
+    payload.append('ulid', effectiveUlid);
+    payload.append('text', text || '');
+    payload.append('attachment_kinds', JSON.stringify(attachmentKinds));
+    files.forEach((file) => payload.append('attachments', file, file.name));
+  }
+  const response = parentId
+    ? await api.post(`${path}/${encodeURIComponent(parentId)}/replies`, payload, files.length ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined)
+    : await api.post(path, payload, files.length ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined);
+  return response.data?.item ?? response.data?.comment ?? response.data;
+}
+
+async function deleteV2Comment(normalized, commentId, { parentId = null } = {}) {
+  const response = await api.delete(`${targetPath(normalized)}/comments/${encodeURIComponent(commentId)}`, {
+    params: parentId ? { parent_id: parentId } : undefined,
+  });
+  return response.data;
+}
+
+async function getV2CommentCount(normalized) {
+  const response = await api.get(`${targetPath(normalized)}/comments/count`);
+  const count = response.data?.count ?? response.data?.comment_count;
+  return count === undefined || count === null ? null : Number(count);
+}
+
 export async function listComments(target, { limit = 20, cursor = null } = {}) {
   const normalized = normalizeTarget(target);
   if (isCommentsV2Enabled()) {
     try {
-      const response = await api.get(`${targetPath(normalized)}/comments`, {
-        params: { limit, ...(cursor ? { cursor } : {}) },
-      });
-      return normalizeCommentPage(response.data);
+      return await listV2Comments(normalized, { limit, cursor });
     } catch (error) {
       if (isV2DisabledResponse(error)) return listLegacyComments(normalized, limit, cursor, { allowRestFallback: false });
       throw error;
     }
   }
-  return listLegacyComments(normalized, limit, cursor);
+  try {
+    return await listLegacyComments(normalized, limit, cursor);
+  } catch (error) {
+    if (isUpgradeRequiredResponse(error)) {
+      runtimeV2UpgradeRequired = true;
+      return listV2Comments(normalized, { limit, cursor });
+    }
+    throw error;
+  }
 }
 
 export async function listCommentReplies(target, parentId, { limit = 20, cursor = null } = {}) {
@@ -230,35 +290,28 @@ export async function listCommentReplies(target, parentId, { limit = 20, cursor 
   if (!parentId) throw new TypeError('A parent comment ID is required');
   if (isCommentsV2Enabled()) {
     try {
-      const response = await api.get(
-        `${targetPath(normalized)}/comments/${encodeURIComponent(parentId)}/replies`,
-        { params: { limit, ...(cursor ? { cursor } : {}) } },
-      );
-      return normalizeCommentPage(response.data);
+      return await listV2Replies(normalized, parentId, { limit, cursor });
     } catch (error) {
       if (isV2DisabledResponse(error)) return listLegacyReplies(normalized, parentId, limit);
       throw error;
     }
   }
-  return listLegacyReplies(normalized, parentId, limit);
+  try {
+    return await listLegacyReplies(normalized, parentId, limit);
+  } catch (error) {
+    if (isUpgradeRequiredResponse(error)) {
+      runtimeV2UpgradeRequired = true;
+      return listV2Replies(normalized, parentId, { limit, cursor });
+    }
+    throw error;
+  }
 }
 
 export async function createComment(target, { text, parentId = null, ulid, files = [], attachmentKinds = [] }) {
   const normalized = normalizeTarget(target);
   if (isCommentsV2Enabled()) {
-    const path = `${targetPath(normalized)}/comments`;
     try {
-      const payload = files.length ? new FormData() : { ulid, text };
-      if (files.length) {
-        payload.append('ulid', ulid || '');
-        payload.append('text', text || '');
-        payload.append('attachment_kinds', JSON.stringify(attachmentKinds));
-        files.forEach((file) => payload.append('attachments', file, file.name));
-      }
-      const response = parentId
-        ? await api.post(`${path}/${encodeURIComponent(parentId)}/replies`, payload, files.length ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined)
-        : await api.post(path, payload, files.length ? { headers: { 'Content-Type': 'multipart/form-data' } } : undefined);
-      return response.data?.item ?? response.data?.comment ?? response.data;
+      return await createV2Comment(normalized, { text, parentId, ulid, files, attachmentKinds });
     } catch (error) {
       if (files.length) throw error;
       if (isV2DisabledResponse(error)) return createLegacyComment(normalized, text, parentId, { allowRestFallback: false });
@@ -266,45 +319,67 @@ export async function createComment(target, { text, parentId = null, ulid, files
     }
   }
   if (files.length) throw new Error('Photo and GIF comments are available when comments V2 is enabled.');
-  return createLegacyComment(normalized, text, parentId);
+  try {
+    return await createLegacyComment(normalized, text, parentId);
+  } catch (error) {
+    if (isUpgradeRequiredResponse(error)) {
+      runtimeV2UpgradeRequired = true;
+      return createV2Comment(normalized, { text, parentId, ulid, files, attachmentKinds });
+    }
+    throw error;
+  }
 }
 
 export async function editComment(target, commentId, { text, parentId = null }) {
+  const normalized = normalizeTarget(target);
   if (!isCommentsV2Enabled()) throw new Error('Comment editing will be available after comments V2 is enabled.');
   const response = await api.patch(
-    `${targetPath(target)}/comments/${encodeURIComponent(commentId)}`,
+    `${targetPath(normalized)}/comments/${encodeURIComponent(commentId)}`,
     { text, ...(parentId ? { parent_id: parentId } : {}) },
   );
   return response.data?.item ?? response.data?.comment ?? response.data;
 }
 
 export async function deleteComment(target, commentId, { parentId = null } = {}) {
+  const normalized = normalizeTarget(target);
   if (isCommentsV2Enabled()) {
     try {
-      const response = await api.delete(`${targetPath(target)}/comments/${encodeURIComponent(commentId)}`, {
-        params: parentId ? { parent_id: parentId } : undefined,
-      });
-      return response.data;
+      return await deleteV2Comment(normalized, commentId, { parentId });
     } catch (error) {
-      if (isV2DisabledResponse(error)) return deleteLegacyComment(normalizeTarget(target), commentId, { allowRestFallback: false });
+      if (isV2DisabledResponse(error)) return deleteLegacyComment(normalized, commentId, { allowRestFallback: false });
       throw error;
     }
   }
-  return deleteLegacyComment(normalizeTarget(target), commentId);
+  try {
+    return await deleteLegacyComment(normalized, commentId);
+  } catch (error) {
+    if (isUpgradeRequiredResponse(error)) {
+      runtimeV2UpgradeRequired = true;
+      return deleteV2Comment(normalized, commentId, { parentId });
+    }
+    throw error;
+  }
 }
 
 export async function getCommentCount(target) {
+  const normalized = normalizeTarget(target);
   if (isCommentsV2Enabled()) {
     try {
-      const response = await api.get(`${targetPath(target)}/comments/count`);
-      const count = response.data?.count ?? response.data?.comment_count;
-      return count === undefined || count === null ? null : Number(count);
+      return await getV2CommentCount(normalized);
     } catch (error) {
       if (!isV2DisabledResponse(error)) throw error;
-      const page = await listLegacyComments(normalizeTarget(target), 1, null, { allowRestFallback: false });
+      const page = await listLegacyComments(normalized, 1, null, { allowRestFallback: false });
       return page.count;
     }
   }
-  const page = await listLegacyComments(normalizeTarget(target), 1, null);
-  return page.count;
+  try {
+    const page = await listLegacyComments(normalized, 1, null);
+    return page.count;
+  } catch (error) {
+    if (isUpgradeRequiredResponse(error)) {
+      runtimeV2UpgradeRequired = true;
+      return getV2CommentCount(normalized);
+    }
+    throw error;
+  }
 }
