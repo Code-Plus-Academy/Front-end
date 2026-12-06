@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import nextConfig from '../next.config.mjs';
 import {
   buildPostShareMetadata,
   buildUnavailablePostMetadata,
@@ -58,4 +59,35 @@ test('unavailable posts do not inherit the generic website preview image', () =>
   assert.deepEqual(metadata.openGraph.images, []);
   assert.deepEqual(metadata.twitter.images, []);
   assert.deepEqual(metadata.robots, { index: false, follow: false });
+});
+
+
+test('generates canonical plural post URL for the supplied FocusGram UUID', () => {
+  const postId = '7d4eb786-0833-4e38-9e02-0e7df562eb75';
+  const metadata = buildPostShareMetadata(
+    { title: 'A public FocusGram post', description: 'A useful post.' },
+    { id: postId, baseUrl: 'https://codeplusacademy.in' },
+  );
+
+  assert.equal(
+    metadata.openGraph.url,
+    `https://codeplusacademy.in/posts/${postId}`,
+  );
+  assert.equal(
+    metadata.alternates.canonical,
+    `https://codeplusacademy.in/posts/${postId}`,
+  );
+});
+
+test('permanently redirects old singular post URLs to the canonical plural route', async () => {
+  const redirects = await nextConfig.redirects();
+  const legacyPostRedirect = redirects.find(
+    (redirect) => redirect.source === '/post/:id',
+  );
+
+  assert.deepEqual(legacyPostRedirect, {
+    source: '/post/:id',
+    destination: '/posts/:id',
+    permanent: true,
+  });
 });
