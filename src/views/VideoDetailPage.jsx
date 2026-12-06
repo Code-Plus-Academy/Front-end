@@ -243,7 +243,7 @@ function VideoPlayer({ video, t, isMobile, isCommentsOpen, onCloseComments, user
   // Prefer durable first-party media. Otherwise use only a provider-specific player URL.
   const externalSource = video.source_url || videoUrl;
   const embedUrl = (!isHlsUrl && !isDirect)
-    ? (video.embed_url || getEmbedUrl({ ...video, video_url: externalSource, source_url: externalSource }))
+    ? getEmbedUrl({ ...video, video_url: externalSource, source_url: externalSource })
     : null;
 
   const containerStyle = {

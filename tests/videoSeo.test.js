@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildVideoJsonLd, buildVideoSitemap, buildVideoSitemapIndex, durationToISO8601,
-  isDirectVideoUrl, isHlsVideoUrl, resolveVideoMedia, toAbsoluteHttpUrl,
+  isDirectVideoUrl, isHlsVideoUrl, isShortVideo, resolveVideoMedia, toAbsoluteHttpUrl,
 } from '../src/lib/videoSeo.js';
 
 const baseUrl = 'https://www.codeplusacademy.in';
@@ -13,6 +13,12 @@ const video = {
   thumbnail_url: 'https://cdn.codeplusacademy.in/thumbs/hls-delivery.webp',
   created_at: '2026-11-30T10:30:00.000Z', updated_at: '2026-12-01T10:30:00.000Z', duration: 245,
 };
+
+test('canonical content_type takes precedence over the legacy is_short flag', () => {
+  assert.equal(isShortVideo({ content_type: 'long', is_short: true }), false);
+  assert.equal(isShortVideo({ content_type: 'short', is_short: false }), true);
+  assert.equal(isShortVideo({ content_type: null, is_short: true }), true);
+});
 
 test('direct file classification is strict and excludes page URLs and executable schemes', () => {
   assert.equal(isDirectVideoUrl('https://cdn.example.com/clip.mp4?sig=x'), true);

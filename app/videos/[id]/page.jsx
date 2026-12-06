@@ -8,6 +8,7 @@ import {
   getPublicVideoForSeo,
   getSiteBaseUrl,
   getVideoCanonicalUrl,
+  isShortVideo,
   safeJsonLd,
   toAbsoluteHttpUrl,
 } from '../../../src/lib/videoSeo';
@@ -24,7 +25,7 @@ export async function generateMetadata({ params }) {
   const title = cleanVideoText(video.title, 180) || 'Video';
   const description = cleanVideoText(video.description || title, 155) || title;
   const thumbnail = toAbsoluteHttpUrl(video.thumbnail_url, baseUrl);
-  const isShort = video.content_type === 'short' || video.is_short === true;
+  const isShort = isShortVideo(video);
   return {
     title: isShort ? title + ' — Quick Bites' : title,
     description,

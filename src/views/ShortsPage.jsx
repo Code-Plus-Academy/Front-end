@@ -1062,7 +1062,7 @@ export default function ShortsPage({ initialShort = null } = {}) {
 
     const fetchTargetVideoIfNeeded = async (list) => {
       if (!initialId) return list;
-      const isShortRecord = (item) => Boolean(item && (item.content_type === 'short' || item.is_short === true));
+      const isShortRecord = (item) => Boolean(item && (item.content_type ? item.content_type === 'short' : item.is_short === true));
       if (hasInitialShort) {
         return [initialShort, ...list.filter(v => String(v.id) !== String(initialId))];
       }

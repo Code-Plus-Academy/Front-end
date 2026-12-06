@@ -160,10 +160,15 @@ function isoDate(value) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+export function isShortVideo(video) {
+  if (!video || typeof video !== 'object') return false;
+  if (video.content_type) return String(video.content_type).toLowerCase() === 'short';
+  return video.is_short === true;
+}
+
 export function getVideoCanonicalUrl(video, baseUrl = getSiteBaseUrl()) {
   if (!video || !video.id) return null;
-  const type = video.content_type || (video.is_short ? 'short' : 'long');
-  const route = type === 'short' ? 'shorts' : 'videos';
+  const route = isShortVideo(video) ? 'shorts' : 'videos';
   return baseUrl + '/' + route + '/' + encodeURIComponent(String(video.id));
 }
 

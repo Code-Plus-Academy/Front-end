@@ -7,6 +7,7 @@ import {
   getPublicVideoForSeo,
   getSiteBaseUrl,
   getVideoCanonicalUrl,
+  isShortVideo,
   safeJsonLd,
   toAbsoluteHttpUrl,
 } from '../../../src/lib/videoSeo';
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }) {
     return { title: 'Quick Bite unavailable', description: 'This Quick Bite is unavailable on FocusGram.', robots: { index: false, follow: false } };
   }
   const canonicalUrl = getVideoCanonicalUrl(video, baseUrl);
-  const isShort = video.content_type === 'short' || video.is_short === true;
+  const isShort = isShortVideo(video);
   const title = cleanVideoText(video.title, 180) || 'Quick Bite';
   const description = cleanVideoText(video.description || title, 155) || title;
   const thumbnail = toAbsoluteHttpUrl(video.thumbnail_url, baseUrl);
@@ -42,7 +43,7 @@ export default async function Page({ params }) {
   if (canonicalUrl !== baseUrl + '/shorts/' + encodeURIComponent(String(id))) {
     permanentRedirect(canonicalUrl);
   }
-  const isShort = video.content_type === 'short' || video.is_short === true;
+  const isShort = isShortVideo(video);
   if (!isShort) permanentRedirect(canonicalUrl);
   const jsonLd = buildVideoJsonLd(video, { baseUrl, canonicalUrl });
   return (
