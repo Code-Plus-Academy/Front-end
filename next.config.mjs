@@ -92,6 +92,14 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        // Historical Mobile builds emitted /post/:id. The canonical public
+        // route is /posts/:id; keep old messages shareable with a permanent
+        // redirect while all new shares emit the plural path.
+        source: '/post/:id',
+        destination: '/posts/:id',
+        permanent: true,
+      },
+      {
         source: '/articel/:path*',
         destination: '/articles/:path*',
         permanent: true,
