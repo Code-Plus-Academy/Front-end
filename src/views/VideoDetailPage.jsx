@@ -1024,7 +1024,7 @@ export default function VideoDetailPage({ initialVideo = null } = {}) {
       setError(null);
       // Refresh viewer-specific flags in the background without withholding SSR content.
       getGraphQLVideo(id).then((freshVideo) => {
-        if (!cancelled && freshVideo && freshVideo.content_type !== 'short' && !freshVideo.is_short) {
+        if (!cancelled && freshVideo && !(freshVideo.content_type ? freshVideo.content_type === 'short' : freshVideo.is_short === true)) {
           setVideo((current) => current ? { ...current, ...freshVideo } : freshVideo);
         }
       }).catch(() => {});
