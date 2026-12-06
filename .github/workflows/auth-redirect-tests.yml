@@ -1,6 +1,7 @@
 name: Auth redirect security tests
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [ "main" ]
   push:
@@ -17,4 +18,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:auth-redirects
+      - run: npm run test:video-seo
       - run: npm run build

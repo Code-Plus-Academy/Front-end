@@ -312,6 +312,8 @@ function HLSPlayer({ src, active, poster, paused }) {
           We control it exclusively via `video.muted = ...` in useEffect above. */}
       <video
         ref={vidRef}
+        src={src}
+        poster={poster || undefined}
         loop
         playsInline
         preload="auto"
@@ -412,6 +414,8 @@ function DirectPlayer({ src, active, poster, paused }) {
       {/* muted controlled via DOM ref only — not JSX prop (React muted-prop bug) */}
       <video
         ref={vidRef}
+        src={src}
+        poster={poster || undefined}
         loop
         playsInline
         preload="auto"
@@ -983,15 +987,15 @@ function NavArrows({ onUp, onDown, disabledUp, disabledDown }) {
 }
 
 // ─── Main ─────────────────────────────────────────────────────
-export default function ShortsPage() {
+export default function ShortsPage({ initialShort = null } = {}) {
   const { id: initialId } = useParams();
   const navigate          = useNavigate();
   const { user }          = useAuth();
   const { trackVideoEvent, GA_EVENTS } = useAnalytics();
   const { openSaveToContainer } = useSaveToContainer();
 
-  const [shorts,      setShorts]      = useState([]);
-  const [loading,     setLoading]     = useState(true);
+  const [shorts,      setShorts]      = useState(() => initialShort ? [initialShort] : []);
+  const [loading,     setLoading]     = useState(!initialShort);
   const [activeIdx,   setActiveIdx]   = useState(0);
   const [cursor,      setCursor]      = useState(null);
   const [hasMore,     setHasMore]     = useState(true);
@@ -1051,39 +1055,37 @@ export default function ShortsPage() {
       return;
     }
 
-    setLoading(true);
+    const hasInitialShort = Boolean(initialShort && String(initialShort.id) === String(initialId));
+    setLoading(!hasInitialShort);
     const p = new URLSearchParams({ limit: '12' });
     if (initialId) p.set('startId', initialId);
 
     const fetchTargetVideoIfNeeded = async (list) => {
       if (!initialId) return list;
-      const found = list.some(v => String(v.id) === String(initialId));
+      const isShortRecord = (item) => Boolean(item && (item.content_type ? item.content_type === 'short' : item.is_short === true));
+      if (hasInitialShort) {
+        return [initialShort, ...list.filter(v => String(v.id) !== String(initialId))];
+      }
+      const found = list.find(v => String(v.id) === String(initialId) && isShortRecord(v));
       if (found) return list;
-
       try {
         const singleVideo = await getGraphQLVideo(initialId);
-        if (singleVideo && singleVideo.id) {
+        if (singleVideo && String(singleVideo.id) === String(initialId) && isShortRecord(singleVideo)) {
           return [singleVideo, ...list.filter(v => String(v.id) !== String(initialId))];
         }
       } catch (e) {
         console.warn('[ShortsPage GraphQL] Could not fetch target short by ID:', e);
       }
-
       try {
-        const res = await api.get(`/videos/${initialId}`);
-        const singleVideo = res.data.video || res.data;
-        if (singleVideo && singleVideo.id) {
+        const res = await api.get(`/videos/${initialId}?content_type=short`);
+        const singleVideo = res.data?.video || res.data;
+        if (singleVideo && String(singleVideo.id) === String(initialId) && isShortRecord(singleVideo)) {
           return [singleVideo, ...list.filter(v => String(v.id) !== String(initialId))];
         }
       } catch (e) {
         console.warn('Could not fetch target short by ID, using removed placeholder:', e);
-        const removedPlaceholder = {
-          id: initialId,
-          title: 'Short Removed',
-          moderation_status: 'removed',
-          status: 'archived',
-        };
-        return [removedPlaceholder, ...list.filter(v => String(v.id) !== String(initialId))];
+        return [{ id: initialId, title: 'Short Removed', moderation_status: 'removed', status: 'archived' },
+          ...list.filter(v => String(v.id) !== String(initialId))];
       }
       return list;
     };
@@ -1140,7 +1142,7 @@ export default function ShortsPage() {
     };
 
     loadInitialShorts();
-  }, [initialId, location.state]);
+  }, [initialId, location.state, initialShort]);
 
   useEffect(() => {
     const obs = new IntersectionObserver(entries => {
