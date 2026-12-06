@@ -31,6 +31,6 @@ export default function robots() {
         '/api/download/*',
       ],
     },
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: [`${baseUrl}/sitemap.xml`, `${baseUrl}/video-sitemap.xml`],
   };
 }
