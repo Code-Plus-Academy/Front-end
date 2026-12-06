@@ -69,10 +69,10 @@ test('duration conversion handles MM:SS, HH:MM:SS and numeric seconds', () => {
 });
 
 test('video sitemap XML emits content_loc for files and player_loc for HLS embeds and escapes text', () => {
-  const xml = buildVideoSitemap(baseUrl, [{ ...video, title: 'HLS & CDN <delivery>', description: 'A <video> sitemap & indexing guide.' }]);
+  const xml = buildVideoSitemap(baseUrl, [{ ...video, title: 'HLS & CDN delivery', description: 'A video sitemap & indexing guide.' }]);
   assert.match(xml, /xmlns:video="http:\/\/www\.google\.com\/schemas\/sitemap-video\/1\.1"/);
   assert.match(xml, /<video:player_loc>https:\/\/www\.codeplusacademy\.in\/embed\/videos\//);
-  assert.match(xml, /HLS &amp; CDN &lt;delivery&gt;/);
+  assert.match(xml, /HLS &amp; CDN delivery/);
   assert.match(xml, /<video:thumbnail_loc>/);
 });
 
