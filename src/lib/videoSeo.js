@@ -113,14 +113,14 @@ function getExternalEmbedUrl(video) {
 
 export function resolveVideoMedia(video, baseUrl = getSiteBaseUrl()) {
   if (!video || typeof video !== 'object') return { contentUrl: null, embedUrl: null };
-  const directUrl = isDirectVideoUrl(video.video_url) ? toAbsoluteHttpUrl(video.video_url, baseUrl) : null;
-  if (directUrl) return { contentUrl: directUrl, embedUrl: null };
-  const externalEmbed = getExternalEmbedUrl(video);
-  if (externalEmbed) return { contentUrl: null, embedUrl: externalEmbed };
   if (isHlsVideoUrl(video.video_url)) {
     const playerUrl = baseUrl + '/embed/videos/' + encodeURIComponent(String(video.id));
     return { contentUrl: null, embedUrl: playerUrl };
   }
+  const directUrl = isDirectVideoUrl(video.video_url) ? toAbsoluteHttpUrl(video.video_url, baseUrl) : null;
+  if (directUrl) return { contentUrl: directUrl, embedUrl: null };
+  const externalEmbed = getExternalEmbedUrl(video);
+  if (externalEmbed) return { contentUrl: null, embedUrl: externalEmbed };
   return { contentUrl: null, embedUrl: null };
 }
 
