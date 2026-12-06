@@ -32,6 +32,30 @@ test('does not use a video URL as the social preview image', () => {
   assert.equal(selectPostShareImage(post, baseUrl), null);
 });
 
+test('rejects a video stream mistakenly stored in thumbnail_url', () => {
+  const post = {
+    thumbnail_url: 'https://cdn.example.com/clip.mp4',
+    media: [
+      { media_type: 'video', media_url: 'https://cdn.example.com/clip.mp4' },
+    ],
+  };
+  assert.equal(selectPostShareImage(post, baseUrl), null);
+});
+
+test('uses a real image when the stored thumbnail points to video media', () => {
+  const post = {
+    thumbnail_url: 'https://cdn.example.com/clip.mp4',
+    media: [
+      { media_type: 'video', media_url: 'https://cdn.example.com/clip.mp4', sort_order: 0 },
+      { media_type: 'image', media_url: 'https://cdn.example.com/poster.webp', sort_order: 1 },
+    ],
+  };
+  assert.equal(
+    selectPostShareImage(post, baseUrl),
+    'https://cdn.example.com/poster.webp',
+  );
+});
+
 test('uses image file storage URLs as a final image fallback', () => {
   const post = { files: [{ file_type: 'image/jpeg', storage_url: '/uploads/post.jpg' }] };
   assert.equal(selectPostShareImage(post, baseUrl), 'https://www.codeplusacademy.in/uploads/post.jpg');
