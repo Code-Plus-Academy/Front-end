@@ -1,4 +1,4 @@
-import { resolveCdnUrl } from '../utils/mediaUtils';
+import { resolveCdnUrl } from '../utils/mediaUtils.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DIRECT_MEDIA = /\.(?:3gp|3g2|asf|avi|divx|m2v|m4v|mkv|mov|mp4|mpeg|mpg|ogv|ogg|webm|wmv)(?:$|[?#])/i;
