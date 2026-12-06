@@ -209,6 +209,7 @@ function HLSVideo({ src, poster, onError, videoTitle, videoId }) {
   return (
     <video
       ref={vidRef}
+      src={src}
       poster={poster || undefined}
       controls
       preload="metadata"
@@ -237,11 +238,13 @@ function VideoPlayer({ video, t, isMobile, isCommentsOpen, onCloseComments, user
   const platform = video.source_platform || detectPlatform(videoUrl || video.source_url);
   const platformMeta = PLATFORM_META[platform] || null;
 
-  const isYouTube = videoUrl && /youtu\.be|youtube\.com/i.test(videoUrl);
-  const isHlsUrl  = videoUrl && /\.m3u8(\?|$)/i.test(videoUrl);
-  const isDirect  = videoUrl && isDirectVideo(videoUrl) && !isHlsUrl;
-
-  const embedUrl = isYouTube ? getEmbedUrl({ ...video, source_platform: 'youtube', source_url: videoUrl }) : null;
+  const isHlsUrl = videoUrl && /\.m3u8(\?|$)/i.test(videoUrl);
+  const isDirect = videoUrl && isDirectVideo(videoUrl) && !isHlsUrl;
+  // Prefer durable first-party media. Otherwise use only a provider-specific player URL.
+  const externalSource = video.source_url || videoUrl;
+  const embedUrl = (!isHlsUrl && !isDirect)
+    ? (video.embed_url || getEmbedUrl({ ...video, video_url: externalSource, source_url: externalSource }))
+    : null;
 
   const containerStyle = {
     position: 'relative',
@@ -991,7 +994,7 @@ function PageSkeleton({ t, isMobile }) {
 }
 
 // ── Main Page ──────────────────────────────────────────────────────────────────
-export default function VideoDetailPage() {
+export default function VideoDetailPage({ initialVideo = null } = {}) {
   const { id } = useParams();
   const navigate = useNavigate();
   const t = useT();
@@ -999,14 +1002,14 @@ export default function VideoDetailPage() {
   const { openSaveToContainer, isItemSaved } = useSaveToContainer();
   const isMobile = useIsMobile();
   const commentRef = useRef(null);
-  const [mounted, setMounted] = useState(false);
+  const [mounted, setMounted] = useState(Boolean(initialVideo));
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const [video, setVideo]     = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [video, setVideo]     = useState(initialVideo);
+  const [loading, setLoading] = useState(!initialVideo);
   const [error, setError]     = useState(null);
   const [isCommentsOpen, setIsCommentsOpen] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -1015,6 +1018,19 @@ export default function VideoDetailPage() {
   useEffect(() => {
     if (!id) return;
     let cancelled = false;
+    if (initialVideo && String(initialVideo.id) === String(id)) {
+      setVideo(initialVideo);
+      setLoading(false);
+      setError(null);
+      // Refresh viewer-specific flags in the background without withholding SSR content.
+      getGraphQLVideo(id).then((freshVideo) => {
+        if (!cancelled && freshVideo && freshVideo.content_type !== 'short' && !freshVideo.is_short) {
+          setVideo((current) => current ? { ...current, ...freshVideo } : freshVideo);
+        }
+      }).catch(() => {});
+      return () => { cancelled = true; };
+    }
+
     setLoading(true);
     setError(null);
 
@@ -1031,7 +1047,7 @@ export default function VideoDetailPage() {
         if (cancelled) return;
         console.warn('[VideoDetailPage GraphQL] Falling back to REST:', err?.message);
         try {
-          const r = await api.get(`/videos/${id}`);
+          const r = await api.get(`/videos/${id}?content_type=long`);
           if (!cancelled) setVideo(r.data.video);
         } catch (restErr) {
           if (!cancelled) setError(restErr.response?.status === 404 ? 'not_found' : 'error');
@@ -1043,7 +1059,7 @@ export default function VideoDetailPage() {
 
     loadVideo();
     return () => { cancelled = true; };
-  }, [id]);
+  }, [id, initialVideo]);
 
   // Optimistic like toggle
   const handleLike = useCallback(async () => {
@@ -1098,7 +1114,7 @@ export default function VideoDetailPage() {
   }, [loading, video, navigate]);
 
   // ── Render ──────────────────────────────────────────────────────────────────
-  if (!mounted) {
+  if (!mounted && !initialVideo) {
     return (
       <>
         <Helmet>
