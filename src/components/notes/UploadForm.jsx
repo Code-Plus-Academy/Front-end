@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'react-hot-toast';
 import useAnalytics from '../../hooks/useAnalytics';
 import api from '../../api/axios';
+import { isCanonicalSurfaceEnabled, uploadViaCanonicalLifecycle } from '../../lib/mediaAssetClient';
 
 export default function UploadForm({ action, initialNote }) {
   const router = useRouter();
@@ -228,44 +229,52 @@ export default function UploadForm({ action, initialNote }) {
     }
 
     setLoading(true);
-    setUploadProgress(25);
-
-    const progressTimer = setInterval(() => {
-      setUploadProgress(prev => (prev < 85 ? prev + 15 : prev));
-    }, 250);
+    setUploadProgress(5);
 
     try {
       let uploadedUrl = '';
 
-      // 1. Primary: Direct presigned S3 upload via API client (bypasses Vercel proxy, fastest, no body limits)
-      try {
-        const presignRes = await api.get('/upload/presign', {
-          params: {
-            filename: file.name,
-            type: file.type || 'application/octet-stream',
-            folder: 'media',
-            size: String(file.size),
-          },
+      if (isCanonicalSurfaceEnabled('notes')) {
+        const canonical = await uploadViaCanonicalLifecycle({
+          apiClient: api,
+          file,
+          purpose: 'course_material',
+          onProgress: (pct) => setUploadProgress(pct),
         });
+        uploadedUrl = canonical.deliveryPath;
+      }
 
-        const presignData = presignRes?.data || {};
-        if (presignData.uploadUrl) {
-          setUploadProgress(60);
-
-          const putRes = await fetch(presignData.uploadUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': file.type || 'application/octet-stream' },
-            body: file,
+      // 1. Primary: Direct presigned S3 upload via API client (bypasses Vercel proxy, fastest, no body limits)
+      if (!uploadedUrl) {
+        try {
+          const presignRes = await api.get('/upload/presign', {
+            params: {
+              filename: file.name,
+              type: file.type || 'application/octet-stream',
+              folder: 'media',
+              size: String(file.size),
+            },
           });
 
-          if (!putRes.ok) {
-            throw new Error(`S3 direct upload failed (status ${putRes.status}).`);
-          }
+          const presignData = presignRes?.data || {};
+          if (presignData.uploadUrl) {
+            setUploadProgress(60);
 
-          uploadedUrl = presignData.cdnUrl || presignData.url || '';
+            const putRes = await fetch(presignData.uploadUrl, {
+              method: 'PUT',
+              headers: { 'Content-Type': file.type || 'application/octet-stream' },
+              body: file,
+            });
+
+            if (!putRes.ok) {
+              throw new Error(`S3 direct upload failed (status ${putRes.status}).`);
+            }
+
+            uploadedUrl = presignData.cdnUrl || presignData.url || '';
+          }
+        } catch (presignErr) {
+          console.warn('Presigned direct upload unavailable, falling back to direct API upload:', presignErr);
         }
-      } catch (presignErr) {
-        console.warn('Presigned direct upload unavailable, falling back to direct API upload:', presignErr);
       }
 
       // 2. Fallback: Direct backend upload via Axios (calls API directly, never hits Vercel proxy)
@@ -288,8 +297,6 @@ export default function UploadForm({ action, initialNote }) {
         uploadedUrl = data.url || data.fileUrl || data.secure_url || data.path || '';
       }
 
-      clearInterval(progressTimer);
-
       if (uploadedUrl) {
         setUploadProgress(100);
         setFileUrl(uploadedUrl);
@@ -303,7 +310,6 @@ export default function UploadForm({ action, initialNote }) {
         toast.error(errMsg);
       }
     } catch (err) {
-      clearInterval(progressTimer);
       setUploadProgress(0);
       console.error('File Upload Exception:', err);
       const errMsg = err.message || 'Network exception during file transfer. Check connection or use Google Drive link.';

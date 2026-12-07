@@ -29,6 +29,7 @@ export async function POST(req) {
     const cookieStore = await cookies();
     const cpaToken = cookieStore.get('cpa_token')?.value;
     const authHeader = req.headers.get('authorization');
+    const idempotencyKey = req.headers.get('idempotency-key');
     const userAgent = req.headers.get('user-agent') || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
 
     const headers = {
@@ -40,6 +41,9 @@ export async function POST(req) {
     }
     if (authHeader) {
       headers['Authorization'] = authHeader;
+    }
+    if (idempotencyKey) {
+      headers['Idempotency-Key'] = idempotencyKey;
     }
 
     let res;
