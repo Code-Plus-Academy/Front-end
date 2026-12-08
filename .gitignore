@@ -1,7 +1,10 @@
 node_modules
 .next
+dist
+.vinext
 .open-next
 .wrangler
+.cloudflare
 .env
 .env*.local
 .env.*
