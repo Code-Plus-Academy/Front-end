@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "cpa-nextjs",
+  "name": "front-end",
   "compatibility_date": "2026-12-08",
   "compatibility_flags": ["nodejs_compat"],
   "main": "vinext/server/fetch-handler",
