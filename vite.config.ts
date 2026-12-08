@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import vinext from "vinext";
@@ -33,9 +34,29 @@ function workersGrpcShimPlugin(): Plugin {
   };
 }
 
+function workersClientCleanupPlugin(): Plugin {
+  return {
+    name: "cpa-workers-client-cleanup",
+    applyToEnvironment(env) {
+      return env.name === "client";
+    },
+    closeBundle() {
+      const clientOutDir = path.resolve(
+        this.environment.config.root,
+        this.environment.config.build.outDir
+      );
+      // Wrangler reads `_redirects` directly from disk even when listed in `.assetsignore`.
+      for (const file of ["_redirects", "_routes.json"]) {
+        fs.rmSync(path.join(clientOutDir, file), { force: true });
+      }
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     workersGrpcShimPlugin(),
+    workersClientCleanupPlugin(),
     vinext({
       cache: {
         cdn: workersCacheCdnAdapter(),
