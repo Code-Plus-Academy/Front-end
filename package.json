@@ -13,7 +13,8 @@
     "cf:check": "vinext check",
     "start": "next start",
     "test:share-metadata": "node --test tests/shareMetadata.test.js",
-    "test:auth-redirects": "node --test tests/authRedirects.test.js"
+    "test:auth-redirects": "node --test tests/authRedirects.test.js",
+    "test:comments": "node --test tests/commentsApi.test.js"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.4",
