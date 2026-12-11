@@ -41,14 +41,16 @@ test('browser refresh reuses the initiating request correlation ID', async () =>
   process.env.NEXT_PUBLIC_API_BASE_URL = `http://127.0.0.1:${address.port}/api`;
   const stored = new Map();
 
+  const localStorageMock = {
+    getItem: (key) => stored.get(key) ?? null,
+    setItem: (key, value) => stored.set(key, value),
+    removeItem: (key) => stored.delete(key),
+  };
+  globalThis.localStorage = localStorageMock;
   globalThis.window = {
     location: { hostname: '127.0.0.1', pathname: '/feed', search: '' },
     crypto: webcrypto,
-    localStorage: {
-      getItem: (key) => stored.get(key) ?? null,
-      setItem: (key, value) => stored.set(key, value),
-      removeItem: (key) => stored.delete(key),
-    },
+    localStorage: localStorageMock,
   };
 
   try {
@@ -71,6 +73,7 @@ test('browser refresh reuses the initiating request correlation ID', async () =>
   } finally {
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     delete globalThis.window;
+    delete globalThis.localStorage;
     if (previousBaseUrl === undefined) delete process.env.NEXT_PUBLIC_API_BASE_URL;
     else process.env.NEXT_PUBLIC_API_BASE_URL = previousBaseUrl;
   }
