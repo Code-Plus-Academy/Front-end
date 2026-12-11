@@ -49,8 +49,21 @@ const api = axios.create({
   },
 });
 
+const createRequestCorrelationId = () => {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (value) => value.toString(16).padStart(2, '0')).join('');
+};
+
 api.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
+    config.headers = config.headers || {};
+    if (!config.headers['X-Correlation-ID']) {
+      config.headers['X-Correlation-ID'] = createRequestCorrelationId();
+    }
+    config.headers['X-Client'] = 'focusgram-web';
+
     const token = localStorage.getItem('cpa_access_token');
     if (token && !config.headers['Authorization']) {
       config.headers['Authorization'] = `Bearer ${token}`;
@@ -104,7 +117,13 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const refreshRes = await api.post('/auth/refresh');
+        const correlationId = originalRequest.headers?.['X-Correlation-ID'];
+        const refreshRes = await api.post('/auth/refresh', null, {
+          headers: {
+            'X-Client': 'focusgram-web',
+            ...(correlationId ? { 'X-Correlation-ID': correlationId } : {}),
+          },
+        });
         const newAccessToken = refreshRes.data?.access_token;
         if (newAccessToken) {
           if (typeof window !== 'undefined') {
