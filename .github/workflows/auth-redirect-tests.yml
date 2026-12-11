@@ -17,4 +17,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:auth-redirects
+      - run: npm run test:auth-correlation
       - run: npm run build
