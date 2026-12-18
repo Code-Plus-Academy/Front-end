@@ -7,6 +7,12 @@
  * This ensures the `cpa_token` HTTP-only cookie is sent on every request cross-origin.
  */
 import axios from 'axios';
+import {
+  AUTH_STATUS_EVENT,
+  classifyRefreshFailure,
+  createRefreshCoordinator,
+  generateCorrelationId,
+} from '../utils/authRefreshManager';
 
 const PROD_API_URL = 'https://api.codeplusacademy.in/api';
 
@@ -46,10 +52,18 @@ const api = axios.create({
   withCredentials: true, // REQUIRED — sends cpa_token HTTP-only cookie cross-origin
   headers: {
     'Content-Type': 'application/json',
+    'X-Client': 'focusgram-web',
   },
 });
 
 api.interceptors.request.use((config) => {
+  config.headers = config.headers || {};
+  if (!config.headers['X-Correlation-ID'] && !config.headers['x-correlation-id']) {
+    config.headers['X-Correlation-ID'] = generateCorrelationId();
+  }
+  if (!config.headers['X-Client']) {
+    config.headers['X-Client'] = 'focusgram-web';
+  }
   if (typeof window !== 'undefined') {
     const token = localStorage.getItem('cpa_access_token');
     if (token && !config.headers['Authorization']) {
@@ -60,23 +74,55 @@ api.interceptors.request.use((config) => {
 });
 
 // Auth is handled via HTTP-only cookie (withCredentials: true above).
-// No localStorage token interceptor — intentionally removed to prevent XSS token theft.
+// Access tokens live strictly in memory/localStorage and NEVER overwrite cpa_token via document.cookie.
 
 // These endpoints return 401 as part of normal auth flow — do NOT trigger automatic /refresh loop or page redirect
 const AUTH_EXPLICIT_ENDPOINTS = ['/auth/login', '/auth/register', '/auth/verify-otp', '/auth/me', '/auth/refresh', '/career/positions'];
 
-let isRefreshing = false;
-let failedQueue = [];
+const emitAuthStatus = (detail) => {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent(AUTH_STATUS_EVENT, { detail }));
+  }
+};
 
-const processQueue = (error, token = null) => {
-  failedQueue.forEach(prom => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
+export const clearStoredAuthCredentials = () => {
+  if (typeof window !== 'undefined') {
+    localStorage.removeItem('cpa_access_token');
+    localStorage.removeItem('cpa_refresh_token');
+    localStorage.removeItem('cpa_user');
+  }
+  delete api.defaults.headers.common['Authorization'];
+};
+
+export const refreshCoordinator = createRefreshCoordinator({
+  performRefresh: async () => {
+    const refreshRes = await api.post('/auth/refresh', undefined, {
+      headers: {
+        'X-Correlation-ID': generateCorrelationId(),
+        'X-Client': 'focusgram-web',
+      },
+    });
+    return refreshRes.data?.access_token || refreshRes.data?.accessToken || null;
+  },
+  onBroadcastEvent: (msg) => {
+    if (msg?.type === 'TOKEN_REFRESHED' && msg.accessToken) {
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('cpa_access_token', msg.accessToken);
+      }
+      api.defaults.headers.common['Authorization'] = `Bearer ${msg.accessToken}`;
+      emitAuthStatus({ status: 'authenticated' });
+    } else if (msg?.type === 'SIGNED_OUT') {
+      clearStoredAuthCredentials();
+      emitAuthStatus({ status: 'unauthenticated', reason: msg.reason || 'signed_out' });
     }
-  });
-  failedQueue = [];
+  },
+});
+
+export const refreshSessionAccessToken = async ({ staleAccessToken = null, force = false } = {}) => {
+  const newAccessToken = await refreshCoordinator.runSingleFlight({ staleAccessToken, force });
+  api.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
+  emitAuthStatus({ status: 'authenticated' });
+  return newAccessToken;
 };
 
 api.interceptors.response.use(
@@ -87,59 +133,50 @@ api.interceptors.response.use(
     const isExpectedAuth = AUTH_EXPLICIT_ENDPOINTS.some(path => url.includes(path));
 
     if (error.response?.status === 401 && !isExpectedAuth && originalRequest && !originalRequest._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then((token) => {
-            if (token) {
-              originalRequest.headers['Authorization'] = `Bearer ${token}`;
-            }
-            return api(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
-      }
-
       originalRequest._retry = true;
-      isRefreshing = true;
+      const authHeader = originalRequest.headers?.['Authorization'] || originalRequest.headers?.Authorization;
+      const staleAccessToken =
+        typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
+          ? authHeader.slice(7).trim()
+          : null;
 
       try {
-        const refreshRes = await api.post('/auth/refresh');
-        const newAccessToken = refreshRes.data?.access_token;
-        if (newAccessToken) {
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('cpa_access_token', newAccessToken);
-          }
-          api.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
-          originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
-        }
-        processQueue(null, newAccessToken);
+        const newAccessToken = await refreshSessionAccessToken({ staleAccessToken });
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
         return api(originalRequest);
       } catch (refreshErr) {
-        processQueue(refreshErr, null);
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem('cpa_access_token');
-          localStorage.removeItem('cpa_refresh_token');
-          delete api.defaults.headers.common['Authorization'];
+        const classification = classifyRefreshFailure(refreshErr);
+        if (classification.clearCredentials) {
+          clearStoredAuthCredentials();
+          refreshCoordinator.broadcast({ type: 'SIGNED_OUT', reason: classification.code });
+          emitAuthStatus({ status: 'unauthenticated', reason: classification.code });
 
-          // Only redirect to login if currently on a strictly protected route
-          const protectedPrefixes = [
-            '/feed', '/network', '/direct', '/saved', '/notifications',
-            '/settings', '/creator/dashboard', '/posts/new',
-            '/notes/upload', '/notes/colleges/add', '/support/manage',
-            '/support/claims', '/support/standing'
-          ];
-          const currentPath = window.location.pathname;
-          const isProtectedRoute = protectedPrefixes.some(prefix => currentPath.startsWith(prefix));
+          if (typeof window !== 'undefined') {
+            // Only redirect to login if currently on a strictly protected route
+            const protectedPrefixes = [
+              '/feed', '/network', '/direct', '/saved', '/notifications',
+              '/settings', '/creator/dashboard', '/posts/new',
+              '/notes/upload', '/notes/colleges/add', '/support/manage',
+              '/support/claims', '/support/standing'
+            ];
+            const currentPath = window.location.pathname;
+            const isProtectedRoute = protectedPrefixes.some(prefix => currentPath.startsWith(prefix));
 
-          if (isProtectedRoute && !currentPath.startsWith('/login') && !currentPath.startsWith('/register')) {
-            const next = encodeURIComponent(currentPath + window.location.search);
-            window.location.href = `/login?next=${next}&reason=session_expired`;
+            if (isProtectedRoute && !currentPath.startsWith('/login') && !currentPath.startsWith('/register')) {
+              const next = encodeURIComponent(currentPath + window.location.search);
+              window.location.href = `/login?next=${next}&reason=session_expired`;
+            }
           }
+        } else {
+          // Transient outage / 429 / 5xx / network error: preserve tokens & cached profile
+          emitAuthStatus({
+            status: 'temporarily_unavailable',
+            reason: classification.code,
+            correlationId: classification.correlationId,
+          });
         }
         return Promise.reject(refreshErr);
-      } finally {
-        isRefreshing = false;
       }
     }
 
