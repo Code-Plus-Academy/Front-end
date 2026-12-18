@@ -150,6 +150,8 @@ export function createRefreshCoordinator({
   createBroadcastChannel = (name) =>
     typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(name) : null,
   onBroadcastEvent = null,
+  maxTransientRetries = 1,
+  retryDelayMs = 120,
 } = {}) {
   let inflightPromise = null;
   let lastLocalRefreshAt = 0;
@@ -241,7 +243,26 @@ export function createRefreshCoordinator({
           return currentStoredToken;
         }
 
-        const newToken = await performRefresh();
+        const operationId = generateCorrelationId();
+        let newToken = null;
+        for (let attempt = 0; ; attempt += 1) {
+          try {
+            newToken = await performRefresh({ operationId, attempt });
+            break;
+          } catch (attemptErr) {
+            const classification = classifyRefreshFailure(attemptErr);
+            const canRetryTransient =
+              attempt < maxTransientRetries &&
+              !classification.clearCredentials &&
+              classification.status !== 429 &&
+              attemptErr?.code !== 'MALFORMED_REFRESH_RESPONSE';
+            if (!canRetryTransient) {
+              throw attemptErr;
+            }
+            const jitter = Math.floor(Math.random() * 40);
+            await sleep(retryDelayMs + jitter);
+          }
+        }
         if (!isValidJwtFormat(newToken)) {
           const invalidErr = new Error('Refresh response did not contain a valid JWT access token');
           invalidErr.code = 'MALFORMED_REFRESH_RESPONSE';

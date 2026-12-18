@@ -200,3 +200,44 @@ test('createRefreshCoordinator rejects malformed non-JWT refresh responses witho
   assert.equal(storage.getItem('cpa_access_token'), 'existing.jwt.token');
   coordinator.dispose();
 });
+
+test('createRefreshCoordinator reuses the same operationId across 1 transient retry for lost-response recovery', async () => {
+  const store = new Map(Object.entries({ cpa_access_token: 'expired.jwt.token' }));
+  const storage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+
+  const seenOpIds = [];
+  let attempts = 0;
+  const coordinator = createRefreshCoordinator({
+    retryDelayMs: 5,
+    performRefresh: async ({ operationId }) => {
+      attempts += 1;
+      seenOpIds.push(operationId);
+      if (attempts === 1) {
+        const err = new Error('Gateway Timeout');
+        err.response = { status: 504, data: {}, headers: {} };
+        throw err;
+      }
+      return 'recovered.jwt.token';
+    },
+    getStorage: () => storage,
+    getLocks: () => null,
+    createBroadcastChannel: () => null,
+  });
+
+  const token = await coordinator.runSingleFlight({ staleAccessToken: 'expired.jwt.token' });
+  assert.equal(token, 'recovered.jwt.token');
+  assert.equal(attempts, 2);
+  assert.equal(seenOpIds.length, 2);
+  assert.equal(seenOpIds[0], seenOpIds[1]);
+
+  // A subsequent distinct refresh cycle gets a brand-new operationId
+  await coordinator.runSingleFlight({ force: true });
+  assert.equal(seenOpIds.length, 3);
+  assert.notEqual(seenOpIds[2], seenOpIds[0]);
+
+  coordinator.dispose();
+});

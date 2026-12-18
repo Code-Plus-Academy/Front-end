@@ -95,10 +95,12 @@ export const clearStoredAuthCredentials = () => {
 };
 
 export const refreshCoordinator = createRefreshCoordinator({
-  performRefresh: async () => {
+  performRefresh: async ({ operationId } = {}) => {
+    const corrId = operationId || generateCorrelationId();
     const refreshRes = await api.post('/auth/refresh', undefined, {
       headers: {
-        'X-Correlation-ID': generateCorrelationId(),
+        'X-Correlation-ID': corrId,
+        'X-Refresh-Operation-Id': corrId,
         'X-Client': 'focusgram-web',
       },
     });
