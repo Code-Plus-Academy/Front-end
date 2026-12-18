@@ -5,7 +5,6 @@ import AuthTerminalLayout from '../../components/layout/AuthTerminalLayout';
 import VantaNetBackground from '../../components/layout/VantaNetBackground';
 import api from '../../api/axios';
 import TwoFactorModal from '../../components/auth/TwoFactorModal';
-import { getMFAFactors } from '../../lib/mfa';
 
 function PasswordRule({ met, label }) {
   return (
@@ -34,6 +33,7 @@ export default function ResetPassword() {
   const [is2FaVerified, setIs2FaVerified] = useState(false);
   const [show2FaModal, setShow2FaModal] = useState(false);
   const [userEmail, setUserEmail] = useState('');
+  const [mfaCodePayload, setMfaCodePayload] = useState({ code: null, method: null });
 
   const rules = [
     { met: formData.password.length >= 8, label: 'Min 8 characters' },
@@ -61,8 +61,8 @@ export default function ResetPassword() {
         }
       })
       .catch(() => {
-        // Fallback: allow standard entry or handle invalid token
-        setIs2FaVerified(true);
+        setIs2FaVerified(false);
+        setStatus('expired');
       });
   }, [token]);
 
@@ -71,9 +71,19 @@ export default function ResetPassword() {
     if (!allRulesMet) return;
     setStatus('loading');
     try {
-      await api.post('/auth/reset-password', { token, newPassword: formData.password });
+      await api.post('/auth/reset-password', {
+        token,
+        newPassword: formData.password,
+        ...(mfaCodePayload.code ? { mfa_code: mfaCodePayload.code, mfa_method: mfaCodePayload.method } : {}),
+      });
       setStatus('success');
     } catch (err) {
+      if (err.response?.data?.error === 'INVALID_MFA_CODE' || err.response?.data?.error === 'MFA_VERIFICATION_REQUIRED') {
+        setIs2FaVerified(false);
+        setShow2FaModal(true);
+        setStatus('idle');
+        return;
+      }
       setStatus(err.response?.data?.error === 'TOKEN_INVALID_OR_EXPIRED' ? 'expired' : 'error');
     }
   };
@@ -121,7 +131,8 @@ export default function ResetPassword() {
       <TwoFactorModal
         isOpen={show2FaModal}
         onClose={() => setShow2FaModal(false)}
-        onSuccess={() => {
+        onSuccess={(res) => {
+          setMfaCodePayload({ code: res?.code || null, method: res?.method || 'totp' });
           setIs2FaVerified(true);
           setShow2FaModal(false);
         }}

@@ -29,7 +29,7 @@ import {
   Star
 } from 'lucide-react';
 import TwoFactorModal from '../components/auth/TwoFactorModal';
-import { enrollMFA, unenrollMFA, getMFAFactors, getAAL, generateBackupCodes, saveBackupCodesToServer } from '../lib/mfa';
+import { enrollMFA, unenrollMFA, getMFAFactors, regenerateRecoveryCodes } from '../lib/mfa';
 import Cropper from 'react-easy-crop';
 import AutosuggestInput from '../components/shared/AutosuggestInput';
 import { validateEducation, validateCertification } from '../utils/validation';
@@ -2676,10 +2676,16 @@ const Security = ({ t, showToast }) => {
   const [pass, setPass] = useState({ cur: "", new: "", conf: "" });
   const [twoFa, setTwoFa] = useState(false);
   const [factorId, setFactorId] = useState(null);
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [recoveryCodesRemaining, setRecoveryCodesRemaining] = useState(0);
+  const [regeneratedCodes, setRegeneratedCodes] = useState(null);
   const [showMfaModal, setShowMfaModal] = useState(false);
-  const [mfaModalMode, setMfaModalMode] = useState('enroll'); // 'enroll' | 'verify'
+  const [mfaModalMode, setMfaModalMode] = useState('enroll'); // 'enroll' | 'step_up' | 'verify'
+  const [mfaStepUpAction, setMfaStepUpAction] = useState(null);
   const [enrollData, setEnrollData] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
+  const [securityEvents, setSecurityEvents] = useState([]);
+  const [securityEventsLoading, setSecurityEventsLoading] = useState(false);
 
   const strength = pass.new.length === 0 ? 0 : pass.new.length < 6 ? 1 : pass.new.length < 10 ? 2 : pass.new.length < 14 ? 3 : 4;
   const strengthColors = ["", t.danger, t.warning, "#f59e0b", t.success];
@@ -2700,10 +2706,12 @@ const Security = ({ t, showToast }) => {
       })
       .finally(() => setDevicesLoading(false));
 
-    // Check MFA enrollment status via Supabase client
+    // Check MFA enrollment status via backend MFA service
     getMFAFactors()
       .then(data => {
         const activeTotp = data.totp?.find(f => f.status === 'verified') || data.all?.find(f => f.status === 'verified');
+        setMfaRequired(Boolean(data.mfa_required));
+        setRecoveryCodesRemaining(Number(data.recovery_codes_remaining || 0));
         if (activeTotp) {
           setTwoFa(true);
           setFactorId(activeTotp.id);
@@ -2713,6 +2721,12 @@ const Security = ({ t, showToast }) => {
         }
       })
       .catch(() => {});
+
+    setSecurityEventsLoading(true);
+    api.get('/auth/security-events')
+      .then(r => setSecurityEvents(Array.isArray(r.data?.events) ? r.data.events : []))
+      .catch(() => setSecurityEvents([]))
+      .finally(() => setSecurityEventsLoading(false));
   }, []);
 
   const revokeDevice = async (id) => {
@@ -2741,58 +2755,107 @@ const Security = ({ t, showToast }) => {
     }
   };
 
-  // 2. TFA Enrollment Flow
+  // 2. TFA Enrollment & Disable with Step-Up
   const handleToggle2FA = async (newVal) => {
     if (newVal) {
-      // Initiate enrollment
       try {
         const enrollResult = await enrollMFA();
-        const backupCodes = generateBackupCodes(8);
-        await saveBackupCodesToServer(backupCodes);
-
-        setEnrollData({ ...enrollResult, backupCodes });
-        setFactorId(enrollResult.id);
+        setEnrollData(enrollResult);
+        setFactorId(enrollResult.factor_id || enrollResult.id);
+        setMfaStepUpAction(null);
         setMfaModalMode('enroll');
         setShowMfaModal(true);
       } catch (err) {
-        showToast(err.message || 'Failed to initiate 2FA enrollment', 'error');
+        showToast(err?.response?.data?.message || err.message || 'Failed to initiate 2FA enrollment', 'error');
       }
     } else {
-      // Disable 2FA
+      if (mfaRequired) {
+        showToast('Two-Factor Authentication is mandatory for administrator accounts.', 'error');
+        return;
+      }
       if (window.confirm('Are you sure you want to disable Two-Factor Authentication? Your account will be less secure.')) {
-        try {
-          if (factorId) {
-            await unenrollMFA({ factorId });
+        const executeDisable = async (stepUpToken = null) => {
+          try {
+            if (factorId) {
+              await unenrollMFA({ factorId, stepUpToken });
+            }
+            setTwoFa(false);
+            setFactorId(null);
+            showToast('Two-Factor Authentication disabled', 'info');
+          } catch (err) {
+            const errCode = err?.response?.data?.error;
+            if (errCode === 'STEP_UP_REQUIRED') {
+              setPendingAction(() => (token) => executeDisable(token));
+              setMfaStepUpAction('mfa_disable');
+              setMfaModalMode('step_up');
+              setShowMfaModal(true);
+              return;
+            }
+            showToast(err?.response?.data?.message || err.message || 'Failed to disable 2FA', 'error');
           }
-          setTwoFa(false);
-          setFactorId(null);
-          showToast('Two-Factor Authentication disabled', 'info');
-        } catch (err) {
-          showToast(err.message || 'Failed to disable 2FA', 'error');
-        }
+        };
+        await executeDisable(null);
       }
     }
+  };
+
+  const handleRegenerateCodes = () => {
+    const executeRegenerate = async (stepUpToken = null) => {
+      try {
+        const res = await regenerateRecoveryCodes({ stepUpToken });
+        const codes = Array.isArray(res?.recovery_codes) ? res.recovery_codes : [];
+        setRegeneratedCodes(codes);
+        setRecoveryCodesRemaining(codes.length);
+        showToast('Generated 8 new recovery codes. Save them offline now.', 'success');
+      } catch (err) {
+        if (err?.response?.data?.error === 'STEP_UP_REQUIRED') {
+          setPendingAction(() => (token) => executeRegenerate(token));
+          setMfaStepUpAction('mfa_regenerate_recovery_codes');
+          setMfaModalMode('step_up');
+          setShowMfaModal(true);
+          return;
+        }
+        showToast(err?.response?.data?.message || 'Failed to regenerate recovery codes', 'error');
+      }
+    };
+    setPendingAction(() => (token) => executeRegenerate(token));
+    setMfaStepUpAction('mfa_regenerate_recovery_codes');
+    setMfaModalMode('step_up');
+    setShowMfaModal(true);
   };
 
   const handleMfaSuccess = async (result) => {
     if (mfaModalMode === 'enroll') {
       setTwoFa(true);
-      showToast('✓ Two-Factor Authentication successfully enabled!', 'success');
+      setRecoveryCodesRemaining(Array.isArray(result?.backupCodes) ? result.backupCodes.length : 8);
+      showToast('Two-Factor Authentication successfully enabled!', 'success');
     } else if (pendingAction) {
-      // Execute queued sensitive action
       const action = pendingAction;
       setPendingAction(null);
-      await action();
+      setMfaStepUpAction(null);
+      await action(result?.step_up_token || null);
     }
   };
 
-  // 3. Password update with AAL step-up check
-  const executePasswordUpdate = async () => {
+  // 3. Password update with action-scoped step-up check
+  const executePasswordUpdate = async (stepUpToken = null) => {
     try {
-      await api.post('/auth/change-password', { currentPassword: pass.cur, newPassword: pass.new });
+      await api.patch(
+        '/account/password',
+        { current_password: pass.cur, new_password: pass.new },
+        { headers: stepUpToken ? { 'X-Step-Up-Token': stepUpToken } : undefined }
+      );
       showToast('Password updated successfully', 'success');
       setPass({ cur: '', new: '', conf: '' });
     } catch (err) {
+      const errCode = err?.response?.data?.error;
+      if (errCode === 'STEP_UP_REQUIRED') {
+        setPendingAction(() => (token) => executePasswordUpdate(token));
+        setMfaStepUpAction('account_password_change');
+        setMfaModalMode('step_up');
+        setShowMfaModal(true);
+        return;
+      }
       showToast(err.response?.data?.message || 'Failed to update password', 'error');
     }
   };
@@ -2801,21 +2864,7 @@ const Security = ({ t, showToast }) => {
     if (!pass.cur) return showToast('Please enter your current password', 'error');
     if (!pass.new) return showToast('Please enter a new password', 'error');
     if (pass.new !== pass.conf) return showToast('Passwords do not match', 'error');
-
-    if (twoFa && factorId) {
-      try {
-        const aal = await getAAL();
-        if (aal.currentLevel === 'aal1') {
-          // Require step-up verification
-          setPendingAction(() => executePasswordUpdate);
-          setMfaModalMode('verify');
-          setShowMfaModal(true);
-          return;
-        }
-      } catch (e) {}
-    }
-
-    await executePasswordUpdate();
+    await executePasswordUpdate(null);
   };
 
   const riskScore = twoFa ? 95 : 68;
@@ -2827,16 +2876,17 @@ const Security = ({ t, showToast }) => {
       {/* Two-Factor Modal */}
       <TwoFactorModal
         isOpen={showMfaModal}
-        onClose={() => { setShowMfaModal(false); setPendingAction(null); }}
+        onClose={() => { setShowMfaModal(false); setPendingAction(null); setMfaStepUpAction(null); }}
         onSuccess={handleMfaSuccess}
         factorId={factorId}
+        action={mfaStepUpAction}
         userEmail={user?.email}
         mode={mfaModalMode}
         enrollData={enrollData}
-        title={mfaModalMode === 'enroll' ? 'Setup Two-Factor Authentication' : 'Confirm Identity (AAL2 Step-Up)'}
+        title={mfaModalMode === 'enroll' ? 'Setup Two-Factor Authentication' : 'Confirm Identity (Step-Up Verification)'}
         description={mfaModalMode === 'enroll'
-          ? 'Scan the QR code with your authenticator app and enter the 6-digit code to activate.'
-          : 'Please verify with your 6-digit authenticator code or backup code to perform this sensitive action.'}
+          ? 'Add the authenticator secret key in Google Authenticator, Authy, or 1Password and enter the 6-digit code to activate.'
+          : 'Please verify with your 6-digit authenticator code or recovery code to perform this sensitive action.'}
       />
 
       {/* Risk Score */}
@@ -2889,17 +2939,41 @@ const Security = ({ t, showToast }) => {
         </div>
 
         {twoFa && (
-          <div style={{ paddingTop: 10, borderTop: `1px solid ${t.sep}` }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: t.accentSoft, border: `1px solid ${t.accent}33` }}>
+          <div style={{ paddingTop: 10, borderTop: `1px solid ${t.sep}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: 10, background: t.accentSoft, border: `1px solid ${t.accent}33`, gap: 8, flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <Smartphone size={18} color={t.neon} />
                 <div>
                   <p style={{ fontSize: 13, fontWeight: 600, color: t.text, margin: 0 }}>Authenticator App Active</p>
-                  <p style={{ fontSize: 11, color: t.text2, margin: 0 }}>Generating dynamic 6-digit TOTP codes</p>
+                  <p style={{ fontSize: 11, color: t.text2, margin: 0 }}>
+                    {recoveryCodesRemaining} unused recovery code{recoveryCodesRemaining === 1 ? '' : 's'} remaining{mfaRequired ? ' · Required for admin account' : ''}
+                  </p>
                 </div>
               </div>
-              <Badge label="Active" color={t.success} bg={t.successSoft} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={handleRegenerateCodes}
+                  style={{ fontSize: 11, fontWeight: 700, padding: '5px 10px', borderRadius: 8, background: 'transparent', border: `1px solid ${t.cardBorder}`, color: t.text, cursor: 'pointer' }}
+                >
+                  Regenerate Recovery Codes
+                </button>
+                <Badge label="Active" color={t.success} bg={t.successSoft} />
+              </div>
             </div>
+            {regeneratedCodes && regeneratedCodes.length > 0 && (
+              <div style={{ padding: '12px', borderRadius: 10, background: t.isDark ? 'rgba(245,158,11,0.08)' : 'rgba(245,158,11,0.1)', border: `1px solid ${t.warning}55` }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <p style={{ fontSize: 11, fontWeight: 700, color: t.warning, margin: 0 }}>Save these single-use recovery codes (shown once)</p>
+                  <button type="button" onClick={() => setRegeneratedCodes(null)} style={{ fontSize: 11, color: t.text2, background: 'none', border: 'none', cursor: 'pointer' }}>Dismiss</button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 6 }}>
+                  {regeneratedCodes.map((c, idx) => (
+                    <code key={idx} style={{ fontSize: 11, padding: '4px 6px', borderRadius: 6, background: t.isDark ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.8)', color: t.text, textAlign: 'center', fontFamily: "'JetBrains Mono', monospace" }}>{c}</code>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </Card>
@@ -2963,6 +3037,12 @@ const Security = ({ t, showToast }) => {
         ) : devices.map((d, i) => {
           const isMobile = /mobile|android|iphone|ipad/i.test(d.device_name || d.browser_name || '');
           const DeviceIcon = isMobile ? Smartphone : Laptop;
+          const ipGeoLabel = d.ip_location && typeof d.ip_location === 'object'
+            ? [d.ip_location.city, d.ip_location.region, d.ip_location.country].filter(Boolean).join(', ')
+            : '';
+          const locDisplay = (d.location_details && d.location_details.primary) || ipGeoLabel || (d.location && d.location !== 'Unknown Location' ? d.location : '');
+          const locSource = d.location_source || (d.ip_location?.source === 'local_network' || d.ip_location?.is_private ? 'local_network' : (ipGeoLabel ? 'ip_estimate' : 'unavailable'));
+          const locBadgeLabel = locSource === 'local_network' ? 'Local Network' : locSource === 'ip_estimate' ? 'Approximate - IP' : null;
 
           return (
             <div key={d.id || i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: i < devices.length - 1 ? `1px solid ${t.sep}` : "none" }}>
@@ -2975,9 +3055,10 @@ const Security = ({ t, showToast }) => {
                     {d.device_name || d.browser_name || 'Device'}
                   </p>
                   {d.is_current && <Badge label="This device" color={t.success} bg={t.successSoft} size={9} />}
+                  {locBadgeLabel && <Badge label={locBadgeLabel} color={t.text2} bg={t.isDark ? 'rgba(255,255,255,.08)' : 'rgba(15,23,42,.06)'} size={9} />}
                 </div>
                 <p style={{ fontSize: 11, color: t.text2, margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {d.browser_name && `${d.browser_name} · `}{d.ip_address || 'Unknown IP'} {d.location && d.location !== 'Unknown Location' ? `· ${d.location}` : ''}
+                  {d.browser_name && `${d.browser_name} · `}{d.ip_address || 'Unknown IP'}{locDisplay ? ` · ${locDisplay}` : ''}
                 </p>
                 <p style={{ fontSize: 10, color: t.text3, margin: '2px 0 0', fontFamily: 'var(--font-mono, monospace)' }}>
                   Active {d.last_active_at ? new Date(d.last_active_at).toLocaleString() : 'recently'}
@@ -2994,6 +3075,32 @@ const Security = ({ t, showToast }) => {
             </div>
           );
         })}
+      </Card>
+
+      {/* Recent Security Events */}
+      <Card t={t} style={{ marginBottom: 14 }}>
+        <p style={{ fontSize: 14, fontWeight: 700, color: t.text, fontFamily: "'Space Grotesk',sans-serif", margin: '0 0 8px' }}>
+          Recent Security Activity
+        </p>
+        {securityEventsLoading ? (
+          <p style={{ fontSize: 12, color: t.text2 }}>Loading recent security events...</p>
+        ) : securityEvents.length === 0 ? (
+          <p style={{ fontSize: 12, color: t.text2 }}>No recent security events recorded.</p>
+        ) : (
+          securityEvents.slice(0, 8).map((ev, idx) => (
+            <div key={ev.id || idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: idx < Math.min(securityEvents.length, 8) - 1 ? `1px solid ${t.sep}` : 'none' }}>
+              <div style={{ minWidth: 0 }}>
+                <p style={{ fontSize: 12, fontWeight: 600, color: t.text, margin: 0 }}>{ev.event_type}</p>
+                <p style={{ fontSize: 11, color: t.text2, margin: '2px 0 0' }}>
+                  {ev.result}{ev.reason ? ` · ${ev.reason}` : ''}{ev.client_type ? ` · ${ev.client_type}` : ''}
+                </p>
+              </div>
+              <span style={{ fontSize: 10, color: t.text3, whiteSpace: 'nowrap', fontFamily: "'JetBrains Mono', monospace" }}>
+                {ev.created_at ? new Date(ev.created_at).toLocaleDateString() : ''}
+              </span>
+            </div>
+          ))
+        )}
       </Card>
     </div>
   );

@@ -7,6 +7,7 @@ import VantaNetBackground from '../../components/layout/VantaNetBackground';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api/axios';
 import TwoFactorModal from '../../components/auth/TwoFactorModal';
+import { enrollMFA } from '../../lib/mfa';
 import {
   getRedirectTarget,
   getStoredRedirect,
@@ -29,6 +30,9 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [showMfaModal, setShowMfaModal] = useState(false);
   const [mfaFactorId, setMfaFactorId] = useState(null);
+  const [mfaChallengeId, setMfaChallengeId] = useState(null);
+  const [mfaModalMode, setMfaModalMode] = useState('verify');
+  const [mfaEnrollData, setMfaEnrollData] = useState(null);
   const { login, refreshUser } = useAuth();
   const { trackEvent, GA_EVENTS } = useAnalytics();
   const navigate = useNavigate();
@@ -91,6 +95,39 @@ export default function Login() {
     }
   };
 
+  useEffect(() => {
+    const challengeFromUrl = urlParams.get('mfa_challenge');
+    if (challengeFromUrl) {
+      const enrollFromUrl = urlParams.get('mfa_enroll') === '1';
+      // Scrub MFA challenge identifiers from browser history and referrer logs
+      try {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('mfa_challenge');
+        cleanUrl.searchParams.delete('mfa_enroll');
+        window.history.replaceState({}, '', `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+      } catch {
+        // Ignore history API restrictions in non-browser contexts
+      }
+      setMfaChallengeId(challengeFromUrl);
+      if (enrollFromUrl) {
+        enrollMFA({ challengeId: challengeFromUrl })
+          .then((enrollRes) => {
+            setMfaEnrollData(enrollRes);
+            setMfaFactorId(enrollRes.factor_id);
+            setMfaModalMode('enroll');
+            setShowMfaModal(true);
+          })
+          .catch((err) => {
+            setError(err?.response?.data?.message || 'Unable to start mandatory MFA setup. Please sign in again.');
+          });
+      } else {
+        setMfaModalMode('verify');
+        setShowMfaModal(true);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -99,7 +136,18 @@ export default function Login() {
     try {
       const res = await api.post('/auth/login', formData);
       if (res.data?.mfa_required) {
+        const challengeId = res.data.challenge_id || null;
+        setMfaChallengeId(challengeId);
         setMfaFactorId(res.data.factor_id || null);
+        if (res.data?.enrollment_required && challengeId) {
+          const enrollRes = await enrollMFA({ challengeId });
+          setMfaEnrollData(enrollRes);
+          setMfaFactorId(enrollRes.factor_id);
+          setMfaModalMode('enroll');
+        } else {
+          setMfaEnrollData(null);
+          setMfaModalMode('verify');
+        }
         setShowMfaModal(true);
         trackEvent(GA_EVENTS.TWO_FACTOR_CHALLENGE, { status: 'prompted' });
         setLoading(false);
@@ -137,10 +185,19 @@ export default function Login() {
     }
   };
 
-  const handleMfaSuccess = async () => {
+  const handleMfaSuccess = async (result) => {
     setLoading(true);
     setError('');
     try {
+      if (login && (result?.access_token || result?.accessToken || result?.user)) {
+        login(result);
+      }
+      trackEvent(GA_EVENTS.LOGIN_SUCCESS, { method: 'mfa' });
+      if (result?.redirect_to) {
+        clearStoredSsoTransaction();
+        window.location.href = stripAuthCredentialsFromRedirect(result.redirect_to);
+        return;
+      }
       await refreshUser();
       await completeLoginNavigation();
     } catch (err) {
@@ -160,10 +217,16 @@ export default function Login() {
         onClose={() => setShowMfaModal(false)}
         onSuccess={handleMfaSuccess}
         factorId={mfaFactorId}
+        challengeId={mfaChallengeId}
         userEmail={formData.email}
-        mode="verify"
-        title="Two-Factor Authentication Required"
-        description="Enter the 6-digit code from your authenticator app or use a backup code."
+        mode={mfaModalMode}
+        enrollData={mfaEnrollData}
+        title={mfaModalMode === 'enroll' ? 'Mandatory Authenticator Setup' : 'Two-Factor Authentication Required'}
+        description={
+          mfaModalMode === 'enroll'
+            ? 'Your administrator account requires multi-factor authentication. Add this secret to your authenticator app and confirm below.'
+            : 'Enter the 6-digit code from your authenticator app or use a recovery code.'
+        }
       />
       <AuthTerminalLayout
         title={isSimulationApp ? 'Continue to Simulation Arena' : 'Login'}
