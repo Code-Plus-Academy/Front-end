@@ -29,7 +29,7 @@ import {
   Star
 } from 'lucide-react';
 import TwoFactorModal from '../components/auth/TwoFactorModal';
-import { enrollMFA, unenrollMFA, getMFAFactors, getAAL, generateBackupCodes, saveBackupCodesToServer } from '../lib/mfa';
+import { enrollMFA, unenrollMFA, getMFAFactors } from '../lib/mfa';
 import Cropper from 'react-easy-crop';
 import AutosuggestInput from '../components/shared/AutosuggestInput';
 import { validateEducation, validateCertification } from '../utils/validation';
@@ -2677,7 +2677,8 @@ const Security = ({ t, showToast }) => {
   const [twoFa, setTwoFa] = useState(false);
   const [factorId, setFactorId] = useState(null);
   const [showMfaModal, setShowMfaModal] = useState(false);
-  const [mfaModalMode, setMfaModalMode] = useState('enroll'); // 'enroll' | 'verify'
+  const [mfaModalMode, setMfaModalMode] = useState('enroll'); // 'enroll' | 'step_up' | 'verify'
+  const [mfaStepUpAction, setMfaStepUpAction] = useState(null);
   const [enrollData, setEnrollData] = useState(null);
   const [pendingAction, setPendingAction] = useState(null);
 
@@ -2741,35 +2742,42 @@ const Security = ({ t, showToast }) => {
     }
   };
 
-  // 2. TFA Enrollment Flow
+  // 2. TFA Enrollment & Disable with Step-Up
   const handleToggle2FA = async (newVal) => {
     if (newVal) {
-      // Initiate enrollment
       try {
         const enrollResult = await enrollMFA();
-        const backupCodes = generateBackupCodes(8);
-        await saveBackupCodesToServer(backupCodes);
-
-        setEnrollData({ ...enrollResult, backupCodes });
-        setFactorId(enrollResult.id);
+        setEnrollData(enrollResult);
+        setFactorId(enrollResult.factor_id || enrollResult.id);
+        setMfaStepUpAction(null);
         setMfaModalMode('enroll');
         setShowMfaModal(true);
       } catch (err) {
-        showToast(err.message || 'Failed to initiate 2FA enrollment', 'error');
+        showToast(err?.response?.data?.message || err.message || 'Failed to initiate 2FA enrollment', 'error');
       }
     } else {
-      // Disable 2FA
       if (window.confirm('Are you sure you want to disable Two-Factor Authentication? Your account will be less secure.')) {
-        try {
-          if (factorId) {
-            await unenrollMFA({ factorId });
+        const executeDisable = async (stepUpToken = null) => {
+          try {
+            if (factorId) {
+              await unenrollMFA({ factorId, stepUpToken });
+            }
+            setTwoFa(false);
+            setFactorId(null);
+            showToast('Two-Factor Authentication disabled', 'info');
+          } catch (err) {
+            const errCode = err?.response?.data?.error;
+            if (errCode === 'STEP_UP_REQUIRED') {
+              setPendingAction(() => (token) => executeDisable(token));
+              setMfaStepUpAction('mfa_disable');
+              setMfaModalMode('step_up');
+              setShowMfaModal(true);
+              return;
+            }
+            showToast(err?.response?.data?.message || err.message || 'Failed to disable 2FA', 'error');
           }
-          setTwoFa(false);
-          setFactorId(null);
-          showToast('Two-Factor Authentication disabled', 'info');
-        } catch (err) {
-          showToast(err.message || 'Failed to disable 2FA', 'error');
-        }
+        };
+        await executeDisable(null);
       }
     }
   };
@@ -2777,22 +2785,34 @@ const Security = ({ t, showToast }) => {
   const handleMfaSuccess = async (result) => {
     if (mfaModalMode === 'enroll') {
       setTwoFa(true);
-      showToast('✓ Two-Factor Authentication successfully enabled!', 'success');
+      showToast('Two-Factor Authentication successfully enabled!', 'success');
     } else if (pendingAction) {
-      // Execute queued sensitive action
       const action = pendingAction;
       setPendingAction(null);
-      await action();
+      setMfaStepUpAction(null);
+      await action(result?.step_up_token || null);
     }
   };
 
-  // 3. Password update with AAL step-up check
-  const executePasswordUpdate = async () => {
+  // 3. Password update with action-scoped step-up check
+  const executePasswordUpdate = async (stepUpToken = null) => {
     try {
-      await api.post('/auth/change-password', { currentPassword: pass.cur, newPassword: pass.new });
+      await api.patch(
+        '/account/password',
+        { current_password: pass.cur, new_password: pass.new },
+        { headers: stepUpToken ? { 'X-Step-Up-Token': stepUpToken } : undefined }
+      );
       showToast('Password updated successfully', 'success');
       setPass({ cur: '', new: '', conf: '' });
     } catch (err) {
+      const errCode = err?.response?.data?.error;
+      if (errCode === 'STEP_UP_REQUIRED') {
+        setPendingAction(() => (token) => executePasswordUpdate(token));
+        setMfaStepUpAction('account_password_change');
+        setMfaModalMode('step_up');
+        setShowMfaModal(true);
+        return;
+      }
       showToast(err.response?.data?.message || 'Failed to update password', 'error');
     }
   };
@@ -2801,21 +2821,7 @@ const Security = ({ t, showToast }) => {
     if (!pass.cur) return showToast('Please enter your current password', 'error');
     if (!pass.new) return showToast('Please enter a new password', 'error');
     if (pass.new !== pass.conf) return showToast('Passwords do not match', 'error');
-
-    if (twoFa && factorId) {
-      try {
-        const aal = await getAAL();
-        if (aal.currentLevel === 'aal1') {
-          // Require step-up verification
-          setPendingAction(() => executePasswordUpdate);
-          setMfaModalMode('verify');
-          setShowMfaModal(true);
-          return;
-        }
-      } catch (e) {}
-    }
-
-    await executePasswordUpdate();
+    await executePasswordUpdate(null);
   };
 
   const riskScore = twoFa ? 95 : 68;
@@ -2827,16 +2833,17 @@ const Security = ({ t, showToast }) => {
       {/* Two-Factor Modal */}
       <TwoFactorModal
         isOpen={showMfaModal}
-        onClose={() => { setShowMfaModal(false); setPendingAction(null); }}
+        onClose={() => { setShowMfaModal(false); setPendingAction(null); setMfaStepUpAction(null); }}
         onSuccess={handleMfaSuccess}
         factorId={factorId}
+        action={mfaStepUpAction}
         userEmail={user?.email}
         mode={mfaModalMode}
         enrollData={enrollData}
-        title={mfaModalMode === 'enroll' ? 'Setup Two-Factor Authentication' : 'Confirm Identity (AAL2 Step-Up)'}
+        title={mfaModalMode === 'enroll' ? 'Setup Two-Factor Authentication' : 'Confirm Identity (Step-Up Verification)'}
         description={mfaModalMode === 'enroll'
-          ? 'Scan the QR code with your authenticator app and enter the 6-digit code to activate.'
-          : 'Please verify with your 6-digit authenticator code or backup code to perform this sensitive action.'}
+          ? 'Add the authenticator secret key in Google Authenticator, Authy, or 1Password and enter the 6-digit code to activate.'
+          : 'Please verify with your 6-digit authenticator code or recovery code to perform this sensitive action.'}
       />
 
       {/* Risk Score */}
