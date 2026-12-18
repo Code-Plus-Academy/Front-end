@@ -99,6 +99,15 @@ export default function Login() {
     const challengeFromUrl = urlParams.get('mfa_challenge');
     if (challengeFromUrl) {
       const enrollFromUrl = urlParams.get('mfa_enroll') === '1';
+      // Scrub MFA challenge identifiers from browser history and referrer logs
+      try {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('mfa_challenge');
+        cleanUrl.searchParams.delete('mfa_enroll');
+        window.history.replaceState({}, '', `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
+      } catch {
+        // Ignore history API restrictions in non-browser contexts
+      }
       setMfaChallengeId(challengeFromUrl);
       if (enrollFromUrl) {
         enrollMFA({ challengeId: challengeFromUrl })

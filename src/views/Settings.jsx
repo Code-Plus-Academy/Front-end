@@ -3040,7 +3040,9 @@ const Security = ({ t, showToast }) => {
           const ipGeoLabel = d.ip_location && typeof d.ip_location === 'object'
             ? [d.ip_location.city, d.ip_location.region, d.ip_location.country].filter(Boolean).join(', ')
             : '';
-          const locDisplay = ipGeoLabel || (d.location && d.location !== 'Unknown Location' ? d.location : '');
+          const locDisplay = (d.location_details && d.location_details.primary) || ipGeoLabel || (d.location && d.location !== 'Unknown Location' ? d.location : '');
+          const locSource = d.location_source || (d.ip_location?.source === 'local_network' || d.ip_location?.is_private ? 'local_network' : (ipGeoLabel ? 'ip_estimate' : 'unavailable'));
+          const locBadgeLabel = locSource === 'local_network' ? 'Local Network' : locSource === 'ip_estimate' ? 'Approximate - IP' : null;
 
           return (
             <div key={d.id || i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: i < devices.length - 1 ? `1px solid ${t.sep}` : "none" }}>
@@ -3053,6 +3055,7 @@ const Security = ({ t, showToast }) => {
                     {d.device_name || d.browser_name || 'Device'}
                   </p>
                   {d.is_current && <Badge label="This device" color={t.success} bg={t.successSoft} size={9} />}
+                  {locBadgeLabel && <Badge label={locBadgeLabel} color={t.text2} bg={t.isDark ? 'rgba(255,255,255,.08)' : 'rgba(15,23,42,.06)'} size={9} />}
                 </div>
                 <p style={{ fontSize: 11, color: t.text2, margin: '2px 0 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {d.browser_name && `${d.browser_name} · `}{d.ip_address || 'Unknown IP'}{locDisplay ? ` · ${locDisplay}` : ''}

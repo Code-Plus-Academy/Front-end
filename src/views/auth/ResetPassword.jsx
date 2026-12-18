@@ -61,8 +61,8 @@ export default function ResetPassword() {
         }
       })
       .catch(() => {
-        // Fallback: allow standard entry or handle invalid token
-        setIs2FaVerified(true);
+        setIs2FaVerified(false);
+        setStatus('expired');
       });
   }, [token]);
 
