@@ -35,7 +35,10 @@ async function defaultPutTransport({ url, blob, headers, onProgress }) {
       };
       xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) {
-          resolve({ etag: xhr.getResponseHeader('ETag') || null });
+          resolve({
+            etag: xhr.getResponseHeader('ETag') || null,
+            checksumCrc64Nvme: xhr.getResponseHeader('x-amz-checksum-crc64nvme') || null,
+          });
         } else {
           reject(new Error(`S3 upload failed with HTTP ${xhr.status}`));
         }
@@ -56,7 +59,10 @@ async function defaultPutTransport({ url, blob, headers, onProgress }) {
   if (typeof onProgress === 'function') {
     onProgress(blob.size || 0, blob.size || 0);
   }
-  return { etag: res.headers?.get?.('etag') || null };
+  return {
+    etag: res.headers?.get?.('etag') || null,
+    checksumCrc64Nvme: res.headers?.get?.('x-amz-checksum-crc64nvme') || null,
+  };
 }
 
 /**
@@ -108,6 +114,7 @@ export async function uploadViaCanonicalLifecycle({
   }
 
   const completedParts = [];
+  let singleChecksumCrc64Nvme = null;
   if (session.transferMode === 'multipart') {
     const partSize = Number(session.partSize);
     const partCount = Number(session.partCount);
@@ -139,14 +146,18 @@ export async function uploadViaCanonicalLifecycle({
           },
         });
         uploadedBytes += byteEnd - byteStart;
-        completedParts.push({ PartNumber: pn, ETag: putResult?.etag || '' });
+        completedParts.push({
+          PartNumber: pn,
+          ETag: putResult?.etag || '',
+          ...(putResult?.checksumCrc64Nvme ? { ChecksumCRC64NVME: putResult.checksumCrc64Nvme } : {}),
+        });
       }
     }
   } else {
     if (!session.uploadUrl) {
       throw new Error('Backend did not return a presigned uploadUrl');
     }
-    await putTransport({
+    const singlePutResult = await putTransport({
       url: session.uploadUrl,
       blob: file,
       headers: {
@@ -159,10 +170,12 @@ export async function uploadViaCanonicalLifecycle({
         }
       },
     });
+    singleChecksumCrc64Nvme = singlePutResult?.checksumCrc64Nvme || null;
   }
 
   const completeRes = await apiClient.post(`/assets/uploads/${session.uploadId}/complete`, {
     parts: completedParts,
+    ...(singleChecksumCrc64Nvme ? { checksumCrc64Nvme: singleChecksumCrc64Nvme } : {}),
   });
   let statusPayload = completeRes?.data || {};
 
