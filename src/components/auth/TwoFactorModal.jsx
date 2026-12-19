@@ -2,18 +2,20 @@
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Shield, ShieldAlert, KeyRound, Copy, Check, X, Smartphone, ArrowRight, Loader2, RefreshCw } from 'lucide-react';
-import { verifyMFA, verifyBackupCodeOnServer } from '../../lib/mfa';
+import { confirmEnrollmentMFA, verifyMfaChallenge, verifyStepUpMFA } from '../../lib/mfa';
 
 export default function TwoFactorModal({
   isOpen,
   onClose,
   onSuccess,
   factorId = null,
+  challengeId = null,
+  action = null,
   userEmail = null,
   title = 'Two-Factor Verification',
   description = 'Enter the 6-digit code from your authenticator app to verify your identity.',
-  mode = 'verify', // 'verify' | 'enroll' | 'backup'
-  enrollData = null, // { qr_code, secret, backupCodes }
+  mode = 'verify', // 'verify' | 'enroll' | 'backup' | 'step_up'
+  enrollData = null, // { factor_id, secret, otpauth_uri, totp: { qr_code, secret, uri } }
 }) {
   const [mounted, setMounted] = useState(false);
   const [code, setCode] = useState('');
@@ -23,6 +25,7 @@ export default function TwoFactorModal({
   const [copiedSecret, setCopiedSecret] = useState(false);
   const [copiedCodes, setCopiedCodes] = useState(false);
   const [enrolledBackupCodes, setEnrolledBackupCodes] = useState(null);
+  const [enrollCompletionPayload, setEnrollCompletionPayload] = useState(null);
   const inputRef = useRef(null);
 
   useEffect(() => {
@@ -30,10 +33,15 @@ export default function TwoFactorModal({
   }, []);
 
   useEffect(() => {
+    setIsBackupMode(mode === 'backup');
+  }, [mode, isOpen]);
+
+  useEffect(() => {
     if (isOpen) {
       setCode('');
       setError('');
       setEnrolledBackupCodes(null);
+      setEnrollCompletionPayload(null);
       setTimeout(() => inputRef.current?.focus(), 150);
     }
   }, [isOpen, isBackupMode]);
@@ -74,33 +82,45 @@ export default function TwoFactorModal({
     setLoading(true);
 
     try {
-      if (isBackupMode) {
-        // Verify via backup code
-        await verifyBackupCodeOnServer(code, userEmail);
-        onSuccess?.({ type: 'backup' });
+      if (mode === 'enroll') {
+        const resolvedFactorId = enrollData?.factor_id || enrollData?.id || factorId;
+        const result = await confirmEnrollmentMFA({
+          factorId: resolvedFactorId,
+          code,
+          challengeId,
+        });
+        const generatedCodes = Array.isArray(result?.recovery_codes) ? result.recovery_codes : [];
+        setEnrollCompletionPayload({ type: 'totp', ...result, backupCodes: generatedCodes });
+        setEnrolledBackupCodes(generatedCodes);
+      } else if (mode === 'step_up' || action) {
+        const method = isBackupMode ? 'recovery_code' : 'totp';
+        const result = await verifyStepUpMFA({
+          action: action || 'admin_sensitive_action',
+          code,
+          method,
+          factorId,
+        });
+        onSuccess?.({ type: 'step_up', method, ...result });
+        onClose();
+      } else if (challengeId) {
+        const method = isBackupMode ? 'recovery_code' : 'totp';
+        const result = await verifyMfaChallenge({
+          challengeId,
+          code,
+          method,
+          factorId,
+        });
+        onSuccess?.({ type: method, ...result });
         onClose();
       } else {
-        // Verify via TOTP challenge/verify
-        if (factorId) {
-          await verifyMFA({ factorId, code });
-        } else {
-          await verifyBackupCodeOnServer(code, userEmail);
-        }
-
-        if (mode === 'enroll') {
-          // If enrolling, generate and persist backup codes, then show them
-          const { generateBackupCodes, saveBackupCodesToServer } = await import('../../lib/mfa');
-          const generatedCodes = enrollData?.backupCodes || generateBackupCodes(8);
-          await saveBackupCodesToServer(generatedCodes);
-          setEnrolledBackupCodes(generatedCodes);
-        } else {
-          onSuccess?.({ type: 'totp', code });
-          onClose();
-        }
+        const method = isBackupMode ? 'recovery_code' : 'totp';
+        onSuccess?.({ type: method, code: code.trim(), method });
+        onClose();
       }
     } catch (err) {
       console.error('[TwoFactorModal Error]:', err);
-      setError(err.message || 'Verification failed. Please check the code and try again.');
+      const serverMsg = err?.response?.data?.message || err?.message;
+      setError(serverMsg || 'Verification failed. Please check the code and try again.');
     } finally {
       setLoading(false);
     }
@@ -209,7 +229,7 @@ export default function TwoFactorModal({
               <button
                 type="button"
                 onClick={() => {
-                  onSuccess?.({ type: 'totp', backupCodes: enrolledBackupCodes });
+                  onSuccess?.(enrollCompletionPayload || { type: 'totp', backupCodes: enrolledBackupCodes });
                   onClose();
                 }}
                 className="w-full py-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all shadow-lg"

@@ -1,9 +1,15 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import api, { baseApiUrl } from '../api/axios';
+import api, { baseApiUrl, clearStoredAuthCredentials, refreshSessionAccessToken } from '../api/axios';
 import { getGraphQLMe, normalizeGraphQLUser } from '../api/graphql';
 import supabase from '../lib/supabaseClient';
+import {
+  AUTH_STATUS_EVENT,
+  AUTH_SYNC_CHANNEL_NAME,
+  classifyRefreshFailure,
+  isAuthUnauthenticatedError,
+} from '../utils/authRefreshManager';
 import {
   getRedirectTarget,
   getStoredRedirect,
@@ -12,16 +18,6 @@ import {
 } from '../utils/navigation';
 
 const AuthContext = createContext(null);
-
-const syncClientAuthCookie = (token) => {
-  if (typeof document !== 'undefined') {
-    if (token) {
-      document.cookie = `cpa_token=${token}; path=/; max-age=604800; SameSite=Lax`;
-    } else {
-      document.cookie = 'cpa_token=; path=/; max-age=0; SameSite=Lax';
-    }
-  }
-};
 
 /**
  * Native Supabase Session Management with GraphQL Auth & Instant Hydration:
@@ -37,15 +33,25 @@ export const AuthProvider = ({ children }) => {
         const token = localStorage.getItem('cpa_access_token');
         const cached = localStorage.getItem('cpa_user');
         if (token) {
-          syncClientAuthCookie(token);
-        }
-        if (token && cached) {
           api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+        }
+        if (cached) {
           return JSON.parse(cached);
         }
       } catch (_) {}
     }
     return null;
+  });
+
+  const [authStatus, setAuthStatus] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('cpa_access_token');
+      const cached = localStorage.getItem('cpa_user');
+      if (token && cached) {
+        return 'authenticated';
+      }
+    }
+    return 'loading';
   });
 
   const [loading, setLoading] = useState(() => {
@@ -60,55 +66,82 @@ export const AuthProvider = ({ children }) => {
     return true;
   });
 
-  // Synchronize user and API token via GraphQL
+  const fetchAuthenticatedUser = useCallback(async () => {
+    try {
+      const meData = await getGraphQLMe();
+      if (meData) return meData;
+    } catch (gqlErr) {
+      if (isAuthUnauthenticatedError(gqlErr)) {
+        throw gqlErr;
+      }
+    }
+    const res = await api.get('/auth/me');
+    return normalizeGraphQLUser(res.data?.user || res.data);
+  }, []);
+
+  const revalidateOrRecoverSession = useCallback(async () => {
+    try {
+      const resolvedUser = await fetchAuthenticatedUser();
+      if (resolvedUser) {
+        setUser(resolvedUser);
+        setAuthStatus('authenticated');
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('cpa_user', JSON.stringify(resolvedUser));
+        }
+        return resolvedUser;
+      }
+      return null;
+    } catch (err) {
+      if (!isAuthUnauthenticatedError(err)) {
+        // Transient network / 5xx during /auth/me: preserve cached session state
+        setAuthStatus('temporarily_unavailable');
+        return null;
+      }
+
+      // Single controlled recovery via HttpOnly refresh cookie before concluding unauthenticated
+      try {
+        const staleToken = typeof window !== 'undefined' ? localStorage.getItem('cpa_access_token') : null;
+        await refreshSessionAccessToken({ staleAccessToken: staleToken });
+        const recoveredUser = await fetchAuthenticatedUser();
+        if (recoveredUser) {
+          setUser(recoveredUser);
+          setAuthStatus('authenticated');
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('cpa_user', JSON.stringify(recoveredUser));
+          }
+          return recoveredUser;
+        }
+        setAuthStatus('temporarily_unavailable');
+        return null;
+      } catch (recoveryErr) {
+        const classification = classifyRefreshFailure(recoveryErr);
+        if (classification.clearCredentials) {
+          setUser(null);
+          setAuthStatus('unauthenticated');
+          clearStoredAuthCredentials();
+        } else {
+          setAuthStatus('temporarily_unavailable');
+        }
+        return null;
+      }
+    }
+  }, [fetchAuthenticatedUser]);
+
+  // Synchronize user and API token via GraphQL / REST with transient preservation
   const syncSession = useCallback(async (session) => {
     if (session?.access_token) {
       if (typeof window !== 'undefined') {
         localStorage.setItem('cpa_access_token', session.access_token);
       }
-      syncClientAuthCookie(session.access_token);
       api.defaults.headers.common['Authorization'] = `Bearer ${session.access_token}`;
     }
 
     try {
-      const meData = await getGraphQLMe();
-      if (meData) {
-        setUser(meData);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('cpa_user', JSON.stringify(meData));
-        }
-      } else {
-        const res = await api.get('/auth/me');
-        const normalized = normalizeGraphQLUser(res.data.user);
-        setUser(normalized);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('cpa_user', JSON.stringify(normalized));
-        }
-      }
-    } catch (gqlErr) {
-      if (gqlErr?.extensions?.code === 'UNAUTHENTICATED' || gqlErr?.response?.status === 401) {
-        setUser(null);
-        syncClientAuthCookie(null);
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem('cpa_user');
-        }
-      } else {
-        try {
-          const res = await api.get('/auth/me');
-          const normalized = normalizeGraphQLUser(res.data.user);
-          setUser(normalized);
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('cpa_user', JSON.stringify(normalized));
-          }
-        } catch {
-          // Retain cached user on network error (graceful degradation)
-          setUser(prev => prev);
-        }
-      }
+      await revalidateOrRecoverSession();
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [revalidateOrRecoverSession]);
 
   useEffect(() => {
     // 1. Check URL parameters for OAuth or magic link tokens
@@ -121,7 +154,6 @@ export const AuthProvider = ({ children }) => {
       if (!isResetPasswordRoute && (urlAccessToken || urlRefreshToken)) {
         if (urlAccessToken) {
           localStorage.setItem('cpa_access_token', urlAccessToken);
-          syncClientAuthCookie(urlAccessToken);
           api.defaults.headers.common['Authorization'] = `Bearer ${urlAccessToken}`;
         }
         if (urlRefreshToken) {
@@ -148,46 +180,48 @@ export const AuthProvider = ({ children }) => {
       }
     }
 
-    // 2. Initial Session Check via Supabase & GraphQL
+    // 2. Initial Session Check via Supabase, GraphQL & /auth/refresh recovery
     let isMounted = true;
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    const handleAuthStatusEvent = (event) => {
+      if (!isMounted || !event?.detail?.status) return;
+      const nextStatus = event.detail.status;
+      setAuthStatus(nextStatus);
+      if (nextStatus === 'unauthenticated') {
+        setUser(null);
+      }
+    };
+    const handleStorageSync = (event) => {
+      if (!isMounted) return;
+      if (event.key === 'cpa_access_token' && event.newValue) {
+        api.defaults.headers.common['Authorization'] = `Bearer ${event.newValue}`;
+        setAuthStatus('authenticated');
+      } else if (event.key === 'cpa_user' && event.newValue === null) {
+        setUser(null);
+        setAuthStatus('unauthenticated');
+      }
+    };
+    if (typeof window !== 'undefined') {
+      window.addEventListener(AUTH_STATUS_EVENT, handleAuthStatusEvent);
+      window.addEventListener('storage', handleStorageSync);
+    }
+
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!isMounted) return;
       if (session) {
-        syncSession(session);
+        await syncSession(session);
       } else {
-        // Revalidate against GraphQL me
         if (typeof window !== 'undefined') {
           const token = localStorage.getItem('cpa_access_token');
           if (token && !api.defaults.headers.common['Authorization']) {
             api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
           }
         }
-        getGraphQLMe()
-          .then(meData => {
-            if (isMounted) {
-              if (meData) {
-                setUser(meData);
-                if (typeof window !== 'undefined') {
-                  localStorage.setItem('cpa_user', JSON.stringify(meData));
-                }
-              }
-              setLoading(false);
-            }
-          })
-          .catch((err) => {
-            if (isMounted) {
-              if (err?.extensions?.code === 'UNAUTHENTICATED' || err?.response?.status === 401) {
-                setUser(null);
-                if (typeof window !== 'undefined') {
-                  localStorage.removeItem('cpa_user');
-                }
-              }
-              setLoading(false);
-            }
-          });
+        await revalidateOrRecoverSession();
+        if (isMounted) setLoading(false);
       }
     }).catch(() => {
       if (isMounted) {
+        setAuthStatus((prev) => (prev === 'loading' ? 'temporarily_unavailable' : prev));
         setLoading(false);
       }
     });
@@ -197,43 +231,31 @@ export const AuthProvider = ({ children }) => {
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
         if (session?.access_token) {
           localStorage.setItem('cpa_access_token', session.access_token);
-          syncClientAuthCookie(session.access_token);
           api.defaults.headers.common['Authorization'] = `Bearer ${session.access_token}`;
         }
-        getGraphQLMe()
-          .then(meData => {
-            if (meData) {
-              setUser(meData);
-              if (typeof window !== 'undefined') {
-                localStorage.setItem('cpa_user', JSON.stringify(meData));
-              }
-            }
-          })
-          .catch(() => {});
+        revalidateOrRecoverSession().catch(() => {});
       } else if (event === 'SIGNED_OUT') {
         setUser(null);
-        syncClientAuthCookie(null);
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem('cpa_user');
-          localStorage.removeItem('cpa_access_token');
-          localStorage.removeItem('cpa_refresh_token');
-          delete api.defaults.headers.common['Authorization'];
-        }
+        setAuthStatus('unauthenticated');
+        clearStoredAuthCredentials();
       }
     });
 
     return () => {
       isMounted = false;
       subscription?.unsubscribe();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener(AUTH_STATUS_EVENT, handleAuthStatusEvent);
+        window.removeEventListener('storage', handleStorageSync);
+      }
     };
-  }, [syncSession]);
+  }, [syncSession, revalidateOrRecoverSession]);
 
   const login = useCallback((userData) => {
     if (userData?.access_token) {
       if (typeof window !== 'undefined') {
         localStorage.setItem('cpa_access_token', userData.access_token);
       }
-      syncClientAuthCookie(userData.access_token);
       api.defaults.headers.common['Authorization'] = `Bearer ${userData.access_token}`;
     }
     const rawUser = userData?.user || userData;
@@ -242,6 +264,8 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('cpa_user', JSON.stringify(normalized));
     }
     setUser(normalized || rawUser);
+    setAuthStatus('authenticated');
+    setLoading(false);
   }, []);
 
   const logout = useCallback(async () => {
@@ -249,12 +273,14 @@ export const AuthProvider = ({ children }) => {
     const accessToken = typeof window !== 'undefined' ? localStorage.getItem('cpa_access_token') : null;
 
     setUser(null);
-    syncClientAuthCookie(null);
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('cpa_user');
-      localStorage.removeItem('cpa_access_token');
-      localStorage.removeItem('cpa_refresh_token');
-      delete api.defaults.headers.common['Authorization'];
+    setAuthStatus('unauthenticated');
+    clearStoredAuthCredentials();
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        const ch = new BroadcastChannel(AUTH_SYNC_CHANNEL_NAME);
+        ch.postMessage({ type: 'SIGNED_OUT', reason: 'explicit_logout' });
+        ch.close();
+      } catch {}
     }
 
     try {
@@ -292,31 +318,11 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const refreshUser = useCallback(async () => {
-    try {
-      const meData = await getGraphQLMe();
-      if (meData) {
-        setUser(meData);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('cpa_user', JSON.stringify(meData));
-        }
-        return meData;
-      }
-      const res = await api.get('/auth/me');
-      const normalized = normalizeGraphQLUser(res.data?.user);
-      if (normalized) {
-        setUser(normalized);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('cpa_user', JSON.stringify(normalized));
-        }
-      }
-      return normalized || null;
-    } catch {
-      return null;
-    }
-  }, []);
+    return revalidateOrRecoverSession();
+  }, [revalidateOrRecoverSession]);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, updateUser, refreshUser }}>
+    <AuthContext.Provider value={{ user, loading, authStatus, login, logout, updateUser, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

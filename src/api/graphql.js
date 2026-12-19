@@ -2185,6 +2185,9 @@ export async function getGraphQLMe() {
       const restRes = await api.get('/auth/me');
       return restRes.data?.user || restRes.data || null;
     } catch (restErr) {
+      if (restErr?.response?.status === 401 || restErr?.response?.status === 503) {
+        throw restErr;
+      }
       return null;
     }
   }
