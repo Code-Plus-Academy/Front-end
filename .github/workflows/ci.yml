@@ -1,0 +1,40 @@
+name: Front-end CI
+
+on:
+  pull_request:
+    branches: [ "main" ]
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Type-check, Unit Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Run unit, auth, media, and compatibility tests
+        run: |
+          npm run test:auth-redirects
+          npm run test:share-metadata
+          npm run test:comments
+          node --test tests/authMfaAndStepUp.test.mjs tests/authRefreshResilience.test.mjs tests/mediaAssetClient.test.mjs tests/mediaResolution.test.mjs tests/stickerResolution.test.mjs tests/searchCompat.test.mjs
+
+      - name: Production Next.js build
+        run: npm run build
