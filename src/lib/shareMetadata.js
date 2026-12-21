@@ -18,6 +18,29 @@ function isImageMedia(media) {
   return IMAGE_EXTENSION.test(String(media.media_url || ''));
 }
 
+const VIDEO_EXTENSION = /\\.(?:m4v|mkv|mov|mp4|m3u8|ts|webm)(?:$|[?#])/i;
+
+function isVideoUrl(value, baseUrl) {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  try {
+    return VIDEO_EXTENSION.test(new URL(value.trim(), baseUrl).pathname);
+  } catch {
+    return VIDEO_EXTENSION.test(value.trim());
+  }
+}
+
+function isVideoThumbnail(post, baseUrl) {
+  const thumbnail = String(post?.thumbnail_url || '').trim();
+  if (!thumbnail) return false;
+  const matchingMedia = Array.isArray(post?.media)
+    ? post.media.find((media) => String(media?.media_url || '').trim() === thumbnail)
+    : null;
+  return (
+    String(matchingMedia?.media_type || '').toLowerCase() === 'video' ||
+    isVideoUrl(thumbnail, baseUrl)
+  );
+}
+
 /**
  * Pick a real, publicly retrievable raster image for social previews.
  * Video files are deliberately excluded: social crawlers need a poster image.
@@ -26,7 +49,7 @@ export function selectPostShareImage(post, baseUrl) {
   if (!post || typeof post !== 'object') return null;
 
   const candidates = [
-    post.thumbnail_url,
+    ...(isVideoThumbnail(post, baseUrl) ? [] : [post.thumbnail_url]),
     ...(Array.isArray(post.media)
       ? [...post.media]
           .sort((a, b) => (Number(a?.sort_order) || 0) - (Number(b?.sort_order) || 0))
