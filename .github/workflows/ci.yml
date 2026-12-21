@@ -13,6 +13,7 @@ jobs:
   quality:
     name: Type-check, Unit Tests & Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -33,7 +34,7 @@ jobs:
         run: |
           npm run test:auth-redirects
           npm run test:share-metadata
-          npm run test:comments
+          node --test --test-force-exit tests/commentsApi.test.js
           node --test tests/authMfaAndStepUp.test.mjs tests/authRefreshResilience.test.mjs tests/mediaAssetClient.test.mjs tests/mediaResolution.test.mjs tests/stickerResolution.test.mjs tests/searchCompat.test.mjs
 
       - name: Production Next.js build
