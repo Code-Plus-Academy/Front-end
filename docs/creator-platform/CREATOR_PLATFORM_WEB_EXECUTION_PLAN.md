@@ -7,7 +7,11 @@
 
 > Do not install dependencies, add routes, modify runtime code, or deploy from this PR. This PR is an implementation-ready planning handoff pending architecture/product approval.
 
-## 1. Product experience
+## 1. Approved eligibility decision
+
+**FG-CREATOR-013 — Approved:** Only authoritative Creator accounts may access Creator Website creation, editing, preview and publishing workflows. Ordinary FocusGram accounts must not see or invoke website-builder capabilities. The frontend may hide or disable entry points for UX, but backend authorization remains authoritative; never infer Creator status from a client-side flag. Exact Creator qualification criteria and status lifecycle remain a separate policy decision.
+
+## 2. Product experience
 
 The web surface provides two connected creator experiences:
 
