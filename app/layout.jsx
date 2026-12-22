@@ -4,7 +4,6 @@ import Providers from './providers';
 import RouterBridge from '../src/components/layout/RouterBridge';
 import { Suspense } from 'react';
 import AnalyticsProvider from '../src/components/providers/AnalyticsProvider';
-import ConsentBanner from '../src/components/layout/ConsentBanner';
 import FloatingMessageDock from '../src/components/direct/FloatingMessageDock';
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.codeplusacademy.in';
@@ -276,7 +275,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <RouterBridge>
           <Providers>
             <AnalyticsProvider>
-              <ConsentBanner />
               <FloatingMessageDock />
               <Suspense fallback={null}>
                 {children}
