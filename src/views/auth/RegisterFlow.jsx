@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { recordConsivaFormConsent } from '../../utils/consivaConsent';
 import {
   AlertCircle,
   ArrowLeft,
@@ -643,6 +644,13 @@ export default function RegisterFlow() {
           password: draft.password,
           date_of_birth: draft.date_of_birth,
           terms_privacy_consent: draft.terms_privacy_consent,
+        });
+        void recordConsivaFormConsent({
+          formType: 'signup',
+          formLabel: 'Account Registration',
+          consentText: 'I agree to the processing of my personal data to create my account.',
+          consentGiven: Boolean(draft.terms_privacy_consent),
+          fieldsDisclosed: ['email', 'password', 'date_of_birth'],
         });
         if (res.data?.summary) hydrateFromSummary(res.data.summary);
         if (res.data?.profile_completion) setProfileCompletion(res.data.profile_completion);

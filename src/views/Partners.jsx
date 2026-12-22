@@ -9,6 +9,7 @@ import {
 import PageWrapper from '../components/layout/PageWrapper';
 import NoIndex from '../components/seo/NoIndex';
 import api from '../api/axios';
+import { recordConsivaFormConsent } from '../utils/consivaConsent';
 import toast from 'react-hot-toast';
 
 const PARTNER_TRACKS = [
@@ -88,6 +89,13 @@ export default function Partners() {
         organization: form.orgName,
         partner_type: form.partnerType,
         message: form.message,
+      });
+      void recordConsivaFormConsent({
+        formType: 'partner_inquiry',
+        formLabel: 'Partner Inquiry',
+        consentText: 'I agree to the terms and conditions.',
+        consentGiven: true,
+        fieldsDisclosed: ['name', 'email', 'organization', 'partner_type', 'message'],
       });
       toast.success('Partner application submitted! Our team will reach out within 24 hours.');
       setForm({ name: '', email: '', orgName: '', partnerType: 'campus', message: '' });

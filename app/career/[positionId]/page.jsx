@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AppLayout } from '../../../src/components/layout/RouteWrappers';
 import api from '../../../src/api/axios';
+import { recordConsivaFormConsent } from '../../../src/utils/consivaConsent';
 import { useTheme } from '../../../src/context/ThemeContext';
 import { useAuth } from '../../../src/context/AuthContext';
 import { DARK, LIGHT } from '../../../src/styles/tokens';
@@ -120,6 +121,13 @@ export default function PositionApplyPage() {
       };
 
       const res = await api.post('/career/applications', payload);
+      void recordConsivaFormConsent({
+        formType: 'career_application',
+        formLabel: 'Job Application',
+        consentText: 'I agree to the terms and conditions.',
+        consentGiven: true,
+        fieldsDisclosed: ['candidateName', 'candidateEmail', 'candidatePhone', 'resumeUrl'],
+      });
       const application = res.data;
       const appId = application.id || application.application_id;
 

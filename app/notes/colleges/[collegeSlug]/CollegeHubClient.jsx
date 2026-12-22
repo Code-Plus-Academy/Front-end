@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import api from '../../../../src/api/axios';
+import { recordConsivaFormConsent } from '../../../../src/utils/consivaConsent';
 import NoteCard from '../../../../src/components/notes/NoteCard';
 
 const YEAR_FILTERS = ['All Years', '2026', '2025', '2024', '2023', '2022', '2021'];
@@ -78,6 +79,13 @@ export default function CollegeHubClient({
     setClaimError('');
     try {
       await api.post(`/institutions/${college.id || college.slug}/claim`, claimForm);
+      void recordConsivaFormConsent({
+        formType: 'college_claim',
+        formLabel: 'College Claim Verification',
+        consentText: 'I agree to the terms and conditions.',
+        consentGiven: true,
+        fieldsDisclosed: ['applicant_name', 'work_email', 'designation', 'proof_url', 'notes'],
+      });
       setClaimSuccess(true);
     } catch (err) {
       setClaimError(err.response?.data?.message || 'Failed to submit claim. Please try again.');

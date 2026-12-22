@@ -4,6 +4,7 @@ import { Terminal, ArrowLeft, CheckCircle } from 'lucide-react';
 import AuthTerminalLayout from '../../components/layout/AuthTerminalLayout';
 import VantaNetBackground from '../../components/layout/VantaNetBackground';
 import api from '../../api/axios';
+import { recordConsivaFormConsent } from '../../utils/consivaConsent';
 
 export default function ForgotPassword() {
   const location = useLocation();
@@ -16,6 +17,13 @@ export default function ForgotPassword() {
     setStatus('loading');
     try {
       await api.post('/auth/forgot-password', { email });
+      void recordConsivaFormConsent({
+        formType: 'password_recovery',
+        formLabel: 'Forgot Password',
+        consentText: 'I agree to the terms and conditions.',
+        consentGiven: true,
+        fieldsDisclosed: ['email'],
+      });
       setStatus('success');
     } catch {
       setStatus('error');

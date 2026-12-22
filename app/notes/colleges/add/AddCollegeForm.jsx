@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'react-hot-toast';
 import api from '@/src/api/axios';
+import { recordConsivaFormConsent } from '@/src/utils/consivaConsent';
 
 const POPULAR_UNIVERSITIES = [
   'Savitribai Phule Pune University (SPPU)',
@@ -63,6 +64,13 @@ export default function AddCollegeForm({ action }) {
       if (result?.error) {
         toast.error(result.error);
       } else {
+        void recordConsivaFormConsent({
+          formType: 'college_submission',
+          formLabel: 'Add College Request',
+          consentText: 'I agree to the terms and conditions.',
+          consentGiven: true,
+          fieldsDisclosed: ['name', 'university', 'phone', 'email', 'address', 'website'],
+        });
         toast.success('Request submitted successfully!');
         router.push('/notes/colleges');
       }

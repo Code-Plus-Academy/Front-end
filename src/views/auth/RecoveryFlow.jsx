@@ -5,6 +5,7 @@ import AuthTerminalLayout from '../../components/layout/AuthTerminalLayout';
 import VantaNetBackground from '../../components/layout/VantaNetBackground';
 import OtpInput from '../../components/auth/OtpInput';
 import api from '../../api/axios';
+import { recordConsivaFormConsent } from '../../utils/consivaConsent';
 
 function PasswordRule({ met, label }) {
   return (
@@ -68,6 +69,13 @@ export default function RecoveryFlow() {
     setErrorMsg('');
     try {
       await api.post('/auth/forgot-password', { email, mode: resetMethod === 'email' ? 'link' : 'otp' });
+      void recordConsivaFormConsent({
+        formType: 'password_recovery',
+        formLabel: 'Account Recovery',
+        consentText: 'I agree to the terms and conditions.',
+        consentGiven: true,
+        fieldsDisclosed: ['email'],
+      });
       setStatus('idle');
       if (resetMethod === 'code') {
         setStep('otp_verify');

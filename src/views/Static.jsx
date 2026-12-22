@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { ChevronDown, Send, AlertCircle, Clock, ShieldAlert, Scale, AlertTriangle, ArrowRight, CheckCircle } from 'lucide-react';
 import PageWrapper from '../components/layout/PageWrapper';
 import api from '../api/axios';
+import { recordConsivaFormConsent } from '../utils/consivaConsent';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 
@@ -615,6 +616,15 @@ export function Support() {
       if (user) delete payload.reporter_email; // backend uses logged-in user email
 
       const res = await api.post('/support', payload);
+      void recordConsivaFormConsent({
+        formType: 'support_ticket',
+        formLabel: 'Support & Grievance Ticket',
+        consentText: 'I agree to the terms and conditions.',
+        consentGiven: true,
+        fieldsDisclosed: user
+          ? ['type', 'category', 'description', 'evidence_urls']
+          : ['reporter_email', 'type', 'category', 'description', 'evidence_urls'],
+      });
       setCreatedTicketId(res.data.ticket.id);
       setSent(true);
       setForm({

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../src/context/AuthContext';
 import api from '../src/api/axios';
+import { recordConsivaFormConsent } from '../src/utils/consivaConsent';
 import toast from 'react-hot-toast';
 import { motion, MotionConfig, AnimatePresence } from 'framer-motion';
 import {
@@ -1146,6 +1147,13 @@ export default function LandingPage() {
     setSubmitting(true);
     try {
       await api.post('/newsletter/subscribe', { email });
+      void recordConsivaFormConsent({
+        formType: 'newsletter',
+        formLabel: 'Landing Page Waitlist / Newsletter',
+        consentText: 'I agree to receive newsletters and updates by email.',
+        consentGiven: true,
+        fieldsDisclosed: ['email'],
+      });
       setJoined(true);
       toast.success("You're on the list! 🚀");
     } catch (err: any) {

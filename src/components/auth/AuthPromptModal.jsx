@@ -265,22 +265,6 @@ export default function AuthPromptModal({ open, onClose, onSuccess, isDark, mess
             </div>
           )}
 
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: 8,
-              fontSize: 12,
-              lineHeight: 1.45,
-              color: textSec,
-              cursor: 'pointer',
-              marginBottom: 14,
-            }}
-          >
-            <input type="checkbox" name="consent" required style={{ marginTop: 2, flexShrink: 0 }} />
-            <span>I agree to the terms and conditions.</span>
-          </label>
-
           {/* Submit */}
           <button
             type="submit"

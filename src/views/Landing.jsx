@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { DARK, LIGHT } from '../styles/tokens';
 import api from '../api/axios';
+import { recordConsivaFormConsent } from '../utils/consivaConsent';
 import toast from 'react-hot-toast';
 import { motion, MotionConfig } from 'framer-motion';
 import FocusGramBrand from '../components/brand/FocusGramBrand';
@@ -555,6 +556,13 @@ export default function Landing() {
     setSubmitting(true);
     try {
       await api.post('/newsletter/subscribe', { email });
+      void recordConsivaFormConsent({
+        formType: 'newsletter',
+        formLabel: 'Landing Waitlist / Newsletter',
+        consentText: 'I agree to receive newsletters and updates by email.',
+        consentGiven: true,
+        fieldsDisclosed: ['email'],
+      });
       setJoined(true);
       toast.success("You're on the list! 🚀");
     } catch (err) {

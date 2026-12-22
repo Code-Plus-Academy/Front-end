@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Building2, ShieldCheck, CheckCircle2, AlertCircle, X } from 'lucide-react';
 import api from '../api/axios';
+import { recordConsivaFormConsent } from '../utils/consivaConsent';
 
 export default function CollegeHubClient({ institution }) {
   const [showClaimModal, setShowClaimModal] = useState(false);
@@ -21,6 +22,13 @@ export default function CollegeHubClient({ institution }) {
         claimant_role: claimantRole,
         official_email: officialEmail,
         proof_documents: proofDocument ? [proofDocument] : [],
+      });
+      void recordConsivaFormConsent({
+        formType: 'college_claim',
+        formLabel: 'Institution Profile Claim',
+        consentText: 'I agree to the terms and conditions.',
+        consentGiven: true,
+        fieldsDisclosed: ['claimant_role', 'official_email', 'proof_documents'],
       });
       setClaimedStatus('pending');
       setShowClaimModal(false);
