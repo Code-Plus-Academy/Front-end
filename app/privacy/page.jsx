@@ -3,14 +3,14 @@ import { Privacy } from '../../src/views/Static';
 import { AppLayout } from '../../src/components/layout/RouteWrappers';
 
 export const metadata = {
-  title: 'Privacy Policy | FocusGram',
-  description: 'Read the privacy policy for FocusGram.',
+  title: 'Privacy Notice — Codeplusacademy.in | FocusGram',
+  description: 'Privacy Notice for Codeplusacademy.in and FocusGram under India’s Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025.',
   alternates: {
     canonical: '/privacy',
   },
   openGraph: {
-    title: 'Privacy Policy | FocusGram',
-    description: 'Read the privacy policy for FocusGram.',
+    title: 'Privacy Notice — Codeplusacademy.in | FocusGram',
+    description: 'Privacy Notice for Codeplusacademy.in and FocusGram under India’s Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025.',
     url: '/privacy',
   }
 };

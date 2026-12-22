@@ -110,100 +110,319 @@ export function FAQ() {
 }
 
 export function Privacy() {
+  const thStyle = {
+    textAlign: 'left',
+    padding: '10px 12px',
+    borderBottom: '1px solid var(--border)',
+    fontFamily: 'var(--font-mono)',
+    fontSize: 11,
+    textTransform: 'uppercase',
+    letterSpacing: '0.05em',
+    color: 'var(--text)',
+    whiteSpace: 'nowrap',
+  };
+  const tdStyle = {
+    padding: '10px 12px',
+    borderBottom: '1px solid var(--border)',
+    color: 'var(--sub)',
+    fontSize: 13,
+    lineHeight: 1.6,
+    verticalAlign: 'top',
+  };
+  const h2Style = {
+    fontFamily: 'var(--font-display)',
+    fontWeight: 600,
+    fontSize: 20,
+    marginBottom: 12,
+    color: 'var(--text)',
+  };
+
   return (
     <>
-      <Helmet><title>Privacy Policy — FocusGram</title></Helmet>
-      <PageWrapper style={{ maxWidth: 720 }}>
+      <Helmet><title>Privacy Notice — Codeplusacademy.in | FocusGram</title></Helmet>
+      <PageWrapper style={{ maxWidth: 820 }}>
         <div style={{ marginBottom: 32 }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--green)', marginBottom: 4 }}>// legal</div>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 32 }}>Privacy Policy</h1>
-          <p style={{ color: 'var(--dim)', fontSize: 12, fontFamily: 'var(--font-mono)', marginTop: 8 }}>Effective Date: July 15, 2026 | Last Updated: July 15, 2026</p>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'clamp(1.75rem, 4vw, 2.25rem)' }}>
+            Privacy Notice — Codeplusacademy.in
+          </h1>
+          <p style={{ color: 'var(--dim)', fontSize: 12, fontFamily: 'var(--font-mono)', marginTop: 8 }}>
+            Effective Date: December 22, 2026 | Last Updated: December 22, 2026 | Version: 2.0
+          </p>
         </div>
-        <div className="card" style={{ padding: 32 }}>
-          <div className="prose" style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-            <p style={{ color: 'var(--sub)', lineHeight: 1.8 }}>
-              This Privacy Policy governs the <strong>FocusGram</strong> platform (powered by <strong>Code Plus Academy</strong>), operated by <strong>Code Plus Academy Private Limited</strong>, which acts as a "Data Fiduciary" under the <strong>Digital Personal Data Protection (DPDP) Act, 2023</strong>. It explains how we collect, process, and protect your "Personal Data" as a "Data Principal."
-            </p>
 
-            <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 20, marginBottom: 12 }}>1. Personal Data We Collect</h2>
-              <ul style={{ color: 'var(--sub)', lineHeight: 1.8, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <li><strong>Directly from You:</strong> Name, email address, phone number, educational background, account credentials, and your date of birth (used to determine whether the additional protections in Section 3 apply).</li>
-                <li><strong>Creator Data:</strong> If you are a content creator, we collect your PAN and banking details for tax and payment processing, and your signed licensing agreement. We do not collect or store your Aadhaar number unless a specific legal requirement makes this necessary, in which case it is collected and stored separately from our general systems in accordance with applicable law and UIDAI guidance.</li>
-                <li><strong>Uploaded Content Data:</strong> If you upload documents or files, we collect the file itself, associated metadata (file name, upload time, file identifier), and a record of your confirmation that you own the rights or are authorized to share it.</li>
-                <li><strong>Automatically:</strong> IP address, device type, browser information, and usage data via cookies and similar technologies — see our Cookie Policy.</li>
-              </ul>
-            </div>
-
-            <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 20, marginBottom: 12 }}>2. Purpose of Processing & Consent</h2>
-              <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 12 }}>
-                We process your Personal Data only for lawful, specified purposes, including: providing educational services, executing creator licensing agreements, processing payments, sending service-related notifications, and complying with legal obligations under the IT Act, 2000, and the DPDP Act, 2023.
+        <div className="card" style={{ padding: 'clamp(20px, 4vw, 32px)' }}>
+          <div className="prose" style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.8 }}>
+                This standalone Privacy Notice explains how <strong>Code Plus Academy Private Limited</strong> (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;) collects, uses, stores, shares, protects, and deletes digital Personal Data when you visit or use <strong>codeplusacademy.in</strong> and the <strong>FocusGram</strong> platform (powered by Code Plus Academy).
               </p>
               <p style={{ color: 'var(--sub)', lineHeight: 1.8 }}>
-                <strong>Consent:</strong> By using the Platform, you provide free, specific, informed, and unambiguous consent for us to process your data. You may withdraw consent at any time via Account Settings → My Data, or by contacting our Grievance Officer. Withdrawal may limit your ability to use the Platform.
+                Under India&apos;s <strong>Digital Personal Data Protection Act, 2023 (&ldquo;DPDP Act&rdquo;)</strong> and the <strong>Digital Personal Data Protection Rules, 2025 (&ldquo;DPDP Rules&rdquo;)</strong>, we act as the <strong>Data Fiduciary</strong> (equivalent to a &ldquo;data controller&rdquo; under GDPR) and you are the <strong>Data Principal</strong> (equivalent to a &ldquo;data subject&rdquo;). This Notice is presented independently of our Terms and Conditions. To request this Notice in a language listed in the <strong>Eighth Schedule</strong> of the Constitution of India, email{' '}
+                <a href="mailto:grievance@focusgram.in" style={{ color: 'var(--green)' }}>grievance@focusgram.in</a>.
               </p>
             </div>
 
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 20, marginBottom: 12 }}>3. Children's Personal Data</h2>
+              <h2 style={h2Style}>1. Personal Data We Collect, Purposes &amp; Lawful Basis</h2>
               <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 12 }}>
-                Any User under the age of 18 is a "child" under the DPDP Act, 2023. Before we process a child's personal data, we require verifiable consent from a parent or lawful guardian, obtained through verifying parental credentials or government-approved ID checks. Until this consent is verified, we process only the minimum data necessary to complete the verification step.
+                Under <strong>Section 4 of the DPDP Act</strong>, we process digital Personal Data solely on two lawful grounds: <strong>(a) Consent (Section 6)</strong> — free, specific, informed, unconditional, and unambiguous affirmative action; and <strong>(b) Certain Legitimate Uses (Section 7)</strong> — narrow statutory categories such as legal compliance or processing data you voluntarily provide for a specified purpose without objecting.
               </p>
-              <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 12 }}>We do not:</p>
+              <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 10 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 620 }}>
+                  <thead>
+                    <tr style={{ background: 'var(--s2, rgba(255,255,255,0.03))' }}>
+                      <th style={thStyle}>Category</th>
+                      <th style={thStyle}>Personal Data</th>
+                      <th style={thStyle}>Purpose</th>
+                      <th style={thStyle}>DPDP Basis</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style={tdStyle}><strong>Account &amp; Registration</strong></td>
+                      <td style={tdStyle}>Name, username, email, hashed password, date of birth, education details, interests, avatar/banner</td>
+                      <td style={tdStyle}>Create and operate your account, personalize your workspace, and verify age eligibility under Section 9</td>
+                      <td style={tdStyle}>Section 6 (opt-in consent) &amp; Section 7(c) (age-gate obligation)</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}><strong>OAuth Sign-In</strong></td>
+                      <td style={tdStyle}>Name, email, profile photo, and provider ID from Google or GitHub</td>
+                      <td style={tdStyle}>Authenticate your account when you choose third-party sign-in</td>
+                      <td style={tdStyle}>Section 6 (affirmative OAuth action)</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}><strong>Auth, 2FA &amp; Security</strong></td>
+                      <td style={tdStyle}>Email, hashed credentials, TOTP/2FA status, session tokens, IP address, device/browser metadata, security logs</td>
+                      <td style={tdStyle}>Account security, fraud prevention, password recovery, and statutory security logging</td>
+                      <td style={tdStyle}>Section 6 &amp; Section 7(a)/(c)</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}><strong>Community Content &amp; DMs</strong></td>
+                      <td style={tdStyle}>Posts, code snippets, images, videos, comments, stories, direct messages, profile links (GitHub, YouTube)</td>
+                      <td style={tdStyle}>Host, display, moderate, and deliver requested social and messaging features</td>
+                      <td style={tdStyle}>Section 6 / Section 7(a)</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}><strong>Academic Notes &amp; Uploads</strong></td>
+                      <td style={tdStyle}>Uploaded files, file metadata (name, upload time, ID/hash), subject/college tags, copyright declaration</td>
+                      <td style={tdStyle}>Publish, verify, and serve academic resources and document copyright compliance</td>
+                      <td style={tdStyle}>Section 6 &amp; Section 7(c) (Copyright Act &amp; IT Rules)</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}><strong>Newsletter &amp; Waitlist</strong></td>
+                      <td style={tdStyle}>Email address and consent timestamp</td>
+                      <td style={tdStyle}>Send product updates, launch access, and opted-in newsletters</td>
+                      <td style={tdStyle}>Section 6 (explicit opt-in consent)</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}><strong>Careers &amp; Hiring</strong></td>
+                      <td style={tdStyle}>Name, email, phone (optional), resume/portfolio URL, application messages</td>
+                      <td style={tdStyle}>Evaluate applications and communicate about hiring</td>
+                      <td style={tdStyle}>Section 6 &amp; Section 7(a)/(i)</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}><strong>Partners &amp; College Claims</strong></td>
+                      <td style={tdStyle}>Name, official designation, work email, phone, campus address, ID/proof URL, inquiry notes</td>
+                      <td style={tdStyle}>Verify institutional authority, process college additions, and respond to partnership inquiries</td>
+                      <td style={tdStyle}>Section 6 &amp; Section 7(a)</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}><strong>Support, Grievance &amp; DPDP</strong></td>
+                      <td style={tdStyle}>Reporter email (if logged out), account ID, ticket type, description, appeal text, evidence URLs</td>
+                      <td style={tdStyle}>Acknowledge, investigate, resolve, and audit support, copyright, and privacy requests</td>
+                      <td style={tdStyle}>Section 7(c) (IT Rules &amp; DPDP Sec. 13) &amp; Section 6</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}><strong>Creator Payouts</strong></td>
+                      <td style={tdStyle}>PAN, banking details, signed licensing agreement (Aadhaar only if legally mandated, stored separately per UIDAI norms)</td>
+                      <td style={tdStyle}>Execute creator agreements, remit payouts, and comply with tax/TDS obligations</td>
+                      <td style={tdStyle}>Section 6 &amp; Section 7(c)</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}><strong>Consent Records</strong></td>
+                      <td style={tdStyle}>Domain ID, preference state, timestamp, notice version, granted/withdrawn categories</td>
+                      <td style={tdStyle}>Enforce preferences and maintain auditable records of consent and withdrawal</td>
+                      <td style={tdStyle}>Section 7(c) (DPDP accountability)</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}><strong>Usage Analytics &amp; Telemetry</strong></td>
+                      <td style={tdStyle}>Page paths, sanitized URLs (credentials stripped), engagement time, browser/device info, IP address</td>
+                      <td style={tdStyle}>Diagnose issues and improve platform performance (never for under-18 behavioral tracking)</td>
+                      <td style={tdStyle}>Section 6 (opt-in analytics consent)</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.7, marginTop: 12, fontSize: 13 }}>
+                <strong>We do not sell your Personal Data.</strong> We do not collect biometric data, health records, or Aadhaar numbers for standard Platform accounts.
+              </p>
+            </div>
+
+            <div>
+              <h2 style={h2Style}>2. Consent Management, Cookies &amp; Withdrawal</h2>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 12 }}>
+                We use <strong>Consiva (consiva.ai)</strong> as our Consent Management Platform to present cookie controls, record consent decisions, and enforce your preferences across <strong>codeplusacademy.in</strong>.
+              </p>
               <ul style={{ color: 'var(--sub)', lineHeight: 1.8, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
-                <li>Undertake behavioral monitoring or tracking of children;</li>
-                <li>Show children targeted advertisements; or</li>
-                <li>Engage in profiling of children that could cause them detriment,</li>
+                <li><strong>Essential:</strong> Authentication, security, theme persistence, and storing consent choices (always active).</li>
+                <li><strong>Functional:</strong> Optional UI and editor preferences.</li>
+                <li><strong>Analytics:</strong> Aggregated usage and engagement measurement (Google Analytics 4 via Google Tag Manager), active only with consent and disabled for accounts under 18.</li>
+                <li><strong>Marketing / Advertising:</strong> Promotional or ad measurement tags, if enabled in the future (third-party ad tags are currently removed from this website; strictly prohibited for users under 18).</li>
               </ul>
               <p style={{ color: 'var(--sub)', lineHeight: 1.8 }}>
-                except where explicitly permitted under applicable law. A parent or guardian may withdraw consent at any time by contacting our Grievance Officer, which may result in suspension of the child's account and erasure of their data as described in Section 5.
+                <strong>Withdrawing Consent (Section 6(4)):</strong> Withdrawing consent is as easy as giving it. You may revoke cookie/analytics preferences at any time via the Consiva consent controls, unsubscribe from newsletters using the link in emails or <strong>Account Settings &rarr; My Data</strong> (<a href="/settings" style={{ color: 'var(--green)' }}>/settings</a>), or email{' '}
+                <a href="mailto:grievance@focusgram.in" style={{ color: 'var(--green)' }}>grievance@focusgram.in</a>. Withdrawal does not affect lawful processing performed before withdrawal. Once withdrawn, we cease processing and instruct our Data Processors to do the same unless Indian law requires retention. See also our{' '}
+                <a href="/cookie-policy" style={{ color: 'var(--green)' }}>Cookie Policy</a>.
               </p>
             </div>
 
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 20, marginBottom: 12 }}>4. Sharing and Disclosure of Data</h2>
+              <h2 style={h2Style}>3. Children&apos;s Personal Data (Section 9)</h2>
               <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 12 }}>
-                We do not sell your Personal Data. We may share it with:
+                Any individual under <strong>18 years of age</strong> is a &ldquo;child&rdquo; under the DPDP Act. We do not permit accounts for anyone under <strong>13 years of age</strong>. During registration, we collect date of birth to determine whether Section 9 applies. Before activating an account for a child, we require <strong>verifiable consent from a parent or lawful guardian</strong>. Until verification is complete, we process only the minimum data required to complete verification.
+              </p>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 8 }}>For users under 18, we strictly do <strong>not</strong>:</p>
+              <ul style={{ color: 'var(--sub)', lineHeight: 1.8, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
+                <li>Undertake tracking or behavioral monitoring;</li>
+                <li>Direct targeted advertisements; or</li>
+                <li>Engage in any processing likely to cause detrimental effect on a child&apos;s well-being.</li>
+              </ul>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.8 }}>
+                A parent or lawful guardian may review, correct, erase, or withdraw consent for a child&apos;s account at any time by emailing{' '}
+                <a href="mailto:grievance@focusgram.in" style={{ color: 'var(--green)' }}>grievance@focusgram.in</a>.
+              </p>
+            </div>
+
+            <div>
+              <h2 style={h2Style}>4. Sharing of Personal Data &amp; Data Processors</h2>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 12 }}>
+                We do not sell, rent, or trade your Personal Data. We engage Data Processors only under written contracts specifying purpose limitation, confidentiality, security safeguards, and deletion obligations (<strong>Section 8(2)</strong>):
               </p>
               <ul style={{ color: 'var(--sub)', lineHeight: 1.8, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <li><strong>Service Providers:</strong> Hosting providers, payment gateways, and analytics services bound by confidentiality agreements.</li>
-                <li><strong>Embedded Content Providers:</strong> Third-party platforms (e.g., YouTube) may collect data directly when you interact with their embedded content. We do not control their data practices.</li>
-                <li><strong>Legal Authorities:</strong> When required by law, court order, or government directive.</li>
+                <li><strong>Cloudflare, Inc.</strong> — edge hosting, CDN, DNS, and DDoS/network security.</li>
+                <li><strong>Supabase, Inc.</strong> — managed database and application content storage.</li>
+                <li><strong>Amazon Web Services (AWS S3)</strong> — object storage for uploaded documents, media, and attachments (bucket <code>cpacontentstream</code>).</li>
+                <li><strong>Consiva.ai</strong> — Consent Management Platform for capturing, enforcing, and auditing DPDP and cookie preferences.</li>
+                <li><strong>Google LLC</strong> — optional Google OAuth sign-in, Google Tag Manager, Google Analytics 4 (gated by consent settings), and Google Fonts.</li>
+                <li><strong>GitHub, Inc.</strong> — optional GitHub OAuth sign-in.</li>
+                <li><strong>Fontshare (Indian Type Foundry)</strong> — web font delivery.</li>
+                <li><strong>YouTube (Google LLC)</strong> — embedded video playback (acts as an independent third party when you interact with embeds).</li>
+                <li><strong>Transactional Email, Notification &amp; Payment Partners</strong> — OTP delivery, password reset, support updates, opted-in newsletters, and (where applicable) creator payouts and TDS/GST compliance.</li>
+                <li><strong>Courts, Regulators &amp; Law Enforcement</strong> — when disclosure is legally required by court order, statute, or valid government directive (including CERT-In).</li>
               </ul>
             </div>
 
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 20, marginBottom: 12 }}>5. Data Principal Rights (DPDP Act, 2023)</h2>
-              <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 12 }}>You have the right to:</p>
-              <ol style={{ color: 'var(--sub)', lineHeight: 1.8, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
-                <li><strong>Access:</strong> Obtain a summary of the Personal Data we hold about you.</li>
-                <li><strong>Correction & Erasure:</strong> Request correction of inaccurate data, or request erasure, unless retention is necessary for legal compliance.</li>
-                <li><strong>Grievance Redressal:</strong> Raise grievances regarding your Personal Data.</li>
-              </ol>
+              <h2 style={h2Style}>5. Cross-Border Data Transfers (Section 16)</h2>
               <p style={{ color: 'var(--sub)', lineHeight: 1.8 }}>
-                You can exercise these rights directly through Account Settings → My Data, or by contacting our Grievance Officer. We aim to action Access and Correction requests promptly, and otherwise follow the timelines in Section 6.
+                Your Personal Data is processed primarily for users in India using cloud infrastructure operated by the Data Processors listed in Section 4 (some of which may operate servers outside India). Under <strong>Section 16 of the DPDP Act</strong>, Personal Data may be transferred outside India to any country or territory except those notified as restricted by the Central Government of India, subject to contractual safeguards and any applicable sectoral data-localisation laws.
               </p>
             </div>
 
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 20, marginBottom: 12 }}>6. Grievance Officer</h2>
+              <h2 style={h2Style}>6. Data Retention &amp; Erasure Schedule (Section 8(7))</h2>
               <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 12 }}>
-                In compliance with the IT (Intermediary Guidelines) Rules, 2021, and the DPDP Act, 2023, we have appointed a Grievance Officer, who handles both content-related grievances (including copyright complaints — see our Copyright Policy) and privacy/data requests. We acknowledge grievances within 24 hours and resolve them within 15 days.
+                We retain Personal Data only for as long as required for the specified purpose or under Indian law. When the purpose ends, consent is withdrawn, or erasure is validly requested, we delete or irreversibly anonymize Personal Data and instruct our Data Processors to do the same:
               </p>
-              <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)', padding: 16, borderRadius: 8, lineHeight: 1.8 }}>
-                <strong>Name:</strong> Mr. Atharva Kapse<br/>
-                <strong>Designation:</strong> Grievance Officer<br/>
-                <strong>Email:</strong> <a href="mailto:grievance@focusgram.in" style={{ color: 'var(--green)' }}>grievance@focusgram.in</a>
+              <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 10 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 500 }}>
+                  <thead>
+                    <tr style={{ background: 'var(--s2, rgba(255,255,255,0.03))' }}>
+                      <th style={thStyle}>Data Category</th>
+                      <th style={thStyle}>Retention Period</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style={tdStyle}>Account profile &amp; credentials</td>
+                      <td style={tdStyle}>While active; erased after account deletion following the 7-day recovery grace period unless legal retention applies</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}>Security, access &amp; system logs</td>
+                      <td style={tdStyle}>Minimum <strong>180 days</strong> rolling (CERT-In Direction No. 20(3)/2022)</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}>Creator payout, invoice &amp; tax records</td>
+                      <td style={tdStyle}><strong>8 financial years</strong> (Companies Act, 2013 &amp; Income-tax Act, 1961)</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}>Newsletter &amp; waitlist emails</td>
+                      <td style={tdStyle}>Until you unsubscribe or withdraw consent</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}>Support, copyright, grievance &amp; consent audit logs</td>
+                      <td style={tdStyle}>Retained as long as necessary for statutory audit, dispute defense, or legal proceedings, then erased</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}>Careers, partnership &amp; college verification proofs</td>
+                      <td style={tdStyle}>Retained while the application/verification is active or under review, and erased once no longer needed unless legal retention applies</td>
+                    </tr>
+                    <tr>
+                      <td style={tdStyle}>Anonymized / aggregated analytics</td>
+                      <td style={tdStyle}>Retained in non-identifiable form for service improvement</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
             </div>
 
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 20, marginBottom: 12 }}>7. Data Security, Retention & Transfers</h2>
-              <ul style={{ color: 'var(--sub)', lineHeight: 1.8, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <li><strong>7.1. Security:</strong> We implement reasonable security practices (aligned with ISO/IEC 27001 and IT Act rules) to protect your data.</li>
-                <li><strong>7.2. Retention:</strong> We retain Personal Data only as long as necessary for the purposes of this Policy, or as required by Indian law (e.g., 8 years for financial records under the Companies Act).</li>
-                <li><strong>7.3. Cross-Border Transfers:</strong> Your data is primarily stored in India. We may transfer data outside India only to jurisdictions not restricted by the Central Government under the DPDP Act, 2023.</li>
+              <h2 style={h2Style}>7. Security Safeguards &amp; Breach Notification</h2>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 10 }}>
+                <strong>Security (Section 8(5)):</strong> We maintain reasonable technical and organizational safeguards aligned with ISO/IEC 27001 practices — including HTTPS/TLS encryption in transit, cloud-managed encryption at rest, hashed passwords, optional 2FA/TOTP, role-based access controls, sanitized telemetry URLs, logging, and backups.
+              </p>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.8 }}>
+                <strong>Personal Data Breach Notification (Section 8(6) &amp; DPDP Rules):</strong> If a Personal Data breach compromises the confidentiality, integrity, or availability of your Personal Data, we will notify the <strong>Data Protection Board of India (DPBI)</strong> without delay and within <strong>72 hours</strong> (or as prescribed by the DPDP Rules, 2025), notify affected Data Principals with key breach details and mitigation guidance, and comply with parallel mandatory reporting clocks including <strong>CERT-In (6 hours)</strong> where triggered.
+              </p>
+            </div>
+
+            <div>
+              <h2 style={h2Style}>8. Your Rights &amp; Duties as a Data Principal (Sections 11–15)</h2>
+              <ol style={{ color: 'var(--sub)', lineHeight: 1.8, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
+                <li><strong>Right to Access Information (Section 11):</strong> Obtain a summary of Personal Data processed, processing activities, and the identities of Processors/other Fiduciaries with whom it is shared.</li>
+                <li><strong>Right to Correction, Completion, Updating &amp; Erasure (Section 12):</strong> Correct inaccurate data, complete incomplete data, update outdated data, or request erasure (subject to mandatory legal-retention windows).</li>
+                <li><strong>Right of Grievance Redressal (Section 13):</strong> Raise privacy or data complaints via our Grievance Officer or Support portal (<a href="/support" style={{ color: 'var(--green)' }}>/support</a>).</li>
+                <li><strong>Right to Nominate (Section 14):</strong> Nominate another individual to exercise your Data Principal rights in the event of your death or incapacity by emailing <a href="mailto:grievance@focusgram.in" style={{ color: 'var(--green)' }}>grievance@focusgram.in</a>.</li>
+                <li><strong>Right to Withdraw Consent (Section 6(4)):</strong> Revoke consent as described in Section 2.</li>
+              </ol>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 12 }}>
+                Requests are handled free of charge via <strong>Account Settings &rarr; My Data</strong> (<a href="/settings" style={{ color: 'var(--green)' }}>/settings</a>), our <strong>Support &amp; DPDP form</strong> (<a href="/support" style={{ color: 'var(--green)' }}>/support</a>), or <a href="mailto:grievance@focusgram.in" style={{ color: 'var(--green)' }}>grievance@focusgram.in</a>. We acknowledge grievances within <strong>24 hours</strong> and resolve standard grievances within <strong>15 days</strong> under IT Rules, 2021 (and data-rights requests within prescribed DPDP Rules timelines).
+              </p>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 12 }}>
+                <strong>Data Protection Board of India (DPBI):</strong> Under Section 13(3), please exhaust our internal grievance process first. If your grievance remains unresolved, you may lodge a complaint with the <strong>Data Protection Board of India</strong> through the official digital portal notified by the Ministry of Electronics and Information Technology (MeitY). Appeals lie before the Telecom Disputes Settlement and Appellate Tribunal (TDSAT).
+              </p>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.8 }}>
+                <strong>Data Principal Duties (Section 15):</strong> Please comply with applicable law while exercising your rights, do not impersonate others, do not suppress material facts when submitting verification documents, provide authentic information for correction/erasure requests, and do not register false or frivolous grievances.
+              </p>
+            </div>
+
+            <div>
+              <h2 style={h2Style}>9. Grievance Officer &amp; Privacy Contact</h2>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 12 }}>
+                Appointed in compliance with the <strong>IT (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021</strong> and the <strong>DPDP Act, 2023</strong> for both privacy/data requests and content/copyright grievances:
+              </p>
+              <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border)', padding: 16, borderRadius: 8, lineHeight: 1.9, color: 'var(--sub)' }}>
+                <strong style={{ color: 'var(--text)' }}>Name:</strong> Mr. Atharva Kapse<br />
+                <strong style={{ color: 'var(--text)' }}>Designation:</strong> Grievance Officer<br />
+                <strong style={{ color: 'var(--text)' }}>Entity:</strong> Code Plus Academy Private Limited<br />
+                <strong style={{ color: 'var(--text)' }}>Privacy &amp; Grievance Email:</strong> <a href="mailto:grievance@focusgram.in" style={{ color: 'var(--green)' }}>grievance@focusgram.in</a><br />
+                <strong style={{ color: 'var(--text)' }}>General Support Email:</strong> <a href="mailto:namaste@codeplusacademy.in" style={{ color: 'var(--green)' }}>namaste@codeplusacademy.in</a>
+              </div>
+            </div>
+
+            <div>
+              <h2 style={h2Style}>10. Business Transfers &amp; Updates to This Notice</h2>
+              <p style={{ color: 'var(--sub)', lineHeight: 1.8 }}>
+                If Code Plus Academy Private Limited undergoes a merger, acquisition, reorganization, or asset sale, Personal Data may transfer to the successor entity subject to this Privacy Notice. We will update the &ldquo;Last Updated&rdquo; date whenever this Notice changes, and provide advance notice (targeting 30 days where feasible) via email or an in-platform banner for material changes.
+              </p>
+            </div>
+
+            <div>
+              <h2 style={h2Style}>11. Supplemental Notice for International Visitors</h2>
+              <ul style={{ color: 'var(--sub)', lineHeight: 1.8, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <li><strong>EEA / UK Residents (GDPR / UK GDPR):</strong> Processing rests on contract (account/features), consent (optional analytics/newsletters), legal obligation (statutory records), and legitimate interests (security/fraud prevention). Additional rights include portability, restriction, objection, and complaining to your local Data Protection Authority.</li>
+                <li><strong>California Residents (CCPA / CPRA):</strong> We do not &ldquo;sell&rdquo; or &ldquo;share&rdquo; Personal Information for cross-context behavioral advertising. You may request to know, correct, or delete your Personal Information without discrimination by emailing <a href="mailto:grievance@focusgram.in" style={{ color: 'var(--green)' }}>grievance@focusgram.in</a>.</li>
               </ul>
             </div>
           </div>
@@ -821,7 +1040,7 @@ export function CookiePolicy() {
         <div style={{ marginBottom: 32 }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--green)', marginBottom: 4 }}>// legal</div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 32 }}>Cookie Policy</h1>
-          <p style={{ color: 'var(--dim)', fontSize: 12, fontFamily: 'var(--font-mono)', marginTop: 8 }}>Last Updated: July 15, 2026</p>
+          <p style={{ color: 'var(--dim)', fontSize: 12, fontFamily: 'var(--font-mono)', marginTop: 8 }}>Last Updated: December 22, 2026</p>
         </div>
 
         <p style={{ color: 'var(--sub)', lineHeight: 1.8, marginBottom: 24 }}>
@@ -848,7 +1067,8 @@ export function CookiePolicy() {
         <div className="card" style={{ padding: 32, marginBottom: 20 }}>
           <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 20, marginBottom: 12 }}>Your Choices</h2>
           <p style={{ color: 'var(--sub)', lineHeight: 1.8 }}>
-            You can accept or reject non-essential categories at any time via our cookie banner, or the Cookie Preferences link in the footer. Rejecting a category is exactly as easy as accepting it.
+            We use <strong>Consiva (consiva.ai)</strong> to manage cookie and tracking consent preferences on <strong>codeplusacademy.in</strong>. You can accept, reject, or update non-essential categories at any time via the Consiva consent controls. Rejecting a category is as easy as accepting it. For full details on how we process Personal Data, see our{' '}
+            <a href="/privacy" style={{ color: 'var(--green)' }}>Privacy Notice</a>.
           </p>
         </div>
 
