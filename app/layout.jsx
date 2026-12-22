@@ -102,6 +102,13 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
+        {/* Consiva SDK */}
+        <script
+          src="https://api.consiva.ai/sdk.js"
+          data-domain-id="fda61c8f-5530-4bbe-bf8f-fc274dab6d15"
+          data-api-url="https://api.consiva.ai"
+        />
+        {/* End Consiva SDK */}
         {/* Google Tag Manager */}
         <script
           dangerouslySetInnerHTML={{
