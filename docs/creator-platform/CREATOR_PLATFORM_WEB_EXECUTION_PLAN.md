@@ -83,13 +83,14 @@ Re-audit exact route ownership, SSR/RSC boundaries, deployment target (Next/Vine
 
 ## 3. Editor UX and page composition
 
-Recommended template-first hybrid model (template choice/customization scope remains proposed pending product confirmation):
+Approved hybrid model: creators start from a curated template and then customize it visually within FocusGram's safe component and design system.
 
-1. Creator selects a starter template (minimal, portfolio, educator, business/brand, video creator).
-2. Puck opens the template with FocusGram components.
-3. Creator adds, removes, reorders, duplicates and configures approved components.
-4. Creator previews desktop/tablet/mobile viewports.
-5. Creator saves draft, previews privately, publishes, unpublishes or restores a previous revision.
+1. Creator selects and previews a curated starter template (minimal, portfolio, educator, business/brand, video creator).
+2. Puck opens the template as editable page data, not a locked theme.
+3. Creator adds, removes, reorders, duplicates and configures approved components; layout primitives support responsive sections/columns with bounded nesting.
+4. Creator customizes controlled theme tokens (palette, typography scale, spacing, corner radius, backgrounds and button styles) with accessible presets and contrast validation.
+5. Creator previews desktop/tablet/mobile viewports, saves a draft, privately previews, publishes, unpublishes or restores a prior revision.
+6. Applying another template to an existing site requires an explicit replace/merge choice, preview and confirmation; never silently overwrite customized content.
 
 Initial component registry proposal:
 
@@ -310,8 +311,8 @@ Do not create files at proposed paths until the source audit confirms convention
 - [x] Creator Links and Creator Website scope recorded.
 - [x] Existing Front-end profile/dashboard and framework baseline inspected.
 - [x] Web implementation sequence, component library and acceptance matrix documented.
-- [ ] Creator host/domain and alias behavior approved.
-- [ ] Template/customization scope approved.
+- [x] Canonical host selected: `creators.codeplusacademy.in` (DNS/TLS not yet verified).
+- [x] Hybrid template-plus-visual-customization scope approved.
 - [ ] API contract frozen with Back-end and Mobile.
 - [ ] Implementation authorization.
 - [ ] Runtime implementation and verification (not part of this PR).
