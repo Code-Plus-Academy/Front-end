@@ -9,7 +9,7 @@
 
 ## 1. Approved eligibility decision
 
-**FG-CREATOR-013 — Approved:** Only authoritative Creator accounts may access Creator Website creation, editing, preview and publishing workflows. Ordinary FocusGram accounts must not see or invoke website-builder capabilities. The frontend may hide or disable entry points for UX, but backend authorization remains authoritative; never infer Creator status from a client-side flag. Exact Creator qualification criteria and status lifecycle remain a separate policy decision.
+**FG-CREATOR-013 — Approved:** Creator Website creation, editing, preview and publishing are restricted to Creator accounts; ordinary FocusGram account types are excluded. **FG-CREATOR-014 — Approved:** In the initial release, every account whose authoritative account type is `Creator` can use the website builder without an additional application, manual approval, verification or paid-subscription gate. Frontend entry points should follow server-provided capabilities for UX, but backend authorization is authoritative; never trust a client-side role flag. Future subscription-based access may be added through a separate feature-entitlement check while keeping Creator identity and ownership independent from subscription state. No subscription paywall or billing behavior is included initially.
 
 ## 2. Product experience
 
@@ -150,7 +150,8 @@ Editor and preview routes must be noindex. Public pages require canonical URLs, 
 ## 5. Authentication and authorization
 
 - Reuse existing FocusGram session/auth mechanisms.
-- Editor route and all save/publish APIs require authenticated creator ownership.
+- Editor route and all save/publish APIs require authenticated ownership and an authoritative `Creator` account type. All Creator-type accounts qualify initially; no extra approval/verification/subscription gate is added. Backend authorization is authoritative.
+- Model future subscription restrictions as a separate server-issued feature entitlement/capability, not as the Creator role or page owner identity. Do not implement subscription gates, payment flows or billing in this release.
 - Do not trust username or creator_id sent by the browser as authorization.
 - On every mutation, verify server-side that the current user owns the target creator page/link.
 - Protect against CSRF and cross-origin credential leakage; configure exact allowed origins after domain approval.
