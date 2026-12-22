@@ -22,15 +22,12 @@ import {
   clearStoredSsoTransaction,
 } from '../../utils/navigation';
 import useAnalytics from '../../hooks/useAnalytics';
-import { recordConsivaFormConsent } from '../../utils/consivaConsent';
 
 export default function Login() {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [socialConsent, setSocialConsent] = useState(false);
-  const [socialLoading, setSocialLoading] = useState(false);
   const [showMfaModal, setShowMfaModal] = useState(false);
   const [mfaFactorId, setMfaFactorId] = useState(null);
   const [mfaChallengeId, setMfaChallengeId] = useState(null);
@@ -64,34 +61,14 @@ export default function Login() {
     }
   }, [ssoTxFromUrl]);
 
-  const handleSocialLogin = async (provider) => {
-    if (loading || socialLoading) return;
-    if (!socialConsent) {
-      setError('Please agree to the social sign-in consent box before continuing.');
-      return;
-    }
-
-    setError('');
-    setSocialLoading(true);
-    const label = provider === 'google' ? 'Google' : 'GitHub';
-    const recorded = await recordConsivaFormConsent({
-      formType: 'social_login',
-      formLabel: `Social Login (${label})`,
-      consentText: 'I agree to the processing of my personal data for social sign-in (Google / GitHub).',
-      consentGiven: true,
-      fieldsDisclosed: ['email', 'name', 'avatar', 'oauth_provider'],
-    });
-    if (!recorded) {
-      setSocialLoading(false);
-      setError('Could not record your consent. Please check your connection or disable blockers for consiva.ai and try again.');
-      return;
-    }
-
-    trackEvent(GA_EVENTS.LOGIN_ATTEMPT, { method: `${provider}_oauth` });
-    window.location.href = buildOAuthUrl(provider, location.search);
+  const handleGoogle = () => {
+    trackEvent(GA_EVENTS.LOGIN_ATTEMPT, { method: 'google_oauth' });
+    window.location.href = buildOAuthUrl('google', location.search);
   };
-  const handleGoogle = () => { void handleSocialLogin('google'); };
-  const handleGithub = () => { void handleSocialLogin('github'); };
+  const handleGithub = () => {
+    trackEvent(GA_EVENTS.LOGIN_ATTEMPT, { method: 'github_oauth' });
+    window.location.href = buildOAuthUrl('github', location.search);
+  };
 
   const completeLoginNavigation = async () => {
     const activeSsoTx = extractSsoTransaction(location.search) || getStoredSsoTransaction();
@@ -414,51 +391,12 @@ export default function Login() {
         {/* Social */}
         <div className="auth-social">
           <div className="auth-divider">{isSimulationApp ? 'or continue with' : 'or mount via'}</div>
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: 8,
-              fontSize: 12,
-              lineHeight: 1.45,
-              color: isSimulationApp ? '#334155' : 'var(--text-muted, #94a3b8)',
-              cursor: 'pointer',
-              textAlign: 'left',
-              marginBottom: 8,
-            }}
-          >
-            <input
-              type="checkbox"
-              name="social_consent"
-              checked={socialConsent}
-              onChange={(e) => {
-                setSocialConsent(e.target.checked);
-                if (e.target.checked) setError('');
-              }}
-              style={{ marginTop: 2, flexShrink: 0 }}
-            />
-            <span>
-              I agree to the processing of my personal data for social sign-in (Google / GitHub).{' '}
-              <a
-                href="/privacy"
-                target="_blank"
-                rel="noreferrer"
-                style={{ color: 'inherit', textDecoration: 'underline' }}
-              >
-                Privacy Notice
-              </a>
-            </span>
-          </label>
           <button
             type="button"
             onClick={handleGoogle}
-            disabled={!socialConsent || loading || socialLoading}
+            disabled={loading}
             className="auth-btn-social"
-            style={{
-              ...(isSimulationApp ? { textTransform: 'none', letterSpacing: '0.01em' } : {}),
-              opacity: !socialConsent || loading || socialLoading ? 0.55 : 1,
-              cursor: !socialConsent || loading || socialLoading ? 'not-allowed' : 'pointer',
-            }}
+            style={isSimulationApp ? { textTransform: 'none', letterSpacing: '0.01em' } : undefined}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: 16, height: 16 }}>
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -471,13 +409,9 @@ export default function Login() {
           <button
             type="button"
             onClick={handleGithub}
-            disabled={!socialConsent || loading || socialLoading}
+            disabled={loading}
             className="auth-btn-social"
-            style={{
-              ...(isSimulationApp ? { textTransform: 'none', letterSpacing: '0.01em' } : {}),
-              opacity: !socialConsent || loading || socialLoading ? 0.55 : 1,
-              cursor: !socialConsent || loading || socialLoading ? 'not-allowed' : 'pointer',
-            }}
+            style={isSimulationApp ? { textTransform: 'none', letterSpacing: '0.01em' } : undefined}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: 16, height: 16, fill: 'currentColor' }}>
               <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>

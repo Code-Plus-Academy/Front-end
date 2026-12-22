@@ -6,7 +6,6 @@ import { Terminal } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api/axios';
 import { buildOAuthUrl } from '../../utils/navigation';
-import { recordConsivaFormConsent } from '../../utils/consivaConsent';
 
 export default function LoginPromptModal({
   isOpen,
@@ -18,16 +17,12 @@ export default function LoginPromptModal({
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [socialConsent, setSocialConsent] = useState(false);
-  const [socialLoading, setSocialLoading] = useState(false);
 
   // Reset form state when modal opens
   useEffect(() => {
     if (isOpen) {
       setError('');
       setFormData({ email: '', password: '' });
-      setSocialConsent(false);
-      setSocialLoading(false);
     }
   }, [isOpen]);
 
@@ -43,37 +38,21 @@ export default function LoginPromptModal({
 
   if (!isOpen) return null;
 
-  const handleSocialLogin = async (provider) => {
-    if (typeof window === 'undefined' || loading || socialLoading) return;
-    if (!socialConsent) {
-      setError('Please agree to the social sign-in consent box before continuing.');
-      return;
+  const handleGoogle = () => {
+    if (typeof window !== 'undefined') {
+      const currentPath = window.location.pathname + window.location.search;
+      sessionStorage.setItem('cpa_pending_action', actionType);
+      window.location.href = buildOAuthUrl('google', currentPath);
     }
-
-    setError('');
-    setSocialLoading(true);
-    const label = provider === 'google' ? 'Google' : 'GitHub';
-    const recorded = await recordConsivaFormConsent({
-      formType: 'social_login',
-      formLabel: `Social Login (${label})`,
-      consentText: 'I agree to the processing of my personal data for social sign-in (Google / GitHub).',
-      consentGiven: true,
-      fieldsDisclosed: ['email', 'name', 'avatar', 'oauth_provider'],
-    });
-    if (!recorded) {
-      setSocialLoading(false);
-      setError('Could not record your consent. Please check your connection or disable blockers for consiva.ai and try again.');
-      return;
-    }
-
-    const currentPath = window.location.pathname + window.location.search;
-    sessionStorage.setItem('cpa_pending_action', actionType);
-    window.location.href = buildOAuthUrl(provider, currentPath);
   };
 
-  const handleGoogle = () => { void handleSocialLogin('google'); };
-
-  const handleGithub = () => { void handleSocialLogin('github'); };
+  const handleGithub = () => {
+    if (typeof window !== 'undefined') {
+      const currentPath = window.location.pathname + window.location.search;
+      sessionStorage.setItem('cpa_pending_action', actionType);
+      window.location.href = buildOAuthUrl('github', currentPath);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -409,51 +388,7 @@ export default function LoginPromptModal({
             {/* Social OAuth */}
             <div className="modal-auth-social">
               <div className="modal-auth-divider">or mount via</div>
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 8,
-                  fontSize: 12,
-                  lineHeight: 1.45,
-                  color: 'var(--text-muted, #94a3b8)',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  marginBottom: 8,
-                }}
-              >
-                <input
-                  type="checkbox"
-                  name="social_consent"
-                  checked={socialConsent}
-                  onChange={(e) => {
-                    setSocialConsent(e.target.checked);
-                    if (e.target.checked) setError('');
-                  }}
-                  style={{ marginTop: 2, flexShrink: 0 }}
-                />
-                <span>
-                  I agree to the processing of my personal data for social sign-in (Google / GitHub).{' '}
-                  <a
-                    href="/privacy"
-                    target="_blank"
-                    rel="noreferrer"
-                    style={{ color: 'inherit', textDecoration: 'underline' }}
-                  >
-                    Privacy Notice
-                  </a>
-                </span>
-              </label>
-              <button
-                type="button"
-                onClick={handleGoogle}
-                disabled={!socialConsent || loading || socialLoading}
-                className="modal-auth-btn-social"
-                style={{
-                  opacity: !socialConsent || loading || socialLoading ? 0.55 : 1,
-                  cursor: !socialConsent || loading || socialLoading ? 'not-allowed' : 'pointer',
-                }}
-              >
+              <button type="button" onClick={handleGoogle} disabled={loading} className="modal-auth-btn-social">
                 <svg viewBox="0 0 24 24" style={{ width: 16, height: 16 }}>
                   <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
                   <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
@@ -462,16 +397,7 @@ export default function LoginPromptModal({
                 </svg>
                 MOUNT_VIA_GOOGLE
               </button>
-              <button
-                type="button"
-                onClick={handleGithub}
-                disabled={!socialConsent || loading || socialLoading}
-                className="modal-auth-btn-social"
-                style={{
-                  opacity: !socialConsent || loading || socialLoading ? 0.55 : 1,
-                  cursor: !socialConsent || loading || socialLoading ? 'not-allowed' : 'pointer',
-                }}
-              >
+              <button type="button" onClick={handleGithub} disabled={loading} className="modal-auth-btn-social">
                 <svg viewBox="0 0 24 24" style={{ width: 16, height: 16, fill: 'currentColor' }}>
                   <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
                 </svg>
