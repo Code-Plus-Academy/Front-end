@@ -11,7 +11,13 @@
 
 **FG-CREATOR-013 — Approved:** Creator Website creation, editing, preview and publishing are restricted to Creator accounts; ordinary FocusGram account types are excluded. **FG-CREATOR-014 — Approved:** In the initial release, every account whose authoritative account type is `Creator` can use the website builder without an additional application, manual approval, verification or paid-subscription gate. Frontend entry points should follow server-provided capabilities for UX, but backend authorization is authoritative; never trust a client-side role flag. Future subscription-based access may be added through a separate feature-entitlement check while keeping Creator identity and ownership independent from subscription state. No subscription paywall or billing behavior is included initially.
 
-## 2. Product experience
+## 2. Approved public URL and downgrade decisions
+
+**FG-CREATOR-015 — Approved:** When an account loses Creator type, revoke website management/publishing immediately. Keep already-published public site and Links routes available for 15 days from the authoritative downgrade timestamp, then return HTTP 404. If Creator status is restored before expiry, restore normal eligibility subject to publication state. Cache/CDN expiry must not extend public access past the deadline.
+
+**FG-CREATOR-016 — Approved:** Creators choose a unique custom public path on `creators.codeplusacademy.in`, e.g. `/xyz`, independent of their FocusGram username. Normalize and validate the slug, reject reserved paths, enforce global uniqueness, and resolve it to the creator through server-owned data. Username changes do not silently rewrite the custom slug.
+
+## 3. Product experience
 
 The web surface provides two connected creator experiences:
 
@@ -19,7 +25,7 @@ The web surface provides two connected creator experiences:
 
 Public route (host configurable):
 
-\`/@username/links\`
+\`/<custom-creator-slug>/links\` (for example, \`/xyz/links\`)
 
 A polished, mobile-first Link-in-Bio directory, not a long unstructured button list. It contains:
 
@@ -47,9 +53,9 @@ Use canonical query serialization, preserve browser back/forward behavior, reset
 
 Public route:
 
-\`/@username\`
+\`/<custom-creator-slug>\` (for example, \`/xyz\`)
 
-The website is a creator-owned, customizable landing site. Additional pages use safe slugs, for example \`/@username/about\`, \`/@username/portfolio\`, and \`/@username/contact\`. The Links directory remains a structured data surface at \`/@username/links\`; do not encode link records into Puck page JSON as the authoritative source.
+The website is a creator-owned, customizable landing site. Additional pages use safe slugs, for example \`/<custom-creator-slug>/about\`, \`/<custom-creator-slug>/portfolio\`, and \`/<custom-creator-slug>/contact\`. The Links directory remains a structured data surface at \`/<custom-creator-slug>/links\`; do not encode link records into Puck page JSON as the authoritative source.
 
 Creator profile page in FocusGram should show distinct actions:
 - **Creator Website** → opens the published creator website.
@@ -194,12 +200,12 @@ Extend existing profile UI rather than redesigning unrelated profile functionali
 - Owner view gets Manage Website / Manage Links entry points.
 - Visitor view never sees edit controls.
 - Keep legacy website/social link display intact during migration; avoid duplicate icons if creator links already contain the same destination. Product decision needed for whether legacy social links remain in profile header or are consolidated under Links.
-- Respect blocked/private/deactivated creator policy and never infer verified status from account type.
+- Respect blocked/private/deactivated creator policy and never infer verified status from account type. When Creator type is removed, immediately disable management; keep already-published public pages for the 15-day grace period, then return 404 (FG-CREATOR-015).
 
 ## 8. Performance, SEO, accessibility and resilience
 
 - Public creator pages are cacheable by creator + published revision; drafts are private and never shared-cacheable.
-- Revalidate/invalidate on publish, unpublish, rollback, username change and visibility changes.
+- Revalidate/invalidate on publish, unpublish, rollback, custom-slug change, username/profile change and visibility changes. Enforce the downgrade grace deadline at the origin and ensure CDN/cache expiry cannot serve content beyond 15 days.
 - Avoid caching viewer-specific data with public creator content.
 - Lazy-load media, specify dimensions/aspect ratios, use responsive image sources and existing media delivery infrastructure.
 - Keep Puck editor bundle out of public page bundle where route-level splitting is supported.
