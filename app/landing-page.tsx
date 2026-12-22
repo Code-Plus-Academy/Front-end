@@ -1546,23 +1546,20 @@ export default function LandingPage() {
               {!user ? (
                 <form
                   onSubmit={handleWaitlist}
-                  style={{ display: 'flex', flexDirection: 'row', gap: 0 }}
-                  className="flex flex-col sm:flex-row"
+                  style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
                 >
                   <label htmlFor="hero-email" className="sr-only">Email address</label>
                   <div
                     style={{
-                      flex: 1,
+                      width: '100%',
                       display: 'flex',
                       alignItems: 'center',
                       gap: 10,
                       border: `1px solid ${T.hairline}`,
-                      borderRight: 'none',
                       background: T.card,
                       padding: '0 16px',
                       height: 50,
                     }}
-                    className="border-r-0 sm:border-r-0"
                   >
                     <Terminal size={14} style={{ color: T.blue, flexShrink: 0 }} />
                     <input
@@ -1584,6 +1581,23 @@ export default function LandingPage() {
                       }}
                     />
                   </div>
+                  {!joined && (
+                    <label
+                      style={{
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 8,
+                        fontSize: 12,
+                        lineHeight: 1.4,
+                        color: T.body,
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <input type="checkbox" name="consent" required style={{ marginTop: 2, flexShrink: 0 }} />
+                      <span>I agree to receive newsletters and updates by email.</span>
+                    </label>
+                  )}
                   {joined ? (
                     <span
                       style={{

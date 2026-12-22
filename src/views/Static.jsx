@@ -638,6 +638,21 @@ export function Support() {
                         <textarea value={form.evidence_urls} onChange={e => setForm({ ...form, evidence_urls: e.target.value })} placeholder="e.g. link-to-original-work-copyright-url" rows={2} style={{ resize: 'vertical', width: '100%' }} />
                       </div>
 
+                      <label
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: 8,
+                          fontSize: 13,
+                          lineHeight: 1.45,
+                          color: 'var(--sub)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <input type="checkbox" name="consent" required style={{ marginTop: 2, flexShrink: 0 }} />
+                        <span>I agree to the terms and conditions.</span>
+                      </label>
+
                       <button type="submit" className="btn-primary" disabled={loading} style={{ padding: '11px', gap: 6 }}>
                         <Send size={14} /> {loading ? 'Filing Grievance...' : 'Submit Report'}
                       </button>

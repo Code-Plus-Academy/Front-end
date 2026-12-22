@@ -379,6 +379,22 @@ export default function LoginPromptModal({
               <div className="modal-auth-error">{error}</div>
             )}
 
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 8,
+                fontSize: 12,
+                lineHeight: 1.45,
+                color: 'var(--text-muted, #94a3b8)',
+                cursor: 'pointer',
+                marginBottom: 12,
+              }}
+            >
+              <input type="checkbox" name="consent" required style={{ marginTop: 2, flexShrink: 0 }} />
+              <span>I agree to the terms and conditions.</span>
+            </label>
+
             {/* Handshake Submit Button */}
             <button type="submit" disabled={loading} className="modal-auth-btn-primary">
               <Terminal size={16} />

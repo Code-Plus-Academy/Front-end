@@ -117,6 +117,21 @@ export default function CollegeHubClient({ institution }) {
                 />
               </div>
 
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 8,
+                  fontSize: '0.82rem',
+                  lineHeight: 1.45,
+                  color: '#cbd5e1',
+                  cursor: 'pointer',
+                }}
+              >
+                <input type="checkbox" name="consent" required style={{ marginTop: 2, flexShrink: 0 }} />
+                <span>I agree to the terms and conditions.</span>
+              </label>
+
               <button
                 type="submit"
                 disabled={submitting}

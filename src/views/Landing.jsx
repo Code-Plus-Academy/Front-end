@@ -752,12 +752,12 @@ export default function Landing() {
                 className="mx-auto mt-9 max-w-[440px]"
               >
                 {!user ? (
-                  <form onSubmit={handleWaitlist} className="flex flex-col sm:flex-row gap-2">
+                  <form onSubmit={handleWaitlist} className="flex flex-col gap-2.5">
                     <label htmlFor="hero-email" className="sr-only">
                       Email address
                     </label>
                     <div
-                      className="flex-1 flex items-center gap-2.5 border px-4 h-[50px] rounded-md transition-colors"
+                      className="w-full flex items-center gap-2.5 border px-4 h-[50px] rounded-md transition-colors"
                       style={{ borderColor: t.border, background: t.surf }}
                     >
                       <Terminal className="size-4 text-[#2563EB] shrink-0" />
@@ -773,6 +773,15 @@ export default function Landing() {
                         style={{ color: t.txt }}
                       />
                     </div>
+                    {!joined && (
+                      <label
+                        className="flex items-start gap-2 text-left text-xs leading-snug cursor-pointer"
+                        style={{ color: t.txt2 }}
+                      >
+                        <input type="checkbox" name="consent" required className="mt-0.5 shrink-0" />
+                        <span>I agree to receive newsletters and updates by email.</span>
+                      </label>
+                    )}
                     {joined ? (
                       <span className="flex items-center justify-center gap-2 h-[50px] px-6 border border-[#059669] bg-[#059669]/10 font-['JetBrains_Mono'] text-[11px] font-bold uppercase tracking-[0.12em] text-[#059669] rounded-md">
                         <Check className="size-3.5" /> You're on the list

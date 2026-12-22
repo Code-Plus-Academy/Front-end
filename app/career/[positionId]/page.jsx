@@ -638,7 +638,24 @@ export default function PositionApplyPage() {
                         const isNotOpen = st !== 'open';
 
                         return (
-                          <motion.button
+                          <>
+                            {!isNotOpen && (
+                              <label
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'flex-start',
+                                  gap: 8,
+                                  fontSize: 13,
+                                  lineHeight: 1.45,
+                                  color: t.txt,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <input type="checkbox" name="consent" required style={{ marginTop: 2, flexShrink: 0 }} />
+                                <span>I agree to the terms and conditions.</span>
+                              </label>
+                            )}
+                            <motion.button
                             whileHover={!isNotOpen ? { scale: 1.01 } : {}}
                             whileTap={!isNotOpen ? { scale: 0.99 } : {}}
                             type="submit"
@@ -680,6 +697,7 @@ export default function PositionApplyPage() {
                               </>
                             )}
                           </motion.button>
+                          </>
                         );
                       })()}
                     </form>

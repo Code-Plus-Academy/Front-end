@@ -225,6 +225,22 @@ export default function RecoveryFlow() {
 
         {status === 'error' && <p style={{ color: '#fca5a5', fontSize: 11, marginBottom: 12 }}>{errorMsg}</p>}
 
+        <label
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: 8,
+            fontSize: 12,
+            lineHeight: 1.45,
+            color: 'var(--outline, #958da3)',
+            cursor: 'pointer',
+            marginBottom: 12,
+          }}
+        >
+          <input type="checkbox" name="consent" required style={{ marginTop: 2, flexShrink: 0 }} />
+          <span>I agree to the terms and conditions.</span>
+        </label>
+
         <button type="submit" disabled={status === 'loading'} className="auth-btn-primary">
           {status === 'loading' ? 'EXECUTING...' : 'EXECUTE_SELECTION'}
         </button>

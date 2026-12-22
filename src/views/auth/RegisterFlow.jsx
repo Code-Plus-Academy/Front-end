@@ -870,20 +870,23 @@ export default function RegisterFlow() {
             <label className="terms-consent-label">
               <input
                 type="checkbox"
+                name="consent"
+                required
                 className="terms-checkbox"
                 checked={draft.terms_privacy_consent}
                 onChange={(e) => setField('terms_privacy_consent', e.target.checked)}
               />
               <span>
-                I agree to the{' '}
+                I agree to the processing of my personal data to create my account.{' '}
+                (
                 <Link to="/terms" target="_blank" className="auth-inline-link">
                   Terms &amp; Conditions
                 </Link>{' '}
-                and{' '}
+                &middot;{' '}
                 <Link to="/privacy" target="_blank" className="auth-inline-link">
                   Privacy Policy
                 </Link>
-                .
+                )
               </span>
             </label>
             {errors.terms_privacy_consent && <p className="reg-error">{errors.terms_privacy_consent}</p>}

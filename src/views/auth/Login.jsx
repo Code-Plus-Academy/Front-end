@@ -374,6 +374,22 @@ export default function Login() {
           <div className="auth-error" role="alert" aria-live="assertive">{error || oauthError}</div>
         )}
 
+        <label
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: 8,
+            fontSize: 12,
+            lineHeight: 1.45,
+            color: isSimulationApp ? '#334155' : 'var(--text-muted, #94a3b8)',
+            cursor: 'pointer',
+            marginBottom: 12,
+          }}
+        >
+          <input type="checkbox" name="consent" required style={{ marginTop: 2, flexShrink: 0 }} />
+          <span>I agree to the terms and conditions.</span>
+        </label>
+
         {/* Submit */}
         <button
           type="submit"

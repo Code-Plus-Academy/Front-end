@@ -1384,6 +1384,22 @@ export default function CollegeHubClient({
                   />
                 </div>
 
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 8,
+                    fontSize: '0.82rem',
+                    lineHeight: 1.45,
+                    color: 'var(--sub, #cbd5e1)',
+                    cursor: 'pointer',
+                    marginBottom: 14,
+                  }}
+                >
+                  <input type="checkbox" name="consent" required style={{ marginTop: 2, flexShrink: 0 }} />
+                  <span>I agree to the terms and conditions.</span>
+                </label>
+
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
                   <button
                     type="button"
