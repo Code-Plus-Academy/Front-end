@@ -6,6 +6,7 @@ import { toast } from 'react-hot-toast';
 import useAnalytics from '../../hooks/useAnalytics';
 import api from '../../api/axios';
 import { isCanonicalSurfaceEnabled, uploadViaCanonicalLifecycle } from '../../lib/mediaAssetClient';
+import { resolveUploadMimeType } from './uploadMime';
 
 export default function UploadForm({ action, initialNote }) {
   const router = useRouter();
@@ -209,6 +210,15 @@ export default function UploadForm({ action, initialNote }) {
       return;
     }
 
+    const resolvedMimeType = resolveUploadMimeType(file.name, file.type);
+    if (!resolvedMimeType) {
+      const errMsg = `Unsupported file type (.${ext || 'unknown'}). Could not determine an allowed MIME type for upload.`;
+      setUploadError(errMsg);
+      toast.error(errMsg);
+      e.target.value = '';
+      return;
+    }
+
     // MIME type validation for PDF files
     if (ext === 'pdf') {
       const mimeType = file.type?.toLowerCase() || '';
@@ -250,7 +260,7 @@ export default function UploadForm({ action, initialNote }) {
           const presignRes = await api.get('/upload/presign', {
             params: {
               filename: file.name,
-              type: file.type || 'application/octet-stream',
+              type: resolvedMimeType,
               folder: 'media',
               size: String(file.size),
             },
@@ -262,7 +272,7 @@ export default function UploadForm({ action, initialNote }) {
 
             const putRes = await fetch(presignData.uploadUrl, {
               method: 'PUT',
-              headers: { 'Content-Type': file.type || 'application/octet-stream' },
+              headers: { 'Content-Type': resolvedMimeType },
               body: file,
             });
 
