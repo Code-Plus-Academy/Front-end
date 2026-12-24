@@ -363,6 +363,92 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
   );
 }
 
+// Links bottom sheet — notifications sheet sarkha (founder
+// screenshot 2026-12-24): khalun var slide, var drag handle,
+// rounded top corners, mage page dim, sheet page cover karte.
+// Tyach page madhe inline dropdown nako. Saglya attached links
+// neat list madhe, scroll sheet madhech, close/backdrop/Esc.
+function LinksSheet({ links, user, C, isDark, onClose }) {
+  const [shown, setShown] = useState(false);
+  const close = () => { setShown(false); setTimeout(onClose, 260); };
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setShown(true));
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Links by ${user.name || user.username}`}
+      onClick={close}
+      style={{
+        position: 'fixed', inset: 0, zIndex: 1300,
+        background: shown ? 'rgba(11,8,48,0.55)' : 'rgba(11,8,48,0)',
+        transition: 'background 260ms ease',
+      }}>
+      <style>{`@media (prefers-reduced-motion: reduce){.fg-links-sheet{transition:none!important}}`}</style>
+      <div className="fg-links-sheet" onClick={(e) => e.stopPropagation()}
+        style={{
+          position: 'absolute', left: 0, right: 0, bottom: 0, height: '92dvh',
+          background: C.bg, display: 'flex', flexDirection: 'column',
+          borderRadius: '28px 28px 0 0', overflow: 'hidden',
+          boxShadow: '0 -12px 40px rgba(11,8,48,0.25)',
+          transform: shown ? 'translateY(0)' : 'translateY(100%)',
+          transition: 'transform 300ms cubic-bezier(0.32,0.72,0,1)',
+          boxSizing: 'border-box',
+        }}>
+        <div style={{ maxWidth: 640, width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, boxSizing: 'border-box' }}>
+          <div style={{ padding: '12px 20px 14px' }}>
+            <div style={{ width: 52, height: 5, borderRadius: 999, background: isDark ? 'rgba(255,255,255,0.25)' : '#D8DCE6', margin: '0 auto 18px' }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ fontSize: 26, fontWeight: 900, color: C.text }}>Links</span>
+                  <span style={{ background: '#2C7BE5', color: '#fff', fontSize: 14, fontWeight: 800, borderRadius: 999, padding: '3px 12px' }}>{links.length}</span>
+                </div>
+                <div style={{ fontSize: 13, color: C.textMuted, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  @{user.username}
+                </div>
+              </div>
+              <button type="button" aria-label="Close links" onClick={close}
+                style={{ width: 40, height: 40, borderRadius: '50%', border: `1px solid ${C.border}`, background: C.surface, color: C.text, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <X size={20} />
+              </button>
+            </div>
+          </div>
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '0 20px calc(28px + env(safe-area-inset-bottom))' }}>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {links.map(l => (
+                <a key={l.platform} href={l.url} target="_blank" rel="noreferrer"
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 14, padding: '16px 2px',
+                    borderBottom: `1px solid ${C.border}`,
+                    color: C.text, textDecoration: 'none', boxSizing: 'border-box', minWidth: 0,
+                  }}>
+                  <span style={{
+                    width: 46, height: 46, borderRadius: '50%', flexShrink: 0,
+                    background: isDark ? 'rgba(139,61,255,0.16)' : '#EDE9FE',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <ExternalLink size={19} color="#8B3DFF" />
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontWeight: 800, fontSize: 15, textTransform: 'capitalize' }}>{l.platform}</span>
+                    <span title={l.label} style={{ display: 'block', fontSize: 13.5, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.label}</span>
+                  </span>
+                  <ChevronRight size={18} color={C.textMuted} />
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ProfileRedesign({
   user, userPosts, userEducation, userCerts, userSkills, projects = [],
   isDark, C, activeTab, setActiveTab, isFollowing, hasRequested, onFollowToggle, isSelf = false,
@@ -372,8 +458,7 @@ export default function ProfileRedesign({
   const [followLoading, setFollowLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState({});
-  const [linksOpen, setLinksOpen] = useState(false);
-  const [headerLinksOpen, setHeaderLinksOpen] = useState(false);
+  const [linksSheetOpen, setLinksSheetOpen] = useState(false);
   const [cw, setCw] = useState(null); // content window {key,title,apiType,localItems}
   const [settingsOpen, setSettingsOpen] = useState(false);
   const toggleExpanded = (key) => setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
@@ -610,7 +695,7 @@ export default function ProfileRedesign({
           <div style={{ marginTop: 14, maxWidth: 480 }}>
             {/* Fakt 2 links aadhi — khup links mule space jau naye
                 (founder 2026-12-24). Bakichya saglya links More
-                dropdown madhe, user ne attach kelelya saglya. */}
+                bottom sheet madhe, user ne attach kelelya saglya. */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {links.slice(0, 2).map(l => (
                 <a key={l.platform} href={l.url} target="_blank" rel="noreferrer" style={chip}>
@@ -619,24 +704,11 @@ export default function ProfileRedesign({
               ))}
             </div>
             {links.length > 2 && (
-              <>
-                <button type="button" aria-expanded={headerLinksOpen}
-                  onClick={() => setHeaderLinksOpen(v => !v)}
-                  style={{ ...chip, marginTop: 8, justifyContent: 'center', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800, color: '#8B3DFF' }}>
-                  {headerLinksOpen ? 'Show less ↑' : `More (${links.length - 2}) ↓`}
-                </button>
-                {headerLinksOpen && (
-                  <div style={{ ...card, marginTop: 8, padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {links.map(l => (
-                      <a key={l.platform} href={l.url} target="_blank" rel="noreferrer"
-                        style={{ ...chip, justifyContent: 'space-between', padding: '10px 14px', borderRadius: 14, width: '100%' }}>
-                        <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
-                        <ChevronRight size={16} />
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </>
+              <button type="button" aria-haspopup="dialog"
+                onClick={() => setLinksSheetOpen(true)}
+                style={{ ...chip, marginTop: 8, justifyContent: 'center', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800, color: '#8B3DFF' }}>
+                {`More (${links.length - 2}) ↓`}
+              </button>
             )}
           </div>
         )}
@@ -942,7 +1014,7 @@ export default function ProfileRedesign({
                   <h3 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 900, color: C.text, borderLeft: '4px solid #8B3DFF', paddingLeft: 10 }}>Connect</h3>
                   {links.length ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      {(linksOpen ? links : links.slice(0, 2)).map(l => (
+                      {links.slice(0, 2).map(l => (
                         <a key={l.platform} href={l.url} target="_blank" rel="noreferrer"
                           style={{ ...chip, justifyContent: 'space-between', padding: '12px 16px', borderRadius: 14 }}>
                           <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
@@ -950,9 +1022,9 @@ export default function ProfileRedesign({
                         </a>
                       ))}
                       {links.length > 2 && (
-                        <button type="button" aria-expanded={linksOpen} onClick={() => setLinksOpen(v => !v)}
+                        <button type="button" aria-haspopup="dialog" onClick={() => setLinksSheetOpen(true)}
                           style={{ ...chip, justifyContent: 'center', padding: '10px 16px', borderRadius: 14, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800, color: '#8B3DFF', width: '100%' }}>
-                          {linksOpen ? 'Show less ↑' : `More (${links.length - 2}) ↓`}
+                          {`More (${links.length - 2}) ↓`}
                         </button>
                       )}
                     </div>
@@ -983,6 +1055,10 @@ export default function ProfileRedesign({
       {cw && (
         <ContentWindow cw={cw} user={user} isOwnProfile={isOwnProfile} C={C} isDark={isDark}
           onClose={() => setCw(null)} navigate={navigate} />
+      )}
+      {linksSheetOpen && (
+        <LinksSheet links={links} user={user} C={C} isDark={isDark}
+          onClose={() => setLinksSheetOpen(false)} />
       )}
     </div>
   );
