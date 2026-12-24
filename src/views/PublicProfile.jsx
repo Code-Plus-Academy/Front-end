@@ -614,8 +614,6 @@ export default function PublicProfile({ customUsername } = {}) {
         position: "relative",
         aspectRatio: "4 / 1",
         width: "100%",
-        minHeight: "140px",
-        maxHeight: "360px",
         overflow: "hidden",
         background: isDark
           ? "linear-gradient(135deg, #0D0020 0%, #080D1A 50%, #0B0F14 100%)"

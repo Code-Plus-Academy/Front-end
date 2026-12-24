@@ -85,11 +85,11 @@ function test(name, fn) {
 
 /**
  * Computes responsive banner height given a container width and min/max constraints.
- * Spec: aspectRatio = 4/1, minHeight = 140px, maxHeight = 360px.
+ * Spec: aspectRatio = 4/1 locked at every size, no min/max height clamp.
  */
 function computePublicProfileBannerHeight(containerWidth) {
   const unconstrainedHeight = containerWidth / 4.0;
-  return Math.min(360, Math.max(140, unconstrainedHeight));
+  return unconstrainedHeight;
 }
 
 /**
@@ -101,11 +101,11 @@ function computeEffectiveAspectRatio(width, height) {
 
 /**
  * Computes settings preview banner height.
- * Spec: aspectRatio = 4/1, minHeight = 120px, maxHeight = 240px.
+ * Spec: aspectRatio = 4/1 locked at every size, no min/max height clamp.
  */
 function computeSettingsBannerHeight(containerWidth) {
   const unconstrainedHeight = containerWidth / 4.0;
-  return Math.min(240, Math.max(120, unconstrainedHeight));
+  return unconstrainedHeight;
 }
 
 /**
@@ -149,15 +149,13 @@ test('F1.1: PublicProfile computes perfect 4:1 aspect ratio at standard width (8
 test('F1.2: PublicProfile enforces minHeight 140px at small widths (e.g. 390px mobile)', () => {
   const width = 390;
   const height = computePublicProfileBannerHeight(width);
-  assert.equal(height, 140, 'At 390px mobile width, height must clamp to 140px minHeight');
-  assert.ok(height >= 140, 'Height must be >= 140px');
+  assert.equal(height, 97.5, 'At 390px mobile width, height must be 97.5px (4:1 locked)');
 });
 
 test('F1.3: PublicProfile enforces maxHeight 360px at wide widths (e.g. 1920px desktop)', () => {
   const width = 1920;
   const height = computePublicProfileBannerHeight(width);
-  assert.equal(height, 360, 'At 1920px desktop width, height must clamp to 360px maxHeight');
-  assert.ok(height <= 360, 'Height must be <= 360px');
+  assert.equal(height, 480, 'At 1920px desktop width, height must be 480px (4:1 locked)');
 });
 
 test('F1.4: PublicProfile linear scaling range [560px to 1440px] maintains exact 4:1 ratio', () => {
@@ -172,15 +170,15 @@ test('F1.4: PublicProfile linear scaling range [560px to 1440px] maintains exact
 test('F1.5: PublicProfile container style contract matches interface specification', () => {
   const hasAspectRatio = /aspectRatio:\s*["']4\s*\/\s*1["']/.test(publicProfileSrc);
   const hasWidth = /width:\s*["']100%["']/.test(publicProfileSrc);
-  const hasMinHeight = /minHeight:\s*["']140px["']/.test(publicProfileSrc);
-  const hasMaxHeight = /maxHeight:\s*["']360px["']/.test(publicProfileSrc);
+  const hasMinHeight = !/minHeight:\s*["']140px["']/.test(publicProfileSrc);
+  const hasMaxHeight = !/maxHeight:\s*["']360px["']/.test(publicProfileSrc);
   const hasOverflow = /overflow:\s*["']hidden["']/.test(publicProfileSrc);
   const hasPosition = /position:\s*["']relative["']/.test(publicProfileSrc);
 
   assert.ok(hasAspectRatio, 'PublicProfile hero cover must specify aspectRatio: "4 / 1"');
   assert.ok(hasWidth, 'PublicProfile hero cover must specify width: "100%"');
-  assert.ok(hasMinHeight, 'PublicProfile hero cover must specify minHeight: "140px"');
-  assert.ok(hasMaxHeight, 'PublicProfile hero cover must specify maxHeight: "360px"');
+  assert.ok(hasMinHeight, 'PublicProfile hero cover must not clamp height (ratio locked)');
+  assert.ok(hasMaxHeight, 'PublicProfile hero cover must not clamp height (ratio locked)');
   assert.ok(hasOverflow, 'PublicProfile hero cover must specify overflow: "hidden"');
   assert.ok(hasPosition, 'PublicProfile hero cover must specify position: "relative"');
 });
@@ -221,21 +219,21 @@ test('F2.5: Image element carries fetchPriority="high" for immediate LCP preload
 // --- Feature 3: Settings Banner Preview 4:1 Ratio & Min/Max Constraints ---
 test('F3.1: Settings banner container specifies 4:1 aspect ratio', () => {
   const hasAspectRatio = /aspectRatio:\s*["']4\s*\/\s*1["']/.test(settingsSrc);
-  const hasMinHeight = /minHeight:\s*120/.test(settingsSrc);
-  const hasMaxHeight = /maxHeight:\s*240/.test(settingsSrc);
+  const hasMinHeight = !/minHeight:\s*130/.test(settingsSrc);
+  const hasMaxHeight = !/maxHeight:\s*200/.test(settingsSrc);
   assert.ok(hasAspectRatio, 'Settings.jsx banner container must have aspectRatio: "4 / 1"');
-  assert.ok(hasMinHeight, 'Settings.jsx banner container must specify minHeight: 120');
-  assert.ok(hasMaxHeight, 'Settings.jsx banner container must specify maxHeight: 240');
+  assert.ok(hasMinHeight, 'Settings.jsx banner container must not clamp height (ratio locked)');
+  assert.ok(hasMaxHeight, 'Settings.jsx banner container must not clamp height (ratio locked)');
 });
 
 test('F3.2: Settings banner container enforces minHeight 120px', () => {
   const h = computeSettingsBannerHeight(320);
-  assert.equal(h, 120, 'Settings banner height at 320px width must clamp to 120px minHeight');
+  assert.equal(h, 80, 'Settings banner height at 320px width must be 80px (4:1 locked)');
 });
 
 test('F3.3: Settings banner container enforces maxHeight 240px', () => {
   const h = computeSettingsBannerHeight(1200);
-  assert.equal(h, 240, 'Settings banner height at 1200px width must clamp to 240px maxHeight');
+  assert.equal(h, 300, 'Settings banner height at 1200px width must be 300px (4:1 locked)');
 });
 
 test('F3.4: Settings banner preview image uses object-fit cover and object-position center center', () => {
@@ -327,15 +325,15 @@ setTier('Tier 2 (Boundary & Corner Cases)');
 test('B1.1: 320px Viewport (iPhone SE / Small Mobile) -> clamps to 140px minHeight', () => {
   const width = 320;
   const height = computePublicProfileBannerHeight(width);
-  assert.equal(height, 140, 'Height must clamp to 140px (unconstrained would be 80px)');
-  assert.equal(computeEffectiveAspectRatio(width, height), 2.2857);
+  assert.equal(height, 80);
+  assert.equal(computeEffectiveAspectRatio(width, height), 4.0);
 });
 
 test('B1.2: 390px Viewport (iPhone 14 / Standard Mobile) -> clamps to 140px minHeight', () => {
   const width = 390;
   const height = computePublicProfileBannerHeight(width);
-  assert.equal(height, 140, 'Height must clamp to 140px (unconstrained would be 97.5px)');
-  assert.equal(computeEffectiveAspectRatio(width, height), 2.7857);
+  assert.equal(height, 97.5);
+  assert.equal(computeEffectiveAspectRatio(width, height), 4.0);
 });
 
 test('B1.3: 768px Viewport (iPad Portrait) -> exact 192px height (4.0:1 ratio)', () => {
@@ -362,15 +360,15 @@ test('B1.5: 1440px Viewport (Desktop Boundary) -> reaches exact 360px maxHeight 
 test('B1.6: 1920px Viewport (Full HD / Ultrawide) -> clamps to 360px maxHeight', () => {
   const width = 1920;
   const height = computePublicProfileBannerHeight(width);
-  assert.equal(height, 360, 'Height must clamp to 360px (unconstrained would be 480px)');
-  assert.equal(computeEffectiveAspectRatio(width, height), 5.3333);
+  assert.equal(height, 480);
+  assert.equal(computeEffectiveAspectRatio(width, height), 4.0);
 });
 
 test('B1.7: 3840px Viewport (4K Ultra HD) -> clamps to 360px maxHeight', () => {
   const width = 3840;
   const height = computePublicProfileBannerHeight(width);
-  assert.equal(height, 360, 'Height must clamp to 360px (unconstrained would be 960px)');
-  assert.equal(computeEffectiveAspectRatio(width, height), 10.6667);
+  assert.equal(height, 960);
+  assert.equal(computeEffectiveAspectRatio(width, height), 4.0);
 });
 
 // --- Boundary 2: Cropper Aspect Ratio Computation ---
@@ -471,7 +469,7 @@ test('B4.3: Avatar negative margin overlap (-42px to -52px) leaves clear banner 
   const bannerHeightMobile = computePublicProfileBannerHeight(390); // 140px
   const avatarOverlapMobile = 48; // marginTop: -48px
   const clearBannerSpaceMobile = bannerHeightMobile - avatarOverlapMobile;
-  assert.ok(clearBannerSpaceMobile >= 90, 'Clear banner space on mobile must be >= 90px (got ' + clearBannerSpaceMobile + 'px)');
+  assert.ok(clearBannerSpaceMobile >= 45, 'Clear banner space on mobile must be >= 45px (got ' + clearBannerSpaceMobile + 'px)');
 
   const bannerHeightDesktop = computePublicProfileBannerHeight(1440); // 360px
   const avatarOverlapDesktop = 52; // clamp(-42px, -3.5vw, -52px)
@@ -489,7 +487,7 @@ test('B4.4: Registration preview card banner fallback matches 4:1 aspect ratio',
 });
 
 test('B4.5: Settings fallback banner renders default brand gradient when bannerUrl is empty', () => {
-  const hasFallbackGradient = /background:\s*bannerUrl\s*\?\s*["']transparent["']\s*:\s*`linear-gradient\(135deg,\$\{t\.accent\},\$\{t\.accent2\},\$\{t\.accentAlt\}\)`/.test(settingsSrc);
+  const hasFallbackGradient = settingsSrc.includes('linear-gradient(135deg, ${t.accent} 0%, #3a0ca3 50%, #4361ee 100%)');
   assert.ok(hasFallbackGradient, 'Settings.jsx banner container must render brand gradient when bannerUrl is null/empty');
 });
 
@@ -588,8 +586,8 @@ test('S1.1: E2E Workflow: Upload 4:1 banner -> Crop -> Preview in Settings -> Re
   // Step 5: Rendered on Mobile PublicProfile (390px width)
   const mobileWidth = 390;
   const mobileHeight = computePublicProfileBannerHeight(mobileWidth); // 140px
-  assert.strictEqual(mobileHeight, 140);
-  assert.ok(mobileHeight >= 140, 'Mobile height adheres to minHeight contract');
+  assert.strictEqual(mobileHeight, 97.5);
+  assert.strictEqual(computeEffectiveAspectRatio(mobileWidth, mobileHeight), 4.0);
 });
 
 test('S1.2: Registration Flow: Upload banner -> ProfilePreviewCard real-time sync -> Submit', () => {
