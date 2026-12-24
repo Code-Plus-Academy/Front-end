@@ -363,9 +363,10 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
   );
 }
 
-// Links bottom sheet — More var khalun var slide houn original
-// profile page la purnapane cover karte (founder 2026-12-24);
-// tyach page madhe inline dropdown nako. Saglya attached links
+// Links bottom sheet — notifications sheet sarkha (founder
+// screenshot 2026-12-24): khalun var slide, var drag handle,
+// rounded top corners, mage page dim, sheet page cover karte.
+// Tyach page madhe inline dropdown nako. Saglya attached links
 // neat list madhe, scroll sheet madhech, close/backdrop/Esc.
 function LinksSheet({ links, user, C, isDark, onClose }) {
   const [shown, setShown] = useState(false);
@@ -384,26 +385,31 @@ function LinksSheet({ links, user, C, isDark, onClose }) {
       onClick={close}
       style={{
         position: 'fixed', inset: 0, zIndex: 1300,
-        background: shown ? 'rgba(11,8,48,0.45)' : 'rgba(11,8,48,0)',
+        background: shown ? 'rgba(11,8,48,0.55)' : 'rgba(11,8,48,0)',
         transition: 'background 260ms ease',
       }}>
       <style>{`@media (prefers-reduced-motion: reduce){.fg-links-sheet{transition:none!important}}`}</style>
       <div className="fg-links-sheet" onClick={(e) => e.stopPropagation()}
         style={{
-          position: 'absolute', left: 0, right: 0, bottom: 0, height: '100dvh',
+          position: 'absolute', left: 0, right: 0, bottom: 0, height: '92dvh',
           background: C.bg, display: 'flex', flexDirection: 'column',
+          borderRadius: '28px 28px 0 0', overflow: 'hidden',
+          boxShadow: '0 -12px 40px rgba(11,8,48,0.25)',
           transform: shown ? 'translateY(0)' : 'translateY(100%)',
           transition: 'transform 300ms cubic-bezier(0.32,0.72,0,1)',
           boxSizing: 'border-box',
         }}>
         <div style={{ maxWidth: 640, width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, boxSizing: 'border-box' }}>
-          <div style={{ padding: 'calc(10px + env(safe-area-inset-top)) 16px 12px' }}>
-            <div style={{ width: 44, height: 5, borderRadius: 999, background: C.border, margin: '0 auto 14px' }} />
+          <div style={{ padding: '12px 20px 14px' }}>
+            <div style={{ width: 52, height: 5, borderRadius: 999, background: isDark ? 'rgba(255,255,255,0.25)' : '#D8DCE6', margin: '0 auto 18px' }} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 20, fontWeight: 900, color: C.text }}>Links</div>
-                <div style={{ fontSize: 13, color: C.textMuted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  @{user.username} · {links.length} {links.length === 1 ? 'link' : 'links'}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ fontSize: 26, fontWeight: 900, color: C.text }}>Links</span>
+                  <span style={{ background: '#2C7BE5', color: '#fff', fontSize: 14, fontWeight: 800, borderRadius: 999, padding: '3px 12px' }}>{links.length}</span>
+                </div>
+                <div style={{ fontSize: 13, color: C.textMuted, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  @{user.username}
                 </div>
               </div>
               <button type="button" aria-label="Close links" onClick={close}
@@ -412,17 +418,17 @@ function LinksSheet({ links, user, C, isDark, onClose }) {
               </button>
             </div>
           </div>
-          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '4px 16px calc(28px + env(safe-area-inset-bottom))' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '0 20px calc(28px + env(safe-area-inset-bottom))' }}>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
               {links.map(l => (
                 <a key={l.platform} href={l.url} target="_blank" rel="noreferrer"
                   style={{
-                    display: 'flex', alignItems: 'center', gap: 12, padding: '16px 18px',
-                    borderRadius: 18, background: C.surface, border: `1px solid ${C.border}`,
+                    display: 'flex', alignItems: 'center', gap: 14, padding: '16px 2px',
+                    borderBottom: `1px solid ${C.border}`,
                     color: C.text, textDecoration: 'none', boxSizing: 'border-box', minWidth: 0,
                   }}>
                   <span style={{
-                    width: 42, height: 42, borderRadius: 13, flexShrink: 0,
+                    width: 46, height: 46, borderRadius: '50%', flexShrink: 0,
                     background: isDark ? 'rgba(139,61,255,0.16)' : '#EDE9FE',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
