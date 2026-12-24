@@ -2017,12 +2017,7 @@ export default function Explore() {
   const renderDesktopLayout = () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 32, width: '100%', maxWidth: 1600, margin: '0 auto', padding: isWide ? '20px 48px 0' : '20px 24px 0', boxSizing: 'border-box' }}>
       
-      {/* ── ROW 1: Quick Bites (Full Width) — mobile app order ── */}
-      <div style={{ width: '100%' }}>
-        <VideoShortsRow limit={8} variant="short" />
-      </div>
-
-      {/* ── ROW 2: Deep Bites (Full Width) ── */}
+      {/* ── ROW 1: Deep Bites (Full Width) — Quick Bites fakt tyachya tab madhe ── */}
       <div style={{ width: '100%' }}>
         <SectionLabel color="#7A00FF">Deep Bites</SectionLabel>
         <VideoShortsRow limit={8} variant="long" />
@@ -2135,9 +2130,7 @@ export default function Explore() {
             boxSizing: 'border-box', overflowX: 'hidden',
           }}>
             {activeChip === 'Deep Bites' && (<>
-              {/* Mobile app Videos tab order: Quick Bites grid first, then Deep Bites cards */}
-              <VideoShortsRow limit={8} variant="short" />
-              <div style={{ height: 18 }} />
+              {/* Founder correction: Deep Bites tab madhe fakt Deep Bites, Quick Bites fakt tyachya tab madhe */}
               <SectionLabel>Deep Bites</SectionLabel>
               <VideoShortsRow limit={12} variant="long" />
             </>)}
