@@ -8,6 +8,7 @@ import Navbar from './Navbar';
 import SidebarRail from './SidebarRail';
 import Footer from './Footer';
 import MobileBottomNav from './MobileBottomNav';
+import { useImmersiveChrome } from '../../context/ImmersiveChromeContext';
 
 import {
   getRedirectTarget,
@@ -189,6 +190,9 @@ export function RegisterRoute({ children }) {
 
 export function AppLayout({ children, hideNav = false, noPadding = false, showFooter: showFooterProp }) {
   const location = useLocation();
+  const { chromeVisible } = useImmersiveChrome();
+  // Chat open astana main header (logo/bell/search/menu) hide — fakt chat pill disel
+  const effectiveHideNav = hideNav || !chromeVisible;
   const isPrivate = (pathname) => {
     const privatePatterns = [
       /^\/feed(\/.*)?$/i,
@@ -209,13 +213,13 @@ export function AppLayout({ children, hideNav = false, noPadding = false, showFo
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)' }}>
-      {!hideNav && <Navbar />}
-      {!hideNav && <SidebarRail />}
+      {!effectiveHideNav && <Navbar />}
+      {!effectiveHideNav && <SidebarRail />}
       {/* Layouts that manage their own spacing pass noPadding=true */}
       <main className="app-main" style={{
         flex: 1,
-        marginLeft: hideNav ? 0 : 240,
-        marginTop: hideNav ? 0 : 64,
+        marginLeft: effectiveHideNav ? 0 : 240,
+        marginTop: effectiveHideNav ? 0 : 64,
         transition: 'margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
         display: 'flex',
         flexDirection: 'column',
@@ -232,7 +236,7 @@ export function AppLayout({ children, hideNav = false, noPadding = false, showFo
         </div>
         {showFooter && <Footer />}
       </main>
-      {!hideNav && <MobileBottomNav />}
+      {!effectiveHideNav && <MobileBottomNav />}
     </div>
   );
 }
