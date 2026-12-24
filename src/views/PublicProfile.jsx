@@ -5,6 +5,7 @@ import { Helmet } from 'react-helmet-async';
 
 import MobileBottomNav from '../components/layout/MobileBottomNav';
 import { useTheme } from '../context/ThemeContext';
+import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
 import ProfileRedesign from '../components/profile/ProfileRedesign';
 import LottieProfileLoader from '../components/ui/LottieProfileLoader';
@@ -167,6 +168,8 @@ export default function PublicProfile({ customUsername } = {}) {
   const [isFollowing, setIsFollowing] = useState(false);
   const [hasRequested, setHasRequested] = useState(false);
   const [isSelf, setIsSelf] = useState(false);
+  const { user: authUser } = useAuth();
+  const authUserId = authUser?.id || authUser?.user_id || authUser?._id || null;
 
   const [activeTab, setActiveTab] = useState("Posts");
   const [contentFilter, setContentFilter] = useState("All");
@@ -325,7 +328,7 @@ export default function PublicProfile({ customUsername } = {}) {
     };
     fetchProfile();
     return () => { isMounted = false; };
-  }, [username]);
+  }, [username, authUserId]);
 
   const handleFollowToggle = useCallback(async () => {
     if (!username) return;

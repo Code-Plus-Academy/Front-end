@@ -105,16 +105,27 @@ export default function ProfileRedesign({
   isDark, C, activeTab, setActiveTab, isFollowing, hasRequested, onFollowToggle, isSelf = false,
 }) {
   const navigate = useNavigate();
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, loading: authLoading, authStatus } = useAuth();
   const [followLoading, setFollowLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const normUsername = (v) => String(v || '').trim().replace(/^@/, '').toLowerCase();
+  // Cached auth user (localStorage `cpa_user`) may carry older field shapes
+  // (user_id / user_name / handle) depending on which login flow wrote it,
+  // so check every known alias before deciding this is someone else.
+  const currentUserId = currentUser?.id || currentUser?.user_id || currentUser?._id || null;
+  const currentUsername = normUsername(
+    currentUser?.username || currentUser?.user_name || currentUser?.handle || ''
+  );
   const isOwnProfile = !!(
     isSelf || user.is_self || user.isSelf ||
-    (currentUser?.id && user.id && String(currentUser.id) === String(user.id)) ||
-    (normUsername(currentUser?.username) && normUsername(currentUser?.username) === normUsername(user.username))
+    (currentUserId && user.id && String(currentUserId) === String(user.id)) ||
+    (currentUsername && currentUsername === normUsername(user.username))
   );
+  // While auth is still resolving we do not know yet whether this is the
+  // viewer's own profile — never flash Following/Message in that window.
+  const authResolving = !isOwnProfile && !currentUser &&
+    (authLoading || authStatus === 'loading');
   const isVerified = !!(user.is_verified || VERIFIED_TYPES.includes(user.account_type));
   const isOnline = !!(user.is_online || user.online_status === 'online');
   const isPrivateLocked = user.is_private && !isFollowing && !isOwnProfile;
@@ -334,6 +345,9 @@ export default function ProfileRedesign({
                 {copied ? <Check size={22} color="#22C55E" /> : <Share2 size={22} />}
               </button>
             </>
+          ) : authResolving ? (
+            <div aria-hidden="true" className="fg-main"
+              style={{ padding: '15px 20px', borderRadius: 999, background: C.surface, border: `1px solid ${C.border}`, minHeight: 54 }} />
           ) : currentUser ? (
             <>
               <button type="button" className="fg-main" disabled={followLoading}
