@@ -295,8 +295,20 @@ export default function Navbar({ notifCount = 0 }) {
           .cpa-main-nav a { padding: 4px 8px !important; background: rgba(255, 255, 255, 0.08) !important; border-radius: 9999px !important; font-size: 11px !important; }
           .nav-hide-mobile { display: none !important; }
           .nav-show-mobile { display: flex !important; }
-          .glass-nav-explore { padding: 0 10px !important; margin: 8px !important; }
+          /* Mobile header — app sarkha: clean white bar, floating pill nahi */
+          .glass-nav-explore { padding: 0 8px 0 14px !important; margin: 0 !important; border-radius: 0 !important; height: 58px !important; background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
+          .fg-header-logo { transform: scale(0.8); transform-origin: left center; margin-right: -36px; }
+          .fg-header-actions { gap: 0 !important; }
+          .fg-header-actions .hub-icon-action { width: 42px; height: 42px; padding: 0; color: var(--text); border-radius: 50%; }
+          .fg-header-actions .material-symbols-rounded { font-size: 25px !important; }
+          .fg-header-bell { order: 1; }
+          .fg-header-search { order: 2; }
+          .fg-header-menu { order: 3; }
+          .fg-notif-badge { top: 1px !important; right: 0 !important; min-width: 18px !important; height: 16px !important; border-radius: 999px !important; font-size: 9.5px !important; padding: 0 4px !important; }
           .nav-hide-mobile-on-explore { display: none !important; }
+        }
+        @media (min-width: 769px) {
+          .fg-bell-notes { display: none !important; }
         }
       `}</style>
 
@@ -306,6 +318,7 @@ export default function Navbar({ notifCount = 0 }) {
           <div
             role="link"
             aria-label="FocusGram home"
+            className="fg-header-logo"
             style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minWidth: 0, flexShrink: 1 }}
             onClick={() => navigate(isNotesPage ? '/notes' : (user ? '/feed' : '/'))}
           >
@@ -459,7 +472,7 @@ export default function Navbar({ notifCount = 0 }) {
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+        <div className="fg-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
 
           {/* Search Bar - Visible on Explore and Search page */}
           {(isExplorePage || isSearchPage) && (
@@ -610,7 +623,7 @@ export default function Navbar({ notifCount = 0 }) {
 
           {/* Mobile Search Icon */}
           {(
-            <Link to="/search" className="nav-show-mobile" style={{ display: 'none', position: 'relative' }}>
+            <Link to="/search" className="nav-show-mobile fg-header-search" aria-label="Search" style={{ display: 'none', position: 'relative' }}>
               <button className="hub-icon-action">
                 <span className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 0, 'wght' 400" }}>search</span>
               </button>
@@ -623,12 +636,12 @@ export default function Navbar({ notifCount = 0 }) {
           ) : user ? (
             <>
               {/* Notifications - Hidden on Notes Arena navbar */}
-              {!isNotesPage && (
-                <Link to="/notifications" style={{ position: 'relative' }}>
+              {(
+                <Link to="/notifications" aria-label="Notifications" className={`fg-header-bell${isNotesPage ? ' fg-bell-notes' : ''}`} style={{ position: 'relative' }}>
                   <button className="hub-icon-action" style={{ position: 'relative' }}>
                     <span className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 0, 'wght' 400" }}>notifications</span>
                     {unreadNotifications > 0 && (
-                      <span className="badge-pop" style={{
+                      <span className="badge-pop fg-notif-badge" style={{
                         position: 'absolute', top: -3, right: -3, minWidth: 15, height: 15,
                         background: '#e04242', borderRadius: '50%', color: '#fff',
                         fontSize: 8, fontWeight: 700, display: 'flex',
@@ -680,13 +693,13 @@ export default function Navbar({ notifCount = 0 }) {
           {/* Hamburger — top-right corner (app sarkha), opens left slide-in sidebar */}
           <button
             type="button"
-            className="nav-show-mobile"
+            className="nav-show-mobile fg-header-menu"
             aria-label="Open navigation menu"
             aria-expanded={mobileNavOpen}
             onClick={() => setMobileNavOpen(true)}
             style={{ display: 'none', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, flexShrink: 0, borderRadius: 12, border: 'none', background: 'transparent', color: 'var(--text)', cursor: 'pointer', padding: 0 }}
           >
-            <Menu size={24} />
+            <Menu size={26} strokeWidth={2.4} />
           </button>
         </div>
       </nav>
