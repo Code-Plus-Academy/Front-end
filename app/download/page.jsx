@@ -3,9 +3,9 @@ import FocusGramDownloadPage from '@/src/components/focusgram_download_page';
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.codeplusacademy.in';
 const canonicalUrl = new URL('/download', baseUrl).toString();
 
-const pageTitle = 'FocusGram Android App | Developer Community & Notes';
+const pageTitle = 'FocusGram Android App | Notes, Quick Bites & Study Community';
 const pageDescription =
-  'Download FocusGram for Android: join developer conversations, explore academic notes and technical articles, and publish what you learn. Get it on PhonePe Appstore.';
+  'Download FocusGram for Android: feed, Quick Bites, Deep Bites, notes, articles and a study community. Get it on PhonePe Appstore.';
 
 export const metadata = {
   title: {
@@ -13,9 +13,9 @@ export const metadata = {
   },
   description: pageDescription,
   applicationName: 'FocusGram',
-  authors: [{ name: 'Code Plus Academy', url: 'https://www.codeplusacademy.in' }],
-  creator: 'Code Plus Academy',
-  publisher: 'Code Plus Academy',
+  authors: [{ name: 'FocusGram' }],
+  creator: 'FocusGram',
+  publisher: 'FocusGram',
   category: 'Technology',
   alternates: {
     canonical: canonicalUrl,
@@ -41,7 +41,7 @@ export const metadata = {
     images: [
       {
         url: '/focusgram-logo-with-name.webp',
-        alt: 'FocusGram by Code Plus Academy',
+        alt: 'FocusGram',
       },
     ],
   },
@@ -70,7 +70,7 @@ const structuredData = {
         '@type': 'Thing',
         name: 'FocusGram Android app',
         description:
-          'A developer community and learning platform for sharing technical content, discovering resources and publishing work.',
+          'A focused social platform for students and youth, with notes, videos, articles and a study community.',
       },
       primaryImageOfPage: {
         '@type': 'ImageObject',

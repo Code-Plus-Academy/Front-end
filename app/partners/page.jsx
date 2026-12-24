@@ -3,14 +3,14 @@ import { Partners } from '../../src/views/Static';
 import { AppLayout } from '../../src/components/layout/RouteWrappers';
 
 export const metadata = {
-  title: 'Partners Program | FocusGram',
-  description: 'Partnering with tech leaders, cloud providers, and top universities across the FocusGram ecosystem.',
+  title: 'Collaborate | FocusGram',
+  description: 'Interested in collaborating with FocusGram on student learning? Tell us about your idea.',
   alternates: {
     canonical: '/partners',
   },
   openGraph: {
-    title: 'Partners Program | FocusGram',
-    description: 'Partnering with tech leaders, cloud providers, and top universities across the FocusGram ecosystem.',
+    title: 'Collaborate | FocusGram',
+    description: 'Interested in collaborating with FocusGram on student learning? Tell us about your idea.',
     url: '/partners',
   }
 };
