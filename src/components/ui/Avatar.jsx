@@ -1,5 +1,5 @@
 export default function Avatar({ src, name, size = 36, hasStory = false, style = {} }) {
-  const fallback = `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name || 'user')}`;
+  const fallback = '/default-profile.svg';
   const img = src || fallback;
 
   if (hasStory) {

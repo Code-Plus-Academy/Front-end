@@ -904,11 +904,11 @@ export default function SearchPage() {
                   }}
                 >
                   <img
-                    src={avatar || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}&backgroundColor=6e00ff,00dbe9,3b82f6`}
+                    src={avatar || '/default-profile.svg'}
                     alt={name}
                     onError={(e) => {
                       e.target.onerror = null;
-                      e.target.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}&backgroundColor=6e00ff,00dbe9,3b82f6`;
+                      e.target.src = '/default-profile.svg';
                     }}
                     style={{
                       width: 50,

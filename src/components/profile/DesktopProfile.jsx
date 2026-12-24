@@ -768,14 +768,14 @@ export default function DesktopProfile({
                       alt={user.name}
                       onError={(e) => {
                         e.target.onerror = null;
-                        e.target.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(user.name || user.username || 'U')}&backgroundColor=6e00ff,00dbe9,3b82f6`;
+                        e.target.src = '/default-profile.svg';
                       }}
                       style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "clamp(12px, 1.2vw, 20px)" }}
                       loading="lazy"
                       decoding="async"
                     />
                   ) : (
-                    user.name?.charAt(0).toUpperCase() || "U"
+                    <img src="/default-profile.svg" alt="" style={{ width: "100%", height: "100%", objectFit: "cover", background: "#fff" }} />
                   )}
                 </div>
                 <div aria-hidden="true" style={{

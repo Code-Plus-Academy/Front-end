@@ -101,7 +101,7 @@ export const getSocialUsers = cache(async (userIds = []) => {
         id: u.id,
         username: u.username || null,
         name: u.name || u.username || 'CPA Contributor',
-        avatar_url: u.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${u.username || u.id || 'contributor'}`,
+        avatar_url: u.avatar_url || '/default-profile.svg',
         role: u.role || 'user',
         account_type: u.account_type || null,
         verified: u.role === 'admin' || u.account_type === 'professional' || false,
@@ -129,7 +129,7 @@ export async function enrichNotesWithSocialUploaders(notes = []) {
       id: n.uploader_id || null,
       username: null,
       name: 'CPA Contributor',
-      avatar_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${n.uploader_id || 'contributor'}`,
+      avatar_url: '/default-profile.svg',
       role: 'contributor',
       verified: false,
     };

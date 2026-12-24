@@ -372,7 +372,7 @@ export default function FloatingMessageDock() {
   // Recent 3 avatars for the pill
   const recentAvatars = conversations.slice(0, 3).map((c) => ({
     username: c.other_username,
-    avatar: c.other_avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(c.other_name || c.other_username || 'user')}&backgroundColor=6e00ff,00dbe9`,
+    avatar: c.other_avatar_url || '/default-profile.svg',
   }));
 
   const totalUnread = unreadMessages || conversations.reduce((sum, c) => sum + (c.unread_count || 0), 0);
@@ -516,7 +516,7 @@ export default function FloatingMessageDock() {
                   }}
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=user`;
+                    e.currentTarget.src = '/default-profile.svg';
                   }}
                 />
               ))}
@@ -595,7 +595,7 @@ export default function FloatingMessageDock() {
                       >
                         <div style={{ position: 'relative' }}>
                           <img
-                            src={activeConvData.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(activeConvData.username)}`}
+                            src={activeConvData.avatar_url || '/default-profile.svg'}
                             alt=""
                             width={30}
                             height={30}
@@ -702,7 +702,7 @@ export default function FloatingMessageDock() {
                       }}
                     >
                       <img
-                        src={activeConvData.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(activeConvData.username)}`}
+                        src={activeConvData.avatar_url || '/default-profile.svg'}
                         alt=""
                         width={66}
                         height={66}
@@ -1046,7 +1046,7 @@ export default function FloatingMessageDock() {
                         >
                           <div style={{ position: 'relative', flexShrink: 0 }}>
                             <img
-                              src={conv.other_avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(conv.other_name || conv.other_username || 'user')}&backgroundColor=6e00ff,00dbe9`}
+                              src={conv.other_avatar_url || '/default-profile.svg'}
                               alt=""
                               width={44}
                               height={44}
@@ -1057,7 +1057,7 @@ export default function FloatingMessageDock() {
                               }}
                               onError={(e) => {
                                 e.currentTarget.onerror = null;
-                                e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=user`;
+                                e.currentTarget.src = '/default-profile.svg';
                               }}
                             />
                             {conv.other_is_active && (

@@ -166,7 +166,7 @@ export default function UserMenuDropdown({ isOpen, onClose }) {
               }}
             >
               <img
-                src={user.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
+                src={user.avatar_url || '/default-profile.svg'}
                 alt={user.name || user.username}
                 style={{
                   width: '100%',

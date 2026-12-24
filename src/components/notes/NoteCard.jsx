@@ -133,7 +133,7 @@ export default function NoteCard({ note, resource }) {
   const publisherName = item.uploader_name || item.uploader?.name || item.uploader_username || item.uploader?.username || item.author || 'CPA Contributor';
   const publisherUsername = item.uploader_username || item.uploader?.username || (publisherName !== 'CPA Contributor' ? publisherName : null);
   const publisherHandle = publisherUsername || publisherName;
-  const publisherAvatar = item.uploader_avatar_url || item.uploader?.avatar_url || item.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(publisherHandle || item.uploader_id || 'cpa_contributor')}`;
+  const publisherAvatar = item.uploader_avatar_url || item.uploader?.avatar_url || item.avatar_url || '/default-profile.svg';
   const isVerified = Boolean(
     item.uploader_verified || 
     item.uploader?.verified || 
@@ -358,7 +358,7 @@ export default function NoteCard({ note, resource }) {
                   src={publisherAvatar}
                   alt={publisherName}
                   onError={(e) => {
-                    e.currentTarget.src = `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(publisherHandle || 'contributor')}`;
+                    e.currentTarget.src = '/default-profile.svg';
                   }}
                   style={{
                     width: '18px',
@@ -557,7 +557,7 @@ export default function NoteCard({ note, resource }) {
               src={publisherAvatar}
               alt={publisherName}
               onError={(e) => {
-                e.currentTarget.src = `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(publisherHandle || 'contributor')}`;
+                e.currentTarget.src = '/default-profile.svg';
               }}
               style={{
                 width: '22px',

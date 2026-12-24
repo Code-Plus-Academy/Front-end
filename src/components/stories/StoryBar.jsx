@@ -393,7 +393,7 @@ export default function StoryBar() {
                   }}
                 >
                   <img
-                    src={story.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${story.username}`}
+                    src={story.avatar_url || '/default-profile.svg'}
                     alt={story.username}
                     style={{
                       width: '100%',

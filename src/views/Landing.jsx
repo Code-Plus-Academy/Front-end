@@ -440,12 +440,7 @@ function CreatorRow({ creator, t }) {
       {creator.avatar_url ? (
         <img src={creator.avatar_url} alt="" className="size-11 rounded-full object-cover shrink-0" />
       ) : (
-        <div
-          className="size-11 rounded-full shrink-0 border flex items-center justify-center font-['Space_Grotesk'] font-bold"
-          style={{ background: t.bg2, borderColor: t.border, color: t.txt2 }}
-        >
-          {initial}
-        </div>
+        <img src="/default-profile.svg" alt="" className="size-11 rounded-full object-cover shrink-0 border" style={{ background: '#fff', borderColor: t.border }} />
       )}
       <div className="min-w-0">
         <p className="font-['Space_Grotesk'] text-[14px] font-bold truncate" style={{ color: t.txt }}>

@@ -47,12 +47,7 @@ function timeAgo(date) {
 }
 
 function Avatar({ src, name, size = 32 }) {
-  if (src) return <img src={src} alt={name} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />;
-  return (
-    <div style={{ width: size, height: size, borderRadius: '50%', background: '#8A2BFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: size * 0.35, fontWeight: 700, color: '#fff', flexShrink: 0 }}>
-      {(name || '?')[0].toUpperCase()}
-    </div>
-  );
+  return <img src={src || '/default-profile.svg'} alt={name} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, background: '#fff' }} />;
 }
 
 function CommentItem({ comment, videoId, t, user, onReplyPosted }) {

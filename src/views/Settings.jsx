@@ -1108,11 +1108,7 @@ const handleCropConfirm = async () => {
               border: `4px solid ${t.isDark ? t.cardSolid : "#ffffff"}`,
               boxShadow: t.isDark ? "0 4px 20px rgba(0,0,0,0.6)" : "0 4px 14px rgba(0,0,0,0.12)"
             }}>
-              {avatarUrl ? (
-                <img src={avatarUrl} alt="User avatar" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              ) : (
-                avatarInitial
-              )}
+              <img src={avatarUrl || "/default-profile.svg"} alt="User avatar" style={{ width: "100%", height: "100%", objectFit: "cover", background: "#fff" }} />
             </div>
 
             {/* Circular Camera Badge */}

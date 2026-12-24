@@ -69,7 +69,7 @@ function getUserAvatar(u) {
     return raw.trim();
   }
   const seed = encodeURIComponent(u.username || u.name || 'User');
-  return `https://api.dicebear.com/7.x/initials/svg?seed=${seed}&backgroundColor=6e00ff,00dbe9,3b82f6`;
+  return '/default-profile.svg';
 }
 
 export default function ShareSheet({
@@ -611,7 +611,7 @@ export default function ShareSheet({
                         onError={(e) => {
                           e.currentTarget.onerror = null;
                           const seed = encodeURIComponent(contact.username || contact.name || 'User');
-                          e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${seed}&backgroundColor=6e00ff,00dbe9,3b82f6`;
+                          e.currentTarget.src = '/default-profile.svg';
                         }}
                       />
 

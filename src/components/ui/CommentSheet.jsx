@@ -341,7 +341,7 @@ function RepliesSection({ comment, entityType, entityId, currentUser, onReplyToR
         return (
           <div key={r.id} className="group flex gap-2 items-start mb-2">
             <img
-              src={rAuthor.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${rAuthor.username}`}
+              src={rAuthor.avatar_url || '/default-profile.svg'}
               alt=""
               style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: `2px solid ${rColor}40` }}
             />
@@ -397,7 +397,7 @@ function CommentRow({ comment, currentUser, entityType, entityId, onDelete, onEd
     <div className="group" style={{ padding: '8px 16px' }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <img
-          src={author.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${author.username}`}
+          src={author.avatar_url || '/default-profile.svg'}
           alt=""
           style={{
             width: 32, height: 32, borderRadius: '50%', objectFit: 'cover',
@@ -947,7 +947,7 @@ export default function CommentSheet({ isOpen, onClose, entityId, entityType = '
             <form onSubmit={handlePost} style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}>
               <input ref={fileInputRef} type="file" accept="image/gif,image/png,image/jpeg,image/webp" multiple hidden onChange={handleMediaSelected} />
               <img
-                src={user.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
+                src={user.avatar_url || '/default-profile.svg'}
                 alt=""
                 style={{
                   width: 32, height: 32, borderRadius: '50%', objectFit: 'cover',

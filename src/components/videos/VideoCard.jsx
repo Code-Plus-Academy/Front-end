@@ -167,7 +167,7 @@ export default function VideoCard({ video, horizontal = false }) {
                     onError={(e) => { e.currentTarget.style.display = 'none'; }}
                   />
                 ) : (
-                  <span>{initials}</span>
+                  <img src="/default-profile.svg" alt={creatorName} className="w-full h-full object-cover" style={{ background: "#fff" }} />
                 )}
               </div>
             </div>

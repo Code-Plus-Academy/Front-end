@@ -65,7 +65,7 @@ function SuggestedUserRow({ builder, currentUser, followPending, onToggleFollow 
       >
         <div style={{ position: 'relative', flexShrink: 0 }}>
           <img
-            src={builder.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(builder.name || builder.username)}&backgroundColor=6e00ff,00dbe9,3b82f6`}
+            src={builder.avatar_url || '/default-profile.svg'}
             alt={builder.username}
             width={44}
             height={44}
@@ -78,7 +78,7 @@ function SuggestedUserRow({ builder, currentUser, followPending, onToggleFollow 
             }}
             onError={(e) => {
               e.currentTarget.onerror = null;
-              e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(builder.name || builder.username)}&backgroundColor=6e00ff,00dbe9,3b82f6`;
+              e.currentTarget.src = '/default-profile.svg';
             }}
           />
         </div>
@@ -118,7 +118,7 @@ function SuggestedUserRow({ builder, currentUser, followPending, onToggleFollow 
             {mutual ? (
               <>
                 <img
-                  src={mutual.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(mutual.username || 'user')}&backgroundColor=6e00ff,00dbe9`}
+                  src={mutual.avatar_url || '/default-profile.svg'}
                   alt=""
                   width={14}
                   height={14}
@@ -225,7 +225,7 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
       >
         <div style={{ position: 'relative', marginBottom: 10 }}>
           <img
-            src={builder.avatar_url || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(builder.name || builder.username)}&backgroundColor=6e00ff,00dbe9,3b82f6`}
+            src={builder.avatar_url || '/default-profile.svg'}
             alt={builder.username}
             width={56}
             height={56}
@@ -238,7 +238,7 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
             }}
             onError={(e) => {
               e.currentTarget.onerror = null;
-              e.currentTarget.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(builder.name || builder.username)}&backgroundColor=6e00ff,00dbe9,3b82f6`;
+              e.currentTarget.src = '/default-profile.svg';
             }}
           />
         </div>

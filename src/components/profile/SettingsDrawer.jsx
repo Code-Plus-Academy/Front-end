@@ -122,7 +122,7 @@ export default function SettingsDrawer({ open, onClose, user, postsCount = 0, is
             <Bell size={21} />
           </button>
           <span style={{ width: 30, height: 30, borderRadius: '50%', background: T.primary, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
-            {avatar ? <img src={avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (user?.name || user?.username || 'F').charAt(0).toUpperCase()}
+            <img src={avatar || '/default-profile.svg'} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', background: '#fff' }} />
           </span>
         </div>
 
@@ -162,7 +162,7 @@ export default function SettingsDrawer({ open, onClose, user, postsCount = 0, is
                   <div style={{ width: '100%', height: '100%', borderRadius: '50%', background: T.lowest, padding: 2.5, boxSizing: 'border-box' }}>
                     {avatar
                       ? <img src={avatar} alt={user?.name || ''} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block' }} />
-                      : <span style={{ width: '100%', height: '100%', borderRadius: '50%', background: '#E2E7FF', color: T.primary, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, fontSize: 34, fontWeight: 700 }}>{(user?.name || user?.username || 'F').charAt(0).toUpperCase()}</span>}
+                      : <img src="/default-profile.svg" alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', background: '#fff' }} />}
                   </div>
                 </div>
                 <button type="button" aria-label="Edit profile photo" onClick={() => go('/profile/edit')}

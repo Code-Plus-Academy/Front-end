@@ -670,7 +670,7 @@ export default function Navbar({ notifCount = 0 }) {
                   cursor: 'pointer', transition: 'all 0.2s',
                 }}>
                   <img
-                    src={user.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
+                    src={user.avatar_url || '/default-profile.svg'}
                     alt={user.name}
                     style={{ width: 32, height: 32, borderRadius: 8, objectFit: 'cover', border: '1px solid rgba(208,188,255,0.2)' }}
                   />
@@ -767,7 +767,7 @@ export default function Navbar({ notifCount = 0 }) {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
                   <span style={{ width: 48, height: 48, borderRadius: '50%', padding: 3, flexShrink: 0, background: 'linear-gradient(135deg,#22C3EE,#3B5BFF,#8B3DFF,#FF3DA6)', display: 'flex', boxSizing: 'border-box' }}>
                     <img
-                      src={user.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username || 'focusgram'}`}
+                      src={user.avatar_url || '/default-profile.svg'}
                       alt=""
                       style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', background: 'var(--surface)' }}
                     />
