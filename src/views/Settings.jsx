@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useTheme } from '../context/ThemeContext';
 import { DARK, LIGHT } from '../styles/tokens';
 import GlobalStyles from '../components/shared/GlobalStyles';
-import api from '../api/axios';
+import api, { clearStoredAuthCredentials } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { 
   LogOut, 
@@ -470,6 +470,34 @@ const Toast = ({ toasts }) => (
       </div>
     ))}
   </div>
+);
+
+// ─── DEVICE-ONLY SETTINGS (localStorage) ──────────────────────────────────────
+// Some preferences have no backend field yet (verified against Back-end
+// routes/controllers and the Mobile app, which also keeps message prefs in
+// local storage). Those are persisted on this device only and labelled as
+// such in the UI — never presented as account-wide saves.
+const readDeviceSettings = (key, fallback) => {
+  try {
+    if (typeof window === "undefined") return fallback;
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? { ...fallback, ...parsed } : fallback;
+  } catch { return fallback; }
+};
+const writeDeviceSettings = (key, value) => {
+  try {
+    if (typeof window === "undefined") return false;
+    window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch { return false; }
+};
+const DeviceOnlyNote = ({ t, children }) => (
+  <p style={{ fontSize: 12, color: t.text2, marginBottom: 14, lineHeight: 1.5 }}>
+    <Badge label="THIS DEVICE ONLY" color={t.warning} bg={t.warningSoft} />{" "}
+    {children}
+  </p>
 );
 
 // ─── PRIVACY & DATA principal rights ──────────────────────────────────────────
@@ -2259,66 +2287,94 @@ const EducationCerts = ({ t, showToast }) => {
 };
 
 // 3. NOTIFICATIONS
+// Account-backed fields (PATCH /account/notifications, same contract the
+// Mobile app uses): likes, comments, new followers, weekly digest and the
+// email master switch. Mentions, direct messages, course updates,
+// announcements and quiet hours have no backend field yet, so they persist
+// on this device only and are labelled that way. The old
+// /user/email-preferences endpoint does not exist in the Back-end repo, so
+// announcements/digest were never actually saving through it.
+const NOTIF_DEVICE_KEY = "fg_web_notification_device_settings";
 const Notifications = ({ t, showToast }) => {
-  const [tab, setTab] = useState("push");
   const [quietStart, setQuietStart] = useState("22:00");
   const [quietEnd, setQuietEnd] = useState("08:00");
   const [quietOn, setQuietOn] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [notifs, setNotifs] = useState({
     likes: true, comments: true, mentions: true, followers: true,
     messages: true, courseUpdates: true, announcements: false,
-    security: true, weeklyDigest: true,
+    security: true, weeklyDigest: true, email: true,
   });
   const toggle = k => setNotifs(p => ({ ...p, [k]: !p[k] }));
 
+  // Restore the device-only choices saved on this browser. There is no GET
+  // endpoint for the account-backed fields, so those start from the same
+  // defaults the Mobile app uses until the user saves.
   useEffect(() => {
-    api.get('/user/email-preferences')
-      .then(res => {
-        const data = res.data;
-        if (data.preferences) {
-          setNotifs(p => ({
-            ...p,
-            weeklyDigest: data.preferences.digest_frequency !== 'off',
-            announcements: data.preferences.promotional_enabled,
-          }));
-        }
-      })
-      .catch(() => {});
+    const saved = readDeviceSettings(NOTIF_DEVICE_KEY, null);
+    if (!saved) return;
+    setNotifs(p => ({
+      ...p,
+      mentions: saved.mentions ?? p.mentions,
+      messages: saved.messages ?? p.messages,
+      courseUpdates: saved.courseUpdates ?? p.courseUpdates,
+      announcements: saved.announcements ?? p.announcements,
+    }));
+    if (typeof saved.quietOn === "boolean") setQuietOn(saved.quietOn);
+    if (saved.quietStart) setQuietStart(saved.quietStart);
+    if (saved.quietEnd) setQuietEnd(saved.quietEnd);
   }, []);
 
   const handleSavePreferences = async () => {
+    const deviceSaved = writeDeviceSettings(NOTIF_DEVICE_KEY, {
+      mentions: notifs.mentions,
+      messages: notifs.messages,
+      courseUpdates: notifs.courseUpdates,
+      announcements: notifs.announcements,
+      quietOn, quietStart, quietEnd,
+    });
+    setSaving(true);
     try {
-      await api.post('/user/email-preferences', {
-        transactional_enabled: true,
-        promotional_enabled: notifs.announcements,
-        digest_frequency: notifs.weeklyDigest ? 'weekly' : 'off',
+      await api.patch('/account/notifications', {
+        notify_email: notifs.email,
+        notify_likes: notifs.likes,
+        notify_comments: notifs.comments,
+        notify_new_follower: notifs.followers,
+        notify_weekly_digest: notifs.weeklyDigest,
       });
-      showToast("Notification preferences saved to system.", "success");
+      showToast(
+        deviceSaved
+          ? "Saved: likes, comments, followers, digest and email to your account; the rest on this device only."
+          : "Account preferences saved, but this browser blocked saving the device-only choices.",
+        deviceSaved ? "success" : "error"
+      );
     } catch (err) {
-      showToast("Failed to save preferences.", "error");
+      showToast(
+        deviceSaved
+          ? "Couldn't save to your account — try again. Device-only choices were saved on this device."
+          : "Failed to save preferences.",
+        "error"
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
   const groups = [
-    { key: "social", label: "Social", icon: "user", items: [{ k: "likes", l: "Likes & Reactions" }, { k: "comments", l: "Comments" }, { k: "mentions", l: "Mentions & Tags" }, { k: "followers", l: "New Followers" }] },
-    { key: "comms", label: "Communications", icon: "msg", items: [{ k: "messages", l: "Direct Messages" }, { k: "announcements", l: "Announcements" }] },
-    { key: "platform", label: "Platform", icon: "zap", items: [{ k: "courseUpdates", l: "Course Updates" }, { k: "weeklyDigest", l: "Weekly Digest" }] },
-    { key: "security", label: "Security (Always On)", icon: "shield", forced: true, items: [{ k: "security", l: "Security Alerts" }] },
+    { key: "social", label: "Social", icon: "user", items: [{ k: "likes", l: "Likes & Reactions", scope: "account" }, { k: "comments", l: "Comments", scope: "account" }, { k: "mentions", l: "Mentions & Tags", scope: "device" }, { k: "followers", l: "New Followers", scope: "account" }] },
+    { key: "comms", label: "Communications", icon: "msg", items: [{ k: "messages", l: "Direct Messages", scope: "device" }, { k: "announcements", l: "Announcements", scope: "device" }, { k: "email", l: "Email Notifications", scope: "account" }] },
+    { key: "platform", label: "Platform", icon: "zap", items: [{ k: "courseUpdates", l: "Course Updates", scope: "device" }, { k: "weeklyDigest", l: "Weekly Digest", scope: "account" }] },
+    { key: "security", label: "Security (Always On)", icon: "shield", forced: true, items: [{ k: "security", l: "Security Alerts", scope: "forced" }] },
   ];
 
   return (
     <div>
       <SectionHeader title="Notifications" sub="Control what, when, and how you're notified" t={t} />
-      <div style={{ display: "flex", gap: 4, marginBottom: 20, background: t.isDark ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.06)", borderRadius: 12, padding: 4 }}>
-        {["push", "email"].map(tb => (
-          <button key={tb} onClick={() => setTab(tb)} style={{
-            flex: 1, padding: "8px", borderRadius: 9, border: "none", cursor: "pointer",
-            background: tab === tb ? t.accent : "transparent",
-            color: tab === tb ? "#fff" : t.text2, fontSize: 13, fontWeight: 700,
-            fontFamily: "'Space Grotesk',sans-serif", transition: "all .2s",
-          }}>{tb === "push" ? "🔔 Push" : "📧 Email"}</button>
-        ))}
-      </div>
+      <DeviceOnlyNote t={t}>
+        Likes, comments, followers, weekly digest and email save to your account.
+        Mentions, direct messages, course updates, announcements and quiet hours
+        have no account setting yet, so they save on this device only.
+      </DeviceOnlyNote>
       {groups.map(g => (
         <Card key={g.key} t={t} style={{ marginBottom: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 14 }}>
@@ -2330,7 +2386,12 @@ const Notifications = ({ t, showToast }) => {
           </div>
           {g.items.map((item, i) => (
             <div key={item.k} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "11px 0", borderTop: i > 0 ? `1px solid ${t.sep}` : "none" }}>
-              <p style={{ fontSize: 14, color: t.text }}>{item.l}</p>
+              <div>
+                <p style={{ fontSize: 14, color: t.text }}>{item.l}</p>
+                <p style={{ fontSize: 11, color: t.text2 }}>
+                  {item.scope === "account" ? "Saved to your account" : item.scope === "device" ? "Saved on this device only" : "Always on — not a saved preference"}
+                </p>
+              </div>
               <Toggle on={notifs[item.k]} onChange={() => !g.forced && toggle(item.k)} t={t} size="sm" />
             </div>
           ))}
@@ -2340,7 +2401,7 @@ const Notifications = ({ t, showToast }) => {
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
           <div>
             <p style={{ fontSize: 14, fontWeight: 700, color: t.text, fontFamily: "'Space Grotesk',sans-serif" }}>🌙 Quiet Hours</p>
-            <p style={{ fontSize: 12, color: t.text2 }}>Pause all notifications during sleep</p>
+            <p style={{ fontSize: 12, color: t.text2 }}>Pause all notifications during sleep · saved on this device only</p>
           </div>
           <Toggle on={quietOn} onChange={setQuietOn} t={t} />
         </div>
@@ -2351,7 +2412,7 @@ const Notifications = ({ t, showToast }) => {
           </div>
         )}
       </Card>
-      <Btn label="Save Preferences" onClick={handleSavePreferences} t={t} icon="check" full />
+      <Btn label={saving ? "Saving…" : "Save Preferences"} onClick={handleSavePreferences} loading={saving} disabled={saving} t={t} icon="check" full />
     </div>
   );
 };
@@ -3107,6 +3168,10 @@ const Security = ({ t, showToast }) => {
 };
 
 // 7. MESSAGES
+// No backend fields exist for DM permission / read receipts / typing /
+// auto-reply / spam filter (the Mobile app keeps the same choices in local
+// storage), so these persist on this device only and say so.
+const MESSAGE_DEVICE_KEY = "fg_web_message_device_settings";
 const Messages = ({ t, showToast }) => {
   const { user } = useAuth();
   const [dmPerm, setDmPerm] = useState("Followers Only");
@@ -3117,6 +3182,28 @@ const Messages = ({ t, showToast }) => {
   const [spamAI, setSpamAI] = useState(true);
   const dmOptions = ["Everyone", "Followers Only", "Mutuals Only", "Nobody"];
   const [blocked, setBlocked] = useState([]);
+
+  useEffect(() => {
+    const saved = readDeviceSettings(MESSAGE_DEVICE_KEY, null);
+    if (saved) {
+      if (saved.dmPerm) setDmPerm(saved.dmPerm);
+      if (typeof saved.receipts === "boolean") setReceipts(saved.receipts);
+      if (typeof saved.typing === "boolean") setTyping(saved.typing);
+      if (typeof saved.autoReply === "boolean") setAutoReply(saved.autoReply);
+      if (saved.autoMsg) setAutoMsg(saved.autoMsg);
+      if (typeof saved.spamAI === "boolean") setSpamAI(saved.spamAI);
+    }
+  }, []);
+
+  const handleSaveMessageSettings = () => {
+    const ok = writeDeviceSettings(MESSAGE_DEVICE_KEY, {
+      dmPerm, receipts, typing, autoReply, autoMsg, spamAI,
+    });
+    showToast(
+      ok ? "Message settings saved on this device only." : "This browser blocked saving — settings were not saved.",
+      ok ? "success" : "error"
+    );
+  };
 
   useEffect(() => {
     api.get("/account/blocked")
@@ -3135,6 +3222,10 @@ const Messages = ({ t, showToast }) => {
   return (
     <div>
       <SectionHeader title="Message Settings" sub="Control who can reach you and how conversations work" t={t} />
+      <DeviceOnlyNote t={t}>
+        These choices save on this device only — there is no account setting for
+        them yet, so they do not change who can message your account on other devices.
+      </DeviceOnlyNote>
       <Card t={t} style={{ marginBottom: 14 }}>
         <Field label="Who can DM me" t={t}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -3187,7 +3278,7 @@ const Messages = ({ t, showToast }) => {
           ))}
       </Card>
 
-      <Btn label="Save Message Settings" onClick={() => showToast("Message settings saved", "success")} t={t} icon="check" full />
+      <Btn label="Save on This Device" onClick={handleSaveMessageSettings} t={t} icon="check" full />
     </div>
   );
 };
@@ -3365,6 +3456,10 @@ const Appearance = ({ t, isDark, setIsDark, showToast }) => {
 };
 
 // 10. LANGUAGE
+// No backend language/locale field exists yet, so these persist on this
+// device only (and survive reload) and are labelled that way. Saving also
+// sets the page language tag for assistive technology.
+const LANGUAGE_DEVICE_KEY = "fg_web_language_device_settings";
 const Language = ({ t, showToast }) => {
   const [lang, setLang] = useState("en-US");
   const [region, setRegion] = useState("IN");
@@ -3373,9 +3468,36 @@ const Language = ({ t, showToast }) => {
   const [autoTranslate, setAutoTranslate] = useState(false);
   const [subtitleLang, setSubtitleLang] = useState("en");
 
+  useEffect(() => {
+    const saved = readDeviceSettings(LANGUAGE_DEVICE_KEY, null);
+    if (!saved) return;
+    if (saved.lang) setLang(saved.lang);
+    if (saved.region) setRegion(saved.region);
+    if (saved.dateFormat) setDateFormat(saved.dateFormat);
+    if (saved.timeFormat) setTimeFormat(saved.timeFormat);
+    if (typeof saved.autoTranslate === "boolean") setAutoTranslate(saved.autoTranslate);
+    if (saved.subtitleLang) setSubtitleLang(saved.subtitleLang);
+    if (saved.lang && typeof document !== "undefined") document.documentElement.lang = saved.lang;
+  }, []);
+
+  const handleSaveLanguageSettings = () => {
+    const ok = writeDeviceSettings(LANGUAGE_DEVICE_KEY, {
+      lang, region, dateFormat, timeFormat, autoTranslate, subtitleLang,
+    });
+    if (ok && typeof document !== "undefined") document.documentElement.lang = lang;
+    showToast(
+      ok ? "Language settings saved on this device only." : "This browser blocked saving — settings were not saved.",
+      ok ? "success" : "error"
+    );
+  };
+
   return (
     <div>
       <SectionHeader title="Language & Region" sub="Set your language, locale, and format preferences" t={t} />
+      <DeviceOnlyNote t={t}>
+        Saved on this device only and kept after reload. There is no account
+        language setting yet, so the interface language does not change across devices.
+      </DeviceOnlyNote>
       <Card t={t} style={{ marginBottom: 14 }}>
         <Field label="App Language" t={t}>
           <Select value={lang} onChange={setLang} t={t} options={[{ value: "en-US", label: "🇺🇸 English (US)" }, { value: "en-IN", label: "🇮🇳 English (India)" }, { value: "hi", label: "🇮🇳 हिंदी (Hindi)" }, { value: "mr", label: "🇮🇳 मराठी (Marathi)" }, { value: "es", label: "🇪🇸 Español" }, { value: "fr", label: "🇫🇷 Français" }, { value: "de", label: "🇩🇪 Deutsch" }, { value: "ja", label: "🇯🇵 日本語" }]} />
@@ -3406,24 +3528,99 @@ const Language = ({ t, showToast }) => {
           <Select value={subtitleLang} onChange={setSubtitleLang} t={t} options={[{ value: "en", label: "English" }, { value: "hi", label: "हिंदी" }, { value: "es", label: "Español" }]} />
         </Field>
       </Card>
-      <Btn label="Save Language Settings" onClick={() => showToast("Language settings saved", "success")} t={t} icon="check" full />
+      <Btn label="Save on This Device" onClick={handleSaveLanguageSettings} t={t} icon="check" full />
     </div>
   );
 };
 
 // 11. DANGER ZONE
+// Delete is wired to the same backend contract the Mobile app uses:
+// DELETE /account with { password }, behind the account_delete step-up
+// check (MFA-enrolled accounts must confirm with an authenticator code).
+// The backend deletes the account immediately — there is no grace period,
+// so the copy must not promise one. Deactivation has no backend endpoint
+// at all (only an unimplemented admin stub), so it is honestly disabled
+// instead of faking success with a toast.
 const DangerZone = ({ t, showToast }) => {
   const { user } = useAuth();
   const dangerUsername = user?.username || "yourusername";
   const [step, setStep] = useState(0);
   const [passConfirm, setPassConfirm] = useState("");
   const [usernameConfirm, setUsernameConfirm] = useState("");
-  const [deactivateStep, setDeactivateStep] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [showStepUpModal, setShowStepUpModal] = useState(false);
   const steps = ["Download Data", "Confirm Password", "Type Username", "Final Warning"];
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const response = await api.get('/account/privacy/export', { responseType: 'blob' });
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `cpa_my_data_${user?.id || "export"}.json`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      showToast('Data export downloaded.', 'success');
+    } catch (e) {
+      showToast(e?.response?.data?.message || 'Failed to export data.', 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const executeDelete = async (stepUpToken = null) => {
+    setDeleting(true);
+    try {
+      await api.delete('/account', {
+        data: passConfirm ? { password: passConfirm } : {},
+        headers: stepUpToken ? { 'X-Step-Up-Token': stepUpToken } : undefined,
+      });
+      clearStoredAuthCredentials();
+      showToast('Your account has been deleted.', 'success');
+      window.location.href = "/login";
+    } catch (err) {
+      const errCode = err?.response?.data?.error;
+      if (errCode === 'STEP_UP_REQUIRED') {
+        setShowStepUpModal(true);
+        return;
+      }
+      if (errCode === 'WRONG_PASSWORD') {
+        showToast('That password is incorrect — account was not deleted.', 'error');
+        setStep(2);
+        return;
+      }
+      if (errCode === 'PASSWORD_REQUIRED') {
+        showToast('Enter your password to confirm deletion.', 'error');
+        setStep(2);
+        return;
+      }
+      showToast(err?.response?.data?.message || 'Failed to delete account. Nothing was deleted.', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <div>
       <SectionHeader title="⚠️ Danger Zone" sub="Irreversible actions — proceed with extreme caution" t={t} />
+
+      <TwoFactorModal
+        isOpen={showStepUpModal}
+        onClose={() => setShowStepUpModal(false)}
+        onSuccess={async (result) => {
+          setShowStepUpModal(false);
+          await executeDelete(result?.step_up_token || null);
+        }}
+        action="account_delete"
+        userEmail={user?.email}
+        mode="step_up"
+        title="Confirm Identity (Step-Up Verification)"
+        description="Please verify with your 6-digit authenticator code or recovery code to delete your account."
+      />
 
       {/* Download Data */}
       <Card t={t} style={{ marginBottom: 14, borderColor: t.warning + "44" }}>
@@ -3434,12 +3631,12 @@ const DangerZone = ({ t, showToast }) => {
           <div style={{ flex: 1 }}>
             <p style={{ fontWeight: 700, fontSize: 14, color: t.text, fontFamily: "'Space Grotesk',sans-serif", marginBottom: 4 }}>Download Account Data</p>
             <p style={{ fontSize: 12, color: t.text2, marginBottom: 12 }}>Export all your posts, certs, saved items, and profile data before any action.</p>
-            <Btn label="Request Data Export" variant="soft" t={t} icon="download" onClick={() => showToast("Export request submitted. You'll receive an email within 24 hours.", "info")} />
+            <Btn label={exporting ? "Preparing…" : "Download Data Export"} variant="soft" t={t} icon="download" loading={exporting} disabled={exporting} onClick={handleExport} />
           </div>
         </div>
       </Card>
 
-      {/* Deactivate */}
+      {/* Deactivate — no backend endpoint exists yet */}
       <Card t={t} style={{ marginBottom: 14, borderColor: t.warning + "44" }}>
         <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
           <div style={{ width: 40, height: 40, borderRadius: 11, background: t.warningSoft, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -3447,18 +3644,13 @@ const DangerZone = ({ t, showToast }) => {
           </div>
           <div style={{ flex: 1 }}>
             <p style={{ fontWeight: 700, fontSize: 14, color: t.text, fontFamily: "'Space Grotesk',sans-serif", marginBottom: 4 }}>Deactivate Account</p>
-            <p style={{ fontSize: 12, color: t.text2, marginBottom: 12 }}>Temporarily hide your profile. You can reactivate anytime within 90 days.</p>
-            {deactivateStep === 0 ? (
-              <Btn label="Deactivate Temporarily" variant="danger" t={t} icon="eyeOff" onClick={() => setDeactivateStep(1)} />
-            ) : (
-              <div style={{ background: t.warningSoft, borderRadius: 12, padding: 14 }}>
-                <p style={{ fontSize: 13, color: t.warning, fontWeight: 600, marginBottom: 10 }}>Confirm deactivation?</p>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <Btn label="Cancel" variant="ghost" t={t} small onClick={() => setDeactivateStep(0)} />
-                  <Btn label="Yes, Deactivate" danger t={t} small onClick={() => { showToast("Account deactivated. Log in anytime to reactivate.", "info"); setDeactivateStep(0); }} />
-                </div>
-              </div>
-            )}
+            <p style={{ fontSize: 12, color: t.text2, marginBottom: 12 }}>
+              Temporarily hiding your profile is not available yet — there is no
+              backend support for deactivation, so this button is disabled rather
+              than pretending to work. You can log out for now, or delete your
+              account permanently below.
+            </p>
+            <Btn label="Deactivation Not Available Yet" variant="danger" t={t} icon="eyeOff" disabled />
           </div>
         </div>
       </Card>
@@ -3471,7 +3663,7 @@ const DangerZone = ({ t, showToast }) => {
           </div>
           <div style={{ flex: 1 }}>
             <p style={{ fontWeight: 700, fontSize: 14, color: t.danger, fontFamily: "'Space Grotesk',sans-serif", marginBottom: 4 }}>Delete Account Permanently</p>
-            <p style={{ fontSize: 12, color: t.text2, marginBottom: 14 }}>This will permanently delete your account after a 7-day grace period. All data will be erased.</p>
+            <p style={{ fontSize: 12, color: t.text2, marginBottom: 14 }}>This permanently deletes your account and all its data immediately. There is no grace period and it cannot be undone.</p>
 
             {step === 0 && <Btn label="Begin Deletion Process" danger t={t} icon="trash" onClick={() => setStep(1)} />}
 
@@ -3488,7 +3680,8 @@ const DangerZone = ({ t, showToast }) => {
                 {step === 1 && (
                   <div>
                     <p style={{ fontSize: 12, color: t.text2, marginBottom: 10 }}>We strongly recommend downloading your data first.</p>
-                    <div style={{ display: "flex", gap: 8 }}>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <Btn label={exporting ? "Preparing…" : "Download Data Export"} variant="soft" t={t} small icon="download" loading={exporting} disabled={exporting} onClick={handleExport} />
                       <Btn label="Back" variant="ghost" t={t} small onClick={() => setStep(0)} />
                       <Btn label="Continue" danger t={t} small onClick={() => setStep(2)} />
                     </div>
@@ -3496,10 +3689,10 @@ const DangerZone = ({ t, showToast }) => {
                 )}
                 {step === 2 && (
                   <div>
-                    <Field label="Enter Your Password" t={t}><Input value={passConfirm} onChange={setPassConfirm} type="password" placeholder="Current password" t={t} /></Field>
+                    <Field label="Enter Your Password" t={t} hint="Leave blank only if you sign in with Google/GitHub and never set a password."><Input value={passConfirm} onChange={setPassConfirm} type="password" placeholder="Current password" t={t} /></Field>
                     <div style={{ display: "flex", gap: 8 }}>
                       <Btn label="Back" variant="ghost" t={t} small onClick={() => setStep(1)} />
-                      <Btn label="Continue" danger t={t} small onClick={() => passConfirm.length > 0 && setStep(3)} />
+                      <Btn label="Continue" danger t={t} small onClick={() => setStep(3)} />
                     </div>
                   </div>
                 )}
@@ -3508,17 +3701,17 @@ const DangerZone = ({ t, showToast }) => {
                     <Field label={`Type "@${dangerUsername}" to confirm`} t={t}><Input value={usernameConfirm} onChange={setUsernameConfirm} placeholder={`@${dangerUsername}`} t={t} /></Field>
                     <div style={{ display: "flex", gap: 8 }}>
                       <Btn label="Back" variant="ghost" t={t} small onClick={() => setStep(2)} />
-                      <Btn label="Continue" danger t={t} small onClick={() => usernameConfirm === `@${dangerUsername}` && setStep(4)} />
+                      <Btn label="Continue" danger t={t} small disabled={usernameConfirm !== `@${dangerUsername}`} onClick={() => usernameConfirm === `@${dangerUsername}` && setStep(4)} />
                     </div>
                   </div>
                 )}
                 {step === 4 && (
                   <div style={{ background: t.dangerSoft, borderRadius: 12, padding: 14 }}>
                     <p style={{ fontSize: 13, color: t.danger, fontWeight: 700, marginBottom: 6 }}>⚠️ Final Warning</p>
-                    <p style={{ fontSize: 12, color: t.text2, marginBottom: 12 }}>Your account will enter a 7-day grace period. If you log in during this time, deletion will be cancelled.</p>
+                    <p style={{ fontSize: 12, color: t.text2, marginBottom: 12 }}>Your account will be deleted immediately and permanently. If two-factor authentication is on, you will be asked for an authenticator code first.</p>
                     <div style={{ display: "flex", gap: 8 }}>
-                      <Btn label="Cancel" variant="ghost" t={t} small onClick={() => { setStep(0); setPassConfirm(""); setUsernameConfirm(""); }} />
-                      <Btn label="Delete My Account" danger t={t} small onClick={() => { showToast("Account scheduled for deletion in 7 days.", "error"); setStep(0); }} />
+                      <Btn label="Cancel" variant="ghost" t={t} small disabled={deleting} onClick={() => { setStep(0); setPassConfirm(""); setUsernameConfirm(""); }} />
+                      <Btn label={deleting ? "Deleting…" : "Delete My Account"} danger t={t} small loading={deleting} disabled={deleting} onClick={() => executeDelete(null)} />
                     </div>
                   </div>
                 )}
