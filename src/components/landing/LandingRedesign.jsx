@@ -46,7 +46,7 @@ const CSS=`
 .fg-dropdown span{display:block;font-size:14px;line-height:1.5;color:#444;margin-top:4px;text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif}
 .fg-chip{height:48px;padding:0 22px;border-radius:99px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
 .fg-chip[aria-pressed=true]{background:#fff;color:#6D28D9}
-@media(max-width:1023px){.fg-h1{font-size:48px}.fg-h2{font-size:40px}.fg-hero{grid-template-columns:1fr!important}.fg-navlinks{display:none!important}.fg-flow{grid-template-columns:1fr!important}.fg-cards{grid-template-columns:1fr!important}.fg-compare{grid-template-columns:1fr!important}.fg-footer{grid-template-columns:1fr 1fr!important}.fg-stats{grid-template-columns:1fr 1fr!important}.fg-audience{grid-template-columns:1fr 1fr!important}.fg-sections{grid-template-columns:1fr 1fr!important}.fg-pillars{grid-template-columns:1fr!important}}
+@media(max-width:1023px){.fg-h1{font-size:48px}.fg-h2{font-size:40px}.fg-hero{grid-template-columns:1fr!important}.fg-navlinks{display:none!important}.fg-flow{grid-template-columns:1fr!important}.fg-cards{grid-template-columns:1fr!important}.fg-compare{grid-template-columns:1fr!important}.fg-footer{grid-template-columns:1fr 1fr!important}.fg-stats{grid-template-columns:1fr 1fr!important}.fg-audience{grid-template-columns:1fr 1fr!important}.fg-sections{grid-template-columns:1fr!important}.fg-pillars{grid-template-columns:1fr!important}}
 @keyframes fg-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes fg-fadeup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fg-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
@@ -137,27 +137,31 @@ function Benefits(){
 }
 
 function AppSections(){
+ // Polygon menu strategy: benefit-first one-line definition, the job it does, who it is for.
  const items=[
-  {img:FEED_SHOT,alt:'FocusGram Feed — real app screen',k:'FEED',t:'Your goal, first',d:'Posts from students learning what you are learning — direction before distraction.',h:'/feed',cta:'Open Feed'},
-  {img:DEEP_SHOT,alt:'FocusGram Explore — real app screen',k:'EXPLORE',t:'Find the chapter',d:'Search and discover videos, notes and articles by subject, not by noise.',h:'/explore',cta:'Explore now'},
-  {img:QUICK_SHOT,alt:'FocusGram Quick Bites — real app screen',k:'QUICK BITES',t:'One concept, fast',d:'Short videos that teach a single idea — a five-minute break that still counts.',h:'/shorts',cta:'Watch Quick Bites'},
-  {img:DEEP_SHOT,alt:'FocusGram Deep Bites — real app screen',k:'DEEP BITES',t:'Depth when needed',d:'Longer lessons for chapters that cannot be rushed or skimmed.',h:'/videos',cta:'Watch Deep Bites'},
-  {img:NOTES_SHOT,alt:'FocusGram Notes — real app screen',k:'NOTES',t:'The class library',d:'Notes and PDFs filed by subject and chapter, ready for revision night.',h:'/notes',cta:'Browse Notes'},
-  {img:ARTICLES_SHOT,alt:'FocusGram Articles — real app screen',k:'ARTICLES',t:'Read it properly',d:'Step-by-step articles that build understanding, not just answers.',h:'/articles',cta:'Read Articles'},
-  {img:MESSAGES_SHOT,alt:'FocusGram Messages — real app screen',k:'MESSAGES / NETWORK',t:'Ask your people',d:'Message classmates and connect with students on the same path.',h:'/network',cta:'Meet your network'},
-  {img:FEED_SHOT,alt:'FocusGram study circle — real app screen',k:'STUDY CIRCLE',t:'Learn together',d:'Your circle shares, improves and returns notes — studying stops feeling solo.',h:'/feed',cta:'Join the circle'},
+  {img:FEED_SHOT,alt:'FocusGram Feed — real app screen',k:'FEED',def:'Your daily learning feed, pointed at your goal.',job:'Shows posts, notes and videos from students learning what you are learning — so opening the app starts with direction, not distraction.',who:'For every student, every day — the first screen after you sign up.',h:'/feed',cta:'Open Feed'},
+  {img:DEEP_SHOT,alt:'FocusGram Explore — real app screen',k:'EXPLORE',def:'Find any chapter, subject or topic in seconds.',job:'Search and browse Deep Bites, Quick Bites, notes and articles by subject and chapter — discovery by syllabus, not by noise.',who:'For when you know what you need to learn and want it now.',h:'/explore',cta:'Explore now'},
+  {img:QUICK_SHOT,alt:'FocusGram Quick Bites — real app screen',k:'QUICK BITES',def:'One concept, taught in one short video.',job:'Short vertical videos that each teach a single idea completely — revision and new concepts in the time of a break.',who:'For five-minute breaks, bus rides and last-minute revision.',h:'/shorts',cta:'Watch Quick Bites'},
+  {img:DEEP_SHOT,alt:'FocusGram Deep Bites — real app screen',k:'DEEP BITES',def:'Full chapters, taught at full depth.',job:'Longer video lessons with chapters, for topics that cannot be rushed, skimmed or understood from a summary alone.',who:'For hard chapters, new subjects and exam preparation.',h:'/videos',cta:'Watch Deep Bites'},
+  {img:NOTES_SHOT,alt:'FocusGram Notes — real app screen',k:'NOTES',def:'Class notes and PDFs, filed where you can find them.',job:'Notes uploaded by students, organised by university, college, board, standard and topic — searchable and ready offline for revision.',who:'For revision night, missing a lecture, and sharing your own notes.',h:'/notes',cta:'Browse Notes'},
+  {img:ARTICLES_SHOT,alt:'FocusGram Articles — real app screen',k:'ARTICLES',def:'Step-by-step reading that builds real understanding.',job:'Long-form articles that explain a topic in order — definitions, examples and reasoning — not just the final answer.',who:'For when a video is too fast and you want to read it properly.',h:'/articles',cta:'Read Articles'},
+  {img:MESSAGES_SHOT,alt:'FocusGram Messages — real app screen',k:'MESSAGES / NETWORK',def:'Ask classmates and connect with your people.',job:'Direct messages and a network of students on the same path — doubts, notes and study plans without leaving FocusGram.',who:'For asking a doubt, finding a study partner, staying in touch.',h:'/network',cta:'Meet your network'},
+  {img:FEED_SHOT,alt:'FocusGram study circle — real app screen',k:'STUDY CIRCLE',def:'A circle that shares, improves and returns notes.',job:'Your study circle keeps knowledge moving: one student shares, the next improves it, everyone revises from the better version.',who:'For classes, friend groups and anyone tired of studying solo.',h:'/feed',cta:'Join the circle'},
  ];
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
   <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Inside the app</p>
-  <h2 className="fg-h2" style={{marginTop:24,maxWidth:960}}>Every section points <span style={GRADT}>the same way.</span></h2>
-  <p className="fg-body" style={{marginTop:24,maxWidth:640}}>Feed, Explore, Quick and Deep Bites, Notes, Articles and your network — real screens from the real app, one direction.</p></div>
-  <div className="fg-sections" style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',borderTop:`1px solid ${LINE}`,background:'#fff'}}>
-   {items.map((b,i)=>(<article key={b.k} className="fg-card" style={{borderLeft:i%4?`1px solid ${LINE}`:'none',borderTop:i>3?`1px solid ${LINE}`:'none',display:'flex',flexDirection:'column',background:'#fff'}}>
-    <div style={{height:300,overflow:'hidden',background:PAPER,margin:18,marginBottom:0,borderRadius:18,border:`1px solid ${LINE}`}}><img src={b.img} alt={b.alt} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top'}}/></div>
-    <div style={{padding:'26px 28px 30px'}}><p className="fg-eyebrow" style={GRADT}>{b.k}</p>
-    <h3 style={{fontSize:24,lineHeight:1.2,margin:'12px 0 0',letterSpacing:'-.01em'}}>{b.t}</h3>
-    <p style={{fontSize:15,lineHeight:1.65,color:'#222',marginTop:10}}>{b.d}</p>
-    <p style={{marginTop:18}}><a href={b.h} style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',color:PURPLE}}>{b.cta} <span className="fg-arrow">→</span></a></p></div>
+  <h2 className="fg-h2" style={{marginTop:24,maxWidth:960}}>Every section, <span style={GRADT}>defined plainly.</span></h2>
+  <p className="fg-body" style={{marginTop:24,maxWidth:680}}>Eight sections, one direction. Each card says what the section is, what job it does for you, and who it is for — no guessing.</p></div>
+  <div className="fg-sections" style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',borderTop:`1px solid ${LINE}`,background:'#fff'}}>
+   {items.map((b,i)=>(<article key={b.k} className="fg-card" style={{borderLeft:i%2?`1px solid ${LINE}`:'none',borderTop:i>1?`1px solid ${LINE}`:'none',display:'flex',gap:28,padding:'40px 44px',background:'#fff'}}>
+    <div style={{flex:1,minWidth:0}}>
+    <p className="fg-eyebrow" style={GRADT}>{String(i+1).padStart(2,'0')} — Section</p>
+    <h3 style={{fontSize:34,lineHeight:1.1,margin:'14px 0 0',letterSpacing:'-.02em'}}>{b.k}</h3>
+    <p style={{fontSize:20,lineHeight:1.45,fontWeight:600,marginTop:14}}>{b.def}</p>
+    <p style={{fontSize:16,lineHeight:1.7,color:'#222',marginTop:12}}>{b.job}</p>
+    <p style={{fontSize:15,lineHeight:1.65,color:'#555',marginTop:12}}><strong style={{color:'#111'}}>Who it is for:</strong> {b.who}</p>
+    <p style={{marginTop:20}}><a href={b.h} style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',color:PURPLE}}>{b.cta} <span className="fg-arrow">→</span></a></p></div>
+    <div style={{width:132,flexShrink:0,alignSelf:'flex-start',height:264,overflow:'hidden',background:PAPER,borderRadius:18,border:`1px solid ${LINE}`}}><img src={b.img} alt={b.alt} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top'}}/></div>
    </article>))}
   </div>
  </section>);
