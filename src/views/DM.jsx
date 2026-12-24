@@ -731,6 +731,35 @@ function formatMsgTime(dateStr) {
   }
 }
 
+// Real calendar-day label for message date separators (the pill used to
+// hard-code "Today" above every conversation, however old it was).
+function formatDateSeparator(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  const startOfDay = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diffDays = Math.round((startOfDay(now) - startOfDay(d)) / 86400000);
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+}
+
+function isSameCalendarDay(a, b) {
+  if (!a || !b) return false;
+  const da = new Date(a); const db = new Date(b);
+  return da.getFullYear() === db.getFullYear() && da.getMonth() === db.getMonth() && da.getDate() === db.getDate();
+}
+
+// Polling must not wipe optimistic (temp_*) messages that are still
+// sending/failed, and must apply read-receipt (is_read) changes even
+// when the message count and last id are unchanged.
+function mergePolledMessages(prev, serverMessages) {
+  const serverIds = new Set(serverMessages.map((m) => m.id));
+  const pendingLocal = prev.filter((m) => typeof m.id === 'string' && m.id.startsWith('temp') && !serverIds.has(m.id));
+  return pendingLocal.length ? [...serverMessages, ...pendingLocal] : serverMessages;
+}
+
 function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
   const { user } = useAuth();
   const { trackEvent, GA_EVENTS } = useAnalytics();
@@ -744,6 +773,7 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
   const [replyingTo, setReplyingTo] = useState(null);
   const [wallpaper, setWallpaper] = useState(() => getSavedChatWallpaper());
   const [showWallpaperModal, setShowWallpaperModal] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const bottomRef = useRef(null);
   const scrollContainerRef = useRef(null);
   const pollRef = useRef(null);
@@ -815,36 +845,38 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
       }
 
       if (data) {
+        setLoadError(null);
         const newMessages = data.messages || [];
         const lastMsg = newMessages[newMessages.length - 1];
-        const hasChanged =
-          newMessages.length !== prevMessagesCountRef.current ||
-          lastMsg?.id !== prevLastMessageIdRef.current;
+        const hasNewLastMessage = lastMsg?.id !== prevLastMessageIdRef.current;
+        prevMessagesCountRef.current = newMessages.length;
+        prevLastMessageIdRef.current = lastMsg?.id;
+        // Always merge so is_read changes land; keep optimistic temp_* rows.
+        setMessages((prev) => mergePolledMessages(prev, newMessages));
 
-        if (hasChanged || isManualOrInitial) {
-          prevMessagesCountRef.current = newMessages.length;
-          prevLastMessageIdRef.current = lastMsg?.id;
-          setMessages(newMessages);
-
-          if (isManualOrInitial || isNearBottomRef.current) {
-            requestAnimationFrame(() => {
-              bottomRef.current?.scrollIntoView({
-                behavior: isManualOrInitial ? 'auto' : 'smooth',
-              });
+        if ((hasNewLastMessage || isManualOrInitial) && (isManualOrInitial || isNearBottomRef.current)) {
+          requestAnimationFrame(() => {
+            bottomRef.current?.scrollIntoView({
+              behavior: isManualOrInitial ? 'auto' : 'smooth',
             });
-          }
+          });
         }
 
         setOther(data.other_user);
         setIsBlocked(Boolean(data.is_blocked));
       }
-    } catch {} finally {
+    } catch (err) {
+      if (isManualOrInitial) setLoadError(err?.response?.data?.message || 'Could not load this conversation.');
+    } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
     setLoading(true);
+    setMessages([]);
+    setOther(null);
+    setLoadError(null);
     setReplyingTo(null);
     isNearBottomRef.current = true;
     prevMessagesCountRef.current = 0;
@@ -967,8 +999,9 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <button
             type="button"
-            title="Video call"
-            onClick={() => alert('Starting video call...')}
+            title="Video calls are not available on web yet"
+            disabled
+            aria-disabled="true"
             style={{ width: 34, height: 34, borderRadius: '50%', background: 'transparent', border: 'none', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.15s' }}
             className="hover:text-purple-400 hover:bg-white/5"
           >
@@ -976,8 +1009,9 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
           </button>
           <button
             type="button"
-            title="Voice call"
-            onClick={() => alert('Starting audio call...')}
+            title="Voice calls are not available on web yet"
+            disabled
+            aria-disabled="true"
             style={{ width: 34, height: 34, borderRadius: '50%', background: 'transparent', border: 'none', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.15s' }}
             className="hover:text-purple-400 hover:bg-white/5"
           >
@@ -1146,23 +1180,12 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
           background: 'transparent',
         }}
       >
-        {/* Centered Date Capsule Pill ("Today") */}
-        <div style={{ display: 'flex', justifyContent: 'center', margin: '2px 0 8px 0', width: '100%' }}>
-          <div style={{
-            padding: '4px 14px',
-            borderRadius: 20,
-            background: isDark ? 'rgba(30, 41, 59, 0.75)' : 'rgba(255, 255, 255, 0.85)',
-            border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.06)',
-            backdropFilter: 'blur(12px)',
-            fontSize: 11,
-            fontWeight: 600,
-            color: isDark ? '#cbd5e1' : '#475569',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
-            letterSpacing: '0.02em',
-          }}>
-            Today
+        {loadError && !loading && messages.length === 0 && (
+          <div style={{ textAlign: 'center', padding: '32px 16px', color: '#fca5a5', fontSize: 13 }}>
+            <p style={{ margin: '0 0 12px' }}>{loadError}</p>
+            <button type="button" onClick={() => load(true)} style={{ background: 'linear-gradient(135deg, #8B5CF6, #6D28D9)', border: 'none', borderRadius: 10, color: '#fff', padding: '8px 18px', fontWeight: 700, cursor: 'pointer' }}>Retry</button>
           </div>
-        </div>
+        )}
 
         {loading ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -1170,7 +1193,7 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
               <Skeleton key={i} height={48} width={`${35 + i * 8}%`} style={{ alignSelf: i % 2 === 0 ? 'flex-start' : 'flex-end', borderRadius: 16 }} />
             ))}
           </div>
-        ) : messages.map(msg => {
+        ) : messages.map((msg, msgIndex) => {
           const isMine = msg.sender_id === user?.id;
           let attachment = null;
           if (msg.content_attachment) {
@@ -1226,8 +1249,17 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
 
           const hasUrl = Boolean(extractFirstUrl(msg.body)) && !isSticker && !isGif && !isCustomAttachment;
 
+          const showDateSeparator = msgIndex === 0 || !isSameCalendarDay(messages[msgIndex - 1]?.created_at, msg.created_at);
           return (
-            <SwipeableMessageRow key={msg.id} msg={msg} isMine={isMine} onReply={handleReply}>
+            <div key={msg.id} style={{ display: 'contents' }}>
+            {showDateSeparator && (
+              <div style={{ display: 'flex', justifyContent: 'center', margin: '2px 0 8px 0', width: '100%' }}>
+                <div style={{ padding: '4px 14px', borderRadius: 20, background: isDark ? 'rgba(30, 41, 59, 0.75)' : 'rgba(255, 255, 255, 0.85)', border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.06)', backdropFilter: 'blur(12px)', fontSize: 11, fontWeight: 600, color: isDark ? '#cbd5e1' : '#475569', boxShadow: '0 2px 6px rgba(0,0,0,0.06)', letterSpacing: '0.02em' }}>
+                  {formatDateSeparator(msg.created_at)}
+                </div>
+              </div>
+            )}
+            <SwipeableMessageRow msg={msg} isMine={isMine} onReply={handleReply}>
               {!isMine && (
                 <img
                   src={other?.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=other`}
@@ -1307,7 +1339,7 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
                       color: isDark ? '#cbd5e1' : '#64748b',
                     }}>
                       <span>{formatMsgTime(msg.created_at)}</span>
-                      {isMine && <CheckCheck size={13} color="#a855f7" />}
+                      {isMine && (msg.status === 'failed' ? <span style={{ color: '#f87171', fontWeight: 700 }}>Failed</span> : (msg.status === 'sending' || msg.pending) ? <Clock size={11} /> : msg.is_read ? <CheckCheck size={13} color="#38bdf8" /> : <Check size={13} />)}
                     </div>
                   </div>
                 ) : isGif ? (
@@ -1392,7 +1424,7 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
                     paddingRight: isSharedContent && !caption ? 4 : 0,
                   }}>
                     <span>{formatMsgTime(msg.created_at) || timeAgo(msg.created_at)}</span>
-                    {isMine && <CheckCheck size={12} color={isMine ? '#e9d5ff' : '#a855f7'} />}
+                    {isMine && (msg.status === 'failed' ? <span style={{ color: '#f87171', fontWeight: 700 }}>Failed</span> : (msg.status === 'sending' || msg.pending) ? <Clock size={11} /> : msg.is_read ? <CheckCheck size={12} color="#38bdf8" /> : <Check size={12} />)}
                   </div>
                 )}
               </div>
@@ -1404,6 +1436,7 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
                 />
               )}
             </SwipeableMessageRow>
+            </div>
           );
         })}
         <div ref={bottomRef} />
@@ -1496,8 +1529,12 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
                 message_type: 'sticker',
               });
               setMessages((prev) => prev.map((m) => (m.id === optimisticId ? confirmedMsg : m)));
+            } else {
+              setMessages((prev) => prev.map((m) => (m.id === optimisticId ? { ...m, status: 'failed' } : m)));
+              toast.error('Failed to send sticker');
             }
           } catch (err) {
+            setMessages((prev) => prev.map((m) => (m.id === optimisticId ? { ...m, status: 'failed' } : m)));
             toast.error('Failed to send sticker');
           }
         }}
@@ -1532,8 +1569,12 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
                 message_type: 'gif',
               });
               setMessages((prev) => prev.map((m) => (m.id === optimisticId ? confirmedMsg : m)));
+            } else {
+              setMessages((prev) => prev.map((m) => (m.id === optimisticId ? { ...m, status: 'failed' } : m)));
+              toast.error('Failed to send GIF');
             }
           } catch (err) {
+            setMessages((prev) => prev.map((m) => (m.id === optimisticId ? { ...m, status: 'failed' } : m)));
             toast.error('Failed to send GIF');
           }
         }}
@@ -1631,7 +1672,7 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
             reply_to: replyTarget || null,
           };
           setMessages((prev) => [...prev, optimisticMsg]);
-          scrollToBottom();
+          requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: 'smooth' }));
 
           try {
             const payload = {
@@ -1693,6 +1734,7 @@ export function DMInbox() {
   const [isMobile, setIsMobile] = useState(false);
   const [showUserPicker, setShowUserPicker] = useState(false);
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
+  const [inboxError, setInboxError] = useState(null);
   const [pinnedIds, setPinnedIds] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('cpa_pinned_chats') || '[]');
@@ -1717,15 +1759,21 @@ export function DMInbox() {
       ]);
       setConversations(inboxRes.conversations || []);
       setRequests(reqRes.requests || []);
+      setInboxError(null);
     } catch (err) {
-      console.warn('[DMInbox GraphQL] Falling back to REST:', err?.message);
-      Promise.all([
-        api.get('/direct/inbox'),
-        api.get('/direct/requests'),
-      ]).then(([inboxRes, reqRes]) => {
+      console.warn('[DMInbox] Falling back to REST:', err?.message);
+      try {
+        const [inboxRes, reqRes] = await Promise.all([
+          api.get('/direct/inbox'),
+          api.get('/direct/requests'),
+        ]);
         setConversations(inboxRes.data.conversations || []);
         setRequests(reqRes.data.requests || []);
-      }).catch(() => {});
+        setInboxError(null);
+      } catch {
+        // Do not present a failed load as an empty inbox.
+        setInboxError('Could not load your messages. Check your connection and retry.');
+      }
     } finally {
       setLoading(false);
     }
@@ -1733,6 +1781,13 @@ export function DMInbox() {
 
   useEffect(() => {
     loadInbox();
+    // Web has no usable realtime socket (backend WS auth is header-only,
+    // which browsers cannot send), so poll the inbox like the thread does.
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') loadInbox();
+    }, 15000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const togglePin = (convId, e) => {
@@ -1986,7 +2041,6 @@ export function DMInbox() {
               {[
                 { id: 'all', label: 'All' },
                 { id: 'unread', label: 'Unread', count: totalUnread },
-                { id: 'groups', label: 'Groups' },
                 { id: 'direct', label: 'Direct' },
                 { id: 'requests', label: 'Requests', count: requests.length },
               ].map(chip => {
@@ -2031,6 +2085,12 @@ export function DMInbox() {
             </div>
           </div>
 
+          {inboxError && !loading && (
+            <div style={{ margin: '12px 14px 0', padding: '10px 12px', borderRadius: 12, background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)', color: '#fca5a5', fontSize: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <span>{inboxError}</span>
+              <button type="button" onClick={loadInbox} style={{ background: 'transparent', border: '1px solid rgba(252,165,165,0.5)', borderRadius: 8, color: '#fecaca', padding: '4px 10px', fontWeight: 700, cursor: 'pointer', flexShrink: 0 }}>Retry</button>
+            </div>
+          )}
           {/* List */}
           <div className="dm-scroll" style={{ flex: 1, overflowY: 'auto', padding: '12px 14px 20px' }}>
             {loading ? (
@@ -2280,7 +2340,7 @@ export function DMThread() {
         border: '1px solid rgba(74,68,87,0.2)',
         background: '#0f1419'
       }}>
-        <ThreadPanel conversationId={conversationId} onBack={() => navigate('/messages')} />
+        <ThreadPanel conversationId={conversationId} onBack={() => navigate('/direct')} />
       </div>
     </>
   );

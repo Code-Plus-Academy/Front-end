@@ -655,6 +655,35 @@ function formatMsgTime(dateStr) {
   }
 }
 
+// Real calendar-day label for message date separators (the pill used to
+// hard-code "Today" above every conversation, however old it was).
+function formatDateSeparator(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = new Date();
+  const startOfDay = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diffDays = Math.round((startOfDay(now) - startOfDay(d)) / 86400000);
+  if (diffDays === 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+}
+
+function isSameCalendarDay(a, b) {
+  if (!a || !b) return false;
+  const da = new Date(a); const db = new Date(b);
+  return da.getFullYear() === db.getFullYear() && da.getMonth() === db.getMonth() && da.getDate() === db.getDate();
+}
+
+// Polling must not wipe optimistic (temp_*) messages that are still
+// sending/failed, and must apply read-receipt (is_read) changes even
+// when the message count and last id are unchanged.
+function mergePolledMessages(prev, serverMessages) {
+  const serverIds = new Set(serverMessages.map((m) => m.id));
+  const pendingLocal = prev.filter((m) => typeof m.id === 'string' && m.id.startsWith('temp') && !serverIds.has(m.id));
+  return pendingLocal.length ? [...serverMessages, ...pendingLocal] : serverMessages;
+}
+
 function ThreadPanel({ conversationId, onBack }) {
   const T = useT();
   const { user } = useAuth();
@@ -730,22 +759,17 @@ function ThreadPanel({ conversationId, onBack }) {
       if (data) {
         const newMessages = data.messages || [];
         const lastMsg = newMessages[newMessages.length - 1];
-        const hasChanged =
-          newMessages.length !== prevMessagesCountRef.current ||
-          lastMsg?.id !== prevLastMessageIdRef.current;
+        const hasNewLastMessage = lastMsg?.id !== prevLastMessageIdRef.current;
+        prevMessagesCountRef.current = newMessages.length;
+        prevLastMessageIdRef.current = lastMsg?.id;
+        setMessages((prev) => mergePolledMessages(prev, newMessages));
 
-        if (hasChanged || isManualOrInitial) {
-          prevMessagesCountRef.current = newMessages.length;
-          prevLastMessageIdRef.current = lastMsg?.id;
-          setMessages(newMessages);
-
-          if (isManualOrInitial || isNearBottomRef.current) {
-            requestAnimationFrame(() => {
-              bottomRef.current?.scrollIntoView({
-                behavior: isManualOrInitial ? 'auto' : 'smooth',
-              });
+        if ((hasNewLastMessage || isManualOrInitial) && (isManualOrInitial || isNearBottomRef.current)) {
+          requestAnimationFrame(() => {
+            bottomRef.current?.scrollIntoView({
+              behavior: isManualOrInitial ? 'auto' : 'smooth',
             });
-          }
+          });
         }
 
         setOther(data.other_user);
@@ -813,8 +837,8 @@ function ThreadPanel({ conversationId, onBack }) {
   };
 
   const handleSendSticker = async (stickerData) => {
+    const optimisticId = `temp_sticker_${Date.now()}`;
     try {
-      const optimisticId = `temp_sticker_${Date.now()}`;
       const optimisticMsg = {
         id: optimisticId,
         conversation_id: conversationId,
@@ -837,15 +861,18 @@ function ThreadPanel({ conversationId, onBack }) {
       });
       if (confirmedMsg) {
         setMessages(prev => prev.map(m => (m.id === optimisticId ? confirmedMsg : m)));
+      } else {
+        setMessages(prev => prev.map(m => (m.id === optimisticId ? { ...m, status: 'failed' } : m)));
       }
     } catch (err) {
       console.error('[handleSendSticker] error:', err);
+      setMessages(prev => prev.map(m => (m.id === optimisticId ? { ...m, status: 'failed' } : m)));
     }
   };
 
   const handleSendGif = async (gifData) => {
+    const optimisticId = `temp_gif_${Date.now()}`;
     try {
-      const optimisticId = `temp_gif_${Date.now()}`;
       const optimisticMsg = {
         id: optimisticId,
         conversation_id: conversationId,
@@ -868,9 +895,12 @@ function ThreadPanel({ conversationId, onBack }) {
       });
       if (confirmedMsg) {
         setMessages(prev => prev.map(m => (m.id === optimisticId ? confirmedMsg : m)));
+      } else {
+        setMessages(prev => prev.map(m => (m.id === optimisticId ? { ...m, status: 'failed' } : m)));
       }
     } catch (err) {
       console.error('[handleSendGif] error:', err);
+      setMessages(prev => prev.map(m => (m.id === optimisticId ? { ...m, status: 'failed' } : m)));
     }
   };
 
@@ -1161,8 +1191,9 @@ function ThreadPanel({ conversationId, onBack }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
           <button
             type="button"
-            title="Video call"
-            onClick={() => alert('Starting video call...')}
+            title="Video calls are not available on web yet"
+            disabled
+            aria-disabled="true"
             style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', color: T.textMuted, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.15s' }}
             className="hover:text-purple-400 hover:bg-black/5 dark:hover:bg-white/5"
           >
@@ -1170,8 +1201,9 @@ function ThreadPanel({ conversationId, onBack }) {
           </button>
           <button
             type="button"
-            title="Voice call"
-            onClick={() => alert('Starting audio call...')}
+            title="Voice calls are not available on web yet"
+            disabled
+            aria-disabled="true"
             style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', color: T.textMuted, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.15s' }}
             className="hover:text-purple-400 hover:bg-black/5 dark:hover:bg-white/5"
           >
@@ -1207,29 +1239,11 @@ function ThreadPanel({ conversationId, onBack }) {
           background: 'transparent',
         }}
       >
-        {/* Centered Date Capsule Pill ("Today") */}
-        <div style={{ display: 'flex', justifyContent: 'center', margin: '2px 0 8px 0', width: '100%' }}>
-          <div style={{
-            padding: '4px 14px',
-            borderRadius: 20,
-            background: T.isDark ? 'rgba(30, 41, 59, 0.75)' : 'rgba(255, 255, 255, 0.85)',
-            border: T.isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.06)',
-            backdropFilter: 'blur(12px)',
-            fontSize: 11,
-            fontWeight: 600,
-            color: T.isDark ? '#cbd5e1' : '#475569',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.06)',
-            letterSpacing: '0.02em',
-          }}>
-            Today
-          </div>
-        </div>
-
         {loading ? (
           [...Array(5)].map((_, i) => (
             <div key={i} style={{ height: 44, borderRadius: 14, background: T.cardHover, opacity: 0.5, alignSelf: i % 2 === 0 ? 'flex-start' : 'flex-end', width: `${35 + i * 8}%` }} />
           ))
-        ) : messages.map(msg => {
+        ) : messages.map((msg, msgIndex) => {
           const isMine = msg.sender_id === user?.id;
           let attachment = null;
           if (msg.content_attachment) {
@@ -1251,8 +1265,17 @@ function ThreadPanel({ conversationId, onBack }) {
           const hasUrl = Boolean(extractFirstUrl(msg.body)) && !isSticker && !isGif && !isCustomAttachment;
           const isEmojiOnly = Boolean(msg.body && isOnlyEmojiMessage(msg.body) && !isSticker && !isGif && !isCustomAttachment);
 
+          const showDateSeparator = msgIndex === 0 || !isSameCalendarDay(messages[msgIndex - 1]?.created_at, msg.created_at);
           return (
-            <SwipeableMessageRow key={msg.id} msg={msg} isMine={isMine} onReply={handleReply}>
+            <div key={msg.id} style={{ display: 'contents' }}>
+            {showDateSeparator && (
+              <div style={{ display: 'flex', justifyContent: 'center', margin: '2px 0 8px 0', width: '100%' }}>
+                <div style={{ padding: '4px 14px', borderRadius: 20, background: T.isDark ? 'rgba(30, 41, 59, 0.75)' : 'rgba(255, 255, 255, 0.85)', border: T.isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.06)', backdropFilter: 'blur(12px)', fontSize: 11, fontWeight: 600, color: T.isDark ? '#cbd5e1' : '#475569', boxShadow: '0 2px 6px rgba(0,0,0,0.06)', letterSpacing: '0.02em' }}>
+                  {formatDateSeparator(msg.created_at)}
+                </div>
+              </div>
+            )}
+            <SwipeableMessageRow msg={msg} isMine={isMine} onReply={handleReply}>
               {!isMine && <UserAvatar user={other} size={34} rounded="50%" />}
               <div style={{
                 maxWidth: isSticker ? 'fit-content' : (isGif ? '320px' : (isCustomAttachment ? (isCode ? '460px' : (isPoll ? '390px' : '370px')) : (hasUrl ? '380px' : (isEmojiOnly ? 'auto' : '72%')))),
@@ -1324,7 +1347,7 @@ function ThreadPanel({ conversationId, onBack }) {
                       color: T.isDark ? '#cbd5e1' : '#64748b',
                     }}>
                       <span>{formatMsgTime(msg.created_at)}</span>
-                      {isMine && <CheckCheck size={13} color="#a855f7" />}
+                      {isMine && (msg.status === 'failed' ? <span style={{ color: '#f87171', fontWeight: 700 }}>Failed</span> : (msg.status === 'sending' || msg.pending) ? <Clock size={11} /> : msg.is_read ? <CheckCheck size={13} color="#38bdf8" /> : <Check size={13} />)}
                     </div>
                   </div>
                 ) : isGif ? (
@@ -1357,12 +1380,13 @@ function ThreadPanel({ conversationId, onBack }) {
                     paddingRight: hasUrl ? 4 : 0,
                   }}>
                     <span>{formatMsgTime(msg.created_at) || timeAgo(msg.created_at)}</span>
-                    {isMine && <CheckCheck size={12} color={isMine ? '#e9d5ff' : '#a855f7'} />}
+                    {isMine && (msg.status === 'failed' ? <span style={{ color: '#f87171', fontWeight: 700 }}>Failed</span> : (msg.status === 'sending' || msg.pending) ? <Clock size={11} /> : msg.is_read ? <CheckCheck size={12} color="#38bdf8" /> : <Check size={12} />)}
                   </div>
                 )}
               </div>
               {isMine && <UserAvatar user={user} size={34} rounded="50%" />}
             </SwipeableMessageRow>
+            </div>
           );
         })}
         <div ref={bottomRef} style={{ height: '20px' }} />
@@ -2097,7 +2121,14 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
     }
   };
 
-  useEffect(() => { loadInbox(); }, []);
+  useEffect(() => {
+    loadInbox();
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') loadInbox();
+    }, 15000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
 
   // Save pinned chats to localStorage
@@ -2523,7 +2554,6 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
               {[
                 { id: 'all', label: 'All' },
                 { id: 'unread', label: 'Unread', count: totalUnread },
-                { id: 'groups', label: 'Groups' },
                 { id: 'direct', label: 'Direct' },
               ].map(chip => {
                 const isActiveChip = activeTab === chip.id;
@@ -2935,7 +2965,14 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
     }
   };
 
-  useEffect(() => { loadInbox(); }, []);
+  useEffect(() => {
+    loadInbox();
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') loadInbox();
+    }, 15000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
 
   const togglePin = (convId, e) => {
@@ -3319,7 +3356,6 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
           {[
             { id: 'all', label: 'All' },
             { id: 'unread', label: 'Unread', count: totalUnread },
-            { id: 'groups', label: 'Groups' },
             { id: 'direct', label: 'Direct' },
           ].map(chip => {
             const isChipActive = activeChip === chip.id;
