@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useState, useRef, useEffect } from 'react';
-import { Home, Compass, BookOpen, MessageCircle, Bookmark, Bell, X, Sparkles } from 'lucide-react';
+import { Home, Compass, BookOpen, MessageCircle, Bookmark, Bell, X, Sparkles, Menu, Settings, LogOut } from 'lucide-react';
 import UserMenuDropdown from './UserMenuDropdown';
 import FocusGramBrand from '../brand/FocusGramBrand';
 import NotesArenaBrand from '../brand/NotesArenaBrand';
@@ -54,6 +54,19 @@ export default function Navbar({ notifCount = 0 }) {
     setMobileNavOpen(false);
   }, [location.pathname]);
 
+  // Esc closes the drawer; body scroll locks while it is open
+  useEffect(() => {
+    if (!mobileNavOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setMobileNavOpen(false); };
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileNavOpen]);
+
   const mobileNavItems = [
     { id: 'home', path: user ? '/feed' : '/', icon: Home, label: 'Home' },
     { id: 'career', path: '/career', icon: Compass, label: 'Career' },
@@ -62,7 +75,7 @@ export default function Navbar({ notifCount = 0 }) {
     { id: 'notes', path: '/notes', icon: BookOpen, label: 'Notes Arena' },
     { id: 'messages', path: '/network', icon: MessageCircle, label: 'Messages', badge: unreadMessages },
     { id: 'saved', path: '/saved', icon: Bookmark, label: 'Saved' },
-    { id: 'notifications', path: '/notifications', icon: Bell, label: 'Notifs', badge: unreadNotifications },
+    { id: 'notifications', path: '/notifications', icon: Bell, label: 'Notifications', badge: unreadNotifications },
   ];
 
   const handleSearchSubmit = (e) => {
@@ -254,17 +267,24 @@ export default function Navbar({ notifCount = 0 }) {
       `}</style>
 
       <nav className="glass-nav-explore gradient-border" style={{ position: 'fixed', top: 0, margin: 15, left: 0, right: 0, borderRadius: '40vw', height: 64, zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 24, minWidth: 0, flexShrink: 1 }}>
-          {/* Brand Logo */}
-          <div 
-            style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minWidth: 0, flexShrink: 1 }} 
-            onClick={() => {
-              if (isMobileViewport) {
-                setMobileNavOpen(true);
-                return;
-              }
-              navigate(isNotesPage ? '/notes' : (user ? '/feed' : '/'));
-            }}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 1 }}>
+          {/* Mobile menu button — opens the left slide-in sidebar */}
+          <button
+            type="button"
+            className="nav-show-mobile"
+            aria-label="Open navigation menu"
+            aria-expanded={mobileNavOpen}
+            onClick={() => setMobileNavOpen(true)}
+            style={{ display: 'none', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, flexShrink: 0, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer', padding: 0 }}
+          >
+            <Menu size={20} />
+          </button>
+          {/* Brand Logo — always goes home */}
+          <div
+            role="link"
+            aria-label="FocusGram home"
+            style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minWidth: 0, flexShrink: 1 }}
+            onClick={() => navigate(isNotesPage ? '/notes' : (user ? '/feed' : '/'))}
           >
             {isNotesPage ? (
               <NotesArenaBrand size={44} wordmarkHeight={35} showSubtitle={false} />
@@ -636,8 +656,8 @@ export default function Navbar({ notifCount = 0 }) {
         </div>
       </nav>
 
-      {/* Mobile nav drawer — opened by tapping the brand logo on mobile (< 768px). */}
-      {mobileNavOpen && (
+      {/* Mobile sidebar — slides in from the left via the header menu button. */}
+      {isMobileViewport && (
         <>
           <div
             onClick={() => setMobileNavOpen(false)}
@@ -660,8 +680,12 @@ export default function Navbar({ notifCount = 0 }) {
               top: 0,
               bottom: 0,
               left: 0,
-              width: 260,
-              maxWidth: '80vw',
+              width: 300,
+              maxWidth: '85vw',
+              boxSizing: 'border-box',
+              overflowY: 'auto',
+              paddingTop: 'max(16px, env(safe-area-inset-top))',
+              paddingBottom: 'max(16px, env(safe-area-inset-bottom))',
               background: 'var(--surface)',
               borderRight: '1px solid var(--border)',
               zIndex: 200,
@@ -669,16 +693,37 @@ export default function Navbar({ notifCount = 0 }) {
               transition: 'transform 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
               display: 'flex',
               flexDirection: 'column',
-              padding: '16px 12px',
+              paddingLeft: 12,
+              paddingRight: 12,
               boxShadow: mobileNavOpen ? '20px 0 40px rgba(0,0,0,0.25)' : 'none',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 8px 16px' }}>
-              <FocusGramBrand size={36} showSubtitle={true} />
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', padding: '4px 8px 14px', gap: 8 }}>
+              {user ? (
+                <Link
+                  to={user.username ? `/u/${user.username}` : '/feed'}
+                  onClick={() => setMobileNavOpen(false)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, textDecoration: 'none', color: 'var(--text)' }}
+                >
+                  <img
+                    src={user.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username || 'focusgram'}`}
+                    alt=""
+                    style={{ width: 52, height: 52, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: '2px solid var(--border)' }}
+                  />
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
+                    {user.username && (
+                      <span style={{ display: 'block', fontSize: 13, color: 'var(--sub)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>
+                    )}
+                  </span>
+                </Link>
+              ) : (
+                <FocusGramBrand size={36} showSubtitle={true} />
+              )}
               <button
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Close navigation"
-                style={{ background: 'none', border: 'none', color: 'var(--sub)', cursor: 'pointer', padding: 6, display: 'flex' }}
+                style={{ background: 'none', border: 'none', color: 'var(--sub)', cursor: 'pointer', padding: 6, display: 'flex', flexShrink: 0 }}
               >
                 <X size={20} />
               </button>
@@ -729,6 +774,34 @@ export default function Navbar({ notifCount = 0 }) {
                   </Link>
                 );
               })}
+            </div>
+
+            <div style={{ marginTop: 'auto', paddingTop: 16, borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {user ? (
+                <>
+                  <Link
+                    to="/settings"
+                    onClick={() => setMobileNavOpen(false)}
+                    style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 12, fontSize: 14, fontWeight: 600, color: location.pathname.startsWith('/settings') ? 'var(--green)' : 'var(--text)', background: location.pathname.startsWith('/settings') ? 'var(--green-dim)' : 'transparent', textDecoration: 'none' }}
+                  >
+                    <Settings size={20} style={{ flexShrink: 0 }} />
+                    <span>Settings</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => { setMobileNavOpen(false); logout(); }}
+                    style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 12, fontSize: 14, fontWeight: 600, color: '#e04242', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+                  >
+                    <LogOut size={20} style={{ flexShrink: 0 }} />
+                    <span>Log out</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link to="/login" onClick={() => setMobileNavOpen(false)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 14px', borderRadius: 12, fontSize: 14, fontWeight: 700, color: 'var(--text)', border: '1px solid var(--border)', textDecoration: 'none' }}>Log in</Link>
+                  <Link to="/register" onClick={() => setMobileNavOpen(false)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 14px', borderRadius: 12, fontSize: 14, fontWeight: 700, color: '#fff', background: '#7C3AED', textDecoration: 'none' }}>Sign up</Link>
+                </>
+              )}
             </div>
           </aside>
         </>
