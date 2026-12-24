@@ -757,11 +757,11 @@ export default function Navbar({ notifCount = 0 }) {
                 <Link
                   to={user.username ? `/u/${user.username}` : '/settings'}
                   onClick={() => setMobileNavOpen(false)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 14, marginLeft: 86, padding: '8px 16px', borderRadius: 999, border: '1.5px solid rgba(124,58,237,0.45)', color: '#7C3AED', fontSize: 14, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 7, marginTop: 14, maxWidth: '100%', boxSizing: 'border-box', padding: '8px 14px', borderRadius: 999, border: '1.5px solid rgba(124,58,237,0.45)', color: '#7C3AED', fontSize: 13.5, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', overflow: 'hidden' }}
                 >
-                  <CircleUserRound size={17} />
-                  Manage your profile
-                  <ArrowRight size={16} />
+                  <CircleUserRound size={17} style={{ flexShrink: 0 }} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>Manage your profile</span>
+                  <ArrowRight size={16} style={{ flexShrink: 0 }} />
                 </Link>
               </div>
             ) : (
