@@ -341,7 +341,7 @@ export default function VideosPage() {
 
   return (
     <>
-      <Helmet><title>Videos — FocusGram</title></Helmet>
+      <Helmet><title>Deep Bites — FocusGram</title></Helmet>
 
       <div style={{ background: t.bg, minHeight: '100vh', paddingBottom: isMobile ? 80 : 40 }}>
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: isMobile ? '0 0' : '0' }}>
@@ -351,7 +351,7 @@ export default function VideosPage() {
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
               <div>
                 <h1 style={{ fontFamily: "'Clash Display',sans-serif", fontWeight: 800, fontSize: isMobile ? 24 : 30, color: t.text, margin: '0 0 4px', letterSpacing: '-0.03em' }}>
-                  🎬 Video Library
+                  🎬 Deep Bites
                 </h1>
                 <p style={{ color: t.muted, fontSize: 13, margin: 0, fontFamily: "'Geist',sans-serif" }}>
                   Developer-focused tutorials, deep dives &amp; creator content
@@ -367,7 +367,7 @@ export default function VideosPage() {
               <input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Search videos, topics, creators…"
+                placeholder="Search Deep Bites, topics, creators…"
                 style={{ width: '100%', background: t.inputBg, border: `1px solid ${t.border}`, borderRadius: 12, padding: '11px 14px 11px 36px', fontSize: 14, color: t.text, outline: 'none', fontFamily: "'Geist',sans-serif", boxSizing: 'border-box' }}
                 onFocus={e => e.target.style.borderColor = t.purple}
                 onBlur={e => e.target.style.borderColor = t.border}
@@ -438,7 +438,7 @@ export default function VideosPage() {
                       filter: 'drop-shadow(0 2px 6px rgba(138, 43, 255, 0.22))'
                     }} 
                   />
-                  <span>Shorts</span>
+                  <span>Quick Bites</span>
                 </span>
                 <div style={{ background: `${t.purple}18`, border: `1px solid ${t.purple}28`, borderRadius: 5, padding: '1px 7px' }}>
                   <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 9, color: t.purple, fontWeight: 600, letterSpacing: '0.06em' }}>QUICK</span>
@@ -466,7 +466,7 @@ export default function VideosPage() {
           <div style={{ padding: isMobile ? '0 16px' : '0' }}>
             {longs.length > 0 && (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <span style={{ fontFamily: "'Clash Display',sans-serif", fontSize: 14, fontWeight: 700, color: t.text, letterSpacing: '-0.02em' }}>🎬 Videos</span>
+                <span style={{ fontFamily: "'Clash Display',sans-serif", fontSize: 14, fontWeight: 700, color: t.text, letterSpacing: '-0.02em' }}>🎬 Deep Bites</span>
                 <div style={{ background: `${t.purple}18`, border: `1px solid ${t.purple}28`, borderRadius: 5, padding: '1px 7px' }}>
                   <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 9, color: t.purple, fontWeight: 600, letterSpacing: '0.06em' }}>LONG-FORM</span>
                 </div>
@@ -475,7 +475,7 @@ export default function VideosPage() {
             {!loading && longs.length === 0 && shorts.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '60px 0', color: t.muted }}>
                 <div style={{ fontSize: 48, marginBottom: 12 }}>🎬</div>
-                <p style={{ fontFamily: "'Geist',sans-serif", fontSize: 14 }}>No videos found. Try different filters.</p>
+                <p style={{ fontFamily: "'Geist',sans-serif", fontSize: 14 }}>No Deep Bites found. Try different filters.</p>
               </div>
             ) : (
               <div style={{
@@ -501,7 +501,7 @@ export default function VideosPage() {
               <div style={{ textAlign: 'center', marginTop: 32 }}>
                 <button onClick={loadMore}
                   style={{ background: t.purpleDim, border: `1px solid ${t.purple}44`, borderRadius: 99, padding: '11px 32px', color: t.purple, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: "'Geist',sans-serif" }}>
-                  Load More Videos
+                  Load More Deep Bites
                 </button>
               </div>
             )}

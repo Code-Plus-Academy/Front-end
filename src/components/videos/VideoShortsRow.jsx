@@ -272,7 +272,7 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
       {/* ── SHORT VIDEOS: Horizontal scroll portrait cards ───────────────── */}
       {(variant === 'all' || variant === 'short') && (loading || finalShorts.length > 0) && (
         <div style={{ marginBottom: 14 }}>
-          <SectionHeader icon="/assets/quick-bites-icon.webp" label="Quick Bites" badge="SHORTS" onSeeAll={() => navigate('/shorts')} t={t} />
+          <SectionHeader icon="/assets/quick-bites-icon.webp" label="Quick Bites" badge="QUICK" onSeeAll={() => navigate('/shorts')} t={t} />
           <div
             ref={scrollRef}
             className="shorts-row-container"

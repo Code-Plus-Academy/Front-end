@@ -1097,7 +1097,7 @@ export default function MobileProfile({
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 800, color: C.text }}>
                         <PlaySquare size={17} color={C.purple} />
-                        <span>Videos & Shorts</span>
+                        <span>Deep Bites & Quick Bites</span>
                       </div>
                       <button
                         onClick={() => setActiveTab("Content")}
@@ -1121,7 +1121,7 @@ export default function MobileProfile({
                     {/* Shorts Carousel */}
                     {shortPosts.length > 0 && (
                       <div>
-                        <div style={{ fontSize: 10, color: C.textMuted, fontWeight: 700, marginBottom: 8, fontFamily: "'JetBrains Mono', monospace", letterSpacing: 1 }}>SHORTS</div>
+                        <div style={{ fontSize: 10, color: C.textMuted, fontWeight: 700, marginBottom: 8, fontFamily: "'JetBrains Mono', monospace", letterSpacing: 1 }}>QUICK BITES</div>
                         <div className="mobile-shorts-scroll" style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 4, scrollbarWidth: "none" }}>
                           {shortPosts.slice(0, 16).map((post, i) => (
                             <div key={post.id || i} style={{ flex: "0 0 110px" }}>
@@ -1377,7 +1377,7 @@ export default function MobileProfile({
                         cursor: "pointer", transition: "all 0.2s", whiteSpace: "nowrap"
                       }}
                     >
-                      {f}
+                      {{ Videos: 'Deep Bites', Shorts: 'Quick Bites' }[f] || f}
                     </button>
                   ))}
                   <div style={{ flex: 1, minWidth: 10 }} />
@@ -1412,7 +1412,7 @@ export default function MobileProfile({
                 {(contentFilter === "All" || contentFilter === "Videos" || contentFilter === "Shorts") && (videoPosts.length > 0 || shortPosts.length > 0) && (
                   <div style={{ marginBottom: 20, padding: "12px 14px", background: C.surface2, border: `1px solid ${C.border}`, borderRadius: 14 }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: C.textMuted, fontFamily: "'JetBrains Mono', monospace", letterSpacing: 1 }}>VIDEOS & SHORTS</div>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: C.textMuted, fontFamily: "'JetBrains Mono', monospace", letterSpacing: 1 }}>DEEP BITES & QUICK BITES</div>
                       <button
                         onClick={() => {
                           setContentFilter("Videos");
@@ -1435,7 +1435,7 @@ export default function MobileProfile({
                     {/* Shorts Grid - 2-column, up to 24 items */}
                     {(contentFilter === "All" || contentFilter === "Shorts") && shortPosts.length > 0 && (
                       <div>
-                        <div style={{ fontSize: 10, color: C.textSec, fontWeight: 600, marginBottom: 8, fontFamily: "'JetBrains Mono', monospace", letterSpacing: 1 }}>SHORTS</div>
+                        <div style={{ fontSize: 10, color: C.textSec, fontWeight: 600, marginBottom: 8, fontFamily: "'JetBrains Mono', monospace", letterSpacing: 1 }}>QUICK BITES</div>
                         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                           {shortPosts.slice(0, 24).map((post, i) => (
                             <MobileContentCard key={post.id || i} post={post} isDark={isDark} C={C} onClick={() => handlePostClick(navigate, post)} grid={true} />

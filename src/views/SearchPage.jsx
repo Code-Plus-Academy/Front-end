@@ -528,14 +528,14 @@ export default function SearchPage() {
     const trimmed = inputVal.trim();
     if (trimmed) {
       saveRecentSearch(trimmed);
-      navigate(`/explore/search?q=${encodeURIComponent(trimmed)}`);
+      navigate(`/search?q=${encodeURIComponent(trimmed)}`);
     }
   };
 
   const handleSelectQuery = (selectedQuery) => {
     setInputVal(selectedQuery);
     saveRecentSearch(selectedQuery);
-    navigate(`/explore/search?q=${encodeURIComponent(selectedQuery)}`);
+    navigate(`/search?q=${encodeURIComponent(selectedQuery)}`);
   };
 
   const handleAuthRequired = () => navigate('/login');
@@ -1541,7 +1541,7 @@ export default function SearchPage() {
                 onClick={() => {
                   setInputVal('');
                   setQuery('');
-                  navigate('/explore/search');
+                  navigate('/search');
                 }}
                 style={{
                   background: t.isDark ? 'rgba(255,255,255,0.1)' : '#F1F5F9',

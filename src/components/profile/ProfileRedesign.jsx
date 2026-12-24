@@ -22,7 +22,7 @@ const VERIFIED_TYPES = ['professional', 'creator', 'admin', 'mentor'];
 
 const TABS = [
   { key: 'Posts', label: 'Posts', icon: LayoutGrid },
-  { key: 'Videos', label: 'Videos', icon: Clapperboard },
+  { key: 'Videos', label: 'Deep Bites', icon: Clapperboard },
   { key: 'Projects', label: 'Projects', icon: FolderGit2 },
   { key: 'Education', label: 'Education', icon: GraduationCap },
   { key: 'About', label: 'About', icon: CircleUserRound },

@@ -31,7 +31,7 @@ export default function Navbar({ notifCount = 0 }) {
   const dropRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const isSearchPage = location.pathname.includes('/explore=SEARCH') || location.pathname.includes('/explore/search');
+  const isSearchPage = location.pathname.includes('/explore=SEARCH') || (location.pathname === '/search' || location.pathname.includes('/explore/search'));
   const isExplorePage = location.pathname === '/explore';
   const isNotesPage = location.pathname.startsWith('/notes') || location.pathname.startsWith('/resources');
 
@@ -55,7 +55,7 @@ export default function Navbar({ notifCount = 0 }) {
   }, [location.pathname]);
 
   const mobileNavItems = [
-    { id: 'home', path: '/', icon: Home, label: 'Home' },
+    { id: 'home', path: user ? '/feed' : '/', icon: Home, label: 'Home' },
     { id: 'career', path: '/career', icon: Compass, label: 'Career' },
     { id: 'studio', path: '/creator/dashboard', icon: Sparkles, label: 'Studio' },
     { id: 'explore', path: '/explore', icon: Compass, label: 'Explore' },
@@ -69,7 +69,7 @@ export default function Navbar({ notifCount = 0 }) {
     e.preventDefault();
     if (searchValue.trim()) {
       setShowSuggestions(false);
-      navigate('/explore/search?q=' + encodeURIComponent(searchValue.trim()));
+      navigate('/search?q=' + encodeURIComponent(searchValue.trim()));
     }
   };
 
@@ -363,12 +363,12 @@ export default function Navbar({ notifCount = 0 }) {
           ) : (
             <nav className="nav-hide-mobile" style={{ display: 'flex', alignItems: 'center', gap: 20, marginLeft: 16 }}>
               <Link
-                to="/"
+                to={user ? '/feed' : '/'}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
-                  color: location.pathname === '/' ? '#a855f7' : 'var(--sub)',
+                  color: location.pathname === (user ? '/feed' : '/') ? '#a855f7' : 'var(--sub)',
                   fontWeight: 600,
                   fontSize: 13.5,
                   textDecoration: 'none',
@@ -567,7 +567,7 @@ export default function Navbar({ notifCount = 0 }) {
 
           {/* Mobile Search Icon */}
           {isExplorePage && (
-            <Link to="/explore/search" className="nav-show-mobile" style={{ display: 'none', position: 'relative' }}>
+            <Link to="/search" className="nav-show-mobile" style={{ display: 'none', position: 'relative' }}>
               <button className="hub-icon-action">
                 <span className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 0, 'wght' 400" }}>search</span>
               </button>

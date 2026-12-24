@@ -1,44 +1,42 @@
 'use client';
 
-import React, { Suspense, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../src/context/AuthContext';
-import PublicProfile from '../../src/views/PublicProfile';
 import { PrivateRoute, AppLayout } from '../../src/components/layout/RouteWrappers';
 import LottieProfileLoader from '../../src/components/ui/LottieProfileLoader';
 
-function SelfProfileView() {
+// Canonical profile route is /u/<username> (public, SEO metadata there).
+// /profile is kept only as the signed-in user's shortcut to their own
+// canonical profile; /profile/edit remains the edit screen.
+function SelfProfileRedirect() {
   const { user, loading } = useAuth();
   const router = useRouter();
 
-  if (loading) {
-    return (
-      <div style={{
-        minHeight: '80vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--bg)',
-      }}>
-        <LottieProfileLoader />
-      </div>
-    );
-  }
+  useEffect(() => {
+    if (!loading && user?.username) {
+      router.replace(`/u/${user.username}`);
+    }
+  }, [loading, user?.username, router]);
 
-  if (!user?.username) {
-    return null;
-  }
-
-  return <PublicProfile customUsername={user.username} />;
+  return (
+    <div style={{
+      minHeight: '80vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: 'var(--bg)',
+    }}>
+      <LottieProfileLoader />
+    </div>
+  );
 }
 
 export default function Page() {
   return (
     <PrivateRoute>
       <AppLayout>
-        <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg)' }} />}>
-          <SelfProfileView />
-        </Suspense>
+        <SelfProfileRedirect />
       </AppLayout>
     </PrivateRoute>
   );

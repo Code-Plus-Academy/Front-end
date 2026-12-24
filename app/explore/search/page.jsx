@@ -1,15 +1,17 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import React, { Suspense } from 'react';
-import SearchPage from '../../../src/views/SearchPage';
-import { AppLayout } from '../../../src/components/layout/RouteWrappers';
-
-export default function Page() {
-  return (
-    <AppLayout>
-      <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg)' }} />}>
-        <SearchPage />
-      </Suspense>
-    </AppLayout>
-  );
+// Canonical search lives at /search. Keep old /explore/search links working
+// by redirecting with the query string preserved.
+export default async function ExploreSearchRedirectPage({ searchParams }) {
+  const params = await searchParams;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params || {})) {
+    if (Array.isArray(value)) {
+      value.forEach((item) => query.append(key, item));
+    } else if (value != null) {
+      query.set(key, value);
+    }
+  }
+  const suffix = query.toString();
+  redirect(suffix ? `/search?${suffix}` : '/search');
 }

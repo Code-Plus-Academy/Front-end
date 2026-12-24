@@ -1977,7 +1977,7 @@ export default function Explore() {
                 transition: 'all 0.2s',
               }}
             >
-              {tab}
+              {{ Videos: 'Deep Bites', Shorts: 'Quick Bites' }[tab] || tab}
             </button>
           );
         })}
@@ -2052,7 +2052,7 @@ export default function Explore() {
     return (
       <div>
         <SectionLabel color={searchTab === 'Videos' ? '#8A2BFF' : searchTab === 'Shorts' ? '#EC4899' : searchTab === 'Notes' ? '#0EA5E9' : searchTab === 'Articles' ? '#0891B2' : '#10B981'}>
-          {searchTab}
+          {{ Videos: 'Deep Bites', Shorts: 'Quick Bites' }[searchTab] || searchTab}
         </SectionLabel>
 
         {searchTab === 'Videos' && (
@@ -2168,7 +2168,7 @@ export default function Explore() {
       
       {/* ── ROW 1: Videos (Full Width) ── */}
       <div style={{ width: '100%' }}>
-        <SectionLabel color="#7A00FF">Videos</SectionLabel>
+        <SectionLabel color="#7A00FF">Deep Bites</SectionLabel>
         <VideoShortsRow limit={8} variant="long" />
       </div>
 

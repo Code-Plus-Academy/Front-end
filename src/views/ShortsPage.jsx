@@ -632,7 +632,7 @@ function TopBar({ onBack, total, activeIdx, hasMore }) {
       <button onClick={onBack} style={{ pointerEvents: 'auto', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', width: 34, height: 34, borderRadius: '50%', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
-      <span style={{ fontFamily: "'Clash Display',sans-serif", fontWeight: 800, fontSize: 17, color: '#fff' }}>Shorts</span>
+      <span style={{ fontFamily: "'Clash Display',sans-serif", fontWeight: 800, fontSize: 17, color: '#fff' }}>Quick Bites</span>
     </div>
   );
 }
@@ -1451,7 +1451,7 @@ export default function ShortsPage() {
           .side-rail { bottom: 64px; z-index: 100; }
         }
       `}</style>
-      <Helmet><title>{activeVideo ? `${activeVideo.title} — FocusGram Shorts` : 'Shorts — FocusGram'}</title></Helmet>
+      <Helmet><title>{activeVideo ? `${activeVideo.title} — FocusGram Quick Bites` : 'Quick Bites — FocusGram'}</title></Helmet>
 
       {/* Desktop Navigation Arrows (floating outside the player) */}
       <NavArrows onUp={() => scrollTo(Math.max(activeIdx - 1, 0))} onDown={() => scrollTo(Math.min(activeIdx + 1, shorts.length - 1))} disabledUp={activeIdx === 0} disabledDown={activeIdx === shorts.length - 1 && !hasMore} />
