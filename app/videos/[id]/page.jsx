@@ -202,7 +202,7 @@ export default async function Page({ params }) {
 
     // duration_formatted is the display string (e.g. "45:30" or "1:02:15").
     // duration_seconds is a numeric fallback if the column exists.
-    const isoDuration = durationToISO8601(video.duration_seconds ?? video.duration_formatted);
+    const isoDuration = durationToISO8601(video.duration_seconds ?? video.duration ?? video.duration_formatted);
 
     // video_url is the direct playback URL (mp4 / HLS) or external platform URL (YouTube etc.).
     // Determine platform and map to contentUrl / embedUrl correctly.
@@ -216,10 +216,8 @@ export default async function Page({ params }) {
       embedUrl = embedUrl || getEmbedUrl(video) || undefined;
     }
 
-    // Safety fallback to guarantee Google has a playable URL
-    if (!contentUrl && !embedUrl) {
-      embedUrl = canonicalUrl;
-    }
+    // No fake embedUrl: the watch-page URL is not a player URL and
+    // Google treats a mismatched embedUrl as a video-indexing error.
 
     jsonLd = {
       '@context': 'https://schema.org',
@@ -229,7 +227,8 @@ export default async function Page({ params }) {
       name: rawTitle,
       description: rawDesc.length > 5000 ? rawDesc.slice(0, 5000) + '…' : rawDesc,
       // thumbnailUrl must be an array per schema.org VideoObject spec (using default OG image as fallback).
-      thumbnailUrl: [video.thumbnail_url || `${baseUrl}/default-article-og.jpg`],
+      // Real thumbnail only — a generic fallback fails video indexing.
+      ...(video.thumbnail_url ? { thumbnailUrl: [video.thumbnail_url] } : {}),
       // uploadDate: ISO 8601 datetime. created_at is the publish timestamp.
       uploadDate: video.created_at
         ? new Date(video.created_at).toISOString()

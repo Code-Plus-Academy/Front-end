@@ -101,11 +101,22 @@ export default async function Page({ params }) {
         userInteractionCount: user.followers_count,
       });
     }
+    // agentInteractionStatistic: the entity's own actions (Google guide):
+    // FollowAction = accounts followed, WriteAction = posts written.
+    const agentStatistics = [];
     if (typeof user.following_count === 'number' && user.following_count >= 0) {
-      interactionStatistics.push({
+      agentStatistics.push({
         '@type': 'InteractionCounter',
-        interactionType: 'https://schema.org/BefriendAction',
+        interactionType: 'https://schema.org/FollowAction',
         userInteractionCount: user.following_count,
+      });
+    }
+    const postsCount = user.posts_count ?? user.post_count;
+    if (typeof postsCount === 'number' && postsCount >= 0) {
+      agentStatistics.push({
+        '@type': 'InteractionCounter',
+        interactionType: 'https://schema.org/WriteAction',
+        userInteractionCount: postsCount,
       });
     }
 
@@ -133,7 +144,8 @@ export default async function Page({ params }) {
         // alternateName = @handle as displayed in the title.
         alternateName: `@${user.username}`,
         description: user.bio || undefined,
-        image: user.avatar_url || `${baseUrl}/logo.png`,
+        // Google guide: no default/placeholder image — omit when user has none.
+        ...(user.avatar_url ? { image: user.avatar_url } : {}),
         url: `${baseUrl}/u/${user.username}`,
         // jobTitle maps to the "title" column (e.g. "Full Stack Developer").
         jobTitle: user.title || undefined,
@@ -143,6 +155,10 @@ export default async function Page({ params }) {
         ...(interactionStatistics.length > 0
           ? { interactionStatistic: interactionStatistics }
           : {}),
+        ...(agentStatistics.length > 0
+          ? { agentInteractionStatistic: agentStatistics }
+          : {}),
+        ...(user.id ? { identifier: String(user.id) } : {}),
       },
     };
   }

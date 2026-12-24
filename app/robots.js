@@ -9,7 +9,7 @@ export default function robots() {
   return {
     rules: {
       userAgent: '*',
-      allow: ['/', '/notes', '/notes/', '/explore', '/articles/', '/u/'],
+      allow: ['/', '/notes', '/notes/', '/explore', '/articles/', '/u/', '/videos/', '/shorts/', '/posts/'],
       disallow: [
         '/api/',
         '/admin/',
