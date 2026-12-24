@@ -26,7 +26,7 @@ const FAQS=[
 const CSS=`
 .fg *{box-sizing:border-box}.fg a{text-decoration:none;color:inherit}
 .fg-frame{max-width:1440px;margin:0 auto;border-left:1px solid ${LINE};border-right:1px solid ${LINE};position:relative}
-.fg-gridbg{background-image:linear-gradient(to right,rgba(10,10,10,.045) 1px,transparent 1px);background-size:calc(100%/12) 100%}
+.fg-gridbg{background-image:linear-gradient(to right,rgba(31,36,48,.075) 1px,transparent 1px),linear-gradient(to bottom,rgba(31,36,48,.04) 1px,transparent 1px);background-size:calc(100%/12) 100%,100% 96px}
 .fg-eyebrow{font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#7A6AA0}
 .fg-h1{font-size:72px;line-height:1.02;letter-spacing:-.03em;font-weight:600;margin:0}
 .fg-h2{font-size:64px;line-height:1.05;letter-spacing:-.025em;font-weight:600;margin:0}
@@ -35,7 +35,18 @@ const CSS=`
 .fg-btn2{display:inline-flex;align-items:center;height:56px;padding:0 30px;background:#fff;color:${INK}!important;font-size:16px;font-weight:600;white-space:nowrap;border:1px solid ${LINE};border-radius:16px}
 .fg-navlink{display:flex;align-items:center;height:64px;padding:0 24px;border-left:1px solid ${LINE};font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .fg-navlink:hover{background:${PAPER}}
-@media(max-width:1023px){.fg-h1{font-size:48px}.fg-h2{font-size:40px}.fg-hero{grid-template-columns:1fr!important}.fg-navlinks{display:none!important}.fg-flow{grid-template-columns:1fr!important}.fg-cards{grid-template-columns:1fr!important}.fg-compare{grid-template-columns:1fr!important}.fg-footer{grid-template-columns:1fr 1fr!important}.fg-stats{grid-template-columns:1fr 1fr!important}}
+.fg-menu{position:relative}
+.fg-menu>button{display:flex;align-items:center;gap:8px;height:64px;padding:0 24px;border:none;border-left:1px solid ${LINE};background:transparent;font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;color:${INK}}
+.fg-menu:hover>button,.fg-menu:focus-within>button{background:${PAPER}}
+.fg-dropdown{position:absolute;top:64px;left:0;width:360px;background:#fff;border:1px solid ${LINE};border-top:none;border-radius:0 0 18px 18px;box-shadow:0 28px 60px rgba(31,36,48,.14);padding:10px;opacity:0;visibility:hidden;transform:translateY(8px);transition:all .22s ease;z-index:70}
+.fg-menu:hover .fg-dropdown,.fg-menu:focus-within .fg-dropdown{opacity:1;visibility:visible;transform:translateY(0)}
+.fg-dropdown a{display:block;padding:14px 16px;border-radius:12px}
+.fg-dropdown a:hover{background:${PAPER}}
+.fg-dropdown b{display:block;font-size:16px;letter-spacing:-.01em}
+.fg-dropdown span{display:block;font-size:14px;line-height:1.5;color:#444;margin-top:4px;text-transform:none;letter-spacing:0;font-family:Inter,system-ui,sans-serif}
+.fg-chip{height:48px;padding:0 22px;border-radius:99px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.fg-chip[aria-pressed=true]{background:#fff;color:#6D28D9}
+@media(max-width:1023px){.fg-h1{font-size:48px}.fg-h2{font-size:40px}.fg-hero{grid-template-columns:1fr!important}.fg-navlinks{display:none!important}.fg-flow{grid-template-columns:1fr!important}.fg-cards{grid-template-columns:1fr!important}.fg-compare{grid-template-columns:1fr!important}.fg-footer{grid-template-columns:1fr 1fr!important}.fg-stats{grid-template-columns:1fr 1fr!important}.fg-audience{grid-template-columns:1fr 1fr!important}.fg-pillars{grid-template-columns:1fr!important}}
 @keyframes fg-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes fg-fadeup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fg-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
@@ -52,20 +63,30 @@ const CSS=`
 @media(max-width:560px){.fg-h1{font-size:40px}.fg-h2{font-size:34px}}
 `;
 function Wordmark({light}){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><span style={{fontSize:20,fontWeight:700,letterSpacing:'-.02em',color:light?'#fff':INK}}>Focus<span style={light?{}:GRADT}>Gram</span></span></a>)}
+const MENUS=[
+ ['Learn',[['Quick Bites','/explore','One concept in one short video — a five-minute break that still teaches.'],['Deep Bites','/explore','Longer videos for chapters that cannot be rushed.'],['Articles','/articles','Step-by-step reading when you want the full picture.']]],
+ ['Notes',[['Notes library','/notes','PDFs and handwritten notes filed by subject and chapter.'],['Search notes','/notes','Find the exact topic before your next class or test.'],['Share your notes','/register','Your notebook can become another student\'s revision.']]],
+ ['Create',[['Creator Studio','/creator','Upload and manage content — early and basic today, improving in the open.'],['Download the app','/download','Take your library and study circle in your pocket.'],['About FocusGram','/about','Why we built a social app that points at your goal.']]],
+];
 function Nav(){
  const [open,setOpen]=useState(false);
- const links=[['Notes','/notes'],['Explore','/explore'],['Articles','/articles'],['Download','/download']];
  return(<><div style={{height:64}} aria-hidden/><header style={{position:'fixed',top:0,left:0,right:0,zIndex:60,background:'#fff',borderBottom:`1px solid ${LINE}`}}>
-  <div className="fg-frame" style={{display:'flex',alignItems:'stretch',height:64}}>
+  <div className="fg-frame fg-gridbg" style={{display:'flex',alignItems:'stretch',height:64,backgroundColor:'#fff'}}>
    <div style={{display:'flex',alignItems:'center',padding:'0 24px',flex:'0 0 auto'}}><Wordmark/></div>
    <nav className="fg-navlinks" style={{display:'flex',marginLeft:'auto'}} aria-label="Primary">
-    {links.map(([l,h])=><a key={h} href={h} className="fg-navlink">{l}</a>)}
+    {MENUS.map(([label,items])=>(<div key={label} className="fg-menu">
+     <button aria-haspopup="true">{label}<span aria-hidden style={{fontSize:10}}>▾</span></button>
+     <div className="fg-dropdown">{items.map(([t,h,d])=>(<a key={t} href={h}><b>{t}</b><span>{d}</span></a>))}</div>
+    </div>))}
     <a href="/login" className="fg-navlink">Log in</a>
    </nav>
-   <a href="/register" style={{marginLeft:'auto',display:'flex',alignItems:'center',padding:'0 28px',background:GRAD,color:'#fff',fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',whiteSpace:'nowrap'}}>Start learning</a>
+   <a href="/register" style={{marginLeft:'auto',display:'flex',alignItems:'center',padding:'0 28px',background:GRAD,color:'#fff',fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',whiteSpace:'nowrap'}}>Start learning free</a>
    <button onClick={()=>setOpen(!open)} aria-label="Menu" aria-expanded={open} style={{width:64,border:'none',borderLeft:`1px solid ${LINE}`,background:'#fff',fontSize:20,cursor:'pointer'}}>{open?'✕':'☰'}</button>
   </div>
-  {open&&<nav style={{borderTop:`1px solid ${LINE}`,background:'#fff'}}>{links.concat([['Log in','/login']]).map(([l,h])=><a key={h} href={h} style={{display:'block',padding:'16px 24px',borderBottom:`1px solid ${LINE}`,fontFamily:MONO,fontSize:13,letterSpacing:'.12em',textTransform:'uppercase'}}>{l}</a>)}</nav>}
+  {open&&<nav style={{borderTop:`1px solid ${LINE}`,background:'#fff',maxHeight:'calc(100vh - 64px)',overflowY:'auto'}}>{MENUS.map(([label,items])=>(<div key={label} style={{borderBottom:`1px solid ${LINE}`,padding:'18px 24px'}}>
+   <p className="fg-eyebrow" style={{margin:0}}>{label}</p>
+   {items.map(([t,h,d])=>(<a key={t} href={h} style={{display:'block',padding:'12px 0 0'}}><b style={{fontSize:17}}>{t}</b><span style={{display:'block',fontSize:14,color:'#444',marginTop:3}}>{d}</span></a>))}
+  </div>))}<a href="/login" style={{display:'block',padding:'18px 24px',fontFamily:MONO,fontSize:13,letterSpacing:'.12em',textTransform:'uppercase'}}>Log in</a></nav>}
  </header></>);
 }
 function Hero(){
@@ -91,15 +112,50 @@ function Hero(){
  </section>);
 }
 function Benefits(){
- return(<section className="fg-frame" style={{background:'#fff'}}>
-  <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Everything points the same way</p>
-  <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>One app for the moment you open your phone to learn something.</h2></div>
+ return(<section className="fg-frame fg-gridbg" style={{background:'#fff'}}>
+  <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Product proof — real app screens</p>
+  <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>Not a mockup. The app students actually open.</h2>
+  <p className="fg-body" style={{marginTop:24,maxWidth:640}}>Feed, notes and Quick Bites from the real FocusGram app — the same screens you land on after signing up.</p></div>
   <div className="fg-cards" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',borderTop:`1px solid ${LINE}`}}>
    {BENEFITS.map((b,i)=>(<article key={b.k} className="fg-card" style={{borderLeft:i?`1px solid ${LINE}`:'none',display:'flex',flexDirection:'column'}}>
     <div style={{height:380,overflow:'hidden',background:PAPER,borderBottom:`1px solid ${LINE}`,margin:20,marginBottom:0,borderRadius:16}}><img src={b.img} alt={b.alt} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top',display:'block'}}/></div>
     <div style={{padding:32}}><p className="fg-eyebrow" style={GRADT}>{b.k}</p>
     <h3 style={{fontSize:26,lineHeight:1.2,margin:'14px 0 0',letterSpacing:'-.01em'}}>{b.t}</h3>
     <p style={{fontSize:16,lineHeight:1.65,color:'#222',marginTop:12}}>{b.d}</p><p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',color:PURPLE,marginTop:20}}>EXPLORE <span className="fg-arrow">→</span></p></div>
+   </article>))}
+  </div>
+ </section>);
+}
+function Pillars(){
+ const items=[['01','Direction','The feed knows your goal','You came for one chapter. Recommendations, search and your class all pull toward that chapter — not toward whatever keeps you scrolling longest.'],
+ ['02','Library','Notes that stay findable','Screenshots and chat forwards disappear. Here notes are filed by subject, chapter and topic, so revision starts in seconds, not in a search through your gallery.'],
+ ['03','Circle','People learning the same thing','Your study circle shares, improves and returns notes. Studying stops feeling like leaving the fun — the fun is pointed at the goal.']];
+ return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
+  <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">The pain, named plainly</p>
+  <h2 className="fg-h2" style={{marginTop:24,maxWidth:1000}}>You open the phone to learn one thing. Forty minutes later, the scroll decided.</h2>
+  <p className="fg-body" style={{marginTop:24,maxWidth:680}}>That is not a willpower problem — it is a direction problem. FocusGram is built on three pillars that give the same phone a different direction.</p></div>
+  <div className="fg-pillars" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',borderTop:`1px solid ${LINE}`,background:'#fff'}}>
+   {items.map(([n,k,t,d],i)=>(<article key={k} style={{padding:40,borderLeft:i?`1px solid ${LINE}`:'none'}}>
+    <p style={{fontFamily:MONO,fontSize:13,letterSpacing:'.14em',margin:0,...GRADT}}>{n} — {k.toUpperCase()}</p>
+    <h3 style={{fontSize:28,lineHeight:1.2,letterSpacing:'-.01em',margin:'18px 0 0'}}>{t}</h3>
+    <p style={{fontSize:16,lineHeight:1.65,color:'#222',marginTop:14}}>{d}</p></article>))}
+  </div>
+ </section>);
+}
+function Audience(){
+ const items=[['Exam prep','/explore','Concepts in the order your syllabus asks for them','Quick Bites for the one idea you keep forgetting, Deep Bites and articles when a chapter needs depth — before the test, not after it.'],
+ ['Notes','/notes','A library your class keeps improving','Find notes by subject and chapter, save them for offline revision, and share yours so the next student starts ahead.'],
+ ['Revision','/notes','The night-before chapter, findable in seconds','Clean summaries sit with the original handwriting, so 11 pm revision is reading — not hunting through screenshots.'],
+ ['Creators','/creator','Teach what you just mastered','Upload notes, Quick Bites and articles through Creator Studio — early and basic today, described honestly, improving in the open.']];
+ return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
+  <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Built for your kind of student</p>
+  <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>Same direction, whichever seat you sit in.</h2></div>
+  <div className="fg-audience" style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',borderTop:`1px solid ${LINE}`}}>
+   {items.map(([k,h,t,d],i)=>(<article key={k} className="fg-card" style={{padding:36,borderLeft:i?`1px solid ${LINE}`:'none',background:'#fff'}}>
+    <p className="fg-eyebrow" style={GRADT}>{k}</p>
+    <h3 style={{fontSize:24,lineHeight:1.25,letterSpacing:'-.01em',margin:'16px 0 0'}}>{t}</h3>
+    <p style={{fontSize:15,lineHeight:1.65,color:'#222',marginTop:12}}>{d}</p>
+    <p style={{marginTop:22}}><a href={h} style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',color:PURPLE}}>Start here <span className="fg-arrow">→</span></a></p>
    </article>))}
   </div>
  </section>);
@@ -166,7 +222,7 @@ function Counter({to}){
 }
 function Stats(){
  const items=[[5,'ways to learn in one app — feed, Quick Bites, Deep Bites, notes, articles'],[3,'honest paths to one note — search, your goal, your class'],[6,'steps knowledge moves — share to give back'],[1,'goal everything points at — yours']];
- return(<section className="fg-frame" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
+ return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div className="fg-stats" style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)'}}>
    {items.map(([n,d],i)=>(<div key={n+d} style={{padding:'56px 32px',borderLeft:i?`1px solid ${LINE}`:'none'}}>
     <p style={{fontSize:72,fontWeight:600,letterSpacing:'-.03em',margin:0,...GRADT}}><Counter to={n}/></p>
@@ -176,7 +232,7 @@ function Stats(){
 }
 function Compare(){
  const rows=[['You open the app for one chapter','You open it for one chapter — and the chapter is what you see'],['Notes sit in chats, screenshots and drawers','Notes live in one library, filed by subject and chapter'],['The scroll decides the next hour','Your goal decides what comes next'],['Studying feels like leaving the fun','Your study circle is the fun']];
- return(<section className="fg-frame" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
+ return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Without vs with</p>
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:1000}}>Same phone. Same evening. Different direction.</h2></div>
   <div className="fg-compare" style={{display:'grid',gridTemplateColumns:'1fr 1fr',borderTop:`1px solid ${LINE}`}}>
@@ -190,7 +246,7 @@ function Compare(){
 }
 function Faq(){
  const [open,setOpen]=useState(0);
- return(<section className="fg-frame" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
+ return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div style={{padding:'96px 64px'}}><p className="fg-eyebrow">FAQ</p>
   <h2 className="fg-h2" style={{marginTop:24}}>Questions, answered plainly</h2>
   <div style={{marginTop:56,borderTop:`1px solid ${LINE}`}}>
@@ -202,10 +258,15 @@ function Faq(){
  </section>);
 }
 function FinalCta(){
+ const goals=[['Exam prep','Your next scroll can revise the chapter your exam asks for.'],['Notes','Your next scroll can open the library your class built.'],['Revision','Your next scroll can finish tonight\'s revision, not start a new distraction.'],['Creating','Your next scroll can teach the concept you just mastered.']];
+ const [goal,setGoal]=useState(0);
  return(<section style={{background:'linear-gradient(120deg,#123A8F,#3B5BFF 30%,#8B3DFF 65%,#FF3DA6)',color:'#fff'}}>
   <div className="fg-frame" style={{borderLeft:'1px solid rgba(255,255,255,.25)',borderRight:'1px solid rgba(255,255,255,.25)',padding:'120px 64px'}}>
-   <p className="fg-eyebrow" style={{color:'#E9D5FF'}}>Start today</p>
-   <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>Your next scroll can point somewhere.</h2>
+   <p className="fg-eyebrow" style={{color:'#E9D5FF'}}>Start today — pick your goal</p>
+   <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:32}} role="group" aria-label="Choose your goal">
+    {goals.map(([g],i)=>(<button key={g} className="fg-chip" aria-pressed={goal===i} onClick={()=>setGoal(i)}>{g}</button>))}
+   </div>
+   <h2 className="fg-h2" style={{marginTop:36,maxWidth:900}}>{goals[goal][1]}</h2>
    <p style={{fontSize:19,lineHeight:1.65,maxWidth:620,marginTop:28}}>Join students building one library of notes, concepts and momentum — together.</p>
    <a href="/register" style={{marginTop:44,display:'inline-flex',alignItems:'center',height:60,padding:'0 36px',background:'#fff',color:'#6D28D9',borderRadius:16,fontWeight:700,fontFamily:MONO,fontSize:13,letterSpacing:'.12em',textTransform:'uppercase',whiteSpace:'nowrap'}}>Start learning free</a>
   </div>
@@ -233,7 +294,7 @@ function Footer(){
 export default function LandingRedesign(){
  return(<div className="fg" style={{minHeight:'100vh',background:'#fff',color:INK,fontFamily:'Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif',WebkitFontSmoothing:'antialiased'}}>
   <style>{CSS}</style><Nav/>
-  <main><Hero/><Benefits/><KnowledgeFlow/><Stats/><Compare/><Faq/><FinalCta/></main>
+  <main><Hero/><Benefits/><Pillars/><KnowledgeFlow/><Compare/><Audience/><Stats/><Faq/><FinalCta/></main>
   <Footer/>
  </div>);
 }
