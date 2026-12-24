@@ -633,9 +633,8 @@ export default function ProfileRedesign({
             {(user.avatar_url || user.avatar)
               ? <img src={user.avatar_url || user.avatar} alt={user.name || user.username}
                   style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block', border: `3px solid ${C.bg}`, boxSizing: 'border-box' }} />
-              : <div style={{ width: '100%', height: '100%', borderRadius: '50%', background: '#3B5BFF', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40, fontWeight: 900, border: `3px solid ${C.bg}`, boxSizing: 'border-box' }}>
-                  {(user.name || user.username || 'U').charAt(0).toUpperCase()}
-                </div>}
+              : <img src="/default-profile.svg" alt={user.name || user.username}
+                  style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block', background: '#fff', border: `3px solid ${C.bg}`, boxSizing: 'border-box' }} />}
           </div>
           {isOnline && (
             <span aria-label="Active now" title="Active now" style={{

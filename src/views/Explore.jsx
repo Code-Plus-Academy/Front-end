@@ -290,20 +290,9 @@ function Mono({ children, color, size = 9, t }) {
 }
 
 function Avatar({ src, initials, size = 28, bg }) {
-  if (src) {
-    return (
-      <img src={src} alt={initials}
-        style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: `1.5px solid ${bg || '#7A00FF'}44` }} />
-    );
-  }
   return (
-    <div style={{
-      width: size, height: size, borderRadius: '50%',
-      background: bg || '#7A00FF',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: size * 0.33, fontWeight: 600, color: '#fff',
-      flexShrink: 0, fontFamily: "'Inter',sans-serif", letterSpacing: '-0.03em',
-    }}>{(initials || '?').slice(0, 2).toUpperCase()}</div>
+    <img src={src || '/default-profile.svg'} alt={initials}
+      style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, background: '#fff', border: `1.5px solid ${bg || '#7A00FF'}44` }} />
   );
 }
 

@@ -1915,12 +1915,12 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
                   post.creator?.avatar ||
                   post.user?.avatar_url ||
                   post.author?.avatar_url ||
-                  `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(post.creator_name || post.creator_username || 'U')}&backgroundColor=6e00ff,00dbe9,3b82f6`
+                  '/default-profile.svg'
                 }
                 alt={post.creator_username || 'Creator'}
                 onError={(e) => {
                   e.target.onerror = null;
-                  e.target.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(post.creator_name || post.creator_username || 'U')}&backgroundColor=6e00ff,00dbe9,3b82f6`;
+                  e.target.src = '/default-profile.svg';
                 }}
                 style={{
                   width: 'clamp(36px, 4vw, 42px)',
@@ -2446,11 +2446,11 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
           }}>
             <div onClick={e => { e.stopPropagation(); goProfile(e); }} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
               <img
-                src={post.creator_avatar || post.creator_avatar_url || post.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${post.creator_username}`}
+                src={post.creator_avatar || post.creator_avatar_url || post.avatar_url || '/default-profile.svg'}
                 alt=""
                 onError={(e) => {
                   e.target.onerror = null;
-                  e.target.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(post.creator_name || post.creator_username || 'U')}&backgroundColor=6e00ff,00dbe9,3b82f6`;
+                  e.target.src = '/default-profile.svg';
                 }}
                 style={{ width: 28, height: 28, borderRadius: '50%', objectFit: 'cover' }}
               />
@@ -2487,11 +2487,11 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px 0' }} onClick={e => e.stopPropagation()}>
         <div onClick={goProfile} style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', flex: 1, minWidth: 0 }}>
           <img
-            src={post.creator_avatar || post.creator_avatar_url || post.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${post.creator_username}`}
+            src={post.creator_avatar || post.creator_avatar_url || post.avatar_url || '/default-profile.svg'}
             alt=""
             onError={(e) => {
               e.target.onerror = null;
-              e.target.src = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(post.creator_name || post.creator_username || 'U')}&backgroundColor=6e00ff,00dbe9,3b82f6`;
+              e.target.src = '/default-profile.svg';
             }}
             style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
           />

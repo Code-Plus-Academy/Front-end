@@ -5,7 +5,7 @@ export default function PublisherCard({ uploader }) {
   const isDeleted = uploader?.username === 'deleted_user' || uploader?.name === 'Deleted Contributor';
   const displayName = isDeleted ? 'CPA Contributor' : (uploader?.name || uploader?.username || 'CPA Admin');
   const avatarUrl = isDeleted 
-    ? 'https://api.dicebear.com/7.x/bottts/svg?seed=cpa_contributor' 
+    ? '/default-profile.svg' 
     : (uploader?.avatar_url || 'https://res.cloudinary.com/dw5aqjqur/image/upload/v1779995620/cpa/avatars/hyonbsm8ojekkds5fk9l.png');
   const username = isDeleted ? null : (uploader?.username || 'cpaadmin');
   const isVerified = uploader?.verified || uploader?.role === 'admin' || username === 'cpaadmin';

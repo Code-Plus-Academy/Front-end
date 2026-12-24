@@ -337,18 +337,17 @@ function UserAvatar({ user, size = 48, rounded = '50%' }) {
     );
   }
   return (
-    <div style={{
-      width: size, height: size, borderRadius: '50%',
-      background: `linear-gradient(135deg, ${color}44, ${color}18)`,
-      border: `2px solid ${color}88`,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: size * 0.28, fontWeight: 700, color,
-      fontFamily: FONT.display,
-      boxShadow: `0 0 10px ${color}28`,
-      flexShrink: 0,
-    }}>
-      {initials(user?.name || user?.username)}
-    </div>
+    <img
+      src="/default-profile.svg"
+      alt={user?.name || ''}
+      style={{
+        width: size, height: size, borderRadius: '50%',
+        objectFit: 'cover', background: '#fff',
+        border: `2px solid ${color}88`,
+        boxShadow: `0 0 10px ${color}28`,
+        flexShrink: 0,
+      }}
+    />
   );
 }
 

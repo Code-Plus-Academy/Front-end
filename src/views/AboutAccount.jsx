@@ -305,22 +305,11 @@ export default function AboutAccount({ username: propUsername, isModal = false, 
               alignItems: 'center',
               justifyContent: 'center',
             }}>
-              {profileUser.avatar_url ? (
-                <img
-                  src={profileUser.avatar_url}
-                  alt={profileUser.name || profileUser.username}
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              ) : (
-                <span style={{
-                  fontSize: 32,
-                  fontWeight: 800,
-                  color: C.accent,
-                  fontFamily: "'Space Grotesk', sans-serif",
-                }}>
-                  {(profileUser.name || profileUser.username || 'U').charAt(0).toUpperCase()}
-                </span>
-              )}
+              <img
+                src={profileUser.avatar_url || '/default-profile.svg'}
+                alt={profileUser.name || profileUser.username}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', background: '#fff' }}
+              />
             </div>
           </div>
 

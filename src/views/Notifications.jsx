@@ -206,7 +206,7 @@ function NotifCard({ n, i, swipedId, setSwipedId, markRead, dismiss, dm, onFollo
               style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
             />
           ) : n.avatar ? (
-            <div className="avatar" style={{ background: n.avatarColor }}>{n.avatar}</div>
+            <img className="avatar" src="/default-profile.svg" alt="" style={{ background: '#fff', objectFit: 'cover' }} />
           ) : (
             <div className="avatar-icon" style={{ background: `${n.avatarColor}22` }}>{n.avatarIcon}</div>
           )}

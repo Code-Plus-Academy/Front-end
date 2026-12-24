@@ -218,7 +218,7 @@ export const getNoteData = cache(async (slug) => {
           id: n.uploader_id || null,
           username: null,
           name: 'CPA Contributor',
-          avatar_url: `https://api.dicebear.com/7.x/bottts/svg?seed=${n.uploader_id || 'contributor'}`,
+          avatar_url: '/default-profile.svg',
           verified: false,
         };
       }

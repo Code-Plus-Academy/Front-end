@@ -395,7 +395,7 @@ function ConversationItem({ conv, active, isPinned, onClick, onTogglePin }) {
       {/* Avatar Container with Online Indicator */}
       <div style={{ position: 'relative', flexShrink: 0 }}>
         <img
-          src={conv.other_avatar || `https://api.dicebear.com/7.x/bottts/svg?seed=${conv.other_username}`}
+          src={conv.other_avatar || '/default-profile.svg'}
           alt=""
           style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }}
         />
@@ -967,7 +967,7 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
         {other && (
           <Link to={`/u/${other.username}`} style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, textDecoration: 'none' }}>
             <div style={{ position: 'relative' }}>
-              <img src={other.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${other.username}`} alt="" style={{ width: 42, height: 42, borderRadius: 12, objectFit: 'cover', border: '1px solid #4a4457' }} />
+              <img src={other.avatar_url || '/default-profile.svg'} alt="" style={{ width: 42, height: 42, borderRadius: 12, objectFit: 'cover', border: '1px solid #4a4457' }} />
               <div style={{
                 position: 'absolute',
                 bottom: -2,
@@ -1263,7 +1263,7 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
             <SwipeableMessageRow msg={msg} isMine={isMine} onReply={handleReply}>
               {!isMine && (
                 <img
-                  src={other?.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=other`}
+                  src={other?.avatar_url || '/default-profile.svg'}
                   alt=""
                   style={{ width: 34, height: 34, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }}
                 />
@@ -1431,7 +1431,7 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
               </div>
               {isMine && (
                 <img
-                  src={user?.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user?.username}`}
+                  src={user?.avatar_url || '/default-profile.svg'}
                   alt=""
                   style={{ width: 34, height: 34, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }}
                 />
@@ -2113,7 +2113,7 @@ export function DMInbox() {
                 requests.map(r => {
                   const name = r.sender_name || r.name || 'User';
                   const username = r.sender_username || r.username || 'user';
-                  const avatar = r.sender_avatar || r.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${username}`;
+                  const avatar = r.sender_avatar || r.avatar_url || '/default-profile.svg';
                   return (
                     <div key={r.id} style={{ padding: '14px', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 18, marginBottom: 8, background: 'rgba(18, 24, 38, 0.65)' }}>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 10 }}>
@@ -2189,7 +2189,7 @@ export function DMInbox() {
                           className="hover:bg-purple-500/10"
                         >
                           <img
-                            src={gu.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${gu.username}`}
+                            src={gu.avatar_url || '/default-profile.svg'}
                             alt=""
                             style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)' }}
                           />

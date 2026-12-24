@@ -75,7 +75,7 @@ export default function UserNavDropdown({ user }) {
         }}
       >
         <img
-          src={user.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username}`}
+          src={user.avatar_url || '/default-profile.svg'}
           alt={user.name || user.username}
           style={{ width: 32, height: 32, borderRadius: 8, objectFit: 'cover', border: '1px solid rgba(0, 180, 216, 0.2)' }}
         />

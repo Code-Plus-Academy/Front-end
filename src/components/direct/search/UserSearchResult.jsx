@@ -83,9 +83,7 @@ export default function UserSearchResult({
           }
         }}
       >
-        {avatar ? (
-          <img
-            src={avatar}
+        <img src={avatar || '/default-profile.svg'}
             alt={name}
             style={{
               width: '44px',
@@ -95,24 +93,6 @@ export default function UserSearchResult({
               background: isDark ? '#1E293B' : '#F1F5F9',
             }}
           />
-        ) : (
-          <div
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '50%',
-              background: 'linear-gradient(135deg, #8B5CF6, #3B82F6)',
-              color: '#FFFFFF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 700,
-              fontSize: '14px',
-            }}
-          >
-            {name.slice(0, 2).toUpperCase()}
-          </div>
-        )}
         {isOnline && (
           <span
             title="Online"

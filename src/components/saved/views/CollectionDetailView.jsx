@@ -349,7 +349,7 @@ export default function CollectionDetailView({
           fontSize: 12,
         }}>
           <img
-            src={`https://api.dicebear.com/7.x/bottts/svg?seed=${creatorName}`}
+            src={'/default-profile.svg'}
             alt=""
             style={{ width: 16, height: 16, borderRadius: '50%', background: 'var(--s2)' }}
           />
