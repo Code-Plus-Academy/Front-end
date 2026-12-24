@@ -40,6 +40,8 @@ export default function Navbar({ notifCount = 0 }) {
   // brand logo while on a Notes Arena page on a small screen.
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // Downloads / FOCUS Wallet app-only features: click var install popup.
+  const [installPopup, setInstallPopup] = useState(null);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 768px)');
@@ -54,10 +56,14 @@ export default function Navbar({ notifCount = 0 }) {
     setMobileNavOpen(false);
   }, [location.pathname]);
 
-  // Esc closes the drawer; body scroll locks while it is open
+  // Esc closes the install popup first, then the drawer; body scroll locks
   useEffect(() => {
-    if (!mobileNavOpen) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setMobileNavOpen(false); };
+    if (!mobileNavOpen && !installPopup) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (installPopup) setInstallPopup(null);
+      else setMobileNavOpen(false);
+    };
     document.addEventListener('keydown', onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -65,24 +71,24 @@ export default function Navbar({ notifCount = 0 }) {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [mobileNavOpen]);
+  }, [mobileNavOpen, installPopup]);
 
   // Sidebar sections — mobile app settings_drawer structure exact match.
-  // Downloads / FOCUS Wallet che website routes ajun nahit: honest disabled rows,
-  // fake balance/content dakhavat nahi.
+  // Downloads / FOCUS Wallet app-only ahet: click var "Install FocusGram
+  // Application" popup, fake balance/content dakhavat nahi.
   const sidebarSections = [
     {
       id: 'main', title: 'MAIN',
       items: [
         { id: 'notes', path: '/notes', icon: BookOpen, label: 'Notes Arena', subtitle: 'Study and share notes' },
         { id: 'saved', path: '/saved', icon: Bookmark, label: 'Saved', subtitle: 'Your saved resources' },
-        { id: 'downloads', path: null, icon: Download, label: 'Downloads', subtitle: 'Offline files' },
+        { id: 'downloads', path: null, popup: 'downloads', icon: Download, label: 'Downloads', subtitle: 'Offline files' },
       ],
     },
     {
       id: 'rewards', title: 'REWARDS',
       items: [
-        { id: 'wallet', path: null, icon: Wallet, label: 'FOCUS Wallet', subtitle: 'View your balance and transactions' },
+        { id: 'wallet', path: null, popup: 'wallet', icon: Wallet, label: 'FOCUS Wallet', subtitle: 'View your balance and transactions' },
       ],
     },
     {
@@ -772,14 +778,13 @@ export default function Navbar({ notifCount = 0 }) {
                   {section.title}
                 </div>
                 <div style={{ border: '1px solid var(--border)', borderRadius: 20, overflow: 'hidden', background: 'var(--surface)' }}>
-                  {section.items.map(({ id, path, icon: Icon, label, subtitle, badge }, idx) => {
+                  {section.items.map(({ id, path, popup, icon: Icon, label, subtitle, badge }, idx) => {
                     const active = !!path && (location.pathname === path || (path !== '/' && location.pathname.startsWith(path)));
                     const rowStyle = {
                       display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
                       textDecoration: 'none', position: 'relative',
                       background: active ? 'rgba(124,58,237,0.08)' : 'transparent',
                       borderTop: idx === 0 ? 'none' : '1px solid var(--border)',
-                      opacity: path ? 1 : 0.55,
                     };
                     const inner = (
                       <>
@@ -802,7 +807,15 @@ export default function Navbar({ notifCount = 0 }) {
                     return path ? (
                       <Link key={id} to={path} onClick={() => setMobileNavOpen(false)} style={rowStyle}>{inner}</Link>
                     ) : (
-                      <div key={id} aria-disabled="true" title="Coming soon on web" style={rowStyle}>{inner}</div>
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setInstallPopup(popup)}
+                        aria-haspopup="dialog"
+                        style={{ ...rowStyle, width: '100%', background: 'transparent', border: 'none', borderTop: idx === 0 ? 'none' : '1px solid var(--border)', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', boxSizing: 'border-box' }}
+                      >
+                        {inner}
+                      </button>
                     );
                   })}
                 </div>
@@ -859,6 +872,49 @@ export default function Navbar({ notifCount = 0 }) {
             </div>
           </aside>
         </>
+      )}
+
+      {/* Install popup: Downloads / FOCUS Wallet app-only features */}
+      {installPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Install FocusGram Application"
+          onClick={() => setInstallPopup(null)}
+          style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(11,8,48,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, boxSizing: 'border-box' }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: '100%', maxWidth: 360, boxSizing: 'border-box', background: 'var(--surface)', borderRadius: 24, padding: '28px 24px 24px', textAlign: 'center', boxShadow: '0 24px 60px rgba(0,0,0,0.35)' }}
+          >
+            <span style={{ width: 64, height: 64, borderRadius: 20, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg,#22C3EE,#3B5BFF,#8B3DFF,#FF3DA6)', color: '#fff' }}>
+              {installPopup === 'wallet' ? <Wallet size={30} /> : <Download size={30} />}
+            </span>
+            <h2 style={{ margin: '18px 0 8px', fontSize: 20, fontWeight: 800, color: 'var(--text)', lineHeight: 1.25 }}>
+              Install FocusGram Application
+            </h2>
+            <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.55, color: 'var(--sub)' }}>
+              {installPopup === 'wallet'
+                ? 'Download the app and start earning through eligible creator opportunities with your FOCUS Wallet.'
+                : 'Download your files for offline reading in the FocusGram app.'}
+            </p>
+            <Link
+              to="/download"
+              onClick={() => { setInstallPopup(null); setMobileNavOpen(false); }}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 22, padding: '14px 20px', borderRadius: 999, background: '#7C3AED', color: '#fff', fontSize: 15, fontWeight: 700, textDecoration: 'none' }}
+            >
+              <Download size={18} />
+              Install the app
+            </Link>
+            <button
+              type="button"
+              onClick={() => setInstallPopup(null)}
+              style={{ display: 'block', width: '100%', marginTop: 10, padding: '12px 20px', borderRadius: 999, background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
       )}
     </>
   );
