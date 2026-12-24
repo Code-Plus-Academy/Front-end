@@ -36,13 +36,26 @@ const CSS=`
 .fg-navlink{display:flex;align-items:center;height:64px;padding:0 24px;border-left:1px solid ${LINE};font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .fg-navlink:hover{background:${PAPER}}
 @media(max-width:1023px){.fg-h1{font-size:48px}.fg-h2{font-size:40px}.fg-hero{grid-template-columns:1fr!important}.fg-navlinks{display:none!important}.fg-flow{grid-template-columns:1fr!important}.fg-cards{grid-template-columns:1fr!important}.fg-compare{grid-template-columns:1fr!important}.fg-footer{grid-template-columns:1fr 1fr!important}.fg-stats{grid-template-columns:1fr 1fr!important}}
+@keyframes fg-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes fg-fadeup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fg-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes fg-pulse-dot{0%,100%{box-shadow:0 0 0 0 rgba(109,40,217,.45)}50%{box-shadow:0 0 0 10px rgba(109,40,217,0)}}
+.fg-marquee-track{display:flex;width:max-content;animation:fg-marquee 28s linear infinite}
+.fg-marquee-track:hover{animation-play-state:paused}
+.fg-step-anim{animation:fg-fadeup .45s ease both}
+.fg-float{animation:fg-float 6s ease-in-out infinite}
+.fg-card img{transition:transform .8s ease}
+.fg-card:hover img{transform:scale(1.05) translateY(-8px)}
+.fg-card .fg-arrow{display:inline-block;transition:transform .3s ease}
+.fg-card:hover .fg-arrow{transform:translateX(6px)}
+@media(prefers-reduced-motion:reduce){.fg-marquee-track,.fg-float,.fg-step-anim{animation:none}}
 @media(max-width:560px){.fg-h1{font-size:40px}.fg-h2{font-size:34px}}
 `;
 function Wordmark({light}){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:4,display:'block'}}/><span style={{fontSize:20,fontWeight:700,letterSpacing:'-.02em',color:light?'#fff':INK}}>FocusGram</span></a>)}
 function Nav(){
  const [open,setOpen]=useState(false);
  const links=[['Notes','/notes'],['Explore','/explore'],['Articles','/articles'],['Download','/download']];
- return(<header style={{position:'sticky',top:0,zIndex:50,background:'#fff',borderBottom:`1px solid ${LINE}`}}>
+ return(<><div style={{height:64}} aria-hidden/><header style={{position:'fixed',top:0,left:0,right:0,zIndex:60,background:'#fff',borderBottom:`1px solid ${LINE}`}}>
   <div className="fg-frame" style={{display:'flex',alignItems:'stretch',height:64}}>
    <div style={{display:'flex',alignItems:'center',padding:'0 24px',flex:'0 0 auto'}}><Wordmark/></div>
    <nav className="fg-navlinks" style={{display:'flex',marginLeft:'auto'}} aria-label="Primary">
@@ -53,7 +66,7 @@ function Nav(){
    <button onClick={()=>setOpen(!open)} aria-label="Menu" aria-expanded={open} style={{width:64,border:'none',borderLeft:`1px solid ${LINE}`,background:'#fff',fontSize:20,cursor:'pointer'}}>{open?'✕':'☰'}</button>
   </div>
   {open&&<nav style={{borderTop:`1px solid ${LINE}`,background:'#fff'}}>{links.concat([['Log in','/login']]).map(([l,h])=><a key={h} href={h} style={{display:'block',padding:'16px 24px',borderBottom:`1px solid ${LINE}`,fontFamily:MONO,fontSize:13,letterSpacing:'.12em',textTransform:'uppercase'}}>{l}</a>)}</nav>}
- </header>);
+ </header></>);
 }
 function Hero(){
  return(<section className="fg-frame fg-gridbg" style={{overflow:'hidden',background:PAPER}}>
@@ -65,13 +78,15 @@ function Hero(){
     <div style={{marginTop:40,display:'flex',gap:0,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Start learning free</a><a href="/explore" className="fg-btn2" style={{borderLeft:'none'}}>See what students share</a></div>
    </div>
    <div style={{gridColumn:'7 / span 6',position:'relative',minHeight:560,overflow:'hidden',borderLeft:`1px solid ${LINE}`}}>
-    <img src={FEED_SHOT} alt="FocusGram feed — real app screen" style={{position:'absolute',left:'8%',top:64,width:330,border:`1px solid ${INK}`,display:'block'}}/>
-    <img src={NOTES_SHOT} alt="FocusGram Notes — real app screen" style={{position:'absolute',left:'46%',top:150,width:330,border:`1px solid ${INK}`,display:'block'}}/>
-    <img src={QUICK_SHOT} alt="FocusGram Quick Bites — real app screen" style={{position:'absolute',right:-70,top:40,width:300,border:`1px solid ${INK}`,display:'block'}}/>
+    <img src={FEED_SHOT} alt="FocusGram feed — real app screen" className="fg-float" style={{position:'absolute',left:'8%',top:64,width:330,border:`1px solid ${INK}`,display:'block'}}/>
+    <img src={NOTES_SHOT} alt="FocusGram Notes — real app screen" className="fg-float" style={{animationDelay:'-2s',position:'absolute',left:'46%',top:150,width:330,border:`1px solid ${INK}`,display:'block'}}/>
+    <img src={QUICK_SHOT} alt="FocusGram Quick Bites — real app screen" className="fg-float" style={{animationDelay:'-4s',position:'absolute',right:-70,top:40,width:300,border:`1px solid ${INK}`,display:'block'}}/>
    </div>
   </div>
-  <div style={{display:'flex',flexWrap:'wrap',borderTop:`1px solid ${LINE}`,background:'#fff'}}>
-   {['NOTES','QUICK BITES','DEEP BITES','ARTICLES','STUDY CIRCLE','REAL APP SCREENS ABOVE'].map((x,i)=>(<div key={x} style={{flex:'1 1 160px',padding:'20px 24px',borderLeft:i?`1px solid ${LINE}`:'none',fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textAlign:'center'}}>{x}</div>))}
+  <div style={{overflow:'hidden',borderTop:`1px solid ${LINE}`,background:'#fff'}} aria-label="FocusGram features">
+   <div className="fg-marquee-track">
+    {[0,1].map(copy=>(<div key={copy} aria-hidden={copy===1} style={{display:'flex'}}>{['NOTES','QUICK BITES','DEEP BITES','ARTICLES','STUDY CIRCLE','SEARCH','REVISION','YOUR GOAL'].map(x=>(<div key={x} style={{padding:'20px 40px',borderLeft:`1px solid ${LINE}`,fontFamily:MONO,fontSize:12,letterSpacing:'.14em',whiteSpace:'nowrap'}}>{x}&nbsp;&nbsp;<span style={{color:PURPLE}}>●</span></div>))}</div>))}
+   </div>
   </div>
  </section>);
 }
@@ -80,31 +95,38 @@ function Benefits(){
   <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Everything points the same way</p>
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>One app for the moment you open your phone to learn something.</h2></div>
   <div className="fg-cards" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',borderTop:`1px solid ${LINE}`}}>
-   {BENEFITS.map((b,i)=>(<article key={b.k} style={{borderLeft:i?`1px solid ${LINE}`:'none',display:'flex',flexDirection:'column'}}>
+   {BENEFITS.map((b,i)=>(<article key={b.k} className="fg-card" style={{borderLeft:i?`1px solid ${LINE}`:'none',display:'flex',flexDirection:'column'}}>
     <div style={{height:380,overflow:'hidden',background:PAPER,borderBottom:`1px solid ${LINE}`}}><img src={b.img} alt={b.alt} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top',display:'block'}}/></div>
     <div style={{padding:32}}><p className="fg-eyebrow" style={{color:PURPLE}}>{b.k}</p>
     <h3 style={{fontSize:26,lineHeight:1.2,margin:'14px 0 0',letterSpacing:'-.01em'}}>{b.t}</h3>
-    <p style={{fontSize:16,lineHeight:1.65,color:'#222',marginTop:12}}>{b.d}</p></div>
+    <p style={{fontSize:16,lineHeight:1.65,color:'#222',marginTop:12}}>{b.d}</p><p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',color:PURPLE,marginTop:20}}>EXPLORE <span className="fg-arrow">→</span></p></div>
    </article>))}
   </div>
  </section>);
 }
 function KnowledgeFlow(){
- const wrapRef=useRef(null);const [prog,setProg]=useState(0);const [pinned,setPinned]=useState(false);
+ const wrapRef=useRef(null);const [prog,setProg]=useState(0);const [pinned,setPinned]=useState(false);const [phase,setPhase]=useState('before');
  useEffect(()=>{const mq=window.matchMedia('(min-width:1024px) and (prefers-reduced-motion: no-preference)');
-  const update=()=>{setPinned(mq.matches);if(!mq.matches||!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();const total=r.height-window.innerHeight;setProg(Math.min(1,Math.max(0,-r.top/total))*5);};
+  const update=()=>{setPinned(mq.matches);if(!mq.matches||!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();const total=r.height-window.innerHeight;
+   setProg(Math.min(1,Math.max(0,(64-r.top)/Math.max(1,total-64)))*5);
+   setPhase(r.top>64?'before':(r.bottom<window.innerHeight?'after':'during'));};
   update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
   return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)};},[]);
  const step=Math.min(5,Math.round(prog));
  const go=(i)=>{if(!pinned||!wrapRef.current){setProg(i);return}const top=wrapRef.current.offsetTop+(i/5)*(wrapRef.current.offsetHeight-window.innerHeight)+4;window.scrollTo({top,behavior:'smooth'})};
  const s=STEPS[step];
+ // NOTE: global CSS sets overflow-x:hidden on html/body, which breaks position:sticky.
+ // So the pinned panel uses fixed positioning while the tall wrap is in view.
+ const panelStyle=!pinned?{padding:'96px 0'}:phase==='during'
+  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',display:'flex',alignItems:'center',background:PAPER,zIndex:5}
+  :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',display:'flex',alignItems:'center',...(phase==='before'?{top:0}:{bottom:0})};
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
   <div ref={wrapRef} style={pinned?{height:'340vh',position:'relative'}:{position:'relative'}}>
-   <div style={pinned?{position:'sticky',top:64,height:'calc(100vh - 64px)',display:'flex',alignItems:'center'}:{padding:'96px 0'}}>
-    <div style={{width:'100%',padding:'0 64px'}}>
+   <div style={panelStyle}>
+    <div style={{width:'100%',maxWidth:1440,margin:'0 auto',padding:'0 64px'}}>
      <p className="fg-eyebrow">How knowledge moves here</p>
      <div className="fg-flow" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:64,alignItems:'center',marginTop:32}}>
-      <div>
+      <div key={s.k} className="fg-step-anim">
        <p style={{fontFamily:MONO,fontSize:14,letterSpacing:'.14em',color:PURPLE,margin:0}}>0{step+1} / 06 — {s.k.toUpperCase()}</p>
        <h2 className="fg-h2" style={{marginTop:20}}>{s.t}</h2>
        <p className="fg-body" style={{marginTop:24,maxWidth:520}}>{s.d}</p>
@@ -112,21 +134,21 @@ function KnowledgeFlow(){
        <div style={{display:'flex',gap:0,marginTop:24}}>
         <button onClick={()=>go(Math.max(0,step-1))} disabled={step===0} style={{height:52,padding:'0 24px',background:'#fff',border:`1px solid ${INK}`,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',cursor:'pointer',opacity:step===0?.4:1}}>← PREV</button>
         <button onClick={()=>go(Math.min(5,step+1))} disabled={step===5} style={{height:52,padding:'0 24px',background:'#fff',border:`1px solid ${INK}`,borderLeft:'none',fontFamily:MONO,fontSize:12,letterSpacing:'.12em',cursor:'pointer',opacity:step===5?.4:1}}>NEXT →</button>
-        <div style={{display:'flex',alignItems:'center',gap:8,marginLeft:24}}>{STEPS.map((x,i)=>(<button key={x.k} onClick={()=>go(i)} aria-label={`Step ${i+1}: ${x.k}`} style={{width:10,height:10,borderRadius:'50%',border:`1px solid ${INK}`,background:i===step?PURPLE:'#fff',cursor:'pointer',padding:0}}/>))}</div>
+        <div style={{display:'flex',alignItems:'center',gap:8,marginLeft:24}}>{STEPS.map((x,i)=>(<button key={x.k} onClick={()=>go(i)} aria-label={`Step ${i+1}: ${x.k}`} style={{width:i===step?26:10,height:10,borderRadius:5,border:`1px solid ${INK}`,background:i===step?PURPLE:'#fff',cursor:'pointer',padding:0,transition:'all .3s ease'}}/>))}</div>
        </div>
        {!pinned&&<ol style={{marginTop:32,padding:0,listStyle:'none'}}>{STEPS.map((x,i)=>(<li key={x.k}><button onClick={()=>setProg(i)} style={{width:'100%',textAlign:'left',padding:'14px 16px',background:i===step?'#fff':'transparent',border:`1px solid ${LINE}`,borderTop:i?'none':`1px solid ${LINE}`,fontSize:15,cursor:'pointer'}}>0{i+1} {x.k} — {x.t}</button></li>))}</ol>}
       </div>
       <div style={{position:'relative',height:'min(62vh,600px)',minHeight:440,border:`1px solid ${INK}`,background:'#fff',overflow:'hidden'}}>
-       {STEPS.map((x,i)=>{const dist=Math.abs(prog-i);const op=Math.max(0,1-dist);return(
-        <div key={x.k} aria-hidden={i!==step} style={{position:'absolute',inset:0,opacity:op,transform:`translateX(${(i-prog)*40}px)`,pointerEvents:'none'}}>
-         <img src={x.img} alt="" style={{position:'absolute',right:0,top:0,height:'100%',width:'58%',objectFit:'cover',objectPosition:'top',display:'block'}}/>
-         <div style={{position:'absolute',left:32,top:32,background:'#fff',border:`1px solid ${INK}`,padding:'20px 24px',maxWidth:300}}>
-          <p className="fg-eyebrow" style={{color:PURPLE,margin:0}}>0{i+1} — {x.k}</p>
-          <p style={{fontSize:22,fontWeight:600,lineHeight:1.25,margin:'10px 0 0'}}>{x.t}</p>
-         </div>
-         <div style={{position:'absolute',left:0,right:0,top:'62%',height:2,background:PURPLE}}/>
-         <div style={{position:'absolute',top:'62%',left:`${8+i*16.8}%`,width:16,height:16,marginTop:-7,borderRadius:'50%',background:PURPLE,border:'3px solid #fff'}}/>
-        </div>)})}
+       <div key={s.k} className="fg-step-anim" style={{position:'absolute',inset:0,opacity:1}}>
+        <img src={s.img} alt={`FocusGram app screen — ${s.k}`} style={{position:'absolute',right:0,top:0,height:'100%',width:'58%',objectFit:'cover',objectPosition:'top',display:'block'}}/>
+        <div style={{position:'absolute',left:32,top:32,background:'#fff',border:`1px solid ${INK}`,padding:'20px 24px',maxWidth:300}}>
+         <p className="fg-eyebrow" style={{color:PURPLE,margin:0}}>0{step+1} — {s.k}</p>
+         <p style={{fontSize:22,fontWeight:600,lineHeight:1.25,margin:'10px 0 0'}}>{s.t}</p>
+        </div>
+       </div>
+       <div style={{position:'absolute',left:0,right:0,top:'62%',height:2,background:PURPLE}}/>
+       <div style={{position:'absolute',top:'62%',left:`calc(${8+(prog/5)*84}% - 8px)`,width:16,height:16,marginTop:-7,borderRadius:'50%',background:PURPLE,border:'3px solid #fff',animation:'fg-pulse-dot 1.6s ease-in-out infinite'}}/>
+       <div style={{position:'absolute',left:32,bottom:24,display:'flex',gap:6}}>{STEPS.map((x,i)=>(<span key={x.k} style={{width:34,height:4,background:i<=step?PURPLE:'#E4E4E8',transition:'background .3s ease'}}/>))}</div>
       </div>
      </div>
     </div>
@@ -134,12 +156,20 @@ function KnowledgeFlow(){
   </div>
  </section>);
 }
+function Counter({to}){
+ const ref=useRef(null);const [n,setN]=useState(0);
+ useEffect(()=>{const el=ref.current;if(!el)return;let raf;
+  const io=new IntersectionObserver(([e])=>{if(!e.isIntersecting)return;io.disconnect();
+   const t0=performance.now();const tick=(now)=>{const k=Math.min(1,(now-t0)/900);setN(Math.round(to*(1-Math.pow(1-k,3))));if(k<1)raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick);},{threshold:.4});
+  io.observe(el);return()=>{io.disconnect();cancelAnimationFrame(raf)};},[to]);
+ return(<span ref={ref}>{n}</span>);
+}
 function Stats(){
- const items=[['5','ways to learn in one app — feed, Quick Bites, Deep Bites, notes, articles'],['3','honest paths to one note — search, your goal, your class'],['6','steps knowledge moves — share to give back'],['1','goal everything points at — yours']];
+ const items=[[5,'ways to learn in one app — feed, Quick Bites, Deep Bites, notes, articles'],[3,'honest paths to one note — search, your goal, your class'],[6,'steps knowledge moves — share to give back'],[1,'goal everything points at — yours']];
  return(<section className="fg-frame" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div className="fg-stats" style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)'}}>
    {items.map(([n,d],i)=>(<div key={n+d} style={{padding:'56px 32px',borderLeft:i?`1px solid ${LINE}`:'none'}}>
-    <p style={{fontSize:72,fontWeight:600,letterSpacing:'-.03em',margin:0,color:PURPLE}}>{n}</p>
+    <p style={{fontSize:72,fontWeight:600,letterSpacing:'-.03em',margin:0,color:PURPLE}}><Counter to={n}/></p>
     <p style={{fontSize:16,lineHeight:1.6,color:'#222',marginTop:16}}>{d}</p></div>))}
   </div>
  </section>);
