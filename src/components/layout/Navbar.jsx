@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useState, useRef, useEffect } from 'react';
-import { Home, Compass, BookOpen, MessageCircle, Bookmark, Bell, X, Sparkles, Menu, Settings, LogOut } from 'lucide-react';
+import { Home, Compass, BookOpen, MessageCircle, Bookmark, Bell, X, Sparkles, Menu, Settings, LogOut, Download, Wallet, Search, PenSquare, ChevronRight, ArrowRight, Shield, FileText, CircleUserRound } from 'lucide-react';
 import UserMenuDropdown from './UserMenuDropdown';
 import FocusGramBrand from '../brand/FocusGramBrand';
 import NotesArenaBrand from '../brand/NotesArenaBrand';
@@ -67,15 +67,35 @@ export default function Navbar({ notifCount = 0 }) {
     };
   }, [mobileNavOpen]);
 
-  const mobileNavItems = [
-    { id: 'home', path: user ? '/feed' : '/', icon: Home, label: 'Home' },
-    { id: 'career', path: '/career', icon: Compass, label: 'Career' },
-    { id: 'studio', path: '/creator/dashboard', icon: Sparkles, label: 'Studio' },
-    { id: 'explore', path: '/explore', icon: Compass, label: 'Explore' },
-    { id: 'notes', path: '/notes', icon: BookOpen, label: 'Notes Arena' },
-    { id: 'messages', path: '/network', icon: MessageCircle, label: 'Messages', badge: unreadMessages },
-    { id: 'saved', path: '/saved', icon: Bookmark, label: 'Saved' },
-    { id: 'notifications', path: '/notifications', icon: Bell, label: 'Notifications', badge: unreadNotifications },
+  // Sidebar sections — mobile app settings_drawer structure exact match.
+  // Downloads / FOCUS Wallet che website routes ajun nahit: honest disabled rows,
+  // fake balance/content dakhavat nahi.
+  const sidebarSections = [
+    {
+      id: 'main', title: 'MAIN',
+      items: [
+        { id: 'notes', path: '/notes', icon: BookOpen, label: 'Notes Arena', subtitle: 'Study and share notes' },
+        { id: 'saved', path: '/saved', icon: Bookmark, label: 'Saved', subtitle: 'Your saved resources' },
+        { id: 'downloads', path: null, icon: Download, label: 'Downloads', subtitle: 'Offline files' },
+      ],
+    },
+    {
+      id: 'rewards', title: 'REWARDS',
+      items: [
+        { id: 'wallet', path: null, icon: Wallet, label: 'FOCUS Wallet', subtitle: 'View your balance and transactions' },
+      ],
+    },
+    {
+      id: 'explore', title: 'EXPLORE',
+      items: [
+        { id: 'career', path: '/career', icon: Compass, label: 'Career', subtitle: 'Explore opportunities' },
+        { id: 'studio', path: '/creator/dashboard', icon: Sparkles, label: 'Studio', subtitle: 'Create and manage your content' },
+        { id: 'explore', path: '/explore', icon: Compass, label: 'Explore', subtitle: 'Discover new content' },
+        { id: 'messages', path: '/network', icon: MessageCircle, label: 'Messages', subtitle: 'Chat with your circle', badge: unreadMessages },
+        { id: 'notifications', path: '/notifications', icon: Bell, label: 'Notifications', subtitle: 'Your latest updates', badge: unreadNotifications },
+        { id: 'home', path: user ? '/feed' : '/', icon: Home, label: 'Home', subtitle: 'Your FocusGram feed' },
+      ],
+    },
   ];
 
   const handleSearchSubmit = (e) => {
@@ -268,17 +288,6 @@ export default function Navbar({ notifCount = 0 }) {
 
       <nav className="glass-nav-explore gradient-border" style={{ position: 'fixed', top: 0, margin: 15, left: 0, right: 0, borderRadius: '40vw', height: 64, zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 1 }}>
-          {/* Mobile menu button — opens the left slide-in sidebar */}
-          <button
-            type="button"
-            className="nav-show-mobile"
-            aria-label="Open navigation menu"
-            aria-expanded={mobileNavOpen}
-            onClick={() => setMobileNavOpen(true)}
-            style={{ display: 'none', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, flexShrink: 0, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer', padding: 0 }}
-          >
-            <Menu size={20} />
-          </button>
           {/* Brand Logo — always goes home */}
           <div
             role="link"
@@ -586,7 +595,7 @@ export default function Navbar({ notifCount = 0 }) {
           )}
 
           {/* Mobile Search Icon */}
-          {isExplorePage && (
+          {(
             <Link to="/search" className="nav-show-mobile" style={{ display: 'none', position: 'relative' }}>
               <button className="hub-icon-action">
                 <span className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 0, 'wght' 400" }}>search</span>
@@ -621,7 +630,7 @@ export default function Navbar({ notifCount = 0 }) {
 
               {/* Avatar dropdown — hidden on mobile only on the Explore page, where the
                   search icon already takes up the space; visible on mobile everywhere else. */}
-              <div ref={dropRef} className={isExplorePage ? 'nav-hide-mobile-on-explore' : ''} style={{ position: 'relative' }}>
+              <div ref={dropRef} className="nav-hide-mobile" style={{ position: 'relative' }}>
                 <button onClick={() => setDropOpen(v => !v)} aria-expanded={dropOpen} aria-haspopup="true" style={{
                   display: 'flex', alignItems: 'center', gap: 8,
                   background: 'transparent',
@@ -653,6 +662,18 @@ export default function Navbar({ notifCount = 0 }) {
               </button>
             </Link>
           )}
+
+          {/* Hamburger — top-right corner (app sarkha), opens left slide-in sidebar */}
+          <button
+            type="button"
+            className="nav-show-mobile"
+            aria-label="Open navigation menu"
+            aria-expanded={mobileNavOpen}
+            onClick={() => setMobileNavOpen(true)}
+            style={{ display: 'none', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, flexShrink: 0, borderRadius: 12, border: 'none', background: 'transparent', color: 'var(--text)', cursor: 'pointer', padding: 0 }}
+          >
+            <Menu size={24} />
+          </button>
         </div>
       </nav>
 
@@ -680,8 +701,8 @@ export default function Navbar({ notifCount = 0 }) {
               top: 0,
               bottom: 0,
               left: 0,
-              width: 300,
-              maxWidth: '85vw',
+              width: 340,
+              maxWidth: '88vw',
               boxSizing: 'border-box',
               overflowY: 'auto',
               paddingTop: 'max(16px, env(safe-area-inset-top))',
@@ -698,28 +719,9 @@ export default function Navbar({ notifCount = 0 }) {
               boxShadow: mobileNavOpen ? '20px 0 40px rgba(0,0,0,0.25)' : 'none',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', padding: '4px 8px 14px', gap: 8 }}>
-              {user ? (
-                <Link
-                  to={user.username ? `/u/${user.username}` : '/feed'}
-                  onClick={() => setMobileNavOpen(false)}
-                  style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, textDecoration: 'none', color: 'var(--text)' }}
-                >
-                  <img
-                    src={user.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username || 'focusgram'}`}
-                    alt=""
-                    style={{ width: 52, height: 52, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: '2px solid var(--border)' }}
-                  />
-                  <span style={{ minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 16, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
-                    {user.username && (
-                      <span style={{ display: 'block', fontSize: 13, color: 'var(--sub)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>
-                    )}
-                  </span>
-                </Link>
-              ) : (
-                <FocusGramBrand size={36} showSubtitle={true} />
-              )}
+            {/* App sidebar: logo var, mag profile row */}
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', padding: '4px 8px 10px', gap: 8 }}>
+              <FocusGramBrand size={36} showSubtitle={false} />
               <button
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Close navigation"
@@ -729,79 +731,131 @@ export default function Navbar({ notifCount = 0 }) {
               </button>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {mobileNavItems.map(({ id, path, icon: Icon, label, badge }) => {
-                const isActive = location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
-                return (
-                  <Link
-                    key={id}
-                    to={path}
-                    onClick={() => setMobileNavOpen(false)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 14,
-                      padding: '12px 14px',
-                      borderRadius: 12,
-                      fontSize: 14,
-                      fontWeight: 600,
-                      color: isActive ? 'var(--green)' : 'var(--text)',
-                      background: isActive ? 'var(--green-dim)' : 'transparent',
-                      textDecoration: 'none',
-                      position: 'relative',
-                    }}
-                  >
-                    <Icon size={20} style={{ flexShrink: 0 }} />
-                    <span>{label}</span>
-                    {!!badge && badge > 0 && (
-                      <span style={{
-                        marginLeft: 'auto',
-                        minWidth: 18,
-                        height: 18,
-                        padding: '0 5px',
-                        borderRadius: 9,
-                        background: '#e04242',
-                        color: '#fff',
-                        fontSize: 10,
-                        fontWeight: 700,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}>
-                        {badge > 99 ? '99+' : badge}
-                      </span>
+            {user ? (
+              <div style={{ padding: '6px 8px 18px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+                  <span style={{ width: 72, height: 72, borderRadius: '50%', padding: 3, flexShrink: 0, background: 'linear-gradient(135deg,#22C3EE,#3B5BFF,#8B3DFF,#FF3DA6)', display: 'flex', boxSizing: 'border-box' }}>
+                    <img
+                      src={user.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username || 'focusgram'}`}
+                      alt=""
+                      style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', background: 'var(--surface)' }}
+                    />
+                  </span>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: 20, fontWeight: 800, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
+                    {user.username && (
+                      <span style={{ display: 'block', fontSize: 14, color: 'var(--sub)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>
                     )}
-                  </Link>
-                );
-              })}
-            </div>
+                  </span>
+                </div>
+                <Link
+                  to={user.username ? `/u/${user.username}` : '/settings'}
+                  onClick={() => setMobileNavOpen(false)}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 14, marginLeft: 86, padding: '8px 16px', borderRadius: 999, border: '1.5px solid rgba(124,58,237,0.45)', color: '#7C3AED', fontSize: 14, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}
+                >
+                  <CircleUserRound size={17} />
+                  Manage your profile
+                  <ArrowRight size={16} />
+                </Link>
+              </div>
+            ) : (
+              <div style={{ padding: '6px 8px 18px', display: 'flex', gap: 10 }}>
+                <Link to="/login" onClick={() => setMobileNavOpen(false)} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 14px', borderRadius: 12, fontSize: 14, fontWeight: 700, color: 'var(--text)', border: '1px solid var(--border)', textDecoration: 'none' }}>Log in</Link>
+                <Link to="/register" onClick={() => setMobileNavOpen(false)} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 14px', borderRadius: 12, fontSize: 14, fontWeight: 700, color: '#fff', background: '#7C3AED', textDecoration: 'none' }}>Sign up</Link>
+              </div>
+            )}
 
-            <div style={{ marginTop: 'auto', paddingTop: 16, borderTop: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {user ? (
-                <>
-                  <Link
-                    to="/settings"
-                    onClick={() => setMobileNavOpen(false)}
-                    style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 12, fontSize: 14, fontWeight: 600, color: location.pathname.startsWith('/settings') ? 'var(--green)' : 'var(--text)', background: location.pathname.startsWith('/settings') ? 'var(--green-dim)' : 'transparent', textDecoration: 'none' }}
-                  >
-                    <Settings size={20} style={{ flexShrink: 0 }} />
-                    <span>Settings</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => { setMobileNavOpen(false); logout(); }}
-                    style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 14px', borderRadius: 12, fontSize: 14, fontWeight: 600, color: '#e04242', background: 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
-                  >
-                    <LogOut size={20} style={{ flexShrink: 0 }} />
-                    <span>Log out</span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link to="/login" onClick={() => setMobileNavOpen(false)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 14px', borderRadius: 12, fontSize: 14, fontWeight: 700, color: 'var(--text)', border: '1px solid var(--border)', textDecoration: 'none' }}>Log in</Link>
-                  <Link to="/register" onClick={() => setMobileNavOpen(false)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px 14px', borderRadius: 12, fontSize: 14, fontWeight: 700, color: '#fff', background: '#7C3AED', textDecoration: 'none' }}>Sign up</Link>
-                </>
+            {sidebarSections.map((section) => (
+              <div key={section.id} style={{ marginBottom: 20 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px 10px', color: '#7C3AED', fontSize: 13, fontWeight: 800, letterSpacing: '0.08em' }}>
+                  <Sparkles size={14} />
+                  {section.title}
+                </div>
+                <div style={{ border: '1px solid var(--border)', borderRadius: 20, overflow: 'hidden', background: 'var(--surface)' }}>
+                  {section.items.map(({ id, path, icon: Icon, label, subtitle, badge }, idx) => {
+                    const active = !!path && (location.pathname === path || (path !== '/' && location.pathname.startsWith(path)));
+                    const rowStyle = {
+                      display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
+                      textDecoration: 'none', position: 'relative',
+                      background: active ? 'rgba(124,58,237,0.08)' : 'transparent',
+                      borderTop: idx === 0 ? 'none' : '1px solid var(--border)',
+                      opacity: path ? 1 : 0.55,
+                    };
+                    const inner = (
+                      <>
+                        {active && <span style={{ position: 'absolute', left: 0, top: 14, bottom: 14, width: 4, borderRadius: 4, background: '#7C3AED' }} />}
+                        <span style={{ width: 52, height: 52, borderRadius: 16, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? '#7C3AED' : 'rgba(124,58,237,0.12)', color: active ? '#fff' : '#7C3AED' }}>
+                          <Icon size={24} />
+                        </span>
+                        <span style={{ minWidth: 0, flex: 1 }}>
+                          <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+                          <span style={{ display: 'block', fontSize: 13, color: 'var(--sub)', marginTop: 2 }}>{subtitle}</span>
+                        </span>
+                        {!!badge && badge > 0 && (
+                          <span style={{ minWidth: 20, height: 20, padding: '0 6px', borderRadius: 10, background: '#e04242', color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            {badge > 99 ? '99+' : badge}
+                          </span>
+                        )}
+                        <ChevronRight size={20} style={{ color: 'var(--sub)', flexShrink: 0 }} />
+                      </>
+                    );
+                    return path ? (
+                      <Link key={id} to={path} onClick={() => setMobileNavOpen(false)} style={rowStyle}>{inner}</Link>
+                    ) : (
+                      <div key={id} aria-disabled="true" title="Coming soon on web" style={rowStyle}>{inner}</div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+
+            {/* Bottom bar: settings gear, Search pill, create button */}
+            <div style={{ marginTop: 'auto', paddingTop: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <Link
+                  to="/settings"
+                  onClick={() => setMobileNavOpen(false)}
+                  aria-label="Settings"
+                  style={{ width: 56, height: 56, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(124,58,237,0.10)', color: '#7C3AED', textDecoration: 'none' }}
+                >
+                  <Settings size={26} />
+                </Link>
+                <Link
+                  to="/search"
+                  onClick={() => setMobileNavOpen(false)}
+                  style={{ flex: 1, height: 56, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'rgba(124,58,237,0.10)', color: 'var(--text)', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}
+                >
+                  <Search size={22} style={{ color: '#7C3AED' }} />
+                  Search
+                </Link>
+                <Link
+                  to="/posts/new"
+                  onClick={() => setMobileNavOpen(false)}
+                  aria-label="Create post"
+                  style={{ width: 56, height: 56, borderRadius: 18, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(124,58,237,0.10)', color: '#7C3AED', textDecoration: 'none' }}
+                >
+                  <PenSquare size={26} />
+                </Link>
+              </div>
+              {user && (
+                <button
+                  type="button"
+                  onClick={() => { setMobileNavOpen(false); logout(); }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14, padding: '8px 10px', fontSize: 14, fontWeight: 600, color: '#e04242', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+                >
+                  <LogOut size={18} />
+                  Log out
+                </button>
               )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, padding: '0 6px', fontSize: 13, color: 'var(--sub)' }}>
+                <Link to="/privacy" onClick={() => setMobileNavOpen(false)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--sub)', textDecoration: 'none' }}>
+                  <Shield size={15} /> Privacy policy
+                </Link>
+                <span aria-hidden="true">|</span>
+                <Link to="/terms" onClick={() => setMobileNavOpen(false)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--sub)', textDecoration: 'none' }}>
+                  <FileText size={15} /> Terms of Service
+                </Link>
+              </div>
             </div>
           </aside>
         </>
