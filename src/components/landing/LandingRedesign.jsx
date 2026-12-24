@@ -12,9 +12,9 @@ const STEPS=[
  {k:'Give back',t:'Back to the three who shared.',d:'The improved note returns to the same students — with thanks attached. Knowledge that circulates, grows.',img:FEED_SHOT},
 ];
 const BENEFITS=[
- {img:NOTES_SHOT,alt:'FocusGram Notes screen',k:'NOTES',t:'The library your class builds',d:'PDFs and handwritten notes by subject and chapter — read them, save them, revise from them offline.'},
- {img:QUICK_SHOT,alt:'FocusGram Quick Bites screen',k:'QUICK BITES',t:'One concept, one short video',d:'Short videos that teach a single idea at a time, so a five-minute break still moves you forward.'},
- {img:FEED_SHOT,alt:'FocusGram feed screen',k:'DEEP BITES + ARTICLES',t:'Depth when the topic asks for it',d:'Longer videos and step-by-step articles for the chapters that cannot be rushed.'},
+ {img:FEED_SHOT,alt:'FocusGram Feed — real app screen',k:'1 · FEED',t:'The first screen you land on',d:'Posts, notes and videos from students learning the same subjects as you. This is your home screen in the app.'},
+ {img:NOTES_SHOT,alt:'FocusGram Notes — real app screen',k:'2 · NOTES',t:'Notes for your subject and chapter',d:'PDFs and handwritten notes shared by students. Open a note, save it, and revise from it — even offline.'},
+ {img:QUICK_SHOT,alt:'FocusGram Quick Bites — real app screen',k:'3 · QUICK BITES',t:'One concept in one short video',d:'Short videos, each teaching one idea completely. Watch one in a five-minute break and still move forward.'},
 ];
 const FAQS=[
  ['What is FocusGram?','A social app built around learning: a feed, Quick Bites, Deep Bites, notes, articles and your study circle — all pointing at your goal instead of away from it.'],
@@ -122,9 +122,9 @@ function Hero(){
 }
 function Benefits(){
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff'}}>
-  <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Product proof — real app screens</p>
-  <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>Not a mockup. The app students actually open.</h2>
-  <p className="fg-body" style={{marginTop:24,maxWidth:640}}>Feed, notes and Quick Bites from the real FocusGram app — the same screens you land on after signing up.</p></div>
+  <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Inside the app</p>
+  <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>What you see when you open FocusGram</h2>
+  <p className="fg-body" style={{marginTop:24,maxWidth:640}}>These are real screens from the app — not designs. You start on the Feed, open Notes for your chapter, and watch Quick Bites to learn one concept at a time.</p></div>
   <div className="fg-cards" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',borderTop:`1px solid ${LINE}`}}>
    {BENEFITS.map((b,i)=>(<article key={b.k} className="fg-card" style={{borderLeft:i?`1px solid ${LINE}`:'none',display:'flex',flexDirection:'column'}}>
     <div style={{height:380,overflow:'hidden',background:PAPER,borderBottom:`1px solid ${LINE}`,margin:20,marginBottom:0,borderRadius:16}}><img src={b.img} alt={b.alt} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top',display:'block'}}/></div>
