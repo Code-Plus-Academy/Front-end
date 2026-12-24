@@ -139,7 +139,7 @@ export default async function Page({ params }) {
     const rawTitle = short.title || 'Short';
     const rawDesc = short.description || rawTitle;
     const canonicalUrl = `${baseUrl}/shorts/${short.id}`;
-    const isoDuration = durationToISO8601(short.duration_seconds ?? short.duration_formatted);
+    const isoDuration = durationToISO8601(short.duration_seconds ?? short.duration ?? short.duration_formatted);
 
     const platform = short.source_platform || detectPlatform(short.video_url || short.source_url);
     let contentUrl = undefined;
@@ -151,16 +151,14 @@ export default async function Page({ params }) {
       embedUrl = embedUrl || getEmbedUrl(short) || undefined;
     }
 
-    if (!contentUrl && !embedUrl) {
-      embedUrl = canonicalUrl;
-    }
 
     jsonLd = {
       '@context': 'https://schema.org',
       '@type': ['VideoObject', 'LearningResource'],
       name: rawTitle,
       description: rawDesc.length > 5000 ? rawDesc.slice(0, 5000) + '…' : rawDesc,
-      thumbnailUrl: [short.thumbnail_url || `${baseUrl}/default-article-og.jpg`],
+      // Real thumbnail only — a generic fallback fails video indexing.
+      ...(short.thumbnail_url ? { thumbnailUrl: [short.thumbnail_url] } : {}),
       uploadDate: short.created_at
         ? new Date(short.created_at).toISOString()
         : new Date().toISOString(),

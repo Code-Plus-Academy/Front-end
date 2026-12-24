@@ -97,6 +97,33 @@ export default async function sitemap() {
         }));
       }
 
+      // Individual watch pages — required for Google video indexing
+      // (dedicated watch page per video, listed in the sitemap).
+      if (data.videos) {
+        data.videos.forEach(v => routes.push({
+          url: `${baseUrl}/videos/${v.id}`,
+          lastModified: safeDate(v.updated_at),
+          changeFrequency: 'weekly',
+          priority: 0.75
+        }));
+      }
+      if (data.shorts) {
+        data.shorts.forEach(v => routes.push({
+          url: `${baseUrl}/shorts/${v.id}`,
+          lastModified: safeDate(v.updated_at),
+          changeFrequency: 'weekly',
+          priority: 0.7
+        }));
+      }
+      if (data.posts) {
+        data.posts.forEach(post => routes.push({
+          url: `${baseUrl}/posts/${post.id}`,
+          lastModified: safeDate(post.updated_at),
+          changeFrequency: 'weekly',
+          priority: 0.6
+        }));
+      }
+
       if (data.articles) {
         data.articles.forEach(a => routes.push({
           url: `${baseUrl}/articles/${a.slug}`,
