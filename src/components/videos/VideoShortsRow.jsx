@@ -42,18 +42,6 @@ function shuffleArray(array) {
   return arr;
 }
 
-// Mock data — shown only on complete network failure
-const MOCK_SHORTS = [
-  { id: 'm1', title: 'RAG in 60s', category: 'AI & ML', duration_formatted: '1:02', views_formatted: '48.2K', thumbnail_url: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=400&q=80' },
-  { id: 'm2', title: 'ZK Proofs Quick', category: 'Blockchain', duration_formatted: '2:31', views_formatted: '21.7K', thumbnail_url: 'https://images.unsplash.com/photo-1639762681057-408e52192e55?w=400&q=80' },
-  { id: 'm3', title: 'Redis in 3 Min', category: 'System Design', duration_formatted: '2:48', views_formatted: '33.9K', thumbnail_url: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=400&q=80' },
-];
-
-const MOCK_LONGS = [
-  { id: 'ml1', title: 'LangChain Full Quickstart Guide', category: 'AI & ML', duration_formatted: '11:22', views_formatted: '62.1K', likes_formatted: '4.2K', difficulty: 'beginner', creator_name: 'The Solo Entrepreneur', thumbnail_url: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=640&q=80' },
-  { id: 'ml2', title: 'Prompt Injection & Security 101', category: 'Cybersecurity', duration_formatted: '18:55', views_formatted: '18.4K', likes_formatted: '1.1K', difficulty: 'intermediate', creator_name: 'SecDev Labs', thumbnail_url: 'https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?w=640&q=80' },
-  { id: 'ml3', title: 'System Design: Build a URL Shortener', category: 'System Design', duration_formatted: '24:10', views_formatted: '91.3K', likes_formatted: '7.8K', difficulty: 'intermediate', creator_name: 'Arpit Bhayani', thumbnail_url: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=640&q=80' },
-];
 
 // ── Short portrait card ────────────────────────────────────────────────────────
 export function ShortCard({ v, i, onClick }) {
@@ -69,7 +57,7 @@ export function ShortCard({ v, i, onClick }) {
         background: v.thumbnail_url ? '#0a0a0a' : CARD_GRADS[i % CARD_GRADS.length],
         border: `1px solid ${hov ? color + '66' : 'rgba(255,255,255,0.06)'}`,
         display: 'flex', flexDirection: 'column', justifyContent: 'flex-end',
-        padding: 12, cursor: 'pointer', position: 'relative', overflow: 'hidden',
+        padding: 14, cursor: 'pointer', position: 'relative', overflow: 'hidden',
         boxShadow: hov ? `0 8px 24px rgba(0,0,0,0.5), 0 0 20px ${color}30` : '0 4px 16px rgba(0,0,0,0.35)',
         transform: hov ? 'translateY(-4px) scale(1.02)' : 'none',
         transition: 'all 0.22s ease',
@@ -95,7 +83,7 @@ export function ShortCard({ v, i, onClick }) {
         </div>
       </div>
       <div style={{ position: 'relative' }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: '#fff', lineHeight: 1.35, fontFamily: "'Clash Display',sans-serif", marginBottom: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', letterSpacing: '-0.015em' }}>
+        <div style={{ fontSize: 15, fontWeight: 700, color: '#fff', lineHeight: 1.25, marginBottom: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
           {v.title}
         </div>
       </div>
@@ -108,14 +96,14 @@ function SectionHeader({ emoji, icon, label, badge, onSeeAll, t }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 11 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ fontFamily: "'Clash Display',sans-serif", fontSize: 14, fontWeight: 700, color: t.text, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <span style={{ fontFamily: "'Clash Display',sans-serif", fontSize: 22, fontWeight: 800, color: t.text, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: 8 }}>
           {icon ? (
             <img 
               src={icon} 
               alt="" 
               style={{ 
-                width: 28, 
-                height: 28, 
+                width: 34, 
+                height: 34, 
                 objectFit: 'contain', 
                 flexShrink: 0, 
                 display: 'inline-block',
@@ -127,12 +115,9 @@ function SectionHeader({ emoji, icon, label, badge, onSeeAll, t }) {
           ) : null}
           <span>{label}</span>
         </span>
-        <div style={{ background: '#8A2BFF18', border: '1px solid #8A2BFF28', borderRadius: 5, padding: '1px 7px' }}>
-          <span style={{ fontFamily: "'JetBrains Mono',monospace", fontSize: 9, color: '#8A2BFF', fontWeight: 600, letterSpacing: '0.06em' }}>{badge}</span>
-        </div>
       </div>
       <span onClick={onSeeAll} style={{ fontSize: 11, color: t.purple, cursor: 'pointer', fontFamily: "'JetBrains Mono',monospace", fontWeight: 600 }}>
-        See all →
+        •••
       </span>
     </div>
   );
@@ -200,9 +185,8 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
     return () => { cancelled = true; };
   }, [limit, variant]);
 
-  // Real data always wins — mock only shown on network error
-  const finalShorts = fetchError ? MOCK_SHORTS : shorts;
-  const finalLongs  = fetchError ? MOCK_LONGS  : longs;
+  const finalShorts = shorts;
+  const finalLongs  = longs;
 
   const handleShortClick = (v) => {
     if (!String(v.id).startsWith('m')) {
@@ -228,7 +212,7 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
           flex-shrink: 0;
           width: 210px;
           height: 373px;
-          border-radius: 16px;
+          border-radius: 20px;
         }
         @media (max-width: 768px) {
           .shorts-row-container {
@@ -272,7 +256,7 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
       {/* ── SHORT VIDEOS: Horizontal scroll portrait cards ───────────────── */}
       {(variant === 'all' || variant === 'short') && (loading || finalShorts.length > 0) && (
         <div style={{ marginBottom: 14 }}>
-          <SectionHeader icon="/assets/quick-bites-icon.webp" label="Quick Bites" badge="QUICK" onSeeAll={() => navigate('/shorts')} t={t} />
+          <SectionHeader icon="/assets/quick-bites-icon.webp" label="Quick Bites" onSeeAll={() => navigate('/shorts')} t={t} />
           <div
             ref={scrollRef}
             className="shorts-row-container"
