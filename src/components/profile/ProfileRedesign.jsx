@@ -13,6 +13,7 @@ import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
 import ProfileSnippets from './ProfileSnippets';
 import PrivateProfileLock from './PrivateProfileLock';
+import SettingsDrawer from './SettingsDrawer';
 
 // Unified responsive profile — mirrors the mobile app profile structure
 // (cover, avatar + stats cards, identity, link/skill chips, Snipit
@@ -374,6 +375,7 @@ export default function ProfileRedesign({
   const [linksOpen, setLinksOpen] = useState(false);
   const [headerLinksOpen, setHeaderLinksOpen] = useState(false);
   const [cw, setCw] = useState(null); // content window {key,title,apiType,localItems}
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const toggleExpanded = (key) => setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
   // Minimum content first; "View all" expands the section (lazy feel,
   // images already loading="lazy" so off-screen thumbs are not fetched).
@@ -659,7 +661,7 @@ export default function ProfileRedesign({
                 style={{ padding: '10px 18px', borderRadius: 999, border: 'none', background: '#8B3DFF', color: '#fff', fontSize: 14.5, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 Edit Profile
               </button>
-              <button type="button" aria-label="Settings" onClick={() => navigate('/settings')}
+              <button type="button" aria-label="Settings" onClick={() => setSettingsOpen(true)}
                 style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Settings size={19} />
               </button>
@@ -976,6 +978,8 @@ export default function ProfileRedesign({
           </div>
         </>
       )}
+      <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)}
+        user={user} postsCount={feedPosts.length} isVerified={isVerified} navigate={navigate} />
       {cw && (
         <ContentWindow cw={cw} user={user} isOwnProfile={isOwnProfile} C={C} isDark={isDark}
           onClose={() => setCw(null)} navigate={navigate} />
