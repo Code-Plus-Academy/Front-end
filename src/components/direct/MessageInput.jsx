@@ -11,7 +11,6 @@ import {
   X,
   Reply,
   Paperclip,
-  Mic,
   Send,
   Smile,
 } from 'lucide-react';
@@ -571,29 +570,15 @@ export default function MessageInput({
             <Paperclip size={20} />
           </button>
 
-          {/* Direct Camera Capture Button */}
-          <button
-            type="button"
-            aria-label="Open Camera"
-            onClick={() => {
-              setActiveModal('camera');
-              setShowAttachMenu(false);
-              setShowEmojiPicker(false);
-            }}
-            disabled={disabled}
-            className="p-1.5 rounded-full hover:bg-white/10 active:scale-95 transition-all text-slate-400 hover:text-purple-400 flex-shrink-0"
-            title="Take a photo"
-          >
-            <Camera size={20} />
-          </button>
         </div>
 
         {/* Right Standalone Circular Floating Action Button (Mic / Send) */}
         <button
-          type="submit"
-          disabled={disabled || isTextEmpty || text.trim().length > 2000}
-          title={isTextEmpty ? 'Voice messages are not available on web yet' : (text.trim().length > 2000 ? 'Message is over the 2000 character limit' : 'Send message')}
-          aria-label={isTextEmpty ? 'Voice messages are not available on web yet' : 'Send message'}
+          type={isTextEmpty ? 'button' : 'submit'}
+          onClick={isTextEmpty ? () => { setActiveModal('camera'); setShowAttachMenu(false); setShowEmojiPicker(false); } : undefined}
+          disabled={disabled || text.trim().length > 2000}
+          title={isTextEmpty ? 'Take a photo' : (text.trim().length > 2000 ? 'Message is over the 2000 character limit' : 'Send message')}
+          aria-label={isTextEmpty ? 'Open camera' : 'Send message'}
           className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 flex-shrink-0 cursor-pointer"
           style={{
             background: 'linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%)',
@@ -603,7 +588,7 @@ export default function MessageInput({
           }}
         >
           {isTextEmpty ? (
-            <Mic size={22} className="text-white" style={{ opacity: 0.55 }} />
+            <Camera size={22} className="text-white" />
           ) : (
             <Send size={20} className="text-white translate-x-[1px]" />
           )}

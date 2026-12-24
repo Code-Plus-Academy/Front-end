@@ -19,7 +19,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Check, X, BookOpen, Search, Trash2, ExternalLink, Eye, ThumbsUp, Download, Shield, Plus, Filter, MoreHorizontal, MessageSquare, Paperclip, Smile, Reply, Loader2, SlidersHorizontal, Pin, Clock, Lock, Users, Zap, Sparkles, Edit3, UserPlus, MessageCircle, Heart, Video, Phone, MoreVertical, CheckCheck } from 'lucide-react';
+import { ArrowLeft, Check, X, BookOpen, Search, Trash2, ExternalLink, Eye, ThumbsUp, Download, Shield, Plus, Filter, MoreHorizontal, MessageSquare, Paperclip, Smile, Reply, Loader2, SlidersHorizontal, Pin, Clock, Lock, Users, Zap, Sparkles, Edit3, UserPlus, MessageCircle, Heart, MoreVertical, CheckCheck } from 'lucide-react';
 
 function extractTargetFromSearch(search, pathname = '') {
   if (!search || typeof search !== 'string') return null;
@@ -223,7 +223,7 @@ function renderMessageSnippet(conv, T) {
     return (
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
         <IconSticker size={16} color={T.isDark ? '#94A3B8' : '#64748B'} />
-        <span>Sticker</span>
+        <span>Sent a sticker</span>
       </span>
     );
   }
@@ -258,6 +258,12 @@ function renderMessageSnippet(conv, T) {
         <span>Shared a post</span>
       </span>
     );
+  }
+  if (conv.last_message_type === 'media' || conv.last_message_type === 'image' || conv.last_message_type === 'photo') {
+    return <span>Photo</span>;
+  }
+  if (conv.last_message_type === 'voice' || conv.last_message_type === 'audio' || conv.last_message_type === 'voice_note') {
+    return <span>Voice note</span>;
   }
   if (conv.last_message) {
     return <span>{conv.last_message}</span>;
@@ -1117,13 +1123,16 @@ function ThreadPanel({ conversationId, onBack }) {
     >
       {/* Thread header */}
       <div style={{
-        padding: '10px 16px',
-        background: T.surface,
-        borderBottom: `1px solid ${T.cardBorder}`,
+        margin: '10px 12px 4px',
+        padding: '6px 8px 6px 6px',
+        background: T.isDark ? 'rgba(30,41,59,0.92)' : 'rgba(255,255,255,0.94)',
+        border: `1px solid ${T.cardBorder}`,
+        borderRadius: 9999,
+        boxShadow: '0 4px 18px rgba(15,23,42,0.08)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 10,
+        gap: 8,
         flexShrink: 0,
         zIndex: 10,
       }}>
@@ -1132,12 +1141,17 @@ function ThreadPanel({ conversationId, onBack }) {
             <button
               onClick={onBack}
               style={{
-                background: 'none',
-                border: 'none',
+                background: T.isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF',
+                border: `1px solid ${T.cardBorder}`,
                 cursor: 'pointer',
-                color: T.textMuted,
+                color: T.text,
                 display: 'flex',
-                padding: 4,
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: 40,
+                height: 40,
+                flexShrink: 0,
+                padding: 0,
                 borderRadius: '50%',
               }}
             >
@@ -1172,53 +1186,29 @@ function ThreadPanel({ conversationId, onBack }) {
                 <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: T.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{other.name}</div>
                 <div style={{
                   fontFamily: FONT.sans,
-                  fontSize: 11,
+                  fontSize: 11.5,
                   fontWeight: 500,
-                  color: '#22c55e',
+                  color: (other.is_active ?? other.isActive) ? '#16a34a' : T.textMuted,
                   display: 'flex',
                   alignItems: 'center',
                   gap: 4,
                 }}>
-                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#22c55e' }} />
-                  Active now
+                  {(other.is_active ?? other.isActive) ? 'Active now' : 'Offline'}
                 </div>
               </div>
             </Link>
           )}
         </div>
 
-        {/* Action icons: Video Call, Audio Call, Chat Wallpaper / More */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-          <button
-            type="button"
-            title="Video calls are not available on web yet"
-            disabled
-            aria-disabled="true"
-            style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', color: T.textMuted, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.15s' }}
-            className="hover:text-purple-400 hover:bg-black/5 dark:hover:bg-white/5"
-          >
-            <Video size={19} />
-          </button>
-          <button
-            type="button"
-            title="Voice calls are not available on web yet"
-            disabled
-            aria-disabled="true"
-            style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', color: T.textMuted, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.15s' }}
-            className="hover:text-purple-400 hover:bg-black/5 dark:hover:bg-white/5"
-          >
-            <Phone size={18} />
-          </button>
+        {/* Menu only — calls are not available on web, so no fake call icons (app parity) */}
           <button
             type="button"
             title="Chat Wallpaper & Settings"
             onClick={() => setShowWallpaperModal(true)}
-            style={{ width: 36, height: 36, borderRadius: '50%', background: 'transparent', border: 'none', color: T.textMuted, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.15s' }}
-            className="hover:text-purple-400 hover:bg-black/5 dark:hover:bg-white/5"
+            style={{ width: 40, height: 40, borderRadius: '50%', background: T.isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF', border: `1px solid ${T.cardBorder}`, color: T.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.15s', flexShrink: 0 }}
           >
             <MoreVertical size={19} />
           </button>
-        </div>
       </div>
 
       {/* Messages container with customizable wallpaper */}
@@ -1276,23 +1266,22 @@ function ThreadPanel({ conversationId, onBack }) {
               </div>
             )}
             <SwipeableMessageRow msg={msg} isMine={isMine} onReply={handleReply}>
-              {!isMine && <UserAvatar user={other} size={34} rounded="50%" />}
               <div style={{
-                maxWidth: isSticker ? 'fit-content' : (isGif ? '320px' : (isCustomAttachment ? (isCode ? '460px' : (isPoll ? '390px' : '370px')) : (hasUrl ? '380px' : (isEmojiOnly ? 'auto' : '72%')))),
+                maxWidth: isSticker ? 'fit-content' : (isGif ? '320px' : (isCustomAttachment ? (isCode ? '460px' : (isPoll ? '390px' : '370px')) : (hasUrl ? '380px' : (isEmojiOnly ? 'auto' : '78%')))),
                 width: isSticker ? 'fit-content' : (hasUrl || isCustomAttachment ? '100%' : 'auto'),
                 minWidth: 0,
-                padding: isSticker ? '0' : (isCustomAttachment ? '0' : (isEmojiOnly ? '2px 4px' : (isGif ? '0' : (hasUrl ? '8px 8px 10px 8px' : '12px 18px')))),
-                borderRadius: isSticker || isCustomAttachment ? '20px' : (isMine ? '20px 20px 4px 20px' : '20px 20px 20px 4px'),
+                padding: isSticker ? '0' : (isCustomAttachment ? '0' : (isGif ? '0' : (hasUrl ? '8px 8px 10px 8px' : '10px 14px'))),
+                borderRadius: isSticker || isCustomAttachment ? '18px' : (isMine ? '18px 18px 6px 18px' : '18px 18px 18px 6px'),
                 background: isSticker
                   ? 'transparent'
-                  : (isCustomAttachment || isEmojiOnly
+                  : (isCustomAttachment
                     ? 'transparent'
-                    : (isGif ? 'transparent' : (isMine ? `linear-gradient(135deg, ${T.accent || '#7c1cff'} 0%, #5d02ee 100%)` : (T.isDark ? 'rgba(30, 41, 59, 0.88)' : '#f1f5f9')))),
+                    : (isGif ? 'transparent' : (isMine ? 'linear-gradient(135deg, #2C6BED 0%, #2563EB 100%)' : (T.isDark ? 'rgba(30, 41, 59, 0.92)' : '#FFFFFF')))),
                 border: isSticker || isCustomAttachment || isGif || isEmojiOnly
                   ? 'none'
                   : (isMine ? '1px solid rgba(255, 255, 255, 0.18)' : `1px solid ${T.cardBorder}`),
                 color: isMine ? '#fff' : T.text,
-                fontSize: isEmojiOnly ? 40 : 14.5,
+                fontSize: isEmojiOnly ? 26 : 14.5,
                 lineHeight: isEmojiOnly ? 1.2 : 1.6,
                 boxShadow: isSticker || isCustomAttachment || isGif || isEmojiOnly
                   ? 'none'
@@ -1319,12 +1308,9 @@ function ThreadPanel({ conversationId, onBack }) {
                   <PollMessageCard attachment={attachment} isMine={isMine} />
                 ) : isSticker ? (
                   <div style={{
-                    padding: '8px 10px 6px 10px',
-                    borderRadius: 22,
-                    background: T.isDark ? 'rgba(30, 41, 59, 0.78)' : 'rgba(255, 255, 255, 0.88)',
-                    border: T.isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(0, 0, 0, 0.08)',
-                    backdropFilter: 'blur(16px)',
-                    boxShadow: '0 4px 20px rgba(0,0,0,0.12)',
+                    padding: 0,
+                    background: 'transparent',
+                    border: 'none',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: isMine ? 'flex-end' : 'flex-start',
@@ -1359,7 +1345,7 @@ function ThreadPanel({ conversationId, onBack }) {
                     onRetry={msg.status === 'failed' ? () => handleRetryMedia(msg) : undefined}
                   />
                 ) : isEmojiOnly ? (
-                  <div style={{ fontSize: 40, lineHeight: 1.2, letterSpacing: '0.05em' }}>
+                  <div style={{ fontSize: 26, lineHeight: 1.25, letterSpacing: '0.05em' }}>
                     {msg.body}
                   </div>
                 ) : (
@@ -1384,7 +1370,6 @@ function ThreadPanel({ conversationId, onBack }) {
                   </div>
                 )}
               </div>
-              {isMine && <UserAvatar user={user} size={34} rounded="50%" />}
             </SwipeableMessageRow>
             </div>
           );
@@ -1401,7 +1386,7 @@ function ThreadPanel({ conversationId, onBack }) {
         onSelectGif={handleSendGif}
         onSendMediaFile={handleSendMediaFile}
         onSendAttachment={handleSendAttachment}
-        placeholder="Type a message…"
+        placeholder="Message"
         isDark={T.isDark}
         themeAccent={T.accent}
       />
@@ -1542,7 +1527,7 @@ function ConversationCard({ conv, isActive, isPinned, onSelect, onTogglePin, T, 
           display: 'flex',
           alignItems: 'center',
           gap: 14,
-          padding: '12px 6px',
+          padding: '12px 0',
           borderRadius: 14,
           cursor: 'pointer',
           transition: 'background 0.15s ease',
@@ -1557,27 +1542,9 @@ function ConversationCard({ conv, isActive, isPinned, onSelect, onTogglePin, T, 
           if (!isActive) e.currentTarget.style.background = 'transparent';
         }}
       >
-        {/* Avatar with WhatsApp / Instagram Story Ring */}
+        {/* Plain circle avatar (app parity — no story ring) */}
         <div style={{ position: 'relative', flexShrink: 0 }}>
-          <div style={{
-            padding: 2.5,
-            borderRadius: '50%',
-            background: ringGradient,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-            <div style={{
-              padding: 2,
-              borderRadius: '50%',
-              background: T.isDark ? '#0F172A' : '#FFFFFF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-              <UserAvatar user={{ name: conv.other_name, username: conv.other_username, avatar_url: conv.other_avatar }} size={50} rounded="50%" />
-            </div>
-          </div>
+          <UserAvatar user={{ name: conv.other_name, username: conv.other_username, avatar_url: conv.other_avatar }} size={52} rounded="50%" />
           {isOnline && (
             <span
               style={{
@@ -1603,7 +1570,7 @@ function ConversationCard({ conv, isActive, isPinned, onSelect, onTogglePin, T, 
               <span style={{
                 fontFamily: FONT.display,
                 fontWeight: 700,
-                fontSize: 16,
+                fontSize: 15,
                 color: T.text,
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -1612,29 +1579,13 @@ function ConversationCard({ conv, isActive, isPinned, onSelect, onTogglePin, T, 
               }}>
                 {conv.other_name || conv.other_username}
               </span>
-              {conv.other_account_type && conv.other_account_type !== 'learner' && role?.label && (
-                <span style={{
-                  fontSize: 9,
-                  fontWeight: 700,
-                  background: role.bg || '#EDE9FE',
-                  color: role.text || '#7C3AED',
-                  border: `1px solid ${role.border || '#DDD6FE'}`,
-                  borderRadius: 6,
-                  padding: '1px 5px',
-                  fontFamily: FONT.mono,
-                  flexShrink: 0,
-                  letterSpacing: '0.04em'
-                }}>
-                  {role.label}
-                </span>
-              )}
             </div>
 
             <span style={{
               fontFamily: FONT.body,
               fontSize: 12,
               fontWeight: unread > 0 ? 600 : 400,
-              color: unread > 0 ? '#7C3AED' : (T.isDark ? '#94A3B8' : '#64748B'),
+              color: unread > 0 ? '#F59E0B' : (T.isDark ? '#94A3B8' : '#64748B'),
               flexShrink: 0
             }}>
               {formatChatTime(messageTime)}
@@ -1662,18 +1613,19 @@ function ConversationCard({ conv, isActive, isPinned, onSelect, onTogglePin, T, 
 
             {unread > 0 ? (
               <span style={{
-                width: 20,
-                height: 20,
-                borderRadius: '50%',
-                background: '#7C3AED',
-                color: '#FFFFFF',
+                minWidth: 22,
+                height: 22,
+                padding: '0 6px',
+                borderRadius: 9999,
+                background: '#F59E0B',
+                color: '#000000',
                 fontSize: 11,
                 fontWeight: 700,
                 fontFamily: FONT.body,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 2px 6px rgba(124, 58, 237, 0.4)',
+                boxShadow: '0 2px 6px rgba(245, 158, 11, 0.4)',
                 flexShrink: 0
               }}>
                 {unread}
@@ -3156,11 +3108,11 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
         className="mobile-chat-overlay"
         style={{
           position: 'fixed',
-          top: 64,
+          top: 0,
           left: 0,
           right: 0,
           bottom: 0,
-          zIndex: 9999,
+          zIndex: 99999,
           display: 'flex',
           flexDirection: 'column',
           boxSizing: 'border-box',
@@ -3176,250 +3128,65 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
     );
   }
 
-  // ── Mobile Inbox List ──
+  // ── Mobile Inbox List (app Messages grammar) ──
   return (
-    <div style={{ padding: '12px 16px 100px', position: 'relative' }}>
+    <div style={{ padding: '8px 16px 110px', position: 'relative' }}>
       {children}
 
-      {/* Search + Sliders Row */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', flex: 1 }}>
-          <Search size={17} color={T.isDark ? '#94A3B8' : '#9CA3AF'} style={{ position: 'absolute', left: 16, pointerEvents: 'none' }} />
-          <input
-            ref={headerInputRef}
-            type="text"
-            value={searchVal}
-            onChange={e => setSearchVal(e.target.value)}
-            onFocus={handleOpenSearch}
-            onClick={handleOpenSearch}
-            placeholder="Search messages or users..."
-            style={{
-              width: '100%',
-              height: 46,
-              background: T.isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF',
-              border: `1px solid ${T.isDark ? 'rgba(255,255,255,0.1)' : '#E5E7EB'}`,
-              borderRadius: 9999,
-              padding: '0 38px 0 44px',
-              fontSize: 14,
-              color: T.text,
-              outline: 'none',
-              fontFamily: FONT.body,
-              boxSizing: 'border-box',
-              boxShadow: T.isDark ? 'none' : '0 1px 4px rgba(0,0,0,0.02)',
-            }}
-          />
-          {searchVal && (
-            <button onClick={(e) => { e.stopPropagation(); setSearchVal(''); }} style={{ position: 'absolute', right: 14, background: 'none', border: 'none', cursor: 'pointer', color: T.textMuted, display: 'flex', padding: 0 }}>
-              <X size={16} />
-            </button>
-          )}
-        </div>
-        <button
-          onClick={handleOpenSearch}
-          aria-label="Filter"
-          style={{
-            width: 46,
-            height: 46,
-            borderRadius: 16,
-            background: T.isDark ? 'rgba(124, 58, 237, 0.15)' : '#F5F3FF',
-            border: `1px solid ${T.isDark ? 'rgba(124, 58, 237, 0.25)' : '#EDE9FE'}`,
-            color: '#7C3AED',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            flexShrink: 0,
-            transition: 'all 0.15s ease',
-          }}
-        >
-          <SlidersHorizontal size={19} color="#7C3AED" />
-        </button>
-      </div>
-
-      {/* Search dropdown results */}
-      {searchFocused && searchVal.trim() && (
-        <div ref={searchRef} style={{
-          position: 'absolute', top: 72, left: 16, right: 16,
-          background: T.isDark ? '#1E293B' : '#FFFFFF',
-          border: `1px solid ${T.isDark ? 'rgba(255,255,255,0.1)' : '#E2E8F0'}`,
-          borderRadius: 18, boxShadow: '0 12px 36px rgba(0,0,0,0.25)',
-          maxHeight: 280, overflowY: 'auto', zIndex: 200, padding: '6px 0',
-        }}>
-          {searchResults.length === 0 ? (
-            <div style={{ padding: '16px', color: T.textMuted, fontSize: 13, textAlign: 'center' }}>No members found</div>
-          ) : (
-            searchResults.map(dev => (
-              <div
-                key={dev.username}
-                onClick={() => handleSelectUser(dev)}
-                style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', cursor: 'pointer' }}
-                className="hover:bg-purple-500/10"
-              >
-                <UserAvatar user={{ name: dev.name, username: dev.username, avatar_url: dev.avatar_url }} size={38} rounded="50%" />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: T.text }}>{dev.name}</div>
-                  <div style={{ fontSize: 11, color: '#8B5CF6', fontFamily: FONT.mono }}>@{dev.username}</div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* Dual Segmented Tab Bar (Chats vs Requests) */}
-      <div style={{
-        display: 'flex',
-        background: T.isDark ? 'rgba(255,255,255,0.06)' : '#F1F3F9',
-        borderRadius: 9999,
-        padding: 4,
-        marginBottom: 16,
-      }}>
-        {/* Chats Tab */}
-        <button
-          onClick={() => setTab('chats')}
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            height: 44,
-            borderRadius: 9999,
-            border: 'none',
-            background: tab === 'chats' ? 'linear-gradient(90deg, #7C3AED 0%, #6366F1 100%)' : 'transparent',
-            color: tab === 'chats' ? '#FFFFFF' : (T.isDark ? '#94A3B8' : '#475569'),
-            fontFamily: FONT.display,
-            fontWeight: 700,
-            fontSize: 14,
-            cursor: 'pointer',
-            transition: 'all 0.18s ease',
-            boxShadow: tab === 'chats' ? '0 6px 20px rgba(124, 58, 237, 0.35)' : 'none',
-          }}
-        >
-          <MessageCircle size={18} color={tab === 'chats' ? '#FFFFFF' : (T.isDark ? '#94A3B8' : '#64748B')} />
-          <span>Chats</span>
-        </button>
-
-        {/* Requests Tab */}
-        <button
-          onClick={() => setTab('requests')}
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            height: 44,
-            borderRadius: 9999,
-            border: 'none',
-            background: tab === 'requests' ? 'linear-gradient(90deg, #7C3AED 0%, #6366F1 100%)' : 'transparent',
-            color: tab === 'requests' ? '#FFFFFF' : (T.isDark ? '#94A3B8' : '#475569'),
-            fontFamily: FONT.display,
-            fontWeight: 700,
-            fontSize: 14,
-            cursor: 'pointer',
-            transition: 'all 0.18s ease',
-            boxShadow: tab === 'requests' ? '0 6px 20px rgba(124, 58, 237, 0.35)' : 'none',
-            position: 'relative',
-          }}
-        >
-          <UserPlus size={18} color={tab === 'requests' ? '#FFFFFF' : (T.isDark ? '#94A3B8' : '#64748B')} />
-          <span>Requests</span>
-          {requests.length > 0 && (
-            <span style={{
-              background: tab === 'requests' ? '#FFFFFF' : '#7C3AED',
-              color: tab === 'requests' ? '#6D28D9' : '#FFFFFF',
-              fontSize: 10,
-              fontWeight: 800,
-              padding: '1px 6px',
-              borderRadius: 999,
-              fontFamily: FONT.mono,
-            }}>
-              {requests.length}
-            </span>
-          )}
-        </button>
-      </div>
-
-      {/* Filter Chips Row on Mobile */}
-      {tab === 'chats' && (
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          overflowX: 'auto',
-          scrollbarWidth: 'none',
-          WebkitOverflowScrolling: 'touch',
-          marginBottom: 16,
-          paddingBottom: 2,
-        }}>
-          {[
-            { id: 'all', label: 'All' },
-            { id: 'unread', label: 'Unread', count: totalUnread },
-            { id: 'direct', label: 'Direct' },
-          ].map(chip => {
-            const isChipActive = activeChip === chip.id;
-            return (
-              <button
-                key={chip.id}
-                onClick={() => setActiveChip(chip.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '7px 18px',
-                  borderRadius: 9999,
-                  border: isChipActive ? 'none' : `1px solid ${T.isDark ? 'rgba(255,255,255,0.1)' : '#E5E7EB'}`,
-                  background: isChipActive ? 'linear-gradient(135deg, #7C3AED 0%, #6366F1 100%)' : (T.isDark ? 'rgba(255,255,255,0.05)' : '#FFFFFF'),
-                  color: isChipActive ? '#FFFFFF' : (T.isDark ? '#CBD5E1' : '#475569'),
-                  fontFamily: FONT.body,
-                  fontWeight: isChipActive ? 700 : 600,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  transition: 'all 0.15s ease',
-                  boxShadow: isChipActive ? '0 4px 12px rgba(124, 58, 237, 0.28)' : 'none',
-                }}
-              >
-                <span>{chip.label}</span>
-                {chip.count > 0 && (
-                  <span style={{
-                    fontSize: 10.5,
-                    fontFamily: FONT.mono,
-                    fontWeight: 800,
-                    background: isChipActive ? '#FFFFFF' : '#7C3AED',
-                    color: isChipActive ? '#6D28D9' : '#FFFFFF',
-                    borderRadius: 999,
-                    padding: '0 6px',
-                  }}>
-                    {chip.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-          <button
-            onClick={handleOpenSearch}
-            aria-label="Add or search"
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: '50%',
-              border: `1px solid ${T.isDark ? 'rgba(255,255,255,0.1)' : '#E5E7EB'}`,
-              background: T.isDark ? 'rgba(255,255,255,0.05)' : '#FFFFFF',
-              color: T.isDark ? '#CBD5E1' : '#475569',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              flexShrink: 0,
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <Plus size={16} />
+      {/* App header: Messages title + search + compose */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <h1 style={{
+          margin: 0,
+          fontFamily: FONT.display,
+          fontSize: 26,
+          fontWeight: 800,
+          letterSpacing: '-0.5px',
+          background: 'linear-gradient(90deg, #7C3AED 0%, #2563EB 55%, #06B6D4 100%)',
+          WebkitBackgroundClip: 'text',
+          backgroundClip: 'text',
+          color: 'transparent',
+        }}>Messages</h1>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button onClick={handleOpenSearch} aria-label="Search messages" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? '#1E1E2E' : '#F1F5F9', color: T.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+            <Search size={20} />
+          </button>
+          <button onClick={handleOpenSearch} aria-label="New message" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? 'rgba(124,58,237,0.22)' : 'rgba(124,58,237,0.12)', color: '#7C3AED', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+            <Edit3 size={20} />
           </button>
         </div>
-      )}
+      </div>
+
+      {/* App chips: All / Unread / Direct / Requests (no Groups — backend has no group model) */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, overflowX: 'auto', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', marginBottom: 8, paddingBottom: 2 }}>
+        {[
+          { id: 'all', label: 'All' },
+          { id: 'unread', label: 'Unread', count: totalUnread },
+          { id: 'direct', label: 'Direct' },
+          { id: 'requests', label: 'Requests', count: requests.length },
+        ].map(chip => {
+          const isChipActive = chip.id === 'requests' ? tab === 'requests' : (tab === 'chats' && activeChip === chip.id);
+          return (
+            <button
+              key={chip.id}
+              onClick={() => { if (chip.id === 'requests') setTab('requests'); else { setTab('chats'); setActiveChip(chip.id); } }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 6,
+                padding: '6px 14px', borderRadius: 18,
+                border: isChipActive ? 'none' : `1px solid ${T.isDark ? 'rgba(255,255,255,0.12)' : '#E5E7EB'}`,
+                background: isChipActive ? '#7C3AED' : (T.isDark ? 'rgba(255,255,255,0.05)' : '#F8FAFC'),
+                color: isChipActive ? '#FFFFFF' : (T.isDark ? '#CBD5E1' : '#334155'),
+                fontFamily: FONT.body, fontWeight: isChipActive ? 700 : 600, fontSize: 12.5,
+                cursor: 'pointer', flexShrink: 0, transition: 'all 0.15s ease',
+              }}
+            >
+              <span>{chip.label}</span>
+              {chip.count > 0 && (
+                <span style={{ fontSize: 10.5, fontFamily: FONT.mono, fontWeight: 800, background: '#F59E0B', color: '#000000', borderRadius: 999, padding: '0 6px' }}>{chip.count}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
 
       {/* Conversation List */}
       {tab === 'chats' ? (
@@ -3498,30 +3265,6 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
         )
       )}
 
-      {/* Floating Action Button (FAB) — WhatsApp style Circular Purple Gradient */}
-      <button
-        className="fab"
-        onClick={handleOpenSearch}
-        aria-label="New Message"
-        style={{
-          position: 'fixed',
-          bottom: 92,
-          right: 20,
-          width: 58,
-          height: 58,
-          borderRadius: '50%',
-          background: 'linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%)',
-          border: 'none',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          boxShadow: '0 8px 24px rgba(124, 58, 237, 0.45)',
-          zIndex: 60,
-        }}
-      >
-        <Edit3 size={24} color="#FFFFFF" strokeWidth={2.2} />
-      </button>
     </div>
   );
 }
