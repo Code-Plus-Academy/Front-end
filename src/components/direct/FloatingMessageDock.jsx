@@ -126,7 +126,12 @@ export default function FloatingMessageDock() {
         data = res?.data || null;
       }
       if (data) {
-        setMessages(data.messages || []);
+        setMessages((prev) => {
+          const serverMessages = data.messages || [];
+          const serverIds = new Set(serverMessages.map((m) => m.id));
+          const pendingLocal = prev.filter((m) => typeof m.id === 'string' && m.id.startsWith('temp') && !serverIds.has(m.id));
+          return pendingLocal.length ? [...serverMessages, ...pendingLocal] : serverMessages;
+        });
         setActiveConvData(data.other_user || null);
         if (isInitial) {
           requestAnimationFrame(() => {

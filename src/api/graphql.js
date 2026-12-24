@@ -2008,24 +2008,23 @@ export async function toggleGraphQLVideoCommentLike(commentId) {
  * Fetch direct messaging inbox conversations
  */
 export async function getGraphQLDirectInbox({ since = null } = {}) {
-  try {
-    const res = await api.get('/direct/inbox');
-    return res.data || { conversations: [] };
-  } catch (err) {
-    return { conversations: [] };
-  }
+  // NOTE: despite the historical name this is the REST direct API
+  // (GET /api/direct/inbox in Back-end/backend/routes/direct.js).
+  // Errors are NOT swallowed into an empty inbox: callers already have
+  // catch/fallback handling, and a failed load must not look like
+  // "no conversations".
+  const res = await api.get('/direct/inbox', {
+    params: since ? { since } : undefined,
+  });
+  return res.data || { conversations: [] };
 }
 
 /**
  * Fetch pending direct message requests
  */
 export async function getGraphQLDirectRequests() {
-  try {
-    const res = await api.get('/direct/requests');
-    return res.data || { requests: [] };
-  } catch (err) {
-    return { requests: [] };
-  }
+  const res = await api.get('/direct/requests');
+  return res.data || { requests: [] };
 }
 
 /**
@@ -2033,12 +2032,15 @@ export async function getGraphQLDirectRequests() {
  */
 export async function getGraphQLDirectConversation(id, { after = null, before = null, limit = 50 } = {}) {
   if (!id) return null;
-  try {
-    const res = await api.get(`/direct/${id}`);
-    return res.data;
-  } catch (err) {
-    return null;
-  }
+  // Forward the pagination cursors the backend actually supports
+  // (GET /api/direct/:conversationId?after&before&limit); they were
+  // previously accepted here and silently dropped.
+  const params = {};
+  if (after) params.after = after;
+  if (before) params.before = before;
+  if (limit) params.limit = limit;
+  const res = await api.get(`/direct/${id}`, { params });
+  return res.data;
 }
 
 /**
@@ -2068,7 +2070,11 @@ export async function startGraphQLDirectMessage({ toUsername, message, type = 't
     link_preview: linkPreview || undefined,
     reply_to: replyTo || undefined,
   };
-  const res = await api.post('/direct/start', payload);
+  // Backend route is POST /api/direct/new (routes/direct.js). The old
+  // '/direct/start' path matched POST /direct/:conversationId with
+  // conversationId='start' and always 404'd, so starting a new chat
+  // from web (Network, ShareSheet, story reply) never worked.
+  const res = await api.post('/direct/new', payload);
   return res.data;
 }
 

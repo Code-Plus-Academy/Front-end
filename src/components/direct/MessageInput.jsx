@@ -246,6 +246,9 @@ export default function MessageInput({
   const handleSend = (e) => {
     if (e) e.preventDefault();
     if (!text.trim() || disabled) return;
+    // Backend rejects bodies over 2000 chars (MESSAGE_TOO_LONG); surface
+    // that here instead of clearing the box and failing silently.
+    if (text.trim().length > 2000) return;
 
     const messageToSend = text.trim();
     setText('');
@@ -493,6 +496,11 @@ export default function MessageInput({
       )}
 
       {/* ── 4. Main Floating Curved WhatsApp Input Bar ─────────────────────── */}
+      {text.length > 1800 && (
+        <div style={{ textAlign: 'right', fontSize: 11, margin: '0 6px 4px', color: text.trim().length > 2000 ? '#f87171' : '#94a3b8' }}>
+          {text.trim().length}/2000{text.trim().length > 2000 ? ' — too long to send' : ''}
+        </div>
+      )}
       <form
         onSubmit={handleSend}
         className="whatsapp-floating-bar flex items-end gap-2 w-full"
@@ -583,8 +591,9 @@ export default function MessageInput({
         {/* Right Standalone Circular Floating Action Button (Mic / Send) */}
         <button
           type="submit"
-          disabled={disabled}
-          aria-label={isTextEmpty ? 'Voice message' : 'Send message'}
+          disabled={disabled || isTextEmpty || text.trim().length > 2000}
+          title={isTextEmpty ? 'Voice messages are not available on web yet' : (text.trim().length > 2000 ? 'Message is over the 2000 character limit' : 'Send message')}
+          aria-label={isTextEmpty ? 'Voice messages are not available on web yet' : 'Send message'}
           className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 flex-shrink-0 cursor-pointer"
           style={{
             background: 'linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%)',
@@ -594,7 +603,7 @@ export default function MessageInput({
           }}
         >
           {isTextEmpty ? (
-            <Mic size={22} className="text-white" />
+            <Mic size={22} className="text-white" style={{ opacity: 0.55 }} />
           ) : (
             <Send size={20} className="text-white translate-x-[1px]" />
           )}
