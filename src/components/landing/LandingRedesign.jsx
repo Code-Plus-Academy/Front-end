@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FEED_SHOT, NOTES_SHOT, QUICK_SHOT } from './shots';
 
-const INK='#0A0A0A', PURPLE='#6D28D9', LINE='#D9D9DE', PAPER='#F7F7F5', MONO='ui-monospace,SFMono-Regular,Menlo,monospace';
+const INK='#1F2430', PURPLE='#8B3DFF', LINE='#E8E2F2', PAPER='#FFFBF4', GRAD='linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6)', GRADT={background:GRAD,WebkitBackgroundClip:'text',backgroundClip:'text',color:'transparent'}, MONO='ui-monospace,SFMono-Regular,Menlo,monospace';
 const STEPS=[
  {k:'Share',t:'Notes leave the drawer.',d:'Three students, three notebooks. One tap each, and the notes stop living in a drawer — they enter one shared library.',img:NOTES_SHOT},
  {k:'Organise',t:'Filed where you will find them.',d:'Subject, chapter, topic. The note is shelved by what it teaches, not by who uploaded it or when.',img:NOTES_SHOT},
@@ -27,19 +27,19 @@ const CSS=`
 .fg *{box-sizing:border-box}.fg a{text-decoration:none;color:inherit}
 .fg-frame{max-width:1440px;margin:0 auto;border-left:1px solid ${LINE};border-right:1px solid ${LINE};position:relative}
 .fg-gridbg{background-image:linear-gradient(to right,rgba(10,10,10,.045) 1px,transparent 1px);background-size:calc(100%/12) 100%}
-.fg-eyebrow{font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#444}
+.fg-eyebrow{font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#7A6AA0}
 .fg-h1{font-size:72px;line-height:1.02;letter-spacing:-.03em;font-weight:600;margin:0}
 .fg-h2{font-size:64px;line-height:1.05;letter-spacing:-.025em;font-weight:600;margin:0}
 .fg-body{font-size:18px;line-height:1.6;color:#1A1A1A}
-.fg-btn{display:inline-flex;align-items:center;height:56px;padding:0 28px;background:${PURPLE};color:#fff!important;font-family:${MONO};font-size:13px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;border:1px solid ${PURPLE}}
-.fg-btn2{display:inline-flex;align-items:center;height:56px;padding:0 28px;background:#fff;color:${INK}!important;font-family:${MONO};font-size:13px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;border:1px solid ${INK}}
+.fg-btn{display:inline-flex;align-items:center;height:56px;padding:0 30px;background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff!important;font-size:16px;font-weight:700;white-space:nowrap;border:none;border-radius:16px;box-shadow:0 10px 28px rgba(139,61,255,.30)}
+.fg-btn2{display:inline-flex;align-items:center;height:56px;padding:0 30px;background:#fff;color:${INK}!important;font-size:16px;font-weight:600;white-space:nowrap;border:1px solid ${LINE};border-radius:16px}
 .fg-navlink{display:flex;align-items:center;height:64px;padding:0 24px;border-left:1px solid ${LINE};font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .fg-navlink:hover{background:${PAPER}}
 @media(max-width:1023px){.fg-h1{font-size:48px}.fg-h2{font-size:40px}.fg-hero{grid-template-columns:1fr!important}.fg-navlinks{display:none!important}.fg-flow{grid-template-columns:1fr!important}.fg-cards{grid-template-columns:1fr!important}.fg-compare{grid-template-columns:1fr!important}.fg-footer{grid-template-columns:1fr 1fr!important}.fg-stats{grid-template-columns:1fr 1fr!important}}
 @keyframes fg-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @keyframes fg-fadeup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fg-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
-@keyframes fg-pulse-dot{0%,100%{box-shadow:0 0 0 0 rgba(109,40,217,.45)}50%{box-shadow:0 0 0 10px rgba(109,40,217,0)}}
+@keyframes fg-pulse-dot{0%,100%{box-shadow:0 0 0 0 rgba(139,61,255,.45)}50%{box-shadow:0 0 0 10px rgba(255,61,166,0)}}
 .fg-marquee-track{display:flex;width:max-content;animation:fg-marquee 28s linear infinite}
 .fg-marquee-track:hover{animation-play-state:paused}
 .fg-step-anim{animation:fg-fadeup .45s ease both}
@@ -51,7 +51,7 @@ const CSS=`
 @media(prefers-reduced-motion:reduce){.fg-marquee-track,.fg-float,.fg-step-anim{animation:none}}
 @media(max-width:560px){.fg-h1{font-size:40px}.fg-h2{font-size:34px}}
 `;
-function Wordmark({light}){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:4,display:'block'}}/><span style={{fontSize:20,fontWeight:700,letterSpacing:'-.02em',color:light?'#fff':INK}}>FocusGram</span></a>)}
+function Wordmark({light}){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><span style={{fontSize:20,fontWeight:700,letterSpacing:'-.02em',color:light?'#fff':INK}}>Focus<span style={light?{}:GRADT}>Gram</span></span></a>)}
 function Nav(){
  const [open,setOpen]=useState(false);
  const links=[['Notes','/notes'],['Explore','/explore'],['Articles','/articles'],['Download','/download']];
@@ -62,7 +62,7 @@ function Nav(){
     {links.map(([l,h])=><a key={h} href={h} className="fg-navlink">{l}</a>)}
     <a href="/login" className="fg-navlink">Log in</a>
    </nav>
-   <a href="/register" style={{marginLeft:'auto',display:'flex',alignItems:'center',padding:'0 28px',background:PURPLE,color:'#fff',fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',whiteSpace:'nowrap'}}>Start learning</a>
+   <a href="/register" style={{marginLeft:'auto',display:'flex',alignItems:'center',padding:'0 28px',background:GRAD,color:'#fff',fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',whiteSpace:'nowrap'}}>Start learning</a>
    <button onClick={()=>setOpen(!open)} aria-label="Menu" aria-expanded={open} style={{width:64,border:'none',borderLeft:`1px solid ${LINE}`,background:'#fff',fontSize:20,cursor:'pointer'}}>{open?'✕':'☰'}</button>
   </div>
   {open&&<nav style={{borderTop:`1px solid ${LINE}`,background:'#fff'}}>{links.concat([['Log in','/login']]).map(([l,h])=><a key={h} href={h} style={{display:'block',padding:'16px 24px',borderBottom:`1px solid ${LINE}`,fontFamily:MONO,fontSize:13,letterSpacing:'.12em',textTransform:'uppercase'}}>{l}</a>)}</nav>}
@@ -73,19 +73,19 @@ function Hero(){
   <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',minHeight:720}}>
    <div style={{gridColumn:'1 / span 6',padding:'96px 48px 64px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0}}>
     <p className="fg-eyebrow" style={{margin:0}}>For students across India</p>
-    <h1 className="fg-h1" style={{marginTop:28,maxWidth:680}}>Open your phone to learn. <span style={{color:PURPLE}}>Stay with it.</span></h1>
+    <h1 className="fg-h1" style={{marginTop:28,maxWidth:680}}>Open your phone to learn. <span style={GRADT}>Stay with it.</span></h1>
     <p className="fg-body" style={{marginTop:28,maxWidth:560}}>You came for one chapter, one concept, one note. FocusGram keeps the feed, the videos and your study circle pointed at that — so the scroll works for your goal, not against it.</p>
-    <div style={{marginTop:40,display:'flex',gap:0,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Start learning free</a><a href="/explore" className="fg-btn2" style={{borderLeft:'none'}}>See what students share</a></div>
+    <div style={{marginTop:40,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Start learning free</a><a href="/explore" className="fg-btn2">See what students share</a></div>
    </div>
    <div style={{gridColumn:'7 / span 6',position:'relative',minHeight:560,overflow:'hidden',borderLeft:`1px solid ${LINE}`}}>
-    <img src={FEED_SHOT} alt="FocusGram feed — real app screen" className="fg-float" style={{position:'absolute',left:'8%',top:64,width:330,border:`1px solid ${INK}`,display:'block'}}/>
-    <img src={NOTES_SHOT} alt="FocusGram Notes — real app screen" className="fg-float" style={{animationDelay:'-2s',position:'absolute',left:'46%',top:150,width:330,border:`1px solid ${INK}`,display:'block'}}/>
-    <img src={QUICK_SHOT} alt="FocusGram Quick Bites — real app screen" className="fg-float" style={{animationDelay:'-4s',position:'absolute',right:-70,top:40,width:300,border:`1px solid ${INK}`,display:'block'}}/>
+    <img src={FEED_SHOT} alt="FocusGram feed — real app screen" className="fg-float" style={{position:'absolute',left:'8%',top:64,width:330,border:`1px solid ${LINE}`,borderRadius:24,boxShadow:'0 24px 60px rgba(59,91,255,.18)',display:'block'}}/>
+    <img src={NOTES_SHOT} alt="FocusGram Notes — real app screen" className="fg-float" style={{animationDelay:'-2s',position:'absolute',left:'46%',top:150,width:330,border:`1px solid ${LINE}`,borderRadius:24,boxShadow:'0 24px 60px rgba(59,91,255,.18)',display:'block'}}/>
+    <img src={QUICK_SHOT} alt="FocusGram Quick Bites — real app screen" className="fg-float" style={{animationDelay:'-4s',position:'absolute',right:-70,top:40,width:300,border:`1px solid ${LINE}`,borderRadius:24,boxShadow:'0 24px 60px rgba(59,91,255,.18)',display:'block'}}/>
    </div>
   </div>
   <div style={{overflow:'hidden',borderTop:`1px solid ${LINE}`,background:'#fff'}} aria-label="FocusGram features">
    <div className="fg-marquee-track">
-    {[0,1].map(copy=>(<div key={copy} aria-hidden={copy===1} style={{display:'flex'}}>{['NOTES','QUICK BITES','DEEP BITES','ARTICLES','STUDY CIRCLE','SEARCH','REVISION','YOUR GOAL'].map(x=>(<div key={x} style={{padding:'20px 40px',borderLeft:`1px solid ${LINE}`,fontFamily:MONO,fontSize:12,letterSpacing:'.14em',whiteSpace:'nowrap'}}>{x}&nbsp;&nbsp;<span style={{color:PURPLE}}>●</span></div>))}</div>))}
+    {[0,1].map(copy=>(<div key={copy} aria-hidden={copy===1} style={{display:'flex'}}>{['NOTES','QUICK BITES','DEEP BITES','ARTICLES','STUDY CIRCLE','SEARCH','REVISION','YOUR GOAL'].map(x=>(<div key={x} style={{padding:'20px 40px',borderLeft:`1px solid ${LINE}`,fontFamily:MONO,fontSize:12,letterSpacing:'.14em',whiteSpace:'nowrap'}}>{x}&nbsp;&nbsp;<span style={GRADT}>●</span></div>))}</div>))}
    </div>
   </div>
  </section>);
@@ -96,8 +96,8 @@ function Benefits(){
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>One app for the moment you open your phone to learn something.</h2></div>
   <div className="fg-cards" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',borderTop:`1px solid ${LINE}`}}>
    {BENEFITS.map((b,i)=>(<article key={b.k} className="fg-card" style={{borderLeft:i?`1px solid ${LINE}`:'none',display:'flex',flexDirection:'column'}}>
-    <div style={{height:380,overflow:'hidden',background:PAPER,borderBottom:`1px solid ${LINE}`}}><img src={b.img} alt={b.alt} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top',display:'block'}}/></div>
-    <div style={{padding:32}}><p className="fg-eyebrow" style={{color:PURPLE}}>{b.k}</p>
+    <div style={{height:380,overflow:'hidden',background:PAPER,borderBottom:`1px solid ${LINE}`,margin:20,marginBottom:0,borderRadius:16}}><img src={b.img} alt={b.alt} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top',display:'block'}}/></div>
+    <div style={{padding:32}}><p className="fg-eyebrow" style={GRADT}>{b.k}</p>
     <h3 style={{fontSize:26,lineHeight:1.2,margin:'14px 0 0',letterSpacing:'-.01em'}}>{b.t}</h3>
     <p style={{fontSize:16,lineHeight:1.65,color:'#222',marginTop:12}}>{b.d}</p><p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',color:PURPLE,marginTop:20}}>EXPLORE <span className="fg-arrow">→</span></p></div>
    </article>))}
@@ -130,25 +130,25 @@ function KnowledgeFlow(){
        <p style={{fontFamily:MONO,fontSize:14,letterSpacing:'.14em',color:PURPLE,margin:0}}>0{step+1} / 06 — {s.k.toUpperCase()}</p>
        <h2 className="fg-h2" style={{marginTop:20}}>{s.t}</h2>
        <p className="fg-body" style={{marginTop:24,maxWidth:520}}>{s.d}</p>
-       <div style={{marginTop:40,height:4,background:'#E4E4E8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${(prog/5)*100}%`,background:PURPLE}}/></div>
-       <div style={{display:'flex',gap:0,marginTop:24}}>
-        <button onClick={()=>go(Math.max(0,step-1))} disabled={step===0} style={{height:52,padding:'0 24px',background:'#fff',border:`1px solid ${INK}`,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',cursor:'pointer',opacity:step===0?.4:1}}>← PREV</button>
-        <button onClick={()=>go(Math.min(5,step+1))} disabled={step===5} style={{height:52,padding:'0 24px',background:'#fff',border:`1px solid ${INK}`,borderLeft:'none',fontFamily:MONO,fontSize:12,letterSpacing:'.12em',cursor:'pointer',opacity:step===5?.4:1}}>NEXT →</button>
-        <div style={{display:'flex',alignItems:'center',gap:8,marginLeft:24}}>{STEPS.map((x,i)=>(<button key={x.k} onClick={()=>go(i)} aria-label={`Step ${i+1}: ${x.k}`} style={{width:i===step?26:10,height:10,borderRadius:5,border:`1px solid ${INK}`,background:i===step?PURPLE:'#fff',cursor:'pointer',padding:0,transition:'all .3s ease'}}/>))}</div>
+       <div style={{marginTop:40,height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${(prog/5)*100}%`,background:GRAD,borderRadius:99}}/></div>
+       <div style={{display:'flex',gap:10,marginTop:24,flexWrap:'wrap'}}>
+        <button onClick={()=>go(Math.max(0,step-1))} disabled={step===0} style={{height:52,padding:'0 24px',background:'#fff',border:`1px solid ${LINE}`,borderRadius:14,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',cursor:'pointer',opacity:step===0?.4:1}}>← PREV</button>
+        <button onClick={()=>go(Math.min(5,step+1))} disabled={step===5} style={{height:52,padding:'0 24px',background:'#fff',border:`1px solid ${LINE}`,borderRadius:14,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',cursor:'pointer',opacity:step===5?.4:1}}>NEXT →</button>
+        <div style={{display:'flex',alignItems:'center',gap:8,marginLeft:24}}>{STEPS.map((x,i)=>(<button key={x.k} onClick={()=>go(i)} aria-label={`Step ${i+1}: ${x.k}`} style={{width:i===step?26:10,height:10,borderRadius:5,border:`1px solid ${INK}`,background:i===step?GRAD:'#fff',cursor:'pointer',padding:0,transition:'all .3s ease'}}/>))}</div>
        </div>
-       {!pinned&&<ol style={{marginTop:32,padding:0,listStyle:'none'}}>{STEPS.map((x,i)=>(<li key={x.k}><button onClick={()=>setProg(i)} style={{width:'100%',textAlign:'left',padding:'14px 16px',background:i===step?'#fff':'transparent',border:`1px solid ${LINE}`,borderTop:i?'none':`1px solid ${LINE}`,fontSize:15,cursor:'pointer'}}>0{i+1} {x.k} — {x.t}</button></li>))}</ol>}
+       {!pinned&&<ol style={{marginTop:32,padding:0,listStyle:'none'}}>{STEPS.map((x,i)=>(<li key={x.k}><button onClick={()=>setProg(i)} style={{width:'100%',textAlign:'left',padding:'14px 16px',background:i===step?'#fff':'transparent',borderRadius:12,border:`1px solid ${LINE}`,borderTop:i?'none':`1px solid ${LINE}`,fontSize:15,cursor:'pointer'}}>0{i+1} {x.k} — {x.t}</button></li>))}</ol>}
       </div>
-      <div style={{position:'relative',height:'min(62vh,600px)',minHeight:440,border:`1px solid ${INK}`,background:'#fff',overflow:'hidden'}}>
+      <div style={{position:'relative',height:'min(62vh,600px)',minHeight:440,border:`1px solid ${LINE}`,borderRadius:20,background:'#fff',overflow:'hidden',boxShadow:'0 20px 50px rgba(139,61,255,.12)'}}>
        <div key={s.k} className="fg-step-anim" style={{position:'absolute',inset:0,opacity:1}}>
         <img src={s.img} alt={`FocusGram app screen — ${s.k}`} style={{position:'absolute',right:0,top:0,height:'100%',width:'58%',objectFit:'cover',objectPosition:'top',display:'block'}}/>
-        <div style={{position:'absolute',left:32,top:32,background:'#fff',border:`1px solid ${INK}`,padding:'20px 24px',maxWidth:300}}>
+        <div style={{position:'absolute',left:32,top:32,background:'#fff',border:`1px solid ${LINE}`,borderRadius:16,padding:'20px 24px',boxShadow:'0 12px 32px rgba(31,36,48,.10)',maxWidth:300}}>
          <p className="fg-eyebrow" style={{color:PURPLE,margin:0}}>0{step+1} — {s.k}</p>
          <p style={{fontSize:22,fontWeight:600,lineHeight:1.25,margin:'10px 0 0'}}>{s.t}</p>
         </div>
        </div>
-       <div style={{position:'absolute',left:0,right:0,top:'62%',height:2,background:PURPLE}}/>
-       <div style={{position:'absolute',top:'62%',left:`calc(${8+(prog/5)*84}% - 8px)`,width:16,height:16,marginTop:-7,borderRadius:'50%',background:PURPLE,border:'3px solid #fff',animation:'fg-pulse-dot 1.6s ease-in-out infinite'}}/>
-       <div style={{position:'absolute',left:32,bottom:24,display:'flex',gap:6}}>{STEPS.map((x,i)=>(<span key={x.k} style={{width:34,height:4,background:i<=step?PURPLE:'#E4E4E8',transition:'background .3s ease'}}/>))}</div>
+       <div style={{position:'absolute',left:0,right:0,top:'62%',height:3,borderRadius:99,background:GRAD}}/>
+       <div style={{position:'absolute',top:'62%',left:`calc(${8+(prog/5)*84}% - 8px)`,width:16,height:16,marginTop:-7,borderRadius:'50%',background:GRAD,border:'3px solid #fff',animation:'fg-pulse-dot 1.6s ease-in-out infinite'}}/>
+       <div style={{position:'absolute',left:32,bottom:24,display:'flex',gap:6}}>{STEPS.map((x,i)=>(<span key={x.k} style={{width:34,height:5,borderRadius:99,background:i<=step?GRAD:'#EFE9F8',transition:'background .3s ease'}}/>))}</div>
       </div>
      </div>
     </div>
@@ -169,7 +169,7 @@ function Stats(){
  return(<section className="fg-frame" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div className="fg-stats" style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)'}}>
    {items.map(([n,d],i)=>(<div key={n+d} style={{padding:'56px 32px',borderLeft:i?`1px solid ${LINE}`:'none'}}>
-    <p style={{fontSize:72,fontWeight:600,letterSpacing:'-.03em',margin:0,color:PURPLE}}><Counter to={n}/></p>
+    <p style={{fontSize:72,fontWeight:600,letterSpacing:'-.03em',margin:0,...GRADT}}><Counter to={n}/></p>
     <p style={{fontSize:16,lineHeight:1.6,color:'#222',marginTop:16}}>{d}</p></div>))}
   </div>
  </section>);
@@ -182,8 +182,8 @@ function Compare(){
   <div className="fg-compare" style={{display:'grid',gridTemplateColumns:'1fr 1fr',borderTop:`1px solid ${LINE}`}}>
    <div style={{padding:48,background:PAPER}}><p className="fg-eyebrow">Without FocusGram</p>
     <ul style={{listStyle:'none',padding:0,margin:'32px 0 0'}}>{rows.map(([a])=>(<li key={a} style={{padding:'18px 0',borderTop:`1px solid ${LINE}`,fontSize:18,color:'#555'}}>—&nbsp;&nbsp;{a}</li>))}</ul></div>
-   <div style={{padding:48,borderLeft:`1px solid ${LINE}`}}><p className="fg-eyebrow" style={{color:PURPLE}}>With FocusGram</p>
-    <ul style={{listStyle:'none',padding:0,margin:'32px 0 0'}}>{rows.map(([,b])=>(<li key={b} style={{padding:'18px 0',borderTop:`1px solid ${LINE}`,fontSize:18,fontWeight:500}}>✓&nbsp;&nbsp;{b}</li>))}</ul></div>
+   <div style={{padding:48,borderLeft:`1px solid ${LINE}`,background:'linear-gradient(160deg,#F2FBFF,#FFF5FA)'}}><p className="fg-eyebrow" style={GRADT}>With FocusGram</p>
+    <ul style={{listStyle:'none',padding:0,margin:'32px 0 0'}}>{rows.map(([,b])=>(<li key={b} style={{padding:'18px 0',borderTop:`1px solid ${LINE}`,fontSize:18,fontWeight:500}}><span style={GRADT}>✓</span>&nbsp;&nbsp;{b}</li>))}</ul></div>
   </div>
   <p style={{padding:'24px 64px',margin:0,borderTop:`1px solid ${LINE}`,fontSize:14,color:'#444'}}>Creator Studio is available in an early, basic form for uploading and managing content — improving in the open, described honestly.</p>
  </section>);
@@ -193,7 +193,7 @@ function Faq(){
  return(<section className="fg-frame" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div style={{padding:'96px 64px'}}><p className="fg-eyebrow">FAQ</p>
   <h2 className="fg-h2" style={{marginTop:24}}>Questions, answered plainly</h2>
-  <div style={{marginTop:56,borderTop:`1px solid ${INK}`}}>
+  <div style={{marginTop:56,borderTop:`1px solid ${LINE}`}}>
    {FAQS.map(([q,a],i)=>(<div key={q} style={{borderBottom:`1px solid ${LINE}`}}>
     <button onClick={()=>setOpen(open===i?-1:i)} aria-expanded={open===i} style={{width:'100%',display:'flex',justifyContent:'space-between',gap:24,padding:'28px 0',background:'none',border:'none',textAlign:'left',fontSize:22,fontWeight:600,cursor:'pointer',color:INK}}>{q}<span aria-hidden>{open===i?'−':'+'}</span></button>
     {open===i&&<p style={{fontSize:17,lineHeight:1.7,color:'#222',maxWidth:820,margin:'0 0 32px'}}>{a}</p>}
@@ -202,12 +202,12 @@ function Faq(){
  </section>);
 }
 function FinalCta(){
- return(<section style={{background:PURPLE,color:'#fff'}}>
+ return(<section style={{background:'linear-gradient(120deg,#123A8F,#3B5BFF 30%,#8B3DFF 65%,#FF3DA6)',color:'#fff'}}>
   <div className="fg-frame" style={{borderLeft:'1px solid rgba(255,255,255,.25)',borderRight:'1px solid rgba(255,255,255,.25)',padding:'120px 64px'}}>
    <p className="fg-eyebrow" style={{color:'#E9D5FF'}}>Start today</p>
    <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>Your next scroll can point somewhere.</h2>
    <p style={{fontSize:19,lineHeight:1.65,maxWidth:620,marginTop:28}}>Join students building one library of notes, concepts and momentum — together.</p>
-   <a href="/register" style={{marginTop:44,display:'inline-flex',alignItems:'center',height:60,padding:'0 36px',background:'#fff',color:PURPLE,fontFamily:MONO,fontSize:13,letterSpacing:'.12em',textTransform:'uppercase',whiteSpace:'nowrap'}}>Start learning free</a>
+   <a href="/register" style={{marginTop:44,display:'inline-flex',alignItems:'center',height:60,padding:'0 36px',background:'#fff',color:'#6D28D9',borderRadius:16,fontWeight:700,fontFamily:MONO,fontSize:13,letterSpacing:'.12em',textTransform:'uppercase',whiteSpace:'nowrap'}}>Start learning free</a>
   </div>
  </section>);
 }
@@ -218,7 +218,7 @@ function Footer(){
    <div className="fg-footer" style={{display:'grid',gridTemplateColumns:'2fr 1fr 1fr 1fr 1fr',borderBottom:`1px solid ${LINE}`}}>
     <div style={{padding:'64px 48px'}}><Wordmark/>
      <p style={{fontSize:15,lineHeight:1.65,color:'#333',maxWidth:320,marginTop:20}}>Not Just Social. Social with Focus. Built for students who came to grow.</p>
-     <p style={{marginTop:24}}><a href="https://www.instagram.com/_focusgram" style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',color:PURPLE}}>Instagram — @_focusgram</a></p></div>
+     <p style={{marginTop:24}}><a href="https://www.instagram.com/_focusgram" style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',...GRADT}}>Instagram — @_focusgram</a></p></div>
     {cols.map(([title,links])=>(<nav key={title} aria-label={title} style={{padding:'64px 32px',borderLeft:`1px solid ${LINE}`}}>
      <p className="fg-eyebrow">{title}</p>
      <ul style={{listStyle:'none',padding:0,margin:'24px 0 0'}}>{links.map(([l,h])=>(<li key={l+h} style={{marginTop:14}}><a href={h} style={{fontSize:16,color:'#222'}}>{l}</a></li>))}</ul></nav>))}
