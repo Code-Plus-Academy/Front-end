@@ -5,6 +5,7 @@ import RouterBridge from '../src/components/layout/RouterBridge';
 import { Suspense } from 'react';
 import AnalyticsProvider from '../src/components/providers/AnalyticsProvider';
 import FloatingMessageDock from '../src/components/direct/FloatingMessageDock';
+import DateOfBirthPrompt from '../src/components/account/DateOfBirthPrompt';
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.codeplusacademy.in';
 
@@ -272,6 +273,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <RouterBridge>
           <Providers>
             <AnalyticsProvider>
+              <DateOfBirthPrompt />
               <FloatingMessageDock />
               <Suspense fallback={null}>
                 {children}
