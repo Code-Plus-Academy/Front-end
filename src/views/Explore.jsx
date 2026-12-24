@@ -1557,7 +1557,7 @@ export default function Explore() {
     if (activeChip !== 'Notes' || notesTab.length > 0) return;
     let cancelled = false;
     setNotesLoading(true);
-    api.get('/notes', { params: { limit: 20, offset: 0 } })
+    api.get('/notes/recent', { params: { limit: 20 } })
       .then(res => { if (!cancelled) setNotesTab(res.data?.notes || res.data?.items || res.data?.data || []); })
       .catch(() => { if (!cancelled) setNotesTab([]); })
       .finally(() => { if (!cancelled) setNotesLoading(false); });
