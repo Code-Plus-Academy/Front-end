@@ -40,6 +40,8 @@ export default function Navbar({ notifCount = 0 }) {
   // brand logo while on a Notes Arena page on a small screen.
   const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // Downloads / FOCUS Wallet app-only features: click var install popup.
+  const [installPopup, setInstallPopup] = useState(null);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 768px)');
@@ -54,35 +56,41 @@ export default function Navbar({ notifCount = 0 }) {
     setMobileNavOpen(false);
   }, [location.pathname]);
 
-  // Esc closes the drawer; body scroll locks while it is open
+  // Esc closes the install popup first, then the drawer; body scroll locks
   useEffect(() => {
-    if (!mobileNavOpen) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setMobileNavOpen(false); };
+    if (!mobileNavOpen && !installPopup) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      if (installPopup) setInstallPopup(null);
+      else setMobileNavOpen(false);
+    };
     document.addEventListener('keydown', onKey);
+    document.documentElement.classList.toggle('fg-sidebar-open', mobileNavOpen);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKey);
+      document.documentElement.classList.remove('fg-sidebar-open');
       document.body.style.overflow = prevOverflow;
     };
-  }, [mobileNavOpen]);
+  }, [mobileNavOpen, installPopup]);
 
   // Sidebar sections — mobile app settings_drawer structure exact match.
-  // Downloads / FOCUS Wallet che website routes ajun nahit: honest disabled rows,
-  // fake balance/content dakhavat nahi.
+  // Downloads / FOCUS Wallet app-only ahet: click var "Install FocusGram
+  // Application" popup, fake balance/content dakhavat nahi.
   const sidebarSections = [
     {
       id: 'main', title: 'MAIN',
       items: [
         { id: 'notes', path: '/notes', icon: BookOpen, label: 'Notes Arena', subtitle: 'Study and share notes' },
         { id: 'saved', path: '/saved', icon: Bookmark, label: 'Saved', subtitle: 'Your saved resources' },
-        { id: 'downloads', path: null, icon: Download, label: 'Downloads', subtitle: 'Offline files' },
+        { id: 'downloads', path: null, popup: 'downloads', icon: Download, label: 'Downloads', subtitle: 'Offline files' },
       ],
     },
     {
       id: 'rewards', title: 'REWARDS',
       items: [
-        { id: 'wallet', path: null, icon: Wallet, label: 'FOCUS Wallet', subtitle: 'View your balance and transactions' },
+        { id: 'wallet', path: null, popup: 'wallet', icon: Wallet, label: 'FOCUS Wallet', subtitle: 'View your balance and transactions' },
       ],
     },
     {
@@ -276,6 +284,8 @@ export default function Navbar({ notifCount = 0 }) {
         .hub-icon-action { background: none; border: none; color: var(--sub); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 8px; border-radius: 8px; transition: all 0.2s; }
         .hub-icon-action:hover { color: var(--text); background: var(--border-bright); }
         .search-suggestion-item:hover { background: var(--border-bright) !important; }
+        main { transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1); }
+        html.fg-sidebar-open main { transform: translateX(min(300px, 84vw)); }
         @media(max-width: 768px) {
           .cpa-main-nav { gap: 6px !important; margin-left: 4px !important; }
           .cpa-main-nav a { padding: 4px 8px !important; background: rgba(255, 255, 255, 0.08) !important; border-radius: 9999px !important; font-size: 11px !important; }
@@ -286,7 +296,7 @@ export default function Navbar({ notifCount = 0 }) {
         }
       `}</style>
 
-      <nav className="glass-nav-explore gradient-border" style={{ position: 'fixed', top: 0, margin: 15, left: 0, right: 0, borderRadius: '40vw', height: 64, zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
+      <nav className="glass-nav-explore gradient-border" style={{ position: 'fixed', top: 0, margin: 15, left: 0, right: 0, borderRadius: '40vw', height: 64, zIndex: 110, transform: mobileNavOpen ? 'translateX(min(300px, 84vw))' : 'none', transition: 'transform 0.28s cubic-bezier(0.4, 0, 0.2, 1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 1 }}>
           {/* Brand Logo — always goes home */}
           <div
@@ -685,7 +695,7 @@ export default function Navbar({ notifCount = 0 }) {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(0,0,0,0.45)',
+              background: 'rgba(0,0,0,0.18)',
               zIndex: 199,
               opacity: mobileNavOpen ? 1 : 0,
               pointerEvents: mobileNavOpen ? 'auto' : 'none',
@@ -701,8 +711,8 @@ export default function Navbar({ notifCount = 0 }) {
               top: 0,
               bottom: 0,
               left: 0,
-              width: 340,
-              maxWidth: '88vw',
+              width: 300,
+              maxWidth: '84vw',
               boxSizing: 'border-box',
               overflowY: 'auto',
               paddingTop: 'max(16px, env(safe-area-inset-top))',
@@ -734,7 +744,7 @@ export default function Navbar({ notifCount = 0 }) {
             {user ? (
               <div style={{ padding: '6px 8px 18px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
-                  <span style={{ width: 72, height: 72, borderRadius: '50%', padding: 3, flexShrink: 0, background: 'linear-gradient(135deg,#22C3EE,#3B5BFF,#8B3DFF,#FF3DA6)', display: 'flex', boxSizing: 'border-box' }}>
+                  <span style={{ width: 48, height: 48, borderRadius: '50%', padding: 3, flexShrink: 0, background: 'linear-gradient(135deg,#22C3EE,#3B5BFF,#8B3DFF,#FF3DA6)', display: 'flex', boxSizing: 'border-box' }}>
                     <img
                       src={user.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username || 'focusgram'}`}
                       alt=""
@@ -742,7 +752,7 @@ export default function Navbar({ notifCount = 0 }) {
                     />
                   </span>
                   <span style={{ minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 20, fontWeight: 800, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
+                    <span style={{ display: 'block', fontSize: 17, fontWeight: 800, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
                     {user.username && (
                       <span style={{ display: 'block', fontSize: 14, color: 'var(--sub)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>
                     )}
@@ -751,11 +761,11 @@ export default function Navbar({ notifCount = 0 }) {
                 <Link
                   to={user.username ? `/u/${user.username}` : '/settings'}
                   onClick={() => setMobileNavOpen(false)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 14, marginLeft: 86, padding: '8px 16px', borderRadius: 999, border: '1.5px solid rgba(124,58,237,0.45)', color: '#7C3AED', fontSize: 14, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 7, marginTop: 14, maxWidth: '100%', boxSizing: 'border-box', padding: '8px 14px', borderRadius: 999, border: '1.5px solid rgba(124,58,237,0.45)', color: '#7C3AED', fontSize: 13.5, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', overflow: 'hidden' }}
                 >
-                  <CircleUserRound size={17} />
-                  Manage your profile
-                  <ArrowRight size={16} />
+                  <CircleUserRound size={17} style={{ flexShrink: 0 }} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>Manage your profile</span>
+                  <ArrowRight size={16} style={{ flexShrink: 0 }} />
                 </Link>
               </div>
             ) : (
@@ -766,30 +776,29 @@ export default function Navbar({ notifCount = 0 }) {
             )}
 
             {sidebarSections.map((section) => (
-              <div key={section.id} style={{ marginBottom: 20 }}>
+              <div key={section.id} style={{ marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px 10px', color: '#7C3AED', fontSize: 13, fontWeight: 800, letterSpacing: '0.08em' }}>
                   <Sparkles size={14} />
                   {section.title}
                 </div>
                 <div style={{ border: '1px solid var(--border)', borderRadius: 20, overflow: 'hidden', background: 'var(--surface)' }}>
-                  {section.items.map(({ id, path, icon: Icon, label, subtitle, badge }, idx) => {
+                  {section.items.map(({ id, path, popup, icon: Icon, label, subtitle, badge }, idx) => {
                     const active = !!path && (location.pathname === path || (path !== '/' && location.pathname.startsWith(path)));
                     const rowStyle = {
-                      display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
+                      display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px',
                       textDecoration: 'none', position: 'relative',
                       background: active ? 'rgba(124,58,237,0.08)' : 'transparent',
                       borderTop: idx === 0 ? 'none' : '1px solid var(--border)',
-                      opacity: path ? 1 : 0.55,
                     };
                     const inner = (
                       <>
                         {active && <span style={{ position: 'absolute', left: 0, top: 14, bottom: 14, width: 4, borderRadius: 4, background: '#7C3AED' }} />}
-                        <span style={{ width: 52, height: 52, borderRadius: 16, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? '#7C3AED' : 'rgba(124,58,237,0.12)', color: active ? '#fff' : '#7C3AED' }}>
-                          <Icon size={24} />
+                        <span style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? '#7C3AED' : 'rgba(124,58,237,0.12)', color: active ? '#fff' : '#7C3AED' }}>
+                          <Icon size={21} />
                         </span>
                         <span style={{ minWidth: 0, flex: 1 }}>
-                          <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
-                          <span style={{ display: 'block', fontSize: 13, color: 'var(--sub)', marginTop: 2 }}>{subtitle}</span>
+                          <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+                          <span style={{ display: 'block', fontSize: 12.5, color: 'var(--sub)', marginTop: 1 }}>{subtitle}</span>
                         </span>
                         {!!badge && badge > 0 && (
                           <span style={{ minWidth: 20, height: 20, padding: '0 6px', borderRadius: 10, background: '#e04242', color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -802,7 +811,15 @@ export default function Navbar({ notifCount = 0 }) {
                     return path ? (
                       <Link key={id} to={path} onClick={() => setMobileNavOpen(false)} style={rowStyle}>{inner}</Link>
                     ) : (
-                      <div key={id} aria-disabled="true" title="Coming soon on web" style={rowStyle}>{inner}</div>
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setInstallPopup(popup)}
+                        aria-haspopup="dialog"
+                        style={{ ...rowStyle, width: '100%', background: 'transparent', border: 'none', borderTop: idx === 0 ? 'none' : '1px solid var(--border)', cursor: 'pointer', fontFamily: 'inherit', textAlign: 'left', boxSizing: 'border-box' }}
+                      >
+                        {inner}
+                      </button>
                     );
                   })}
                 </div>
@@ -823,7 +840,7 @@ export default function Navbar({ notifCount = 0 }) {
                 <Link
                   to="/search"
                   onClick={() => setMobileNavOpen(false)}
-                  style={{ flex: 1, height: 56, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'rgba(124,58,237,0.10)', color: 'var(--text)', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}
+                  style={{ flex: 1, height: 48, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'rgba(124,58,237,0.10)', color: 'var(--text)', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}
                 >
                   <Search size={22} style={{ color: '#7C3AED' }} />
                   Search
@@ -832,7 +849,7 @@ export default function Navbar({ notifCount = 0 }) {
                   to="/posts/new"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label="Create post"
-                  style={{ width: 56, height: 56, borderRadius: 18, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(124,58,237,0.10)', color: '#7C3AED', textDecoration: 'none' }}
+                  style={{ width: 48, height: 48, borderRadius: 16, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(124,58,237,0.10)', color: '#7C3AED', textDecoration: 'none' }}
                 >
                   <PenSquare size={26} />
                 </Link>
@@ -859,6 +876,49 @@ export default function Navbar({ notifCount = 0 }) {
             </div>
           </aside>
         </>
+      )}
+
+      {/* Install popup: Downloads / FOCUS Wallet app-only features */}
+      {installPopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Install FocusGram Application"
+          onClick={() => setInstallPopup(null)}
+          style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(11,8,48,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, boxSizing: 'border-box' }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ width: '100%', maxWidth: 360, boxSizing: 'border-box', background: 'var(--surface)', borderRadius: 24, padding: '28px 24px 24px', textAlign: 'center', boxShadow: '0 24px 60px rgba(0,0,0,0.35)' }}
+          >
+            <span style={{ width: 64, height: 64, borderRadius: 20, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg,#22C3EE,#3B5BFF,#8B3DFF,#FF3DA6)', color: '#fff' }}>
+              {installPopup === 'wallet' ? <Wallet size={30} /> : <Download size={30} />}
+            </span>
+            <h2 style={{ margin: '18px 0 8px', fontSize: 20, fontWeight: 800, color: 'var(--text)', lineHeight: 1.25 }}>
+              Install FocusGram Application
+            </h2>
+            <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.55, color: 'var(--sub)' }}>
+              {installPopup === 'wallet'
+                ? 'Download the app and start earning through eligible creator opportunities with your FOCUS Wallet.'
+                : 'Download your files for offline reading in the FocusGram app.'}
+            </p>
+            <Link
+              to="/download"
+              onClick={() => { setInstallPopup(null); setMobileNavOpen(false); }}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 22, padding: '14px 20px', borderRadius: 999, background: '#7C3AED', color: '#fff', fontSize: 15, fontWeight: 700, textDecoration: 'none' }}
+            >
+              <Download size={18} />
+              Install the app
+            </Link>
+            <button
+              type="button"
+              onClick={() => setInstallPopup(null)}
+              style={{ display: 'block', width: '100%', marginTop: 10, padding: '12px 20px', borderRadius: 999, background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
+            >
+              Close
+            </button>
+          </div>
+        </div>
       )}
     </>
   );
