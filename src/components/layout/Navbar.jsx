@@ -287,8 +287,11 @@ export default function Navbar({ notifCount = 0 }) {
         main { transition: transform 0.44s cubic-bezier(0.32, 0.72, 0, 1), border-radius 0.44s cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; }
         html.fg-sidebar-open { background: var(--surface); }
         html.fg-sidebar-open main { transform: translateX(min(300px, 84vw)) scale(0.985); border-radius: 48px 0 0 48px; overflow: hidden; }
+        /* Bottom nav pan header/content barobarach slide — nahitar to ekta mage rahato */
+        .mobile-bottom-nav { transition: transform 0.44s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.3s ease; will-change: transform; }
+        html.fg-sidebar-open .mobile-bottom-nav { transform: translateX(min(300px, 84vw)) scale(0.985) !important; pointer-events: none !important; }
         @media (prefers-reduced-motion: reduce) {
-          main, .glass-nav-explore { transition: none !important; }
+          main, .glass-nav-explore, .mobile-bottom-nav { transition: none !important; }
         }
         @media(max-width: 768px) {
           .cpa-main-nav { gap: 6px !important; margin-left: 4px !important; }
