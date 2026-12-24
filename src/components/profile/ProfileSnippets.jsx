@@ -13,6 +13,7 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
   const [loading, setLoading] = useState(true);
   const [activeSnippetStories, setActiveSnippetStories] = useState(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [brokenCovers, setBrokenCovers] = useState(() => new Set());
 
   useEffect(() => {
     if (!username) return;
@@ -23,7 +24,14 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
     try {
       setLoading(true);
       const res = await api.get(`/snippets/user/${username}`);
-      setSnippets(res.data?.snippets || []);
+      const seen = new Set();
+      const unique = (res.data?.snippets || []).filter((snippet) => {
+        const key = String(snippet.title || snippet.id || '').trim().toLowerCase();
+        if (!key || seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      setSnippets(unique);
     } catch {
       setSnippets([]);
     } finally {
@@ -47,12 +55,17 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
   }
 
   return (
-    <div style={{ margin: '18px 0 24px', width: '100%' }}>
+    <div style={{ margin: '18px 0 24px', width: '100%', maxWidth: '100%', overflow: 'hidden', boxSizing: 'border-box' }}>
       <div style={{
         display: 'flex',
         alignItems: 'center',
         gap: 16,
         overflowX: 'auto',
+        overflowY: 'hidden',
+        maxWidth: '100%',
+        boxSizing: 'border-box',
+        WebkitOverflowScrolling: 'touch',
+        overscrollBehaviorX: 'contain',
         padding: '6px 4px 10px',
         scrollbarWidth: 'none',
       }}>
@@ -66,7 +79,9 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
               alignItems: 'center',
               gap: 8,
               cursor: 'pointer',
-              flexShrink: 0,
+              flex: '0 0 76px',
+              width: 76,
+              minWidth: 0,
             }}
           >
             <div style={{
@@ -107,8 +122,9 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
               alignItems: 'center',
               gap: 6,
               cursor: 'pointer',
-              flexShrink: 0,
-              minWidth: 76,
+              flex: '0 0 76px',
+              width: 76,
+              minWidth: 0,
             }}
           >
             <div style={{
@@ -129,18 +145,20 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
                 width: '100%',
                 height: '100%',
                 borderRadius: '50%',
-                background: '#090d16',
-                border: '2px solid #090d16',
+                background: 'var(--surface, #fff)',
+                border: '2px solid var(--surface, #fff)',
                 overflow: 'hidden',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}>
-                {snippet.cover_image_url ? (
+                {snippet.cover_image_url && !brokenCovers.has(snippet.id) ? (
                   <img
                     src={snippet.cover_image_url}
                     alt={snippet.title || 'Snippet'}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    loading="lazy"
+                    onError={() => setBrokenCovers((prev) => new Set(prev).add(snippet.id))}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   />
                 ) : (
                   <div style={{
@@ -149,8 +167,8 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    background: 'radial-gradient(circle, rgba(0,219,233,0.2) 0%, rgba(9,13,22,1) 100%)',
-                    color: '#00dbe9',
+                    background: 'linear-gradient(135deg, #22C3EE 0%, #8B3DFF 55%, #FF3DA6 100%)',
+                    color: '#fff',
                     fontWeight: 800,
                     fontSize: 14,
                     fontFamily: 'var(--font-display, sans-serif)',

@@ -49,8 +49,10 @@ export default function MobileBottomNav() {
         style={{ 
           position: 'fixed', 
           bottom: 'calc(16px + env(safe-area-inset-bottom))', 
-          left: 16, 
-          right: 16, 
+          left: 16,
+          right: 16,
+          maxWidth: 'calc(100vw - 32px)',
+          boxSizing: 'border-box',
           zIndex: 100,
           opacity: chromeVisible ? 1 : 0,
           transform: chromeVisible ? 'translateY(0)' : 'translateY(120%)',
@@ -70,6 +72,8 @@ export default function MobileBottomNav() {
           alignItems: 'center',
           padding: '8px 12px',
           borderRadius: 32,
+          boxSizing: 'border-box',
+          minWidth: 0,
         }}>
           {/* Floating Post Button - Center overlapping */}
           <div style={{ position: 'absolute', top: -16, left: '50%', transform: 'translateX(-50%)', zIndex: 110 }}>
@@ -90,7 +94,7 @@ export default function MobileBottomNav() {
           </div>
 
           {TABS.map((item) => {
-            if (item.special) return <div key={item.key} style={{ width: 48 }} />;
+            if (item.special) return <div key={item.key} style={{ width: 48, flex: '0 0 48px' }} />;
 
             const route = item.key === 'profile' ? `/u/${user.username}` : item.route;
             const active = item.key === 'profile'
@@ -105,7 +109,7 @@ export default function MobileBottomNav() {
                  onClick={() => navigate(route)}
                  style={{
                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                   background: 'none', border: 'none', cursor: 'pointer', padding: '0 8px',
+                   background: 'none', border: 'none', cursor: 'pointer', padding: '0 4px', flex: '1 1 0', minWidth: 0,
                    color: active ? T.secondary : T.outlineV, transition: 'color 0.2s', zIndex: 105,
                    position: 'relative'
                  }}
