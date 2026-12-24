@@ -2,14 +2,14 @@ import React, { Suspense } from 'react';
 import ShortsPage from '../../src/views/ShortsPage';
 
 export const metadata = {
-  title: 'Shorts',
-  description: 'Watch short developer tutorials, tips, and insights on FocusGram.',
+  title: 'Quick Bites',
+  description: 'Watch Quick Bites — short developer tutorials, tips, and insights on FocusGram.',
   alternates: {
     canonical: 'https://www.codeplusacademy.in/shorts',
   },
   openGraph: {
-    title: 'Shorts | FocusGram',
-    description: 'Watch short developer tutorials, tips, and insights on FocusGram.',
+    title: 'Quick Bites | FocusGram',
+    description: 'Watch Quick Bites — short developer tutorials, tips, and insights on FocusGram.',
     url: 'https://www.codeplusacademy.in/shorts',
     type: 'website',
   },

@@ -70,7 +70,7 @@ export default function VideoDiscoveryBlock({ videos = [], shorts = [], query = 
   if (loading) {
     return (
       <div style={{ marginBottom: 20 }}>
-        <SectionHeader title="Videos" color="#8A2BFF" />
+        <SectionHeader title="Deep Bites" color="#8A2BFF" />
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: 16 }}>
           {[...Array(6)].map((_, i) => (
             <div key={i} className="skeleton-card" style={{ aspectRatio: '16/9', borderRadius: 14, background: 'var(--s2)', animation: 'pulse 1.8s infinite ease-in-out' }} />
@@ -121,7 +121,7 @@ export default function VideoDiscoveryBlock({ videos = [], shorts = [], query = 
       {topVideos.length > 0 && (
         <div>
           <SectionHeader 
-            title="Top Videos" 
+            title="Top Deep Bites" 
             linkText="View all videos" 
             onLinkClick={onViewAllVideos} 
             color="#3B82F6" 
@@ -143,7 +143,7 @@ export default function VideoDiscoveryBlock({ videos = [], shorts = [], query = 
         }}>
           <div style={{ padding: '0 16px' }}>
             <SectionHeader 
-              title="Shorts" 
+              title="Quick Bites" 
               linkText="View all shorts" 
               onLinkClick={onViewAllShorts} 
               color="#EF4444" 
@@ -161,7 +161,7 @@ export default function VideoDiscoveryBlock({ videos = [], shorts = [], query = 
       {moreVideos.length > 0 && (
         <div>
           <SectionHeader 
-            title="More Videos" 
+            title="More Deep Bites" 
             linkText="View all videos" 
             onLinkClick={onViewAllVideos} 
             color="#8A2BFF" 
