@@ -28,9 +28,8 @@ export const metadata = {
   },
   description:
     'FocusGram is a focused social platform for students and youth: feed, Quick Bites, Deep Bites, notes, articles and a study community.',
-  alternates: {
-    canonical: '/',
-  },
+  // No site-wide canonical: each indexable page declares its own self-referencing
+  // canonical. A layout canonical of '/' made every page without one a duplicate of home.
   other: {
     monetag: 'b653bdd0fcb9a0d8a3f3587e1a49fce2',
   },

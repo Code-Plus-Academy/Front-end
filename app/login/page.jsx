@@ -5,6 +5,7 @@ import { PublicOnlyRoute } from '../../src/components/layout/RouteWrappers';
 export const metadata = {
   title: 'Log In | FocusGram',
   description: 'Sign in to FocusGram to access courses, resources, and developer community.',
+  robots: { index: false, follow: false },
   alternates: {
     canonical: '/login',
   },

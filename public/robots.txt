@@ -1,11 +1,24 @@
 User-agent: *
 Allow: /
+Allow: /notes
+Allow: /explore
+Allow: /articles/
+Allow: /u/
 
-Disallow: /feed
+Disallow: /api/
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /private/
 Disallow: /settings
 Disallow: /notifications
 Disallow: /direct
 Disallow: /creator
-Disallow: /admin
+Disallow: /saved
+Disallow: /search
+Disallow: /feed
+Disallow: /network
+Disallow: /beta
+Disallow: /notes/upload
+Disallow: /notes/colleges/add
 
-Sitemap: https://codeplusacademy.in/sitemap.xml
+Sitemap: https://www.codeplusacademy.in/sitemap.xml

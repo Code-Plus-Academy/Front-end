@@ -33,7 +33,13 @@ const nextConfig = {
     '*.codeplusacademy.in',
   ],
   async headers() {
+    const noIndex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
     return [
+      // Hidden from Google (founder: download/beta + private app screens).
+      // Header works even for client-rendered pages without metadata.
+      ...['/download', '/beta/:path*', '/login', '/register', '/feed', '/network',
+          '/settings/:path*', '/notifications', '/direct/:path*', '/creator/:path*',
+          '/admin/:path*', '/saved', '/search'].map((source) => ({ source, headers: noIndex })),
       {
         source: '/_next/:path*',
         headers: [
@@ -91,6 +97,15 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      {
+        // One canonical host: non-www duplicates split indexing (493 duplicate-canonical pages).
+        source: '/:path*',
+        has: [{ type: 'host', value: 'codeplusacademy.in' }],
+        destination: 'https://www.codeplusacademy.in/:path*',
+        permanent: true,
+      },
+      { source: '/beta', destination: '/download', permanent: false },
+      { source: '/beta/:path*', destination: '/download', permanent: false },
       {
         // Historical Mobile builds emitted /post/:id. The canonical public
         // route is /posts/:id; keep old messages shareable with a permanent

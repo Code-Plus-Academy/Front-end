@@ -1,7 +1,7 @@
 import { SPPU_BSC_CS_NEP_SUBJECTS } from '../src/data/sppuSyllabus';
 
 export default async function sitemap() {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.codeplusacademy.in';
+  const baseUrl = 'https://www.codeplusacademy.in'; // canonical host; never emit non-www/beta URLs
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
   
   const currentDate = new Date();
@@ -10,8 +10,6 @@ export default async function sitemap() {
   const routes = [
     { url: baseUrl, lastModified: currentDate, changeFrequency: 'daily', priority: 1.0 },
     { url: `${baseUrl}/explore`, lastModified: currentDate, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${baseUrl}/login`, lastModified: currentDate, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${baseUrl}/register`, lastModified: currentDate, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${baseUrl}/faq`, lastModified: currentDate, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${baseUrl}/privacy`, lastModified: currentDate, changeFrequency: 'yearly', priority: 0.5 },
     { url: `${baseUrl}/terms`, lastModified: currentDate, changeFrequency: 'yearly', priority: 0.5 },
@@ -19,11 +17,6 @@ export default async function sitemap() {
     { url: `${baseUrl}/copyright-policy`, lastModified: currentDate, changeFrequency: 'yearly', priority: 0.5 },
     { url: `${baseUrl}/legal/grievance-officer`, lastModified: currentDate, changeFrequency: 'yearly', priority: 0.5 },
     { url: `${baseUrl}/support`, lastModified: currentDate, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${baseUrl}/creator`, lastModified: currentDate, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${baseUrl}/feed`, lastModified: currentDate, changeFrequency: 'daily', priority: 0.8 },
-    // Public Android product landing page only; never list APK artifact URLs here.
-    { url: `${baseUrl}/download`, lastModified: currentDate, changeFrequency: 'monthly', priority: 0.9 },
-    { url: `${baseUrl}/network`, lastModified: currentDate, changeFrequency: 'weekly', priority: 0.8 },
     { url: `${baseUrl}/shorts`, lastModified: currentDate, changeFrequency: 'daily', priority: 0.8 },
     { url: `${baseUrl}/videos`, lastModified: currentDate, changeFrequency: 'daily', priority: 0.8 },
     
@@ -31,7 +24,6 @@ export default async function sitemap() {
     { url: `${baseUrl}/notes`, lastModified: currentDate, changeFrequency: 'daily', priority: 0.95 },
     { url: `${baseUrl}/notes/colleges`, lastModified: currentDate, changeFrequency: 'daily', priority: 0.9 },
     { url: `${baseUrl}/notes/departments`, lastModified: currentDate, changeFrequency: 'weekly', priority: 0.85 },
-    { url: `${baseUrl}/notes/search`, lastModified: currentDate, changeFrequency: 'daily', priority: 0.85 },
   ];
 
   // Colleges to index in sitemap
@@ -153,5 +145,8 @@ export default async function sitemap() {
     }
   }
 
-  return routes;
+  // Dedupe (static taxonomy + backend colleges can overlap) so Google
+  // never sees the same canonical URL twice.
+  const seen = new Set();
+  return routes.filter((r) => (seen.has(r.url) ? false : seen.add(r.url)));
 }
