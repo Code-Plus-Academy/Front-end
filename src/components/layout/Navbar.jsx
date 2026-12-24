@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { useState, useRef, useEffect } from 'react';
-import { Home, Compass, BookOpen, MessageCircle, Bookmark, Bell, X, Sparkles, Menu, Settings, LogOut, Download, Wallet, Search, PenSquare, ChevronRight, ArrowRight, Shield, FileText, CircleUserRound } from 'lucide-react';
+import { Home, Compass, BookOpen, MessageCircle, Bookmark, Bell, X, Sparkles, Menu, Settings, LogOut, Download, Wallet, Search, PenSquare, ChevronRight, ArrowRight, Shield, FileText, CircleUserRound, Users, Clapperboard, Video, MessagesSquare } from 'lucide-react';
 import UserMenuDropdown from './UserMenuDropdown';
 import FocusGramBrand from '../brand/FocusGramBrand';
 import NotesArenaBrand from '../brand/NotesArenaBrand';
@@ -878,45 +878,105 @@ export default function Navbar({ notifCount = 0 }) {
         </>
       )}
 
-      {/* Install popup: Downloads / FOCUS Wallet app-only features */}
+      {/* Install popup: Downloads / FOCUS Wallet app-only features.
+          Design founder screenshot nusar: orbit circles var feature chips,
+          madhe FocusGram logo, var ANDROID APP pill. */}
       {installPopup && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Install FocusGram Application"
           onClick={() => setInstallPopup(null)}
-          style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(11,8,48,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, boxSizing: 'border-box' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(11,8,48,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, boxSizing: 'border-box' }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            style={{ width: '100%', maxWidth: 360, boxSizing: 'border-box', background: 'var(--surface)', borderRadius: 24, padding: '28px 24px 24px', textAlign: 'center', boxShadow: '0 24px 60px rgba(0,0,0,0.35)' }}
+            style={{ width: '100%', maxWidth: 430, maxHeight: '94dvh', overflowY: 'auto', boxSizing: 'border-box', background: 'linear-gradient(180deg,#F7FAFF 0%,#FFFFFF 55%)', borderRadius: 28, padding: '20px 20px 22px', boxShadow: '0 24px 60px rgba(0,0,0,0.35)', color: '#0F172A' }}
           >
-            <span style={{ width: 64, height: 64, borderRadius: 20, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg,#22C3EE,#3B5BFF,#8B3DFF,#FF3DA6)', color: '#fff' }}>
-              {installPopup === 'wallet' ? <Wallet size={30} /> : <Download size={30} />}
-            </span>
-            <h2 style={{ margin: '18px 0 8px', fontSize: 20, fontWeight: 800, color: 'var(--text)', lineHeight: 1.25 }}>
-              Install FocusGram Application
-            </h2>
-            <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.55, color: 'var(--sub)' }}>
-              {installPopup === 'wallet'
-                ? 'Download the app and start earning through eligible creator opportunities with your FOCUS Wallet.'
-                : 'Download your files for offline reading in the FocusGram app.'}
-            </p>
-            <Link
-              to="/download"
-              onClick={() => { setInstallPopup(null); setMobileNavOpen(false); }}
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 22, padding: '14px 20px', borderRadius: 999, background: '#7C3AED', color: '#fff', fontSize: 15, fontWeight: 700, textDecoration: 'none' }}
-            >
-              <Download size={18} />
-              Install the app
-            </Link>
-            <button
-              type="button"
-              onClick={() => setInstallPopup(null)}
-              style={{ display: 'block', width: '100%', marginTop: 10, padding: '12px 20px', borderRadius: 999, background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
-            >
-              Close
-            </button>
+            {/* Top row: ONE CONNECTED SPACE + ANDROID APP pill */}
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.22em', lineHeight: 1.7, color: '#7C8DB0', textTransform: 'uppercase' }}>
+                One connected<br />space
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px', borderRadius: 999, background: '#E7FBF1', border: '1px solid #A7EBC8', color: '#047857', fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', lineHeight: 1.35, whiteSpace: 'nowrap' }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981', flexShrink: 0 }} />
+                ANDROID<br />APP
+              </span>
+            </div>
+
+            {/* Orbit: circles + feature chips + center logo */}
+            <div style={{ position: 'relative', height: 308, marginTop: 6 }}>
+              <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '52%', width: 300, height: 300, maxWidth: '92%', aspectRatio: '1', transform: 'translate(-50%,-50%)', borderRadius: '50%', border: '1.5px dashed rgba(34,195,238,0.55)' }} />
+              <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '52%', width: 224, height: 224, maxWidth: '72%', aspectRatio: '1', transform: 'translate(-50%,-50%)', borderRadius: '50%', border: '1.5px solid rgba(139,61,255,0.28)' }} />
+              <span style={{ position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%,-50%)', width: 104, height: 104, borderRadius: 28, background: '#fff', boxShadow: '0 18px 44px rgba(59,91,255,0.20)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <img src="/focusgram_logo.webp" alt="FocusGram" width={78} height={78} style={{ width: 78, height: 78, objectFit: 'contain' }} />
+              </span>
+              {[
+                { label: 'Community', Icon: Users, color: '#0E7490', bg: '#E0F7FA', style: { left: 0, top: 6 } },
+                { label: 'Notes', Icon: BookOpen, color: '#6D28D9', bg: '#EDE9FE', style: { right: 0, top: 30 } },
+                { label: 'Posts', Icon: MessageCircle, color: '#1D4ED8', bg: '#DBEAFE', style: { left: 0, top: 112 } },
+                { label: 'Quick Bites', Icon: Clapperboard, color: '#BE123C', bg: '#FFE4E6', style: { right: 0, top: 112 } },
+                { label: 'Explore', Icon: Compass, color: '#7C3AED', bg: '#EDE9FE', style: { left: 2, bottom: 8 } },
+                { label: 'Studio', Icon: PenSquare, color: '#A21CAF', bg: '#FAE8FF', style: { right: 2, bottom: 8 } },
+              ].map(({ label, Icon, color, bg, style }) => (
+                <span key={label} style={{ position: 'absolute', ...style, display: 'inline-flex', alignItems: 'center', gap: 7, padding: '7px 12px 7px 7px', borderRadius: 14, background: '#fff', border: '1px solid #E6EEF8', boxShadow: '0 8px 22px rgba(15,23,42,0.08)', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <span style={{ width: 28, height: 28, borderRadius: 9, background: bg, color, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Icon size={16} />
+                  </span>
+                  {label}
+                </span>
+              ))}
+            </div>
+
+            {/* Bottom chips row */}
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+              {[
+                { label: 'Articles', Icon: FileText, color: '#B45309', bg: '#FEF3C7' },
+                { label: 'Messages', Icon: MessagesSquare, color: '#334155', bg: '#E2E8F0' },
+                { label: 'Deep Bites', Icon: Video, color: '#047857', bg: '#D1FAE5' },
+              ].map(({ label, Icon, color, bg }) => (
+                <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '7px 12px 7px 7px', borderRadius: 14, background: '#fff', border: '1px solid #E6EEF8', boxShadow: '0 8px 22px rgba(15,23,42,0.08)', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <span style={{ width: 28, height: 28, borderRadius: 9, background: bg, color, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Icon size={16} />
+                  </span>
+                  {label}
+                </span>
+              ))}
+            </div>
+
+            <div style={{ borderTop: '1px solid #E6EEF8', marginTop: 18, paddingTop: 16, textAlign: 'center' }}>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, lineHeight: 1.3 }}>
+                Install FocusGram Application
+              </h2>
+              <p style={{ margin: '8px 0 0', fontSize: 15.5, fontWeight: 700, lineHeight: 1.45 }}>
+                A community for the way you learn.
+              </p>
+              <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: 1.55, color: '#64748B' }}>
+                Connect ideas, learning and publishing in one app.
+              </p>
+              <p style={{ margin: '10px 0 0', fontSize: 14.5, lineHeight: 1.55, color: '#475569' }}>
+                {installPopup === 'wallet'
+                  ? 'Download the app and start earning through eligible creator opportunities with your FOCUS Wallet.'
+                  : 'Download your files for offline reading in the FocusGram app.'}
+              </p>
+              <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
+                <Link
+                  to="/download"
+                  onClick={() => { setInstallPopup(null); setMobileNavOpen(false); }}
+                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '14px 18px', borderRadius: 999, background: '#7C3AED', color: '#fff', fontSize: 15, fontWeight: 700, textDecoration: 'none', boxSizing: 'border-box' }}
+                >
+                  <Download size={18} />
+                  Install the app
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setInstallPopup(null)}
+                  style={{ padding: '14px 22px', borderRadius: 999, background: 'transparent', border: '1px solid #CBD5E1', color: '#0F172A', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
