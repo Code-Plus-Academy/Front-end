@@ -1031,9 +1031,7 @@ const handleCropConfirm = async () => {
         {/* Cover / Banner Area */}
         <div style={{
           width: "100%",
-          aspectRatio: "3.3 / 1",
-          minHeight: 130,
-          maxHeight: 200,
+          aspectRatio: "4 / 1",
           position: "relative",
           overflow: "hidden",
           background: bannerUrl
