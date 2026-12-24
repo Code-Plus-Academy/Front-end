@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  LayoutGrid, Clapperboard, FolderGit2, GraduationCap, CircleUserRound,
+  LayoutGrid, Layers, FolderGit2, GraduationCap, CircleUserRound,
   MapPin, CalendarDays, BadgeCheck, Settings, Share2, Check, Play,
   Eye, Heart, FileText, Newspaper, ShieldCheck, ChevronRight, FolderOpen,
   Star, GitFork, ExternalLink, Briefcase, Search, SlidersHorizontal,
@@ -24,7 +24,9 @@ const VERIFIED_TYPES = ['professional', 'creator', 'admin', 'mentor'];
 
 const TABS = [
   { key: 'Posts', label: 'Posts', icon: LayoutGrid },
-  { key: 'Videos', label: 'Deep Bites', icon: Clapperboard },
+  // Content tab = sagla content (Quick Bites, Deep Bites, Notes,
+  // Articles) sections madhe — fakt Deep Bites nahi (founder 2026-12-24).
+  { key: 'Content', label: 'Content', icon: Layers },
   { key: 'Projects', label: 'Projects', icon: FolderGit2 },
   { key: 'Education', label: 'Education', icon: GraduationCap },
   { key: 'About', label: 'About', icon: CircleUserRound },
@@ -725,7 +727,7 @@ export default function ProfileRedesign({
               ) : empty('No posts yet', isOwnProfile ? 'Your posts will appear here.' : 'Posts will appear here.', LayoutGrid)
             )}
 
-            {activeTab === 'Videos' && (
+            {(activeTab === 'Content' || activeTab === 'Videos') && (
               <>
                 {quickBites.length > 0 && (
                   <>
@@ -771,7 +773,7 @@ export default function ProfileRedesign({
                   </>
                 )}
                 {!quickBites.length && !deepBites.length && !notes.length && !articles.length &&
-                  empty('No videos yet', 'Quick Bites, Deep Bites, notes and articles will appear here.', Clapperboard)}
+                  empty('No content yet', 'Quick Bites, Deep Bites, notes and articles will appear here.', Layers)}
               </>
             )}
 
