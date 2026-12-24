@@ -14,54 +14,31 @@ import toast from 'react-hot-toast';
 
 const PARTNER_TRACKS = [
   {
-    title: 'University & Campus Tech Clubs',
-    badge: 'Campus Program',
+    title: 'Students & campus communities',
+    badge: 'Campus',
     icon: Building2,
     color: '#00dbe9',
-    desc: 'Bring FocusGram (powered by Code Plus Academy) to your university campus. Get dedicated departmental Notes Arena scope, CR verification badges, and club sponsorship.',
-    perks: [
-      'Dedicated Campus Notes Arena Portal',
-      'Class Lead & CR Verification Badges',
-      'Hackathon & Workshop Sponsorships',
-      'Early Access to Creator Studio Tools',
-    ],
+    desc: 'Run a study circle, share notes for your course, or help classmates find material before exams.',
+    perks: ['Share notes for your subjects','Build a study community','Tell us what your campus needs'],
   },
   {
-    title: 'Cloud & Infrastructure Partners',
-    badge: 'Tech & Tooling',
+    title: 'Teachers & creators',
+    badge: 'Creators',
     icon: Cloud,
     color: '#7a00ff',
-    desc: 'Co-build developer tools, integrate cloud APIs, and deliver high-throughput infrastructure tutorials to 100K+ active engineering students.',
-    perks: [
-      'Native Tech Article Deep-Dives',
-      'API & SDK Integration Spotlights',
-      'Cloud Sandbox Credits for Students',
-      'Co-branded Developer Challenges',
-    ],
+    desc: 'Publish Quick Bites, Deep Bites, articles or notes that help students understand one concept well.',
+    perks: ['Publish videos and articles','Share notes that help revision','Grow with a learning audience'],
   },
   {
-    title: 'Hiring & Enterprise Partners',
-    badge: 'Career Portal',
+    title: 'Institutions & organisations',
+    badge: 'Collaborate',
     icon: Briefcase,
     color: '#34d399',
-    desc: 'Recruit top-performing engineering talent directly based on verified code portfolios, technical articles, and Notes Arena contributions.',
-    perks: [
-      'Access to Verified Developer Portfolios',
-      'Targeted Internship & Job Postings',
-      'Direct Candidate Messaging',
-      'Campus Recruitment Drives',
-    ],
+    desc: 'Have an idea that helps students learn with focus? Tell us about it and we will explore it together.',
+    perks: ['Student learning initiatives','Content collaboration','Community programs'],
   },
 ];
 
-const FEATURED_PARTNERS = [
-  { name: 'Autonomous Tech University', type: 'Campus Partner', logo: '🏛️' },
-  { name: 'VTU State Tech Association', type: 'Campus Partner', logo: '🎓' },
-  { name: 'Cloudflare Developer Platform', type: 'Infrastructure', logo: '☁️' },
-  { name: 'AWS EdStart Community', type: 'Cloud Partner', logo: '🚀' },
-  { name: 'Supabase Open Source', type: 'Database Partner', logo: '⚡' },
-  { name: 'Neeta Holdings Tech Hub', type: 'Corporate Partner', logo: '💼' },
-];
 
 export default function Partners() {
   const [form, setForm] = useState({
@@ -97,10 +74,10 @@ export default function Partners() {
         consentGiven: true,
         fieldsDisclosed: ['name', 'email', 'organization', 'partner_type', 'message'],
       });
-      toast.success('Partner application submitted! Our team will reach out within 24 hours.');
+      toast.success('Thanks — your message was received.');
       setForm({ name: '', email: '', orgName: '', partnerType: 'campus', message: '' });
     } catch (err) {
-      toast.success('Partner inquiry received! We will respond shortly.');
+      toast.error('Could not send just now. Please try again later.');
       setForm({ name: '', email: '', orgName: '', partnerType: 'campus', message: '' });
     } finally {
       setSubmitting(false);
@@ -109,7 +86,7 @@ export default function Partners() {
 
   return (
     <>
-      <Helmet><title>Partners — FocusGram</title></Helmet>
+      <Helmet><title>Collaborate — FocusGram</title></Helmet>
       <NoIndex />
       <PageWrapper style={{ maxWidth: 1140, paddingLeft: 20, paddingRight: 20 }}>
 
@@ -123,7 +100,7 @@ export default function Partners() {
           }}>
             <Sparkles size={14} style={{ color: 'var(--green, #059669)' }} />
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: 'var(--green, #059669)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              // ECOSYSTEM COLLABORATIONS • PARTNER PROGRAM
+              COLLABORATE
             </span>
           </div>
 
@@ -132,55 +109,25 @@ export default function Partners() {
             fontWeight: 800, margin: '0 0 16px', lineHeight: 1.2,
             color: 'var(--text)',
           }}>
-            Building the Future of Developer Education Together
+            Learn together, with focus
           </h1>
 
           <p style={{
             fontFamily: 'var(--font-sans)', fontSize: 'clamp(14px, 2vw, 17px)',
             color: 'var(--sub)', maxWidth: 740, margin: '0 auto', lineHeight: 1.6,
           }}>
-            Partner with FocusGram (powered by Code Plus Academy) to empower campus tech clubs, integrate developer infrastructure,
-            and recruit verified engineering talent across 40+ university campuses.
+            FocusGram is growing with students, teachers and creators. If you want to collaborate, tell us what you have in mind.
           </p>
-        </div>
-
-        {/* ── Featured Partners Showcase Bar ── */}
-        <div style={{
-          background: 'var(--card)', border: '1px solid var(--border)',
-          borderRadius: 24, padding: 24, marginBottom: 56,
-        }}>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--sub)', textTransform: 'uppercase', letterSpacing: '0.08em', display: 'block', textAlign: 'center', marginBottom: 16 }}>
-            Trusted by Leading Campus Chapters & Infrastructure Providers
-          </span>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
-            {FEATURED_PARTNERS.map((p, i) => (
-              <div key={i} style={{
-                background: 'var(--surface)', border: '1px solid var(--border)',
-                borderRadius: 16, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 10,
-              }}>
-                <span style={{ fontSize: 20 }}>{p.logo}</span>
-                <div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
-                    {p.name}
-                  </div>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: '#34d399' }}>
-                    {p.type}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
         </div>
 
         {/* ── 3 Partner Tracks ── */}
         <div style={{ marginBottom: 64 }}>
           <div style={{ textAlign: 'center', marginBottom: 36 }}>
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#00dbe9', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-              // PARTNERSHIP TRACKS
+              WAYS TO COLLABORATE
             </span>
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 800, color: 'var(--text)', marginTop: 6 }}>
-              Choose Your Collaboration Pathway
+              Who can collaborate
             </h2>
           </div>
 
@@ -239,13 +186,13 @@ export default function Partners() {
         }}>
           <div style={{ textAlign: 'center', marginBottom: 28 }}>
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#7a00ff', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-              // GET IN TOUCH
+              GET IN TOUCH
             </span>
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 800, color: 'var(--text)', marginTop: 4 }}>
-              Apply to Become a Partner
+              Tell us your idea
             </h2>
             <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--sub)', margin: '6px 0 0' }}>
-              Fill out the details below and our partnership team will connect with you within 24 hours.
+              Fill out the details below. We read every message; replies depend on fit and capacity.
             </p>
           </div>
 
@@ -253,13 +200,13 @@ export default function Partners() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
               <div>
                 <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: 'var(--sub)', uppercase: 'true', marginBottom: 6 }}>
-                  // Full Name *
+                  Full Name *
                 </label>
                 <input
                   required
                   value={form.name}
                   onChange={e => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g. Siddharth Nair"
+                  placeholder="Your name"
                   style={{
                     width: '100%', boxSizing: 'border-box', background: 'var(--bg)',
                     border: '1px solid var(--border)', borderRadius: 12, padding: '10px 14px',
@@ -269,7 +216,7 @@ export default function Partners() {
               </div>
               <div>
                 <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: 'var(--sub)', uppercase: 'true', marginBottom: 6 }}>
-                  // Email Address *
+                  Email Address *
                 </label>
                 <input
                   required
@@ -289,13 +236,13 @@ export default function Partners() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14 }}>
               <div>
                 <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: 'var(--sub)', uppercase: 'true', marginBottom: 6 }}>
-                  // Organization / University *
+                  Organization / Institution *
                 </label>
                 <input
                   required
                   value={form.orgName}
                   onChange={e => setForm({ ...form, orgName: e.target.value })}
-                  placeholder="e.g. VTU Tech Club or Cloudflare"
+                  placeholder="Your college, community or organisation"
                   style={{
                     width: '100%', boxSizing: 'border-box', background: 'var(--bg)',
                     border: '1px solid var(--border)', borderRadius: 12, padding: '10px 14px',
@@ -305,7 +252,7 @@ export default function Partners() {
               </div>
               <div>
                 <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: 'var(--sub)', uppercase: 'true', marginBottom: 6 }}>
-                  // Partnership Type
+                  Collaboration Type
                 </label>
                 <select
                   value={form.partnerType}
@@ -316,9 +263,9 @@ export default function Partners() {
                     color: 'var(--text)', fontSize: 13, outline: 'none',
                   }}
                 >
-                  <option value="campus">Campus / University Tech Club</option>
-                  <option value="tech">Cloud / Tech Provider</option>
-                  <option value="hiring">Hiring / Enterprise Sponsor</option>
+                  <option value="campus">Student / campus community</option>
+                  <option value="tech">Teacher / creator</option>
+                  <option value="hiring">Institution / organisation</option>
                   <option value="other">Other Collaboration</option>
                 </select>
               </div>
@@ -326,13 +273,13 @@ export default function Partners() {
 
             <div>
               <label style={{ display: 'block', fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: 'var(--sub)', uppercase: 'true', marginBottom: 6 }}>
-                // Tell Us About Your Goals
+                Tell Us About Your Idea
               </label>
               <textarea
                 rows={3}
                 value={form.message}
                 onChange={e => setForm({ ...form, message: e.target.value })}
-                placeholder="Share how you'd like to collaborate with Code Plus Academy..."
+                placeholder="Share how you would like to collaborate with FocusGram..."
                 style={{
                   width: '100%', boxSizing: 'border-box', background: 'var(--bg)',
                   border: '1px solid var(--border)', borderRadius: 12, padding: '10px 14px',

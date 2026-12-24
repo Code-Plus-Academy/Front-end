@@ -22,11 +22,11 @@ export const viewport = {
 export const metadata = {
   metadataBase: new URL(baseUrl),
   title: {
-    default: 'FocusGram - Where Developers Ship, Share & Grow',
+    default: 'FocusGram — Not Just Social. Social with Focus.',
     template: '%s | FocusGram',
   },
   description:
-    'FocusGram is the platform for developers to discover, share, connect, and learn with coding resources, tutorials, courses, and developer community.',
+    'FocusGram is a focused social platform for students and youth: feed, Quick Bites, Deep Bites, notes, articles and a study community.',
   alternates: {
     canonical: '/',
   },
@@ -35,17 +35,17 @@ export const metadata = {
   },
   openGraph: {
     type: 'website',
-    title: 'FocusGram - Where Developers Ship, Share & Grow',
+    title: 'FocusGram — Not Just Social. Social with Focus.',
     description:
-      'FocusGram is the platform for developers to discover, share, connect, and learn with coding resources, tutorials, courses, and developer community.',
+      'FocusGram is a focused social platform for students and youth: feed, Quick Bites, Deep Bites, notes, articles and a study community.',
     images: ['/og-image.jpg'],
     url: '/',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'FocusGram - Where Developers Ship, Share & Grow',
+    title: 'FocusGram — Not Just Social. Social with Focus.',
     description:
-      'FocusGram is the platform for developers to discover, share, connect, and learn with coding resources, tutorials, courses, and developer community.',
+      'FocusGram is a focused social platform for students and youth: feed, Quick Bites, Deep Bites, notes, articles and a study community.',
     images: ['/og-image.jpg'],
   },
 };
@@ -75,10 +75,7 @@ const orgJsonLd = {
         height: 1254,
       },
       sameAs: [
-        'https://www.youtube.com/@codeplusacademy',
-        'https://www.instagram.com/codeplusacademy',
-        'https://twitter.com/codeplusacademy',
-        'https://www.linkedin.com/company/codeplusacademy',
+        'https://www.instagram.com/_focusgram',
       ],
     },
     {

@@ -38,21 +38,21 @@ const features = [
     id: 'community',
     label: 'Community',
     eyebrow: 'Stay in the conversation',
-    title: 'Build in public. Learn from people building too.',
+    title: 'Learn with your study circle.',
     description:
-      'Share what you are working on, exchange ideas, post technical updates and take part in conversations with other developers.',
-    points: ['Developer posts and discussions', 'Code snippets and project updates', 'Profiles shaped around your work'],
+      'Share what you are learning, ask questions and stay in conversation with people working towards similar goals.',
+    points: ['Posts and discussions','Messages with your circle','People with shared goals'],
     icon: Users,
     accent: 'cyan',
     visualItems: [
-      { icon: MessageCircle, label: 'Technical conversations' },
-      { icon: Code2, label: 'Code and project updates' },
-      { icon: Users, label: 'Developer connections' },
+      { icon: MessageCircle, label: 'Study conversations' },
+      { icon: Code2, label: 'Questions and answers' },
+      { icon: Users, label: 'Study circle' },
     ],
   },
   {
     id: 'notes',
-    label: 'Notes Arena',
+    label: 'Notes',
     eyebrow: 'Make learning easier to find',
     title: 'Study material that stays connected to your journey.',
     description:
@@ -70,14 +70,14 @@ const features = [
     id: 'discover',
     label: 'Explore',
     eyebrow: 'Find something worth learning',
-    title: 'Discover technical ideas beyond your feed.',
+    title: 'Find the next thing worth learning.',
     description:
-      'Browse technical articles, video tutorials and useful learning content from creators and the wider developer ecosystem.',
-    points: ['Technical articles and deep dives', 'Video discovery and learning content', 'Topics across software and technology'],
+      'Browse articles, Quick Bites and Deep Bites from creators and students.',
+    points: ['Articles that explain','Quick Bites and Deep Bites','Topics for your goal'],
     icon: Compass,
     accent: 'violet',
     visualItems: [
-      { icon: PenLine, label: 'Technical articles' },
+      { icon: PenLine, label: 'Articles' },
       { icon: Video, label: 'Video learning' },
       { icon: Sparkles, label: 'Fresh discoveries' },
     ],
@@ -88,8 +88,8 @@ const features = [
     eyebrow: 'Turn knowledge into something useful',
     title: 'Create, publish and share what you know.',
     description:
-      'Bring your technical writing, videos and learning contributions together with tools designed for people who create.',
-    points: ['Publish technical articles', 'Manage video and short-form content', 'Contribute learning resources'],
+      'Creator Studio is early and basic: upload articles, videos and notes, and manage what you publish.',
+    points: ['Publish articles','Upload videos','Share notes'],
     icon: PenLine,
     accent: 'fuchsia',
     visualItems: [
@@ -103,14 +103,14 @@ const features = [
 
 const connectedItems = [
   { label: 'Community', icon: Users, accent: 'cyan', position: 'left-0 top-0' },
-  { label: 'Notes Arena', icon: BookOpen, accent: 'indigo', position: 'right-0 top-6' },
+  { label: 'Notes', icon: BookOpen, accent: 'indigo', position: 'right-0 top-6' },
   { label: 'Posts', icon: MessageSquare, accent: 'blue', position: 'left-0 top-[28%]' },
-  { label: 'Shorts', icon: Clapperboard, accent: 'rose', position: 'right-0 top-[28%]' },
+  { label: 'Quick Bites', icon: Clapperboard, accent: 'rose', position: 'right-0 top-[28%]' },
   { label: 'Explore', icon: Compass, accent: 'violet', position: 'left-0 bottom-[27%]' },
   { label: 'Studio', icon: PenLine, accent: 'fuchsia', position: 'right-0 bottom-[27%]' },
-  { label: 'Quickbit Article', icon: FileText, accent: 'amber', position: 'left-0 bottom-0' },
-  { label: 'Projects', icon: Github, accent: 'slate', position: 'left-1/2 bottom-0 -translate-x-1/2' },
-  { label: 'Videos', icon: Video, accent: 'emerald', position: 'right-0 bottom-0' },
+  { label: 'Articles', icon: FileText, accent: 'amber', position: 'left-0 bottom-0' },
+  { label: 'Messages', icon: Github, accent: 'slate', position: 'left-1/2 bottom-0 -translate-x-1/2' },
+  { label: 'Deep Bites', icon: Video, accent: 'emerald', position: 'right-0 bottom-0' },
 ] as const;
 
 const connectedItemAccents = {
@@ -167,7 +167,7 @@ const faqs = [
   {
     question: 'Can I download the APK directly from this website?',
     answer:
-      'Direct APK distribution is planned, but it is not available yet. We will enable it only after the signed installer, release information and integrity checks are verified.',
+      'Not today. Please install FocusGram from the PhonePe Appstore listing linked on this page.',
   },
   {
     question: 'Do I need an account on this website before installing?',
@@ -286,14 +286,13 @@ export default function FocusGramDownloadPage() {
               </div>
 
               <h1 className="mt-7 max-w-3xl text-[2.7rem] font-bold leading-[1.04] tracking-[-0.055em] text-slate-950 dark:text-white sm:text-6xl lg:text-[4.35rem]">
-                Find your people.
-                <span className="mt-1 block bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 bg-clip-text pb-1 text-transparent dark:from-cyan-300 dark:via-blue-300 dark:to-indigo-300">
-                  Keep building.
+                Find your people.                 <span className="mt-1 block bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 bg-clip-text pb-1 text-transparent dark:from-cyan-300 dark:via-blue-300 dark:to-indigo-300">
+                  Keep learning.
                 </span>
               </h1>
 
               <p className="mt-6 max-w-xl text-base leading-8 text-slate-600 dark:text-slate-400 sm:text-lg">
-                Join a developer community where you can share what you are building, discover technical ideas, explore study resources and publish what you know.
+                Join a study community where you can learn from notes, videos and articles — and share what you know.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -354,7 +353,7 @@ export default function FocusGramDownloadPage() {
 
                 <div
                   role="img"
-                  aria-label="One connected space: Community, Notes Arena, Posts, Shorts, Explore, Creator Studio, Quickbit Articles, Projects with GitHub, and Videos."
+                  aria-label="One connected space: Community, Notes, Posts, Quick Bites, Explore, Creator Studio, Articles, Messages, and Deep Bites."
                   className="relative mx-auto mt-7 flex min-h-[29rem] w-full max-w-[28rem] items-center justify-center"
                 >
                   <div aria-hidden="true" className="absolute h-[18rem] w-[18rem] rounded-full border border-dashed border-cyan-300/70 dark:border-cyan-900/80" />
@@ -388,11 +387,11 @@ export default function FocusGramDownloadPage() {
                 </div>
 
                 <div className="mt-5 border-t border-slate-200 pt-5 dark:border-slate-800">
-                  <p className="text-center text-sm font-semibold text-slate-900 dark:text-white">A community for the way you build.</p>
+                  <p className="text-center text-sm font-semibold text-slate-900 dark:text-white">A community for the way you learn.</p>
                   <p className="mt-1 text-center text-xs leading-5 text-slate-500 dark:text-slate-400">Connect ideas, learning and publishing in one app.</p>
                 </div>
               </motion.div>
-              <p className="mt-4 text-center text-[11px] text-slate-400 dark:text-slate-500">Product overview illustration · not an in-app screenshot</p>
+              <p className="mt-4 text-center text-[11px] text-slate-400 dark:text-slate-500">Feed, Quick Bites, Deep Bites, Notes, Articles and Messages — in one app.</p>
             </motion.div>
           </div>
         </section>
@@ -515,7 +514,7 @@ export default function FocusGramDownloadPage() {
             >
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600 dark:text-indigo-300">Made for curious minds</p>
               <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
-                Whether you build, study or teach.
+                Whether you study, teach or create.
               </h2>
               <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-400 sm:text-base">
                 FocusGram brings people with different goals into the same learning and creator community.
@@ -525,19 +524,19 @@ export default function FocusGramDownloadPage() {
             <div className="mt-10 grid gap-4 md:grid-cols-3">
               {[
                 {
-                  title: 'Developers',
+                  title: 'Students',
                   description: 'Share your progress, discuss implementation ideas and discover how other people approach problems.',
                   icon: Code2,
                   tone: 'cyan',
                 },
                 {
                   title: 'Students and learners',
-                  description: 'Explore academic notes, previous-year papers and learning resources alongside your developer community.',
+                  description: 'Explore notes, previous-year papers and learning resources with your study community.',
                   icon: GraduationCap,
                   tone: 'indigo',
                 },
                 {
-                  title: 'Technical creators',
+                  title: 'Creators',
                   description: 'Publish articles, videos and useful resources to share what you have learned.',
                   icon: PenLine,
                   tone: 'violet',
@@ -616,57 +615,7 @@ export default function FocusGramDownloadPage() {
           </div>
         </section>
 
-        <section className="py-16 sm:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="grid gap-5 lg:grid-cols-2">
-              <div className="relative overflow-hidden rounded-[2rem] border border-cyan-200 bg-gradient-to-br from-cyan-50 via-white to-indigo-50 p-6 dark:border-cyan-900/70 dark:from-cyan-950/50 dark:via-slate-900 dark:to-indigo-950/50 sm:p-8">
-                <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-cyan-400/15 blur-3xl" />
-                <div className="relative">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-white/80 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-800 dark:border-cyan-900 dark:bg-slate-950/70 dark:text-cyan-200">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    Current install option
-                  </span>
-                  <h2 className="mt-5 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">Get FocusGram on Android.</h2>
-                  <p className="mt-3 max-w-md text-sm leading-7 text-slate-700 dark:text-slate-300">
-                    Open the PhonePe Appstore listing to install or update the app on your device.
-                  </p>
-                  <a
-                    href={PHONEPE_APPSTORE_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-indigo-700 dark:bg-white dark:text-slate-950 dark:hover:bg-cyan-100"
-                  >
-                    Open PhonePe listing
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
-                </div>
-              </div>
-
-              <div className="rounded-[2rem] border border-slate-200 bg-slate-100/80 p-6 dark:border-slate-800 dark:bg-slate-900/70 sm:p-8">
-                <span className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white/70 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-300">
-                  <Download className="h-3.5 w-3.5" />
-                  Planned distribution channel
-                </span>
-                <h2 className="mt-5 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Direct APK download.</h2>
-                <p className="mt-3 text-sm leading-7 text-slate-600 dark:text-slate-400">
-                  A direct installer is planned. It will be enabled after the signed APK, release details and integrity checks are verified.
-                </p>
-                <div className="mt-5 grid gap-2 sm:grid-cols-2">
-                  {['Release signature verification', 'SHA-256 integrity details', 'Version and file information', 'Installation guidance'].map((item) => (
-                    <span key={item} className="flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
-                      <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                      {item}
-                    </span>
-                  ))}
-                </div>
-                <span className="mt-6 inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white/75 px-4 py-2.5 text-xs font-bold text-slate-500 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-400">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  Not available yet · No installer link published
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
+        
 
         <section className="border-t border-slate-200/80 bg-white/65 py-16 dark:border-slate-800/80 dark:bg-slate-950/40 sm:py-20">
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
@@ -698,9 +647,9 @@ export default function FocusGramDownloadPage() {
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-36 -left-16 h-80 w-80 rounded-full border border-white/10" />
             <div className="relative mx-auto max-w-2xl">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-100">Your next idea starts somewhere</p>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">Bring your learning and building together.</h2>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">Bring your learning together.</h2>
               <p className="mt-3 text-sm leading-7 text-blue-50 sm:text-base">
-                Install FocusGram on Android and find your place in the developer community.
+                Install FocusGram on Android and find your study circle.
               </p>
               <a
                 href={PHONEPE_APPSTORE_URL}
@@ -720,7 +669,7 @@ export default function FocusGramDownloadPage() {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-center sm:flex-row sm:text-left sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <FocusGramBrand size={27} showSubtitle={false} />
-            <span className="text-xs text-slate-500 dark:text-slate-400">© 2026 FocusGram · Code Plus Academy</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">© 2026 FocusGram</span>
           </div>
           <div className="flex items-center gap-5 text-xs font-medium text-slate-500 dark:text-slate-400">
             <a href="/privacy" className="transition-colors hover:text-cyan-700 dark:hover:text-cyan-300">Privacy</a>

@@ -79,14 +79,14 @@ export default function Builders() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Sparkles size={16} style={{ color: 'var(--green, #00b4d8)' }} aria-hidden="true" />
             <span style={{ fontSize: 13, color: 'var(--text)' }}>
-              Looking for top students & resource uploaders? Visit the <strong>Community Contributors Page</strong>.
+              Looking for students sharing notes and resources? Visit the <strong>Community Contributors Page</strong>.
             </span>
           </div>
           <Link to="/contributors" style={{
             fontSize: 12.5, fontWeight: 600, color: 'var(--green, #00b4d8)',
             display: 'inline-flex', alignItems: 'center', gap: 4, textDecoration: 'none'
           }}>
-            <span>View Contributor Hall of Fame</span>
+            <span>View Contributors</span>
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
@@ -101,7 +101,7 @@ export default function Builders() {
           }}>
             <Terminal size={14} style={{ color: 'var(--green, #00b4d8)' }} aria-hidden="true" />
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: 'var(--green, #00b4d8)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              // THE CORE CREW • PAST & PRESENT
+              THE PEOPLE BUILDING FOCUSGRAM
             </span>
           </div>
 
@@ -110,15 +110,14 @@ export default function Builders() {
             fontWeight: 800, margin: '0 0 16px', lineHeight: 1.2,
             color: 'var(--text)', letterSpacing: '-0.02em'
           }}>
-            The Builders Behind FocusGram (powered by Code Plus Academy)
+            The people building FocusGram
           </h1>
 
           <p style={{
             fontFamily: 'var(--font-sans)', fontSize: 'clamp(14.5px, 2vw, 16.5px)',
             color: 'var(--sub)', maxWidth: 740, margin: '0 auto 32px', lineHeight: 1.65,
           }}>
-            Meet the software engineers, designers, founders, and core maintainers who design, write code,
-            architect distributed systems, and scale FocusGram (powered by Code Plus Academy) for thousands of engineering students.
+            FocusGram is built by a small team. This page lists people who have confirmed their details for publication.
           </p>
 
           {/* Quick Metrics */}
@@ -128,20 +127,20 @@ export default function Builders() {
           }}>
             <div className="stat-card" style={{ padding: '16px 20px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14 }}>
               <div style={{ fontSize: 11, color: 'var(--sub)', fontWeight: 600, textTransform: 'uppercase' }}>Engineering</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text)', marginTop: 4 }}>100% Custom</div>
-              <div style={{ fontSize: 11, color: 'var(--green)', marginTop: 2 }}>Next.js • Node • Postgres</div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text)', marginTop: 4 }}>In-house</div>
+              <div style={{ fontSize: 11, color: 'var(--green)', marginTop: 2 }}>Web • Mobile • Backend</div>
             </div>
 
             <div className="stat-card" style={{ padding: '16px 20px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14 }}>
-              <div style={{ fontSize: 11, color: 'var(--sub)', fontWeight: 600, textTransform: 'uppercase' }}>Modules Built</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text)', marginTop: 4 }}>35+ Services</div>
-              <div style={{ fontSize: 11, color: 'var(--green)', marginTop: 2 }}>Notes • Social • Studio</div>
+              <div style={{ fontSize: 11, color: 'var(--sub)', fontWeight: 600, textTransform: 'uppercase' }}>What we build</div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text)', marginTop: 4 }}>Feed, Notes, Studio</div>
+              <div style={{ fontSize: 11, color: 'var(--green)', marginTop: 2 }}>Quick Bites • Deep Bites • Articles</div>
             </div>
 
             <div className="stat-card" style={{ padding: '16px 20px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14 }}>
               <div style={{ fontSize: 11, color: 'var(--sub)', fontWeight: 600, textTransform: 'uppercase' }}>Philosophy</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text)', marginTop: 4 }}>Zero Noise</div>
-              <div style={{ fontSize: 11, color: 'var(--green)', marginTop: 2 }}>Code-First Architecture</div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text)', marginTop: 4 }}>Focus</div>
+              <div style={{ fontSize: 11, color: 'var(--green)', marginTop: 2 }}>Direction over distraction</div>
             </div>
 
             <div className="stat-card" style={{ padding: '16px 20px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14 }}>
@@ -290,7 +289,7 @@ export default function Builders() {
                 {builder.contributions && builder.contributions.length > 0 && (
                   <div style={{ marginBottom: 16 }}>
                     <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text)', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: 6 }}>
-                      Key Architectural Impact:
+                      Contributions:
                     </div>
                     <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: 'var(--sub)', lineHeight: 1.5 }}>
                       {builder.contributions.map((c, i) => (
@@ -375,7 +374,7 @@ export default function Builders() {
                   marginTop: 12, transition: 'all 0.2s ease'
                 }}
               >
-                <span>View Engineering Story & Subsystems</span>
+                <span>View profile</span>
                 <ArrowRight size={13} aria-hidden="true" />
               </Link>
             </div>
@@ -407,8 +406,7 @@ export default function Builders() {
             fontSize: 14.5, color: 'var(--sub)', maxWidth: 580,
             margin: '0 auto 24px', lineHeight: 1.6
           }}>
-            FocusGram (powered by Code Plus Academy) is actively seeking talented student engineers, UI/UX designers,
-            and open-source contributors to help build next-generation academic tools.
+            Interested in building FocusGram with us? Explore the project and tell us what you would like to work on.
           </p>
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: 14, flexWrap: 'wrap' }}>

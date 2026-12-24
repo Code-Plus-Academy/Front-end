@@ -30,7 +30,7 @@ export const Hero: React.FC<HeroProps> = ({ onExploreClick, onSelectTab }) => {
         <div className="text-center max-w-4xl mx-auto">
           <div className="p-6 sm:p-8 rounded-3xl bg-white/40 dark:bg-slate-900/40 backdrop-blur-md border border-slate-200/60 dark:border-slate-800/60 shadow-[0_0_30px_-5px_rgba(99,102,241,0.12)] ring-1 ring-slate-900/5 dark:ring-white/10 transition-all">
             <div className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[10px] font-mono font-bold mb-4">
-              <span>📄 hero_landing.tsx</span>
+              <span>FocusGram</span>
             </div>
             <motion.h1 
               initial={{ opacity: 0, y: 15 }}
@@ -38,7 +38,7 @@ export const Hero: React.FC<HeroProps> = ({ onExploreClick, onSelectTab }) => {
               transition={{ delay: 0.1 }}
               className="text-4xl sm:text-6xl font-black text-slate-900 dark:text-white tracking-tight leading-[1.15]"
             >
-              The Open Ecosystem Where Developers <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-600 via-indigo-600 to-purple-600 dark:from-cyan-400 dark:via-indigo-400 dark:to-purple-400 animate-premium-gradient">Ship, Share &amp; Scale</span>
+              Not Just Social. <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-600 via-indigo-600 to-purple-600 dark:from-cyan-400 dark:via-indigo-400 dark:to-purple-400 animate-premium-gradient">Social with Focus.</span>
             </motion.h1>
 
             <motion.p 
@@ -47,7 +47,7 @@ export const Hero: React.FC<HeroProps> = ({ onExploreClick, onSelectTab }) => {
               transition={{ delay: 0.2 }}
               className="mt-6 text-lg sm:text-xl text-slate-700 dark:text-slate-300 font-medium leading-relaxed max-w-3xl mx-auto"
             >
-              Feed. Notes Arena. Explore. Articles. Studio. Five tools, one seamless developer ecosystem.
+              Feed, Quick Bites, Deep Bites, notes and articles — with a study community around your goal.
             </motion.p>
           </div>
 
@@ -71,12 +71,12 @@ export const Hero: React.FC<HeroProps> = ({ onExploreClick, onSelectTab }) => {
               className="w-full sm:w-auto flex items-center justify-center space-x-2 bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-600 hover:opacity-95 text-white font-bold text-sm px-7 py-3.5 rounded-2xl shadow-xl shadow-cyan-500/25 transition-all hover:scale-[1.02] active:scale-[0.98]"
             >
               <Compass className="w-4 h-4" />
-              <span>Explore Public Hub (No Login)</span>
+              <span>Explore FocusGram</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
 
             <a
-              href="#interactive-demo"
+              href="/download"
               onClick={(e) => {
                 e.preventDefault();
                 onSelectTab('demo');
@@ -88,7 +88,7 @@ export const Hero: React.FC<HeroProps> = ({ onExploreClick, onSelectTab }) => {
               className="w-full sm:w-auto flex items-center justify-center space-x-2 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold text-sm px-6 py-3.5 rounded-2xl border border-slate-300 dark:border-slate-800 transition-all shadow-sm cursor-pointer"
             >
               <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Try Live Interactive Platform Demo</span>
+              <span>Get the app</span>
             </a>
           </motion.div>
         </div>
@@ -109,19 +109,19 @@ export const Hero: React.FC<HeroProps> = ({ onExploreClick, onSelectTab }) => {
               <div className="w-10 h-10 rounded-xl bg-cyan-100 dark:bg-cyan-950/80 border border-cyan-300 dark:border-cyan-800/50 flex items-center justify-center text-cyan-700 dark:text-cyan-400 group-hover:scale-110 transition-transform">
                 <Users className="w-5 h-5" />
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800 font-medium">GROUP A</span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-100 dark:bg-cyan-950 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-800 font-medium">FEED</span>
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-cyan-600 dark:group-hover:text-cyan-300 transition-colors flex items-center justify-between">
-              <span>Developer Social Layer</span>
+              <span>Your feed, with direction</span>
               <ArrowRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-cyan-600 dark:text-cyan-400" />
             </h3>
             <p className="mt-2 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Feed with story bars, code snippet cards, difficulty filters, tech-stack network connections, and activity-derived living resumes.
+              See posts from people you follow and stay close to the topics you chose.
             </p>
             <div className="mt-4 flex flex-wrap gap-1.5">
               <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Feed</span>
               <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Network</span>
-              <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Living Resume</span>
+              <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Messages</span>
             </div>
           </div>
 
@@ -134,19 +134,19 @@ export const Hero: React.FC<HeroProps> = ({ onExploreClick, onSelectTab }) => {
               <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/80 border border-indigo-300 dark:border-indigo-800/50 flex items-center justify-center text-indigo-700 dark:text-indigo-400 group-hover:scale-110 transition-transform">
                 <BookOpen className="w-5 h-5" />
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800 font-medium">GROUP B</span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-800 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800 font-medium">LEARN</span>
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-300 transition-colors flex items-center justify-between">
               <span>Learning & Notes Hub</span>
               <ArrowRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-indigo-600 dark:text-indigo-400" />
             </h3>
             <p className="mt-2 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              Notes Arena with 8 academic formats, College/Department scope hierarchies, 11 native article types, and video discovery on Explore.
+              Notes, PYQs and study material organised for revision, plus articles and videos on Explore.
             </p>
             <div className="mt-4 flex flex-wrap gap-1.5">
               <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Explore</span>
-              <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Notes Arena</span>
-              <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">11 Article Formats</span>
+              <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Notes</span>
+              <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Articles</span>
             </div>
           </div>
 
@@ -159,19 +159,19 @@ export const Hero: React.FC<HeroProps> = ({ onExploreClick, onSelectTab }) => {
               <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/80 border border-purple-300 dark:border-purple-800/50 flex items-center justify-center text-purple-700 dark:text-purple-400 group-hover:scale-110 transition-transform">
                 <Video className="w-5 h-5" />
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border border-purple-300 dark:border-purple-800 font-medium">CREATOR TOOL</span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 border border-purple-300 dark:border-purple-800 font-medium">CREATE</span>
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-300 transition-colors flex items-center justify-between">
-              <span>CPA Creator Studio</span>
+              <span>Creator Studio</span>
               <ArrowRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-purple-600 dark:text-purple-400" />
             </h3>
             <p className="mt-2 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              YouTube Studio-style control center to upload videos, manage long-form technical articles, and track notes PR contributions.
+              An early, basic studio to upload videos, articles and notes. We are building it step by step.
             </p>
             <div className="mt-4 flex flex-wrap gap-1.5">
               <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Video Uploads</span>
               <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Article Publishing</span>
-              <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">PR Analytics</span>
+              <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Notes</span>
             </div>
           </div>
         </motion.div>
@@ -185,20 +185,20 @@ export const Hero: React.FC<HeroProps> = ({ onExploreClick, onSelectTab }) => {
         >
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-cyan-600 dark:text-cyan-400">100,000+</div>
-              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 font-medium">Academic Notes & PYQs</div>
+              <div className="text-2xl sm:text-3xl font-black text-cyan-600 dark:text-cyan-400">Quick Bites</div>
+              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 font-medium">One concept at a time</div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400">45,000+</div>
-              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 font-medium">Active Community Devs</div>
+              <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-400">Deep Bites</div>
+              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 font-medium">Go deeper when needed</div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-400">11 Formats</div>
-              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 font-medium">Native Technical Articles</div>
+              <div className="text-2xl sm:text-3xl font-black text-purple-600 dark:text-purple-400">Notes</div>
+              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 font-medium">Revise before the exam</div>
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">8 Resource Types</div>
-              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 font-medium">Structured Notes Arena</div>
+              <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">Articles</div>
+              <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 font-medium">Read, save, return</div>
             </div>
           </div>
         </motion.div>

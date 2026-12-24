@@ -4,13 +4,13 @@ import { AppLayout } from '../../src/components/layout/RouteWrappers';
 
 export const metadata = {
   title: 'Meet the Builders & Team — FocusGram',
-  description: 'Meet the software engineers, designers, founders, and core maintainers who built and scale FocusGram.',
+  description: 'Meet the people building FocusGram.',
   alternates: {
     canonical: '/builders',
   },
   openGraph: {
     title: 'Meet the Builders & Team — FocusGram',
-    description: 'Meet the software engineers, designers, founders, and core maintainers who built and scale FocusGram.',
+    description: 'Meet the people building FocusGram.',
     url: '/builders',
   }
 };

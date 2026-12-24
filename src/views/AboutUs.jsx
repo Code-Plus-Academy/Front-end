@@ -11,52 +11,52 @@ import PageWrapper from '../components/layout/PageWrapper';
 import NoIndex from '../components/seo/NoIndex';
 
 const METRICS = [
-  { label: 'Active Developers', value: '100,000+', change: '+24% YoY', icon: Users, color: '#00dbe9' },
-  { label: 'Campus Chapters', value: '40+', change: 'Across India', icon: Globe, color: '#7a00ff' },
-  { label: 'Verified Resources', value: '15,000+', change: '8 Formats', icon: BookOpen, color: '#34d399' },
-  { label: 'Code Snippets Shared', value: '5.2M+', change: 'Zero Noise', icon: Code2, color: '#f59e0b' },
+  { label: 'Quick Bites', value: 'Short', change: 'One concept', icon: Video, color: '#00dbe9' },
+  { label: 'Deep Bites', value: 'Long', change: 'Go deeper', icon: Globe, color: '#7a00ff' },
+  { label: 'Notes', value: 'Revise', change: 'PDF & study material', icon: BookOpen, color: '#34d399' },
+  { label: 'Articles', value: 'Read', change: 'Step by step', icon: FileText, color: '#f59e0b' },
 ];
 
 const PILLARS = [
   {
     icon: BookOpen,
     color: '#00dbe9',
-    badge: 'Notes Arena',
-    title: 'Structured Academic Library',
-    desc: 'Peer-reviewed lecture notes, PYQs, lab manuals, and cheat sheets categorized across 8 resource formats and university department hierarchies.',
+    badge: 'Notes',
+    title: 'Notes for revision',
+    desc: 'Lecture notes, PYQs and study material shared by students, organised so you can find and revisit them.',
     href: '/notes',
   },
   {
     icon: Video,
     color: '#7a00ff',
     badge: 'Creator Studio',
-    title: 'Studio Command Center',
-    desc: 'A YouTube Studio-style control center for creators to upload long-form videos, Shorts, track HLS transcoding jobs, and manage channel analytics.',
+    title: 'Creator Studio (early)',
+    desc: 'A basic studio, still being built, to upload videos, articles and notes.',
     href: '/creator',
     external: false,
   },
   {
     icon: FileText,
     color: '#34d399',
-    badge: '11 Article Types',
-    title: 'Native Technical Publishing',
-    desc: 'Express-rich technical writing framework supporting code syntax highlighting, architecture diagrams, benchmark comparisons, and system designs.',
+    badge: 'Articles',
+    title: 'Articles that teach',
+    desc: 'Longer reads that explain a topic step by step, written by creators and students.',
     href: '/explore',
   },
   {
     icon: Globe,
     color: '#f59e0b',
-    badge: 'Social Feed',
-    title: 'Global Developer Network',
-    desc: 'High-signal activity feeds, direct messaging, code reviews, and career opportunities connecting students and engineering professionals.',
+    badge: 'Feed & Messages',
+    title: 'Your study circle',
+    desc: 'A feed and messages built around people and topics you chose, so learning stays social.',
     href: '/feed',
   },
 ];
 
 const VALUES = [
-  { title: 'Code First', desc: 'No fluff, clickbait, or superficial posts. Every piece of content earns its place with real code, benchmarks, or verified study materials.' },
-  { title: 'Community Owned', desc: 'Notes and resources are contributed and peer-verified by top campus leads and students, creating open access for everyone.' },
-  { title: 'Blazing Fast & Accessible', desc: 'Engineered for performance with modern web stacks, minimal friction, dark theme support, and responsive layouts across all devices.' },
+  { title: 'Direction first', desc: 'The scroll should take you closer to your goal, not away from it.' },
+  { title: 'Made with students', desc: 'Notes and resources come from students and creators sharing what helped them learn.' },
+  { title: 'Simple to use', desc: 'Clear screens, readable text and a layout designed for phones first.' },
 ];
 
 export default function AboutUs() {
@@ -76,7 +76,7 @@ export default function AboutUs() {
           }}>
             <Sparkles size={14} style={{ color: 'var(--purple, #7a00ff)' }} aria-hidden="true" />
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, fontWeight: 700, color: 'var(--purple, #7a00ff)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              // WHO WE ARE • FOCUSGRAM (POWERED BY CODE PLUS ACADEMY)
+              WHO WE ARE
             </span>
           </div>
 
@@ -85,16 +85,15 @@ export default function AboutUs() {
             fontWeight: 800, margin: '0 0 16px', lineHeight: 1.2,
             color: 'var(--text)',
           }}>
-            Where Developers Ship, Share & Scale Together
+            Not Just Social. Social with Focus.
           </h1>
 
           <p style={{
             fontFamily: 'var(--font-sans)', fontSize: 'clamp(14px, 2vw, 17px)',
             color: 'var(--sub)', maxWidth: 740, margin: '0 auto', lineHeight: 1.6,
           }}>
-            FocusGram (powered by Code Plus Academy) is the unified platform for engineering students and software developers.
-            We combine high-signal social feeds, structured academic study notes, native technical publishing,
-            and dedicated creator tools into one seamless ecosystem.
+            FocusGram is a focused social platform for students and youth in India, built to grow with them.
+            Feed, Quick Bites, Deep Bites, notes and articles — with a study community around your goal.
           </p>
         </div>
 
@@ -137,10 +136,10 @@ export default function AboutUs() {
         <div style={{ marginBottom: 64 }}>
           <div style={{ textAlign: 'center', marginBottom: 32 }}>
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--color-brand-teal, #0284c7)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-              // CORE PLATFORM PILLARS
+              WHAT IS INSIDE
             </span>
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 800, color: 'var(--text)', marginTop: 6 }}>
-              Four Tools. One Seamless Ecosystem.
+              One app, one direction.
             </h2>
           </div>
 
@@ -210,13 +209,13 @@ export default function AboutUs() {
         }}>
           <div style={{ maxWidth: 800, margin: '0 auto', textAlign: 'center' }}>
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: '#d4bbff', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-              // OUR MISSION
+              OUR MISSION
             </span>
             <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 800, color: '#fff', margin: '8px 0 16px' }}>
-              Built by Engineers, For Engineers
+              Built for the student who wants to grow
             </h2>
             <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: '#d4cce3', lineHeight: 1.7, marginBottom: 28 }}>
-              We started FocusGram (powered by Code Plus Academy) because existing developer platforms were fragmented — social feeds lacked technical depth, course platforms were paywalled, and university study materials were scattered across WhatsApp groups and Google Drives. We built FocusGram to unite these workflows into a high-performance platform.
+              You open your phone to learn one thing, and the scroll takes you somewhere else. FocusGram keeps the social part — people, videos, chat — and gives it direction: every card should take you closer to your goal.
             </p>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16, textAlign: 'left' }}>
@@ -242,10 +241,10 @@ export default function AboutUs() {
           flexDirection: 'column', alignItems: 'center', gap: 16, marginBottom: 40,
         }}>
           <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 800, color: 'var(--text)', margin: 0 }}>
-            Ready to Join the FocusGram Developer Network?
+            Ready to try FocusGram?
           </h3>
           <p style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--sub)', maxWidth: 500, margin: 0 }}>
-            Explore academic notes, write technical articles, publish videos, or connect with 100K+ developers worldwide.
+            Explore notes, watch a Quick Bite, read an article, or join your study circle.
           </p>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
             <Link to="/register" style={{
@@ -260,7 +259,7 @@ export default function AboutUs() {
               border: '1px solid var(--border)', color: 'var(--text)', fontSize: 13, fontWeight: 600,
               fontFamily: 'var(--font-sans)', textDecoration: 'none',
             }}>
-              Explore Platform
+              Explore FocusGram
             </Link>
           </div>
         </div>

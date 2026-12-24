@@ -52,11 +52,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenD
   };
 
   const navItems: { id: TabType; label: string; shortLabel: string; icon: React.ElementType; color: string; href: string; isExternal?: boolean }[] = [
-    { id: 'social', label: 'Developer Feed', shortLabel: 'Social', icon: Users, color: 'text-cyan-500 dark:text-cyan-400', href: '/feed' },
+    { id: 'social', label: 'Feed', shortLabel: 'Social', icon: Users, color: 'text-cyan-500 dark:text-cyan-400', href: '/feed' },
     { id: 'career', label: 'Careers', shortLabel: 'Career', icon: Briefcase, color: 'text-amber-500 dark:text-amber-400', href: '/career' },
     { id: 'learning', label: 'Learning & Notes', shortLabel: 'Notes', icon: GraduationCap, color: 'text-indigo-500 dark:text-indigo-400', href: '/notes' },
     { id: 'studio', label: 'Creator Studio', shortLabel: 'Studio', icon: Video, color: 'text-purple-500 dark:text-purple-400', href: '/creator' },
-    { id: 'demo', label: 'Live Explore', shortLabel: 'Explore', icon: Sparkles, color: 'text-emerald-500 dark:text-emerald-400', href: '/explore' },
+    { id: 'demo', label: 'Explore', shortLabel: 'Explore', icon: Sparkles, color: 'text-emerald-500 dark:text-emerald-400', href: '/explore' },
   ];
 
   return (
@@ -126,7 +126,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenD
 
           <div className="hidden xl:flex items-center space-x-2">
             <a
-              href="https://codeplusacademy.in"
+              href="/about"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center space-x-1.5 text-xs text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 font-medium px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/80 dark:bg-slate-900/50 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-all"
@@ -204,12 +204,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, setActiveTab, onOpenD
                 <ArrowRight className="w-3 h-3" />
               </a>
               <a
-                href="https://codeplusacademy.in"
+                href="/about"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex-1 flex items-center justify-center space-x-1.5 text-xs text-slate-700 dark:text-slate-300 font-medium py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 no-underline"
               >
-                <span>Code Plus Academy</span>
+                <span>About FocusGram</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
