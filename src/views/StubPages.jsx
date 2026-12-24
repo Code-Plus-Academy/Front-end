@@ -384,7 +384,7 @@ function ConnectionsPage({ initialTab }) {
         .conn-tabs {
           display: flex;
           background: ${isDark ? 'rgba(0,0,0,0.2)' : 'rgba(0,0,0,0.02)'};
-          border-radius: 14px;
+          border-radius: 18px;
           margin: 16px 24px 8px;
           padding: 4px;
           border: 1px solid ${themeStyles.border};
@@ -395,7 +395,7 @@ function ConnectionsPage({ initialTab }) {
           background: none;
           border: none;
           cursor: pointer;
-          padding: 10px 14px;
+          padding: 12px 14px;
           font-size: 13px;
           font-weight: 700;
           color: ${themeStyles.sub};
@@ -408,9 +408,9 @@ function ConnectionsPage({ initialTab }) {
           background: ${isDark ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.02)'};
         }
         .conn-tab-btn.active {
-          color: ${themeStyles.purple};
-          background: ${isDark ? 'rgba(138,43,255,0.14)' : 'rgba(138,43,255,0.08)'};
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+          color: #ffffff;
+          background: linear-gradient(90deg, #EC4899 0%, #8A2BFF 100%);
+          box-shadow: 0 4px 14px rgba(236,72,153,0.35);
         }
         .conn-search {
           padding: 10px 24px 18px;
@@ -467,7 +467,7 @@ function ConnectionsPage({ initialTab }) {
           height: 44px;
           aspect-ratio: 1 / 1;
           box-sizing: border-box;
-          border-radius: 14px;
+          border-radius: 50%;
           object-fit: cover;
           display: block;
           border: 2px solid ${themeStyles.purple}33;
@@ -483,7 +483,7 @@ function ConnectionsPage({ initialTab }) {
           height: 44px;
           aspect-ratio: 1 / 1;
           box-sizing: border-box;
-          border-radius: 14px;
+          border-radius: 50%;
           background: ${themeStyles.purpleDim};
           border: 2px solid ${themeStyles.purple}33;
           display: flex;
@@ -513,6 +513,17 @@ function ConnectionsPage({ initialTab }) {
         .conn-item:hover .conn-user-name {
           color: ${themeStyles.purple};
         }
+        .conn-follows-chip {
+          flex-shrink: 0;
+          font-size: 10.5px;
+          font-weight: 600;
+          color: ${themeStyles.sub};
+          background: ${isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)'};
+          border-radius: 7px;
+          padding: 2px 7px;
+          white-space: nowrap;
+        }
+        .conn-user-name-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
         .conn-user-handle {
           font-size: 12px;
           color: ${themeStyles.sub};
@@ -682,27 +693,31 @@ function ConnectionsPage({ initialTab }) {
                       </div>
                     )}
                     <div className="conn-user-names">
-                      <div className="conn-user-name" title={u.name || u.username}>{u.name || u.username}</div>
+                      <div className="conn-user-name-row">
+                        <div className="conn-user-name" title={u.name || u.username}>{u.name || u.username}</div>
+                        {tab === 'followers' && <span className="conn-follows-chip">{isOwner ? 'Follows you' : `Follows @${username}`}</span>}
+                      </div>
                       <div className="conn-user-handle" title={`@${u.username}`}>@{u.username}</div>
                       {u.bio && <div className="conn-user-bio">{u.bio}</div>}
                     </div>
                   </div>
                   {!isSelf && (
                     <div className="conn-actions">
-                      {tab === 'followers' && isOwner && (
+                      {tab === 'followers' && isOwner ? (
                         <button
                           className="conn-btn-remove"
                           onClick={() => handleRemoveFollower(u)}
                         >
                           Remove
                         </button>
+                      ) : (
+                        <button
+                          className={`conn-btn-follow ${u.is_following ? 'following' : 'follow'}`}
+                          onClick={() => handleFollowToggle(u, idx)}
+                        >
+                          {u.is_following ? 'Following' : 'Follow'}
+                        </button>
                       )}
-                      <button
-                        className={`conn-btn-follow ${u.is_following ? 'following' : 'follow'}`}
-                        onClick={() => handleFollowToggle(u, idx)}
-                      >
-                        {u.is_following ? 'Following' : 'Follow'}
-                      </button>
                     </div>
                   )}
                 </div>
