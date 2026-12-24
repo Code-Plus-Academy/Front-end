@@ -2017,15 +2017,10 @@ export default function Explore() {
   const renderDesktopLayout = () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 32, width: '100%', maxWidth: 1600, margin: '0 auto', padding: isWide ? '20px 48px 0' : '20px 24px 0', boxSizing: 'border-box' }}>
       
-      {/* ── ROW 1: Videos (Full Width) ── */}
+      {/* ── ROW 1: Deep Bites (Full Width) — Quick Bites fakt tyachya tab madhe ── */}
       <div style={{ width: '100%' }}>
         <SectionLabel color="#7A00FF">Deep Bites</SectionLabel>
         <VideoShortsRow limit={8} variant="long" />
-      </div>
-
-      {/* ── ROW 2: Shorts (Full Width) ── */}
-      <div style={{ width: '100%' }}>
-        <VideoShortsRow limit={8} variant="short" />
       </div>
 
       {/* ── ROW 3: Articles (Full Width) ── */}
@@ -2135,10 +2130,9 @@ export default function Explore() {
             boxSizing: 'border-box', overflowX: 'hidden',
           }}>
             {activeChip === 'Deep Bites' && (<>
+              {/* Founder correction: Deep Bites tab madhe fakt Deep Bites, Quick Bites fakt tyachya tab madhe */}
               <SectionLabel>Deep Bites</SectionLabel>
               <VideoShortsRow limit={12} variant="long" />
-              <div style={{ height: 18 }} />
-              <VideoShortsRow limit={8} variant="short" />
             </>)}
             {activeChip === 'Quick Bites' && <VideoShortsRow limit={20} variant="short" />}
             {activeChip === 'Notes' && (<>
