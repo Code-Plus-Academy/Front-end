@@ -315,17 +315,23 @@ function ConnectionsPage({ initialTab }) {
   );
 
   return (
-    <div style={{
+    <div className="connections-page" style={{
       minHeight: 'calc(100vh - 64px)',
       background: themeStyles.bg,
       color: themeStyles.text,
       fontFamily: "'Inter', sans-serif",
-      padding: '40px 16px 100px',
       display: 'flex',
       justifyContent: 'center',
       transition: 'background 0.3s ease',
     }}>
       <style>{`
+        .connections-page {
+          box-sizing: border-box;
+          width: 100%;
+          /* Clear the fixed bottom nav (+ its raised centre button) and the
+             device safe area so the last rows are never hidden behind it. */
+          padding: 40px 16px calc(128px + env(safe-area-inset-bottom, 0px));
+        }
         .connections-container {
           width: 100%;
           max-width: 560px;
@@ -411,6 +417,7 @@ function ConnectionsPage({ initialTab }) {
           border-bottom: 1px solid ${themeStyles.border};
         }
         .conn-search-input {
+          box-sizing: border-box;
           width: 100%;
           background: ${isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)'};
           border: 1px solid ${themeStyles.border};
@@ -431,10 +438,13 @@ function ConnectionsPage({ initialTab }) {
           max-height: 52vh;
         }
         .conn-item {
-          display: flex;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
           align-items: center;
-          justify-content: space-between;
-          padding: 14px 24px;
+          column-gap: 12px;
+          box-sizing: border-box;
+          width: 100%;
+          padding: 12px 16px;
           border-bottom: 1px solid ${themeStyles.border};
           transition: all 0.25s ease;
         }
@@ -447,16 +457,19 @@ function ConnectionsPage({ initialTab }) {
         .conn-user-info {
           display: flex;
           align-items: center;
-          gap: 14px;
+          gap: 12px;
           cursor: pointer;
           min-width: 0;
-          flex: 1;
         }
         .conn-avatar {
+          flex: 0 0 44px;
           width: 44px;
           height: 44px;
+          aspect-ratio: 1 / 1;
+          box-sizing: border-box;
           border-radius: 14px;
           object-fit: cover;
+          display: block;
           border: 2px solid ${themeStyles.purple}33;
           transition: all 0.25s ease;
         }
@@ -465,8 +478,11 @@ function ConnectionsPage({ initialTab }) {
           transform: scale(1.04);
         }
         .conn-avatar-fallback {
+          flex: 0 0 44px;
           width: 44px;
           height: 44px;
+          aspect-ratio: 1 / 1;
+          box-sizing: border-box;
           border-radius: 14px;
           background: ${themeStyles.purpleDim};
           border: 2px solid ${themeStyles.purple}33;
@@ -483,6 +499,7 @@ function ConnectionsPage({ initialTab }) {
           transform: scale(1.04);
         }
         .conn-user-names {
+          flex: 1 1 auto;
           min-width: 0;
         }
         .conn-user-name {
@@ -501,6 +518,9 @@ function ConnectionsPage({ initialTab }) {
           color: ${themeStyles.sub};
           font-family: 'JetBrains Mono', monospace;
           margin-top: 1px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
         }
         .conn-user-bio {
           font-size: 11.5px;
@@ -510,9 +530,36 @@ function ConnectionsPage({ initialTab }) {
           text-overflow: ellipsis;
           white-space: nowrap;
         }
+        .conn-actions {
+          display: flex;
+          flex-wrap: nowrap;
+          gap: 6px;
+          align-items: center;
+          flex-shrink: 0;
+        }
+        .conn-btn-remove,
         .conn-btn-follow {
-          padding: 8px 16px;
-          border-radius: 12px;
+          box-sizing: border-box;
+          height: 32px;
+          min-height: 32px;
+          padding: 0 10px;
+          line-height: 1;
+          white-space: nowrap;
+          flex-shrink: 0;
+        }
+        .conn-btn-remove {
+          background: transparent;
+          border: 1px solid rgba(239, 68, 68, 0.4);
+          color: #ef4444;
+          border-radius: 10px;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          font-family: 'Geist', sans-serif;
+          transition: all 0.2s;
+        }
+        .conn-btn-follow {
+          border-radius: 10px;
           font-size: 12px;
           font-weight: 700;
           cursor: pointer;
@@ -548,14 +595,32 @@ function ConnectionsPage({ initialTab }) {
           to { transform: translateY(0); opacity: 1; }
         }
         @media(max-width: 768px) {
+          .connections-page {
+            padding: 16px 0 calc(128px + env(safe-area-inset-bottom, 0px));
+          }
           .connections-container {
             border: none;
             border-radius: 0;
             box-shadow: none;
             max-width: 100%;
           }
+          .conn-header { padding: 16px 12px; gap: 12px; }
+          .conn-tabs { margin: 12px 12px 6px; }
+          .conn-search { padding: 8px 12px 14px; }
           .conn-list {
             max-height: none;
+            padding-bottom: 8px;
+          }
+          .conn-item { padding: 12px; column-gap: 10px; }
+          .conn-user-info { gap: 10px; }
+          .conn-avatar,
+          .conn-avatar-fallback { flex-basis: 42px; width: 42px; height: 42px; }
+          .conn-btn-remove,
+          .conn-btn-follow {
+            height: 30px;
+            min-height: 30px;
+            padding: 0 8px;
+            font-size: 11.5px;
           }
         }
       `}</style>
@@ -617,28 +682,17 @@ function ConnectionsPage({ initialTab }) {
                       </div>
                     )}
                     <div className="conn-user-names">
-                      <div className="conn-user-name">{u.name || u.username}</div>
-                      <div className="conn-user-handle">@{u.username}</div>
+                      <div className="conn-user-name" title={u.name || u.username}>{u.name || u.username}</div>
+                      <div className="conn-user-handle" title={`@${u.username}`}>@{u.username}</div>
                       {u.bio && <div className="conn-user-bio">{u.bio}</div>}
                     </div>
                   </div>
                   {!isSelf && (
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <div className="conn-actions">
                       {tab === 'followers' && isOwner && (
                         <button
                           className="conn-btn-remove"
                           onClick={() => handleRemoveFollower(u)}
-                          style={{
-                            background: 'transparent',
-                            border: '1px solid rgba(239, 68, 68, 0.4)',
-                            color: '#ef4444',
-                            borderRadius: 8,
-                            padding: '6px 12px',
-                            fontSize: 12,
-                            fontWeight: 600,
-                            cursor: 'pointer',
-                            transition: 'all 0.2s',
-                          }}
                         >
                           Remove
                         </button>
