@@ -372,6 +372,7 @@ export default function ProfileRedesign({
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState({});
   const [linksOpen, setLinksOpen] = useState(false);
+  const [headerLinksOpen, setHeaderLinksOpen] = useState(false);
   const [cw, setCw] = useState(null); // content window {key,title,apiType,localItems}
   const toggleExpanded = (key) => setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
   // Minimum content first; "View all" expands the section (lazy feel,
@@ -604,12 +605,37 @@ export default function ProfileRedesign({
         )}
 
         {links.length > 0 && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
-            {links.map(l => (
-              <a key={l.platform} href={l.url} target="_blank" rel="noreferrer" style={chip}>
-                <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
-              </a>
-            ))}
+          <div style={{ marginTop: 14, maxWidth: 480 }}>
+            {/* Fakt 2 links aadhi — khup links mule space jau naye
+                (founder 2026-12-24). Bakichya saglya links More
+                dropdown madhe, user ne attach kelelya saglya. */}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {links.slice(0, 2).map(l => (
+                <a key={l.platform} href={l.url} target="_blank" rel="noreferrer" style={chip}>
+                  <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
+                </a>
+              ))}
+            </div>
+            {links.length > 2 && (
+              <>
+                <button type="button" aria-expanded={headerLinksOpen}
+                  onClick={() => setHeaderLinksOpen(v => !v)}
+                  style={{ ...chip, marginTop: 8, justifyContent: 'center', cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800, color: '#8B3DFF' }}>
+                  {headerLinksOpen ? 'Show less ↑' : `More (${links.length - 2}) ↓`}
+                </button>
+                {headerLinksOpen && (
+                  <div style={{ ...card, marginTop: 8, padding: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {links.map(l => (
+                      <a key={l.platform} href={l.url} target="_blank" rel="noreferrer"
+                        style={{ ...chip, justifyContent: 'space-between', padding: '10px 14px', borderRadius: 14, width: '100%' }}>
+                        <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
+                        <ChevronRight size={16} />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         )}
 
