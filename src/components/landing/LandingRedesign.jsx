@@ -69,7 +69,7 @@ const CSS=`
 .fg-acc ul{list-style:none;margin:0;padding:0 24px 20px}
 @media(max-width:1023px){.fg-footer-cols{grid-template-columns:repeat(3,1fr)!important}.fg-footer-top{grid-template-columns:1fr!important}}
 @media(max-width:640px){.fg-footer-cols{display:none!important}.fg-footer-mobile{display:block}.fg-footer-legal{padding:20px 24px!important}}
-@media(max-width:560px){.fg-h1{font-size:40px}.fg-h2{font-size:34px}}
+@media(max-width:767px){.fg-mpad{padding-left:20px!important;padding-right:20px!important}.fg-sechead{padding:64px 20px 32px!important}.fg-herotext{padding:56px 20px 40px!important}}@media(max-width:560px){.fg-h1{font-size:40px}.fg-h2{font-size:34px}}
 `;
 function Wordmark({light}){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><span style={{fontSize:20,fontWeight:700,letterSpacing:'-.02em',color:light?'#fff':INK}}>Focus<span style={light?{}:GRADT}>Gram</span></span></a>)}
 const MENUS=[
@@ -101,7 +101,7 @@ function Nav(){
 function Hero(){
  return(<section className="fg-frame fg-gridbg" style={{overflow:'hidden',background:PAPER}}>
   <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',minHeight:720}}>
-   <div style={{gridColumn:'1 / span 6',padding:'96px 48px 64px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0}}>
+   <div className="fg-herotext" style={{gridColumn:'1 / span 6',padding:'96px 48px 64px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0}}>
     <p className="fg-eyebrow" style={{margin:0}}>For students across India</p>
     <h1 className="fg-h1" style={{marginTop:28,maxWidth:680}}>Open your phone to learn. <span style={GRADT}>Stay with it.</span></h1>
     <p className="fg-body" style={{marginTop:28,maxWidth:560}}>You came for one chapter, one concept, one note. FocusGram keeps the feed, the videos and your study circle pointed at that — so the scroll works for your goal, not against it.</p>
@@ -122,13 +122,13 @@ function Hero(){
 }
 function Benefits(){
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff'}}>
-  <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Inside the app</p>
+  <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Inside the app</p>
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>What you see when you open FocusGram</h2>
   <p className="fg-body" style={{marginTop:24,maxWidth:640}}>These are real screens from the app — not designs. You start on the Feed, open Notes for your chapter, and watch Quick Bites to learn one concept at a time.</p></div>
   <div className="fg-cards" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',borderTop:`1px solid ${LINE}`}}>
    {BENEFITS.map((b,i)=>(<article key={b.k} className="fg-card" style={{borderLeft:i?`1px solid ${LINE}`:'none',display:'flex',flexDirection:'column'}}>
     <div style={{height:380,overflow:'hidden',background:PAPER,borderBottom:`1px solid ${LINE}`,margin:20,marginBottom:0,borderRadius:16}}><img src={b.img} alt={b.alt} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top',display:'block'}}/></div>
-    <div style={{padding:32}}><p className="fg-eyebrow" style={GRADT}>{b.k}</p>
+    <div className="fg-mpad" style={{padding:32}}><p className="fg-eyebrow" style={GRADT}>{b.k}</p>
     <h3 style={{fontSize:26,lineHeight:1.2,margin:'14px 0 0',letterSpacing:'-.01em'}}>{b.t}</h3>
     <p style={{fontSize:16,lineHeight:1.65,color:'#222',marginTop:12}}>{b.d}</p><p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',color:PURPLE,marginTop:20}}>EXPLORE <span className="fg-arrow">→</span></p></div>
    </article>))}
@@ -149,11 +149,11 @@ function AppSections(){
   {img:FEED_SHOT,alt:'FocusGram study circle — real app screen',k:'STUDY CIRCLE',def:'A circle that shares, improves and returns notes.',job:'Your study circle keeps knowledge moving: one student shares, the next improves it, everyone revises from the better version.',who:'For classes, friend groups and anyone tired of studying solo.',h:'/feed',cta:'Join the circle'},
  ];
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
-  <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Inside the app</p>
+  <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Inside the app</p>
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:960}}>Every section, <span style={GRADT}>defined plainly.</span></h2>
   <p className="fg-body" style={{marginTop:24,maxWidth:680}}>Eight sections, one direction. Each card says what the section is, what job it does for you, and who it is for — no guessing.</p></div>
   <div className="fg-sections" style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',borderTop:`1px solid ${LINE}`,background:'#fff'}}>
-   {items.map((b,i)=>(<article key={b.k} className="fg-card" style={{borderLeft:i%2?`1px solid ${LINE}`:'none',borderTop:i>1?`1px solid ${LINE}`:'none',display:'flex',gap:28,padding:'40px 44px',background:'#fff'}}>
+   {items.map((b,i)=>(<article key={b.k} className="fg-card fg-mpad" style={{borderLeft:i%2?`1px solid ${LINE}`:'none',borderTop:i>1?`1px solid ${LINE}`:'none',display:'flex',gap:28,padding:'40px 44px',background:'#fff'}}>
     <div style={{flex:1,minWidth:0}}>
     <p className="fg-eyebrow" style={GRADT}>{String(i+1).padStart(2,'0')} — Section</p>
     <h3 style={{fontSize:34,lineHeight:1.1,margin:'14px 0 0',letterSpacing:'-.02em'}}>{b.k}</h3>
@@ -171,11 +171,11 @@ function Pillars(){
  ['02','Library','Notes that stay findable','Screenshots and chat forwards disappear. Here notes are filed by subject, chapter and topic, so revision starts in seconds, not in a search through your gallery.'],
  ['03','Circle','People learning the same thing','Your study circle shares, improves and returns notes. Studying stops feeling like leaving the fun — the fun is pointed at the goal.']];
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
-  <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">The pain, named plainly</p>
+  <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">The pain, named plainly</p>
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:1000}}>You open the phone to learn one thing. Forty minutes later, the scroll decided.</h2>
   <p className="fg-body" style={{marginTop:24,maxWidth:680}}>That is not a willpower problem — it is a direction problem. FocusGram is built on three pillars that give the same phone a different direction.</p></div>
   <div className="fg-pillars" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',borderTop:`1px solid ${LINE}`,background:'#fff'}}>
-   {items.map(([n,k,t,d],i)=>(<article key={k} style={{padding:40,borderLeft:i?`1px solid ${LINE}`:'none'}}>
+   {items.map(([n,k,t,d],i)=>(<article key={k} className="fg-mpad" style={{padding:40,borderLeft:i?`1px solid ${LINE}`:'none'}}>
     <p style={{fontFamily:MONO,fontSize:13,letterSpacing:'.14em',margin:0,...GRADT}}>{n} — {k.toUpperCase()}</p>
     <h3 style={{fontSize:28,lineHeight:1.2,letterSpacing:'-.01em',margin:'18px 0 0'}}>{t}</h3>
     <p style={{fontSize:16,lineHeight:1.65,color:'#222',marginTop:14}}>{d}</p></article>))}
@@ -188,10 +188,10 @@ function Audience(){
  ['Revision','/notes','The night-before chapter, findable in seconds','Clean summaries sit with the original handwriting, so 11 pm revision is reading — not hunting through screenshots.'],
  ['Creators','/creator','Teach what you just mastered','Upload notes, Quick Bites and articles through Creator Studio — early and basic today, described honestly, improving in the open.']];
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
-  <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Built for your kind of student</p>
+  <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Built for your kind of student</p>
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>Same direction, whichever seat you sit in.</h2></div>
   <div className="fg-audience" style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',borderTop:`1px solid ${LINE}`}}>
-   {items.map(([k,h,t,d],i)=>(<article key={k} className="fg-card" style={{padding:36,borderLeft:i?`1px solid ${LINE}`:'none',background:'#fff'}}>
+   {items.map(([k,h,t,d],i)=>(<article key={k} className="fg-card fg-mpad" style={{padding:36,borderLeft:i?`1px solid ${LINE}`:'none',background:'#fff'}}>
     <p className="fg-eyebrow" style={GRADT}>{k}</p>
     <h3 style={{fontSize:24,lineHeight:1.25,letterSpacing:'-.01em',margin:'16px 0 0'}}>{t}</h3>
     <p style={{fontSize:15,lineHeight:1.65,color:'#222',marginTop:12}}>{d}</p>
@@ -219,7 +219,7 @@ function KnowledgeFlow(){
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
   <div ref={wrapRef} style={pinned?{height:'340vh',position:'relative'}:{position:'relative'}}>
    <div style={panelStyle}>
-    <div style={{width:'100%',maxWidth:1440,margin:'0 auto',padding:'0 64px'}}>
+    <div className="fg-mpad" style={{width:'100%',maxWidth:1440,margin:'0 auto',padding:'0 64px'}}>
      <p className="fg-eyebrow">How knowledge moves here</p>
      <div className="fg-flow" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:64,alignItems:'center',marginTop:32}}>
       <div key={s.k} className="fg-step-anim">
@@ -264,7 +264,7 @@ function Stats(){
  const items=[[5,'ways to learn in one app — feed, Quick Bites, Deep Bites, notes, articles'],[3,'honest paths to one note — search, your goal, your class'],[6,'steps knowledge moves — share to give back'],[1,'goal everything points at — yours']];
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div className="fg-stats" style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)'}}>
-   {items.map(([n,d],i)=>(<div key={n+d} style={{padding:'56px 32px',borderLeft:i?`1px solid ${LINE}`:'none'}}>
+   {items.map(([n,d],i)=>(<div key={n+d} className="fg-mpad" style={{padding:'56px 32px',borderLeft:i?`1px solid ${LINE}`:'none'}}>
     <p style={{fontSize:72,fontWeight:600,letterSpacing:'-.03em',margin:0,...GRADT}}><Counter to={n}/></p>
     <p style={{fontSize:16,lineHeight:1.6,color:'#222',marginTop:16}}>{d}</p></div>))}
   </div>
@@ -273,21 +273,21 @@ function Stats(){
 function Compare(){
  const rows=[['You open the app for one chapter','You open it for one chapter — and the chapter is what you see'],['Notes sit in chats, screenshots and drawers','Notes live in one library, filed by subject and chapter'],['The scroll decides the next hour','Your goal decides what comes next'],['Studying feels like leaving the fun','Your study circle is the fun']];
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
-  <div style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Without vs with</p>
+  <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Without vs with</p>
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:1000}}>Same phone. Same evening. Different direction.</h2></div>
   <div className="fg-compare" style={{display:'grid',gridTemplateColumns:'1fr 1fr',borderTop:`1px solid ${LINE}`}}>
-   <div style={{padding:48,background:PAPER}}><p className="fg-eyebrow">Without FocusGram</p>
+   <div className="fg-mpad" style={{padding:48,background:PAPER}}><p className="fg-eyebrow">Without FocusGram</p>
     <ul style={{listStyle:'none',padding:0,margin:'32px 0 0'}}>{rows.map(([a])=>(<li key={a} style={{padding:'18px 0',borderTop:`1px solid ${LINE}`,fontSize:18,color:'#555'}}>—&nbsp;&nbsp;{a}</li>))}</ul></div>
-   <div style={{padding:48,borderLeft:`1px solid ${LINE}`,background:'linear-gradient(160deg,#F2FBFF,#FFF5FA)'}}><p className="fg-eyebrow" style={GRADT}>With FocusGram</p>
+   <div className="fg-mpad" style={{padding:48,borderLeft:`1px solid ${LINE}`,background:'linear-gradient(160deg,#F2FBFF,#FFF5FA)'}}><p className="fg-eyebrow" style={GRADT}>With FocusGram</p>
     <ul style={{listStyle:'none',padding:0,margin:'32px 0 0'}}>{rows.map(([,b])=>(<li key={b} style={{padding:'18px 0',borderTop:`1px solid ${LINE}`,fontSize:18,fontWeight:500}}><span style={GRADT}>✓</span>&nbsp;&nbsp;{b}</li>))}</ul></div>
   </div>
-  <p style={{padding:'24px 64px',margin:0,borderTop:`1px solid ${LINE}`,fontSize:14,color:'#444'}}>Creator Studio is available in an early, basic form for uploading and managing content — improving in the open, described honestly.</p>
+  <p className="fg-mpad" style={{padding:'24px 64px',margin:0,borderTop:`1px solid ${LINE}`,fontSize:14,color:'#444'}}>Creator Studio is available in an early, basic form for uploading and managing content — improving in the open, described honestly.</p>
  </section>);
 }
 function Faq(){
  const [open,setOpen]=useState(0);
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
-  <div style={{padding:'96px 64px'}}><p className="fg-eyebrow">FAQ</p>
+  <div className="fg-mpad" style={{padding:'96px 64px'}}><p className="fg-eyebrow">FAQ</p>
   <h2 className="fg-h2" style={{marginTop:24}}>Questions, answered plainly</h2>
   <div style={{marginTop:56,borderTop:`1px solid ${LINE}`}}>
    {FAQS.map(([q,a],i)=>(<div key={q} style={{borderBottom:`1px solid ${LINE}`}}>
@@ -301,7 +301,7 @@ function FinalCta(){
  const goals=[['Exam prep','Your next scroll can revise the chapter your exam asks for.'],['Notes','Your next scroll can open the library your class built.'],['Revision','Your next scroll can finish tonight\'s revision, not start a new distraction.'],['Creating','Your next scroll can teach the concept you just mastered.']];
  const [goal,setGoal]=useState(0);
  return(<section style={{background:'linear-gradient(120deg,#123A8F,#3B5BFF 30%,#8B3DFF 65%,#FF3DA6)',color:'#fff'}}>
-  <div className="fg-frame" style={{borderLeft:'1px solid rgba(255,255,255,.25)',borderRight:'1px solid rgba(255,255,255,.25)',padding:'120px 64px'}}>
+  <div className="fg-frame fg-mpad" style={{borderLeft:'1px solid rgba(255,255,255,.25)',borderRight:'1px solid rgba(255,255,255,.25)',padding:'120px 64px'}}>
    <p className="fg-eyebrow" style={{color:'#E9D5FF'}}>Start today — pick your goal</p>
    <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:32}} role="group" aria-label="Choose your goal">
     {goals.map(([g],i)=>(<button key={g} className="fg-chip" aria-pressed={goal===i} onClick={()=>setGoal(i)}>{g}</button>))}
@@ -325,13 +325,13 @@ function Footer(){
  return(<footer style={{background:'#fff'}}>
   <div className="fg-frame fg-gridbg" style={{backgroundColor:'#fff'}}>
    <div className="fg-footer-top" style={{display:'grid',gridTemplateColumns:'1.2fr 1fr',borderBottom:`1px solid ${LINE}`}}>
-    <div style={{padding:'64px 48px'}}><Wordmark/>
+    <div className="fg-mpad" style={{padding:'64px 48px'}}><Wordmark/>
      <p style={{fontSize:16,lineHeight:1.65,color:'#333',maxWidth:380,marginTop:20}}>Not Just Social. Social with Focus. Built for students who came to grow — notes, concepts and a study circle pointing the same way.</p>
      <p style={{marginTop:24,display:'flex',gap:12,flexWrap:'wrap'}}>
       <a href="https://www.instagram.com/_focusgram" style={{display:'inline-flex',alignItems:'center',height:44,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:99,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',background:'#fff'}}>Instagram — @_focusgram</a>
       <a href="/download" style={{display:'inline-flex',alignItems:'center',height:44,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:99,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',background:'#fff'}}>Get the app</a>
      </p></div>
-    <div style={{padding:'64px 48px',borderLeft:`1px solid ${LINE}`}}>
+    <div className="fg-mpad" style={{padding:'64px 48px',borderLeft:`1px solid ${LINE}`}}>
      <p className="fg-eyebrow">Start today</p>
      <p style={{fontSize:24,fontWeight:600,letterSpacing:'-.02em',margin:'16px 0 0'}}>Your next scroll can point somewhere.</p>
      <form action="/register" method="get" style={{display:'flex',gap:10,marginTop:24,flexWrap:'wrap'}}>
