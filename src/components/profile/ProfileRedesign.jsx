@@ -108,6 +108,17 @@ export default function ProfileRedesign({
   const { user: currentUser, loading: authLoading, authStatus } = useAuth();
   const [followLoading, setFollowLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [expanded, setExpanded] = useState({});
+  const toggleExpanded = (key) => setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
+  // Minimum content first; "View all" expands the section (lazy feel,
+  // images already loading="lazy" so off-screen thumbs are not fetched).
+  const visible = (key, items, min) => (expanded[key] ? items : items.slice(0, min));
+  const viewAllBtn = (key, total, min) => total > min ? (
+    <button type="button" onClick={() => toggleExpanded(key)}
+      style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0, fontSize: 13.5, fontWeight: 700, color: '#8B3DFF', whiteSpace: 'nowrap' }}>
+      {expanded[key] ? 'Show less ↑' : `View all (${total}) →`}
+    </button>
+  ) : null;
 
   const normUsername = (v) => String(v || '').trim().replace(/^@/, '').toLowerCase();
   // Cached auth user (localStorage `cpa_user`) may carry older field shapes
@@ -189,9 +200,10 @@ export default function ProfileRedesign({
     </button>
   );
 
-  const sectionHead = (title) => (
+  const sectionHead = (title, key, total, min) => (
     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, minWidth: 0, margin: '26px 0 12px' }}>
       <h2 style={{ margin: 0, fontSize: 19, fontWeight: 900, color: C.text }}>{title}</h2>
+      {key && viewAllBtn(key, total, min)}
     </div>
   );
 
@@ -329,45 +341,45 @@ export default function ProfileRedesign({
         )}
 
         {/* ── Actions ── */}
-        <div className="fg-actions" style={{ marginTop: 20, maxWidth: 640 }}>
+        <div className="fg-actions" style={{ marginTop: 16, maxWidth: 480 }}>
           {isOwnProfile ? (
             <>
               <button type="button" className="fg-main" onClick={() => navigate('/profile/edit')}
-                style={{ padding: '15px 20px', borderRadius: 999, border: 'none', background: '#8B3DFF', color: '#fff', fontSize: 16, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
+                style={{ padding: '10px 18px', borderRadius: 999, border: 'none', background: '#8B3DFF', color: '#fff', fontSize: 14.5, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 Edit Profile
               </button>
               <button type="button" aria-label="Settings" onClick={() => navigate('/settings')}
-                style={{ ...card, width: 54, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Settings size={22} />
+                style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Settings size={19} />
               </button>
               <button type="button" aria-label="Share profile" onClick={shareProfile}
-                style={{ ...card, width: 54, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {copied ? <Check size={22} color="#22C55E" /> : <Share2 size={22} />}
+                style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {copied ? <Check size={19} color="#22C55E" /> : <Share2 size={19} />}
               </button>
             </>
           ) : authResolving ? (
             <div aria-hidden="true" className="fg-main"
-              style={{ padding: '15px 20px', borderRadius: 999, background: C.surface, border: `1px solid ${C.border}`, minHeight: 54 }} />
+              style={{ padding: '15px 20px', borderRadius: 999, background: C.surface, border: `1px solid ${C.border}`, minHeight: 42 }} />
           ) : currentUser ? (
             <>
               <button type="button" className="fg-main" disabled={followLoading}
                 onClick={async () => { setFollowLoading(true); try { await onFollowToggle?.(); } finally { setFollowLoading(false); } }}
                 style={{
-                  padding: '15px 20px', borderRadius: 999, fontSize: 16, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit',
+                  padding: '10px 18px', borderRadius: 999, fontSize: 14.5, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
                   border: (isFollowing || hasRequested) ? `1px solid ${C.border}` : 'none',
                   background: (isFollowing || hasRequested) ? C.surface : '#8B3DFF',
                   color: (isFollowing || hasRequested) ? C.text : '#fff',
                   opacity: followLoading ? 0.6 : 1,
                 }}>
-                {hasRequested ? 'Requested' : isFollowing ? '✓ Following' : 'Follow'}
+                {hasRequested ? 'Requested' : isFollowing ? <><Check size={16} strokeWidth={3} /> Following</> : 'Follow'}
               </button>
               <button type="button" className="fg-main" onClick={() => navigate(`/network?dm=${user.username}`)}
-                style={{ ...card, padding: '15px 20px', borderRadius: 999, fontSize: 16, fontWeight: 800, cursor: 'pointer', color: C.text, fontFamily: 'inherit' }}>
+                style={{ ...card, padding: '10px 18px', borderRadius: 999, fontSize: 14.5, fontWeight: 800, cursor: 'pointer', color: C.text, fontFamily: 'inherit', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                 Message
               </button>
               <button type="button" aria-label="Share profile" onClick={shareProfile}
-                style={{ ...card, width: 54, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {copied ? <Check size={22} color="#22C55E" /> : <Share2 size={22} />}
+                style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {copied ? <Check size={19} color="#22C55E" /> : <Share2 size={19} />}
               </button>
             </>
           ) : null}
@@ -413,10 +425,10 @@ export default function ProfileRedesign({
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
                     <h2 style={{ margin: 0, fontSize: 19, fontWeight: 900, color: C.text }}>Posts</h2>
-                    <span style={{ fontSize: 13.5, fontWeight: 700, color: '#8B3DFF' }}>View all ({feedPosts.length}) →</span>
+                    {viewAllBtn('posts', feedPosts.length, 9)}
                   </div>
                   <div className="fg-grid">
-                    {feedPosts.map(p => (
+                    {visible('posts', feedPosts, 9).map(p => (
                       <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
                         style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 8, overflow: 'hidden', position: 'relative', width: '100%', minWidth: 0 }}>
                         {thumb(p, '1/1')}
@@ -434,9 +446,9 @@ export default function ProfileRedesign({
               <>
                 {quickBites.length > 0 && (
                   <>
-                    {sectionHead('Quick Bites')}
+                    {sectionHead('Quick Bites', 'quick', quickBites.length, 6)}
                     <div className="fg-quick">
-                      {quickBites.map(p => (
+                      {visible('quick', quickBites, 6).map(p => (
                         <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
                           style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 16, overflow: 'hidden', position: 'relative', textAlign: 'left', width: '100%', minWidth: 0 }}>
                           {thumb(p, '9/16')}
@@ -453,25 +465,25 @@ export default function ProfileRedesign({
                 )}
                 {deepBites.length > 0 && (
                   <>
-                    {sectionHead('Deep Bites')}
+                    {sectionHead('Deep Bites', 'deep', deepBites.length, 4)}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {deepBites.map(p => listRow(p, <Play size={14} />))}
+                      {visible('deep', deepBites, 4).map(p => listRow(p, <Play size={14} />))}
                     </div>
                   </>
                 )}
                 {notes.length > 0 && (
                   <>
-                    {sectionHead('Material / Notes')}
+                    {sectionHead('Material / Notes', 'notes', notes.length, 4)}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {notes.map(p => listRow(p, <FileText size={14} />))}
+                      {visible('notes', notes, 4).map(p => listRow(p, <FileText size={14} />))}
                     </div>
                   </>
                 )}
                 {articles.length > 0 && (
                   <>
-                    {sectionHead('Articles')}
+                    {sectionHead('Articles', 'articles', articles.length, 4)}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {articles.map(p => listRow(p, <Newspaper size={14} />))}
+                      {visible('articles', articles, 4).map(p => listRow(p, <Newspaper size={14} />))}
                     </div>
                   </>
                 )}
@@ -482,8 +494,10 @@ export default function ProfileRedesign({
 
             {activeTab === 'Projects' && (
               projects.length ? (
+                <>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>{viewAllBtn('projects', projects.length, 4)}</div>
                 <div className="fg-projects">
-                  {projects.map(pr => (
+                  {visible('projects', projects, 4).map(pr => (
                     <div key={pr.short_id || pr.repo_full_name} style={{ ...card, overflow: 'hidden', minWidth: 0, maxWidth: '100%' }}>
                       {pr.cover_image_url && (
                         <img src={pr.cover_image_url} alt={pr.title || pr.repo_full_name} loading="lazy"
@@ -521,9 +535,10 @@ export default function ProfileRedesign({
                     </div>
                   ))}
                 </div>
+                </>
               ) : projectPosts.length ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {projectPosts.map(p => listRow(p, <Briefcase size={14} />))}
+                  {visible('projects', projectPosts, 4).map(p => listRow(p, <Briefcase size={14} />))}
                 </div>
               ) : empty('No public projects yet', 'Projects this creator chooses to share publicly will appear here.')
             )}
@@ -561,9 +576,9 @@ export default function ProfileRedesign({
 
                 {userCerts.length > 0 && (
                   <>
-                    {sectionHead('Certifications')}
+                    {sectionHead('Certifications', 'certs', userCerts.length, 4)}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {userCerts.map((cert, i) => (
+                      {visible('certs', userCerts, 4).map((cert, i) => (
                         <div key={i} style={{ ...card, padding: 16, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', minWidth: 0 }}>
                           <div>
                             <div style={{ fontWeight: 800, color: C.text, overflowWrap: 'anywhere' }}>{cert.title}</div>
