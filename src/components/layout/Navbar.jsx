@@ -284,8 +284,9 @@ export default function Navbar({ notifCount = 0 }) {
         .hub-icon-action { background: none; border: none; color: var(--sub); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 8px; border-radius: 8px; transition: all 0.2s; }
         .hub-icon-action:hover { color: var(--text); background: var(--border-bright); }
         .search-suggestion-item:hover { background: var(--border-bright) !important; }
-        main { transition: transform 0.44s cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; }
-        html.fg-sidebar-open main { transform: translateX(min(300px, 84vw)) scale(0.985); border-radius: 28px 0 0 28px; }
+        main { transition: transform 0.44s cubic-bezier(0.32, 0.72, 0, 1), border-radius 0.44s cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; }
+        html.fg-sidebar-open { background: var(--surface); }
+        html.fg-sidebar-open main { transform: translateX(min(300px, 84vw)) scale(0.985); border-radius: 48px 0 0 48px; overflow: hidden; }
         @media (prefers-reduced-motion: reduce) {
           main, .glass-nav-explore { transition: none !important; }
         }
@@ -698,7 +699,7 @@ export default function Navbar({ notifCount = 0 }) {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(11,8,48,0.28)',
+              background: 'rgba(11,8,48,0.16)',
               zIndex: 199,
               opacity: mobileNavOpen ? 1 : 0,
               pointerEvents: mobileNavOpen ? 'auto' : 'none',
@@ -718,11 +719,10 @@ export default function Navbar({ notifCount = 0 }) {
               boxSizing: 'border-box',
               overflowY: 'auto',
               overflowX: 'hidden',
-              borderRadius: '0 32px 32px 0',
+              borderRadius: '0 48px 48px 0',
               paddingTop: 'max(16px, env(safe-area-inset-top))',
               paddingBottom: 'max(16px, env(safe-area-inset-bottom))',
               background: 'var(--surface)',
-              borderRight: '1px solid var(--border)',
               willChange: 'transform',
               zIndex: 200,
               transform: mobileNavOpen ? 'translateX(0)' : 'translateX(-100%)',
@@ -731,7 +731,7 @@ export default function Navbar({ notifCount = 0 }) {
               flexDirection: 'column',
               paddingLeft: 12,
               paddingRight: 12,
-              boxShadow: mobileNavOpen ? '24px 0 48px rgba(11,8,48,0.28)' : 'none',
+              boxShadow: mobileNavOpen ? '18px 0 44px rgba(11,8,48,0.18)' : 'none',
             }}
           >
             {/* App sidebar: logo var, mag profile row */}
@@ -892,40 +892,40 @@ export default function Navbar({ notifCount = 0 }) {
           aria-modal="true"
           aria-label="Install FocusGram Application"
           onClick={() => setInstallPopup(null)}
-          style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(11,8,48,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, boxSizing: 'border-box' }}
+          style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(11,8,48,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))', boxSizing: 'border-box' }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            style={{ width: '100%', maxWidth: 430, maxHeight: '94dvh', overflowY: 'auto', boxSizing: 'border-box', background: 'linear-gradient(180deg,#F7FAFF 0%,#FFFFFF 55%)', borderRadius: 28, padding: '20px 20px 22px', boxShadow: '0 24px 60px rgba(0,0,0,0.35)', color: '#0F172A' }}
+            style={{ width: '100%', maxWidth: 'min(430px, 100%)', maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto', boxSizing: 'border-box', background: 'linear-gradient(180deg,#F7FAFF 0%,#FFFFFF 55%)', borderRadius: 'clamp(22px, 6vw, 28px)', padding: 'clamp(14px, 4vw, 20px) clamp(14px, 4.5vw, 20px) clamp(16px, 4vw, 22px)', boxShadow: '0 24px 60px rgba(0,0,0,0.35)', color: '#0F172A' }}
           >
             {/* Top row: ONE CONNECTED SPACE + ANDROID APP pill */}
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-              <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.22em', lineHeight: 1.7, color: '#7C8DB0', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: 'clamp(10px, 2.8vw, 12px)', fontWeight: 700, letterSpacing: '0.22em', lineHeight: 1.7, color: '#7C8DB0', textTransform: 'uppercase' }}>
                 One connected<br />space
               </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px', borderRadius: 999, background: '#E7FBF1', border: '1px solid #A7EBC8', color: '#047857', fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', lineHeight: 1.35, whiteSpace: 'nowrap' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '7px clamp(10px, 3vw, 14px)', borderRadius: 999, background: '#E7FBF1', border: '1px solid #A7EBC8', color: '#047857', fontSize: 'clamp(10px, 2.8vw, 12px)', fontWeight: 800, letterSpacing: '0.08em', lineHeight: 1.35, whiteSpace: 'nowrap' }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10B981', flexShrink: 0 }} />
-                ANDROID<br />APP
+                ANDROID APP
               </span>
             </div>
 
             {/* Orbit: circles + feature chips + center logo */}
-            <div style={{ position: 'relative', height: 308, marginTop: 6 }}>
-              <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '52%', width: 300, height: 300, maxWidth: '92%', aspectRatio: '1', transform: 'translate(-50%,-50%)', borderRadius: '50%', border: '1.5px dashed rgba(34,195,238,0.55)' }} />
-              <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '52%', width: 224, height: 224, maxWidth: '72%', aspectRatio: '1', transform: 'translate(-50%,-50%)', borderRadius: '50%', border: '1.5px solid rgba(139,61,255,0.28)' }} />
-              <span style={{ position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%,-50%)', width: 104, height: 104, borderRadius: 28, background: '#fff', boxShadow: '0 18px 44px rgba(59,91,255,0.20)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <img src="/focusgram_logo.webp" alt="FocusGram" width={78} height={78} style={{ width: 78, height: 78, objectFit: 'contain' }} />
+            <div style={{ position: 'relative', height: 'clamp(205px, 36dvh, 308px)', marginTop: 6 }}>
+              <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '52%', width: 'min(300px, 80vw)', maxWidth: '92%', aspectRatio: '1', transform: 'translate(-50%,-50%)', borderRadius: '50%', border: '1.5px dashed rgba(34,195,238,0.55)' }} />
+              <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '52%', width: 'min(224px, 60vw)', maxWidth: '72%', aspectRatio: '1', transform: 'translate(-50%,-50%)', borderRadius: '50%', border: '1.5px solid rgba(139,61,255,0.28)' }} />
+              <span style={{ position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%,-50%)', width: 'clamp(76px, 21vw, 104px)', height: 'clamp(76px, 21vw, 104px)', borderRadius: 'clamp(20px, 6vw, 28px)', background: '#fff', boxShadow: '0 18px 44px rgba(59,91,255,0.20)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <img src="/focusgram_logo.webp" alt="FocusGram" style={{ width: '75%', height: '75%', objectFit: 'contain' }} />
               </span>
               {[
                 { label: 'Community', Icon: Users, color: '#0E7490', bg: '#E0F7FA', style: { left: 0, top: 6 } },
                 { label: 'Notes', Icon: BookOpen, color: '#6D28D9', bg: '#EDE9FE', style: { right: 0, top: 30 } },
-                { label: 'Posts', Icon: MessageCircle, color: '#1D4ED8', bg: '#DBEAFE', style: { left: 0, top: 112 } },
-                { label: 'Quick Bites', Icon: Clapperboard, color: '#BE123C', bg: '#FFE4E6', style: { right: 0, top: 112 } },
+                { label: 'Posts', Icon: MessageCircle, color: '#1D4ED8', bg: '#DBEAFE', style: { left: 0, top: '38%' } },
+                { label: 'Quick Bites', Icon: Clapperboard, color: '#BE123C', bg: '#FFE4E6', style: { right: 0, top: '38%' } },
                 { label: 'Explore', Icon: Compass, color: '#7C3AED', bg: '#EDE9FE', style: { left: 2, bottom: 8 } },
                 { label: 'Studio', Icon: PenSquare, color: '#A21CAF', bg: '#FAE8FF', style: { right: 2, bottom: 8 } },
               ].map(({ label, Icon, color, bg, style }) => (
-                <span key={label} style={{ position: 'absolute', ...style, display: 'inline-flex', alignItems: 'center', gap: 7, padding: '7px 12px 7px 7px', borderRadius: 14, background: '#fff', border: '1px solid #E6EEF8', boxShadow: '0 8px 22px rgba(15,23,42,0.08)', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  <span style={{ width: 28, height: 28, borderRadius: 9, background: bg, color, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <span key={label} style={{ position: 'absolute', ...style, display: 'inline-flex', alignItems: 'center', gap: 6, padding: 'clamp(5px,1.6vw,7px) clamp(9px,2.8vw,12px) clamp(5px,1.6vw,7px) clamp(5px,1.6vw,7px)', borderRadius: 14, background: '#fff', border: '1px solid #E6EEF8', boxShadow: '0 8px 22px rgba(15,23,42,0.08)', fontSize: 'clamp(11px, 3.2vw, 13px)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <span style={{ width: 'clamp(23px, 6.5vw, 28px)', height: 'clamp(23px, 6.5vw, 28px)', borderRadius: 9, background: bg, color, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <Icon size={16} />
                   </span>
                   {label}
@@ -940,8 +940,8 @@ export default function Navbar({ notifCount = 0 }) {
                 { label: 'Messages', Icon: MessagesSquare, color: '#334155', bg: '#E2E8F0' },
                 { label: 'Deep Bites', Icon: Video, color: '#047857', bg: '#D1FAE5' },
               ].map(({ label, Icon, color, bg }) => (
-                <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '7px 12px 7px 7px', borderRadius: 14, background: '#fff', border: '1px solid #E6EEF8', boxShadow: '0 8px 22px rgba(15,23,42,0.08)', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}>
-                  <span style={{ width: 28, height: 28, borderRadius: 9, background: bg, color, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: 'clamp(5px,1.6vw,7px) clamp(9px,2.8vw,12px) clamp(5px,1.6vw,7px) clamp(5px,1.6vw,7px)', borderRadius: 14, background: '#fff', border: '1px solid #E6EEF8', boxShadow: '0 8px 22px rgba(15,23,42,0.08)', fontSize: 'clamp(11px, 3.2vw, 13px)', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                  <span style={{ width: 'clamp(23px, 6.5vw, 28px)', height: 'clamp(23px, 6.5vw, 28px)', borderRadius: 9, background: bg, color, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <Icon size={16} />
                   </span>
                   {label}
@@ -949,26 +949,26 @@ export default function Navbar({ notifCount = 0 }) {
               ))}
             </div>
 
-            <div style={{ borderTop: '1px solid #E6EEF8', marginTop: 18, paddingTop: 16, textAlign: 'center' }}>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, lineHeight: 1.3 }}>
+            <div style={{ borderTop: '1px solid #E6EEF8', marginTop: 'clamp(12px, 2.5dvh, 18px)', paddingTop: 'clamp(12px, 2dvh, 16px)', textAlign: 'center' }}>
+              <h2 style={{ margin: 0, fontSize: 'clamp(17px, 4.8vw, 20px)', fontWeight: 800, lineHeight: 1.3 }}>
                 Install FocusGram Application
               </h2>
-              <p style={{ margin: '8px 0 0', fontSize: 15.5, fontWeight: 700, lineHeight: 1.45 }}>
+              <p style={{ margin: '8px 0 0', fontSize: 'clamp(14px, 4vw, 15.5px)', fontWeight: 700, lineHeight: 1.45 }}>
                 A community for the way you learn.
               </p>
-              <p style={{ margin: '4px 0 0', fontSize: 14, lineHeight: 1.55, color: '#64748B' }}>
+              <p style={{ margin: '4px 0 0', fontSize: 'clamp(13px, 3.6vw, 14px)', lineHeight: 1.5, color: '#64748B' }}>
                 Connect ideas, learning and publishing in one app.
               </p>
-              <p style={{ margin: '10px 0 0', fontSize: 14.5, lineHeight: 1.55, color: '#475569' }}>
+              <p style={{ margin: '10px 0 0', fontSize: 'clamp(13.5px, 3.8vw, 14.5px)', lineHeight: 1.5, color: '#475569' }}>
                 {installPopup === 'wallet'
                   ? 'Download the app and start earning through eligible creator opportunities with your FOCUS Wallet.'
                   : 'Download your files for offline reading in the FocusGram app.'}
               </p>
-              <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
+              <div style={{ display: 'flex', gap: 10, marginTop: 'clamp(14px, 2.5dvh, 18px)' }}>
                 <Link
                   to="/download"
                   onClick={() => { setInstallPopup(null); setMobileNavOpen(false); }}
-                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '14px 18px', borderRadius: 999, background: '#7C3AED', color: '#fff', fontSize: 15, fontWeight: 700, textDecoration: 'none', boxSizing: 'border-box' }}
+                  style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 'clamp(12px, 3.5vw, 14px) 16px', borderRadius: 999, background: '#7C3AED', color: '#fff', fontSize: 'clamp(14px, 4vw, 15px)', whiteSpace: 'nowrap', fontWeight: 700, textDecoration: 'none', boxSizing: 'border-box' }}
                 >
                   <Download size={18} />
                   Install the app
@@ -976,7 +976,7 @@ export default function Navbar({ notifCount = 0 }) {
                 <button
                   type="button"
                   onClick={() => setInstallPopup(null)}
-                  style={{ padding: '14px 22px', borderRadius: 999, background: 'transparent', border: '1px solid #CBD5E1', color: '#0F172A', fontSize: 15, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
+                  style={{ padding: 'clamp(12px, 3.5vw, 14px) clamp(16px, 5vw, 22px)', borderRadius: 999, background: 'transparent', border: '1px solid #CBD5E1', color: '#0F172A', fontSize: 'clamp(14px, 4vw, 15px)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
                 >
                   Close
                 </button>
