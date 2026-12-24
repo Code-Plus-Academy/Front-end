@@ -60,6 +60,15 @@ const CSS=`
 .fg-card .fg-arrow{display:inline-block;transition:transform .3s ease}
 .fg-card:hover .fg-arrow{transform:translateX(6px)}
 @media(prefers-reduced-motion:reduce){.fg-marquee-track,.fg-float,.fg-step-anim{animation:none}}
+.fg-footlink{display:block;padding:7px 0;font-size:15px;color:#333;border-radius:8px}
+.fg-footlink:hover{color:#6D28D9;transform:translateX(3px)}
+.fg-footlink{transition:all .2s ease}
+.fg-footer-mobile{display:none}
+.fg-acc{border-bottom:1px solid ${LINE}}
+.fg-acc>button{width:100%;display:flex;justify-content:space-between;align-items:center;padding:20px 24px;background:none;border:none;cursor:pointer;font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:${INK}}
+.fg-acc ul{list-style:none;margin:0;padding:0 24px 20px}
+@media(max-width:1023px){.fg-footer-cols{grid-template-columns:repeat(3,1fr)!important}.fg-footer-top{grid-template-columns:1fr!important}}
+@media(max-width:640px){.fg-footer-cols{display:none!important}.fg-footer-mobile{display:block}.fg-footer-legal{padding:20px 24px!important}}
 @media(max-width:560px){.fg-h1{font-size:40px}.fg-h2{font-size:34px}}
 `;
 function Wordmark({light}){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><span style={{fontSize:20,fontWeight:700,letterSpacing:'-.02em',color:light?'#fff':INK}}>Focus<span style={light?{}:GRADT}>Gram</span></span></a>)}
@@ -300,20 +309,48 @@ function FinalCta(){
  </section>);
 }
 function Footer(){
- const cols=[['Product',[['Notes','/notes'],['Explore','/explore'],['Articles','/articles'],['Download','/download']]],['Company',[['About','/about'],['Creator Studio','/creator'],['Support','/support']]],['Resources',[['FAQ','/faq'],['Explore','/explore'],['Download','/download']]],['Legal',[['Terms','/terms'],['Privacy','/privacy'],['Cookie policy','/cookie-policy']]]];
+ const cols=[
+  ['Product',[['Feed','/feed'],['Explore','/explore'],['Quick Bites','/shorts'],['Deep Bites','/videos'],['Notes','/notes'],['Articles','/articles']]],
+  ['Learn',[['Notes library','/notes'],['Explore topics','/explore'],['Search','/search'],['Study Circle','/network'],['FAQ','/faq']]],
+  ['Create / Studio',[['Creator Studio','/creator'],['Share your notes','/register'],['Download the app','/download'],['Start learning free','/register']]],
+  ['Support / Help',[['Support','/support'],['Help & FAQ','/faq'],['Download help','/download'],['Log in','/login']]],
+  ['Company',[['About FocusGram','/about'],['Instagram — @_focusgram','https://www.instagram.com/_focusgram'],['Creator Studio','/creator'],['Download','/download']]],
+  ['Legal',[['Terms','/terms'],['Privacy','/privacy'],['Cookie policy','/cookie-policy'],['Support','/support']]],
+ ];
+ const [open,setOpen]=useState(0);
  return(<footer style={{background:'#fff'}}>
-  <div className="fg-frame">
-   <div className="fg-footer" style={{display:'grid',gridTemplateColumns:'2fr 1fr 1fr 1fr 1fr',borderBottom:`1px solid ${LINE}`}}>
+  <div className="fg-frame fg-gridbg" style={{backgroundColor:'#fff'}}>
+   <div className="fg-footer-top" style={{display:'grid',gridTemplateColumns:'1.2fr 1fr',borderBottom:`1px solid ${LINE}`}}>
     <div style={{padding:'64px 48px'}}><Wordmark/>
-     <p style={{fontSize:15,lineHeight:1.65,color:'#333',maxWidth:320,marginTop:20}}>Not Just Social. Social with Focus. Built for students who came to grow.</p>
-     <p style={{marginTop:24}}><a href="https://www.instagram.com/_focusgram" style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',...GRADT}}>Instagram — @_focusgram</a></p></div>
-    {cols.map(([title,links])=>(<nav key={title} aria-label={title} style={{padding:'64px 32px',borderLeft:`1px solid ${LINE}`}}>
-     <p className="fg-eyebrow">{title}</p>
-     <ul style={{listStyle:'none',padding:0,margin:'24px 0 0'}}>{links.map(([l,h])=>(<li key={l+h} style={{marginTop:14}}><a href={h} style={{fontSize:16,color:'#222'}}>{l}</a></li>))}</ul></nav>))}
+     <p style={{fontSize:16,lineHeight:1.65,color:'#333',maxWidth:380,marginTop:20}}>Not Just Social. Social with Focus. Built for students who came to grow — notes, concepts and a study circle pointing the same way.</p>
+     <p style={{marginTop:24,display:'flex',gap:12,flexWrap:'wrap'}}>
+      <a href="https://www.instagram.com/_focusgram" style={{display:'inline-flex',alignItems:'center',height:44,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:99,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',background:'#fff'}}>Instagram — @_focusgram</a>
+      <a href="/download" style={{display:'inline-flex',alignItems:'center',height:44,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:99,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',background:'#fff'}}>Get the app</a>
+     </p></div>
+    <div style={{padding:'64px 48px',borderLeft:`1px solid ${LINE}`}}>
+     <p className="fg-eyebrow">Start today</p>
+     <p style={{fontSize:24,fontWeight:600,letterSpacing:'-.02em',margin:'16px 0 0'}}>Your next scroll can point somewhere.</p>
+     <form action="/register" method="get" style={{display:'flex',gap:10,marginTop:24,flexWrap:'wrap'}}>
+      <input type="email" name="email" placeholder="Your email" aria-label="Your email" style={{flex:'1 1 220px',height:54,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:16,fontSize:16,background:'#fff',color:INK}}/>
+      <button type="submit" className="fg-btn" style={{height:54,cursor:'pointer'}}>Start learning free</button>
+     </form>
+     <p style={{fontSize:13,color:'#666',marginTop:14}}>Free to start. Your content stays yours.</p>
+    </div>
    </div>
-   <div style={{display:'flex',flexWrap:'wrap',gap:16,justifyContent:'space-between',padding:'24px 48px',fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',color:'#555'}}>
+   <div className="fg-footer-cols" style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',borderBottom:`1px solid ${LINE}`}}>
+    {cols.map(([title,links],i)=>(<nav key={title} aria-label={title} style={{padding:'48px 28px 56px',borderLeft:i?`1px solid ${LINE}`:'none'}}>
+     <p className="fg-eyebrow">{title}</p>
+     <ul style={{listStyle:'none',padding:0,margin:'20px 0 0'}}>{links.map(([l,h])=>(<li key={l+h}><a className="fg-footlink" href={h}>{l}</a></li>))}</ul></nav>))}
+   </div>
+   <div className="fg-footer-mobile">
+    {cols.map(([title,links],i)=>(<div key={title} className="fg-acc">
+     <button aria-expanded={open===i} onClick={()=>setOpen(open===i?-1:i)}>{title}<span aria-hidden>{open===i?'−':'+'}</span></button>
+     {open===i&&<ul>{links.map(([l,h])=>(<li key={l+h}><a className="fg-footlink" href={h} style={{fontSize:16,padding:'10px 0'}}>{l}</a></li>))}</ul>}
+    </div>))}
+   </div>
+   <div className="fg-footer-legal" style={{display:'flex',flexWrap:'wrap',gap:16,justifyContent:'space-between',padding:'24px 48px',fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',color:'#555'}}>
     <span>© {new Date().getFullYear()} FocusGram</span><span>FOCUS · BUILD · CONNECT</span>
-    <span><a href="/terms">Terms</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/privacy">Privacy</a></span>
+    <span><a href="/terms">Terms</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/privacy">Privacy</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/support">Support</a></span>
    </div>
   </div>
  </footer>);
