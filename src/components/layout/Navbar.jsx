@@ -284,8 +284,11 @@ export default function Navbar({ notifCount = 0 }) {
         .hub-icon-action { background: none; border: none; color: var(--sub); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 8px; border-radius: 8px; transition: all 0.2s; }
         .hub-icon-action:hover { color: var(--text); background: var(--border-bright); }
         .search-suggestion-item:hover { background: var(--border-bright) !important; }
-        main { transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1); }
-        html.fg-sidebar-open main { transform: translateX(min(300px, 84vw)); }
+        main { transition: transform 0.44s cubic-bezier(0.32, 0.72, 0, 1); will-change: transform; }
+        html.fg-sidebar-open main { transform: translateX(min(300px, 84vw)) scale(0.985); border-radius: 28px 0 0 28px; }
+        @media (prefers-reduced-motion: reduce) {
+          main, .glass-nav-explore { transition: none !important; }
+        }
         @media(max-width: 768px) {
           .cpa-main-nav { gap: 6px !important; margin-left: 4px !important; }
           .cpa-main-nav a { padding: 4px 8px !important; background: rgba(255, 255, 255, 0.08) !important; border-radius: 9999px !important; font-size: 11px !important; }
@@ -296,7 +299,7 @@ export default function Navbar({ notifCount = 0 }) {
         }
       `}</style>
 
-      <nav className="glass-nav-explore gradient-border" style={{ position: 'fixed', top: 0, margin: 15, left: 0, right: 0, borderRadius: '40vw', height: 64, zIndex: 110, transform: mobileNavOpen ? 'translateX(min(300px, 84vw))' : 'none', transition: 'transform 0.28s cubic-bezier(0.4, 0, 0.2, 1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
+      <nav className="glass-nav-explore gradient-border" style={{ position: 'fixed', top: 0, margin: 15, left: 0, right: 0, borderRadius: '40vw', height: 64, zIndex: 110, transform: mobileNavOpen ? 'translateX(min(300px, 84vw)) scale(0.985)' : 'none', transition: 'transform 0.44s cubic-bezier(0.32, 0.72, 0, 1)', willChange: 'transform', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 1 }}>
           {/* Brand Logo — always goes home */}
           <div
@@ -695,11 +698,11 @@ export default function Navbar({ notifCount = 0 }) {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(0,0,0,0.18)',
+              background: 'rgba(11,8,48,0.28)',
               zIndex: 199,
               opacity: mobileNavOpen ? 1 : 0,
               pointerEvents: mobileNavOpen ? 'auto' : 'none',
-              transition: 'opacity 0.25s ease',
+              transition: 'opacity 0.38s ease',
             }}
           />
           <aside
@@ -711,22 +714,24 @@ export default function Navbar({ notifCount = 0 }) {
               top: 0,
               bottom: 0,
               left: 0,
-              width: 300,
-              maxWidth: '84vw',
+              width: 'min(300px, 84vw)',
               boxSizing: 'border-box',
               overflowY: 'auto',
+              overflowX: 'hidden',
+              borderRadius: '0 32px 32px 0',
               paddingTop: 'max(16px, env(safe-area-inset-top))',
               paddingBottom: 'max(16px, env(safe-area-inset-bottom))',
               background: 'var(--surface)',
               borderRight: '1px solid var(--border)',
+              willChange: 'transform',
               zIndex: 200,
               transform: mobileNavOpen ? 'translateX(0)' : 'translateX(-100%)',
-              transition: 'transform 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
+              transition: 'transform 0.44s cubic-bezier(0.32, 0.72, 0, 1)',
               display: 'flex',
               flexDirection: 'column',
               paddingLeft: 12,
               paddingRight: 12,
-              boxShadow: mobileNavOpen ? '20px 0 40px rgba(0,0,0,0.25)' : 'none',
+              boxShadow: mobileNavOpen ? '24px 0 48px rgba(11,8,48,0.28)' : 'none',
             }}
           >
             {/* App sidebar: logo var, mag profile row */}
@@ -775,13 +780,13 @@ export default function Navbar({ notifCount = 0 }) {
               </div>
             )}
 
-            {sidebarSections.map((section) => (
-              <div key={section.id} style={{ marginBottom: 16 }}>
+            {sidebarSections.map((section, sectionIdx) => (
+              <div key={section.id} style={{ marginBottom: 16, opacity: mobileNavOpen ? 1 : 0, transform: mobileNavOpen ? 'translateX(0)' : 'translateX(-14px)', transition: `opacity 0.34s ease ${90 + sectionIdx * 55}ms, transform 0.4s cubic-bezier(0.32,0.72,0,1) ${90 + sectionIdx * 55}ms` }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px 10px', color: '#7C3AED', fontSize: 13, fontWeight: 800, letterSpacing: '0.08em' }}>
                   <Sparkles size={14} />
                   {section.title}
                 </div>
-                <div style={{ border: '1px solid var(--border)', borderRadius: 20, overflow: 'hidden', background: 'var(--surface)' }}>
+                <div style={{ border: '1px solid var(--border)', borderRadius: 24, overflow: 'hidden', background: 'var(--surface)' }}>
                   {section.items.map(({ id, path, popup, icon: Icon, label, subtitle, badge }, idx) => {
                     const active = !!path && (location.pathname === path || (path !== '/' && location.pathname.startsWith(path)));
                     const rowStyle = {
