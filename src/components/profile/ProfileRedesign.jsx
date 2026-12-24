@@ -1,13 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutGrid, Clapperboard, FolderGit2, GraduationCap, CircleUserRound,
   MapPin, CalendarDays, BadgeCheck, Settings, Share2, Check, Play,
   Eye, Heart, FileText, Newspaper, ShieldCheck, ChevronRight, FolderOpen,
-  Star, GitFork, ExternalLink, Briefcase,
+  Star, GitFork, ExternalLink, Briefcase, Search, SlidersHorizontal,
+  ArrowLeft, X, Download, Bookmark,
 } from 'lucide-react';
+import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
 import ProfileSnippets from './ProfileSnippets';
 import PrivateProfileLock from './PrivateProfileLock';
@@ -100,6 +102,264 @@ function formatDisplayName(name) {
   return raw && !raw.includes(' ') ? raw.replace(/([a-z])([A-Z])/g, '$1 $2') : raw;
 }
 
+// Separate "View all" window — mirrors mobile ProfileContentListScreen:
+// debounced search scoped to this user, corner filter button (sort /
+// date range / category / owner-only status), active-filter badge,
+// Reset, cursor load-more. Server-backed via the same
+// /api/v1/users/:id/content API the app uses; local items are the
+// fallback if the request fails.
+const SORT_OPTIONS = [
+  ['latest', 'Latest'], ['most_played', 'Most Played'],
+  ['most_liked', 'Most Liked'], ['most_saved', 'Most Saved'],
+];
+const DATE_OPTIONS = [
+  ['all', 'All time'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['1y', 'This year'],
+];
+const STATUS_OPTIONS = [
+  ['all', 'All'], ['published', 'Published'], ['draft', 'Draft'], ['private', 'Private / Unlisted'],
+];
+
+function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate }) {
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState('latest');
+  const [dateRange, setDateRange] = useState('all');
+  const [category, setCategory] = useState('');
+  const [status, setStatus] = useState('all');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [items, setItems] = useState(cw.localItems);
+  const [loading, setLoading] = useState(!!cw.apiType);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [hasMore, setHasMore] = useState(false);
+  const activeFilters = (sort !== 'latest' ? 1 : 0) + (dateRange !== 'all' ? 1 : 0)
+    + (category.trim() ? 1 : 0) + (status !== 'all' ? 1 : 0);
+
+  const normalize = (it) => {
+    const local = cw.localItems.find(l => String(l.id) === String(it.id));
+    return {
+      ...local, id: it.id, title: it.title,
+      thumbnail_url: it.thumbnail_url || local?.thumbnail_url,
+      view_count: it.plays_count, clap_count: it.likes_count,
+      saved_count: it.saved_count, duration_seconds: it.duration_sec,
+      created_at: it.created_at,
+      type: cw.key === 'quick' ? 'short' : cw.key === 'deep' ? 'video'
+        : cw.key === 'notes' ? 'notes' : 'article',
+      slug: local?.slug || it.id,
+    };
+  };
+
+  const localFiltered = () => {
+    let out = [...cw.localItems];
+    const needle = q.trim().toLowerCase();
+    if (needle) out = out.filter(p => `${p.title || ''} ${p.description || ''}`.toLowerCase().includes(needle));
+    if (category.trim()) out = out.filter(p => `${p.category || ''} ${(p.tags || []).join(' ')}`.toLowerCase().includes(category.trim().toLowerCase()));
+    if (dateRange !== 'all') {
+      const days = dateRange === '7d' ? 7 : dateRange === '30d' ? 30 : 365;
+      out = out.filter(p => p.created_at && Date.now() - new Date(p.created_at).getTime() <= days * 86400000);
+    }
+    const by = {
+      latest: (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0),
+      most_played: (a, b) => (b.view_count || 0) - (a.view_count || 0),
+      most_liked: (a, b) => (b.clap_count || 0) - (a.clap_count || 0),
+      most_saved: (a, b) => (b.saved_count || 0) - (a.saved_count || 0),
+    }[sort];
+    return out.sort(by);
+  };
+
+  const fetchPage = async (cursor) => {
+    if (!cw.apiType || !user.id) { setItems(localFiltered()); setLoading(false); return; }
+    setLoading(true);
+    try {
+      const params = { type: cw.apiType, sort, date_range: dateRange, status, limit: 20 };
+      if (q.trim()) params.q = q.trim();
+      if (category.trim()) params.category = category.trim();
+      if (cursor) params.cursor = cursor;
+      const res = await api.get(`/v1/users/${encodeURIComponent(user.id)}/content`, { params });
+      const data = res.data || {};
+      const page = (data.items || []).map(normalize);
+      setItems(prev => (cursor ? [...prev, ...page] : page));
+      setNextCursor(data.next_cursor || null);
+      setHasMore(!!data.has_more);
+    } catch {
+      if (!cursor) setItems(localFiltered());
+      setHasMore(false);
+    } finally { setLoading(false); }
+  };
+
+  useEffect(() => {
+    const t = setTimeout(() => fetchPage(null), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, sort, dateRange, category, status]);
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [onClose]);
+
+  const reset = () => { setQ(''); setSort('latest'); setDateRange('all'); setCategory(''); setStatus('all'); };
+  const chipBtn = (active) => ({
+    padding: '7px 14px', borderRadius: 999, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+    fontFamily: 'inherit', whiteSpace: 'nowrap',
+    border: `1px solid ${active ? '#8B3DFF' : C.border}`,
+    background: active ? '#8B3DFF' : C.surface, color: active ? '#fff' : C.text,
+  });
+  const rowThumb = (p) => (
+    <div style={{ position: 'relative', aspectRatio: '16/9', width: '100%', height: '100%', background: cw.key === 'notes' ? 'rgba(16,185,129,0.12)' : '#EEF2FF', overflow: 'hidden' }}>
+      {p.thumbnail_url
+        ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {cw.key === 'notes' ? <FileText size={34} color="#10B981" />
+              : cw.key === 'articles' ? <Newspaper size={34} color="#8B3DFF" />
+              : <Play size={34} color="#8B3DFF" />}
+          </div>}
+      {cw.key === 'deep' && fmtDuration(p) && (
+        <span style={{ position: 'absolute', right: 6, bottom: 6, background: 'rgba(0,0,0,.75)', color: '#fff', fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 999 }}>{fmtDuration(p)}</span>
+      )}
+    </div>
+  );
+
+  return (
+    <div role="dialog" aria-label={`${cw.title} by ${user.name || user.username}`}
+      style={{ position: 'fixed', inset: 0, zIndex: 1200, background: C.bg, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
+      <div style={{ maxWidth: 860, margin: '0 auto', padding: '0 16px calc(40px + env(safe-area-inset-bottom))', boxSizing: 'border-box' }}>
+        <div style={{ position: 'sticky', top: 0, background: C.bg, zIndex: 2, paddingTop: 'calc(12px + env(safe-area-inset-top))', paddingBottom: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button type="button" aria-label="Back" onClick={onClose}
+              style={{ width: 40, height: 40, borderRadius: '50%', border: `1px solid ${C.border}`, background: C.surface, color: C.text, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <ArrowLeft size={20} />
+            </button>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 19, fontWeight: 900, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cw.title}</div>
+              <div style={{ fontSize: 12.5, color: C.textMuted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>@{user.username}</div>
+            </div>
+            <button type="button" aria-label="Filter" onClick={() => setFilterOpen(v => !v)}
+              style={{ position: 'relative', width: 40, height: 40, borderRadius: '50%', border: `1px solid ${C.border}`, background: C.surface, color: C.text, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <SlidersHorizontal size={19} />
+              {activeFilters > 0 && (
+                <span style={{ position: 'absolute', top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 999, background: '#8B3DFF', color: '#fff', fontSize: 11, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 5px' }}>{activeFilters}</span>
+              )}
+            </button>
+          </div>
+          <div style={{ position: 'relative', marginTop: 12 }}>
+            <Search size={18} color={C.textMuted} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)' }} />
+            <input value={q} onChange={e => setQ(e.target.value)} type="search"
+              placeholder={`Search ${cw.title.toLowerCase()}...`} aria-label={`Search ${cw.title}`}
+              style={{ width: '100%', boxSizing: 'border-box', padding: '12px 42px 12px 42px', borderRadius: 14, border: 'none', background: isDark ? 'rgba(139,61,255,0.14)' : '#F3F0FA', color: C.text, fontSize: 15, fontFamily: 'inherit', outline: 'none' }} />
+            {q && (
+              <button type="button" aria-label="Clear search" onClick={() => setQ('')}
+                style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', width: 30, height: 30, borderRadius: '50%', border: 'none', background: 'none', color: C.textMuted, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <X size={17} />
+              </button>
+            )}
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 10, overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 2 }}>
+            {(activeFilters > 0 || q) && <button type="button" style={chipBtn(false)} onClick={reset}>Reset</button>}
+            {SORT_OPTIONS.map(([v, label]) => (
+              <button key={v} type="button" style={chipBtn(sort === v)} onClick={() => setSort(v)}>{label}</button>
+            ))}
+          </div>
+          {filterOpen && (
+            <div style={{ marginTop: 10, background: C.surface, border: `1px solid ${C.border}`, borderRadius: 18, padding: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <strong style={{ color: C.text, fontSize: 16 }}>Filter Content</strong>
+                <button type="button" onClick={reset} style={{ background: 'none', border: 'none', color: '#8B3DFF', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>Reset</button>
+              </div>
+              <div style={{ fontWeight: 700, color: C.text, margin: '14px 0 8px', fontSize: 14 }}>Date Range</div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {DATE_OPTIONS.map(([v, label]) => (
+                  <button key={v} type="button" style={chipBtn(dateRange === v)} onClick={() => setDateRange(v)}>{label}</button>
+                ))}
+              </div>
+              <div style={{ fontWeight: 700, color: C.text, margin: '14px 0 8px', fontSize: 14 }}>Category / Subject / Tag</div>
+              <input value={category} onChange={e => setCategory(e.target.value)}
+                placeholder="e.g. cs, notes, pdf, tutorial" aria-label="Category, subject or tag"
+                style={{ width: '100%', boxSizing: 'border-box', padding: '11px 14px', borderRadius: 12, border: 'none', background: isDark ? 'rgba(139,61,255,0.14)' : '#F3F0FA', color: C.text, fontSize: 14.5, fontFamily: 'inherit', outline: 'none' }} />
+              {isOwnProfile && (
+                <>
+                  <div style={{ fontWeight: 700, color: C.text, margin: '14px 0 8px', fontSize: 14 }}>Status / Visibility</div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {STATUS_OPTIONS.map(([v, label]) => (
+                      <button key={v} type="button" style={chipBtn(status === v)} onClick={() => setStatus(v)}>{label}</button>
+                    ))}
+                  </div>
+                </>
+              )}
+              <button type="button" onClick={() => setFilterOpen(false)}
+                style={{ width: '100%', height: 48, marginTop: 18, borderRadius: 14, border: 'none', background: '#8B3DFF', color: '#fff', fontSize: 15, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
+                Apply Filters
+              </button>
+            </div>
+          )}
+        </div>
+
+        {loading && items.length === 0 ? (
+          <div style={{ textAlign: 'center', color: C.textMuted, padding: '48px 0', fontSize: 14.5 }}>Loading…</div>
+        ) : items.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '48px 16px' }}>
+            <Search size={40} color={C.textMuted} />
+            <div style={{ fontWeight: 800, color: C.text, marginTop: 12 }}>No {cw.title.toLowerCase()} found</div>
+            {(activeFilters > 0 || q) && (
+              <button type="button" onClick={reset}
+                style={{ marginTop: 14, padding: '10px 20px', borderRadius: 999, border: 'none', background: '#8B3DFF', color: '#fff', fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }}>
+                Reset filters
+              </button>
+            )}
+          </div>
+        ) : cw.key === 'quick' || cw.key === 'posts' ? (
+          <div style={{ display: 'grid', gridTemplateColumns: cw.key === 'quick' ? 'repeat(auto-fill,minmax(min(150px,100%),1fr))' : 'repeat(3,minmax(0,1fr))', gap: cw.key === 'quick' ? 12 : 4 }}>
+            {items.map(p => (
+              <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
+                style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: cw.key === 'quick' ? 16 : 8, overflow: 'hidden', position: 'relative', textAlign: 'left', width: '100%', minWidth: 0 }}>
+                <div style={{ aspectRatio: cw.key === 'quick' ? '9/16' : '1/1', background: p.gradient || '#EEF2FF', overflow: 'hidden' }}>
+                  {p.thumbnail_url
+                    ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    : <div style={{ padding: 12, fontWeight: 800, fontSize: 13, color: '#1E1B4B', lineHeight: 1.35, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical' }}>{p.title}</div>}
+                </div>
+                {cw.key === 'quick' && (
+                  <span style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: 10, background: 'linear-gradient(transparent 55%, rgba(0,0,0,.65))', color: '#fff' }}>
+                    <span style={{ fontWeight: 800, fontSize: 13, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.title}</span>
+                    <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center', fontSize: 12, marginTop: 4 }}><Play size={13} /> {fmtCount(p.view_count)}</span>
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {items.map(p => (
+              <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
+                style={{ display: 'flex', gap: 12, alignItems: 'flex-start', width: '100%', minWidth: 0, padding: '4px 0', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', background: 'none', border: 'none', borderRadius: 14 }}>
+                <div style={{ flex: '0 0 42%', maxWidth: 230, minWidth: 0, borderRadius: 12, overflow: 'hidden' }}>{rowThumb(p)}</div>
+                <div style={{ minWidth: 0, flex: 1, paddingTop: 2 }}>
+                  <div title={p.title} style={{ fontWeight: 600, fontSize: 15, lineHeight: 1.28, color: C.text, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>{p.title}</div>
+                  <div style={{ display: 'flex', gap: 12, marginTop: 6, fontSize: 13, color: C.textMuted, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                      {cw.key === 'notes' ? <Download size={15} /> : cw.key === 'articles' ? <Eye size={15} /> : <Play size={15} />}
+                      {fmtCount(p.view_count)}
+                    </span>
+                    <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Heart size={15} /> {fmtCount(p.clap_count)}</span>
+                    {p.saved_count != null && <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Bookmark size={15} /> {fmtCount(p.saved_count)}</span>}
+                    {p.created_at && <span>{timeAgo(p.created_at)}</span>}
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+        {hasMore && (
+          <button type="button" disabled={loading} onClick={() => fetchPage(nextCursor)}
+            style={{ width: '100%', marginTop: 20, padding: '13px 20px', borderRadius: 999, border: `1px solid ${C.border}`, background: C.surface, color: C.text, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit', opacity: loading ? 0.6 : 1 }}>
+            {loading ? 'Loading…' : 'Load more'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function ProfileRedesign({
   user, userPosts, userEducation, userCerts, userSkills, projects = [],
   isDark, C, activeTab, setActiveTab, isFollowing, hasRequested, onFollowToggle, isSelf = false,
@@ -109,14 +369,24 @@ export default function ProfileRedesign({
   const [followLoading, setFollowLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState({});
+  const [linksOpen, setLinksOpen] = useState(false);
+  const [cw, setCw] = useState(null); // content window {key,title,apiType,localItems}
   const toggleExpanded = (key) => setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
   // Minimum content first; "View all" expands the section (lazy feel,
   // images already loading="lazy" so off-screen thumbs are not fetched).
   const visible = (key, items, min) => (expanded[key] ? items : items.slice(0, min));
-  const viewAllBtn = (key, total, min) => total > min ? (
-    <button type="button" onClick={() => toggleExpanded(key)}
+  const CONTENT_WINDOWS = {
+    posts: { title: 'Posts', apiType: null },
+    quick: { title: 'Quick Bites', apiType: 'quick_bite' },
+    deep: { title: 'Deep Bites', apiType: 'video' },
+    notes: { title: 'Material / Notes', apiType: 'note' },
+    articles: { title: 'Articles', apiType: 'article' },
+  };
+  const openContentWindow = (key, items) => setCw({ key, ...CONTENT_WINDOWS[key], localItems: items });
+  const viewAllBtn = (key, total, min, items) => total > min ? (
+    <button type="button" onClick={() => (CONTENT_WINDOWS[key] && items ? openContentWindow(key, items) : toggleExpanded(key))}
       style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: 0, fontSize: 13.5, fontWeight: 700, color: '#8B3DFF', whiteSpace: 'nowrap' }}>
-      {expanded[key] ? 'Show less ↑' : `View all (${total}) →`}
+      {CONTENT_WINDOWS[key] && items ? `View all (${total}) →` : expanded[key] ? 'Show less ↑' : `View all (${total}) →`}
     </button>
   ) : null;
 
@@ -174,36 +444,49 @@ export default function ProfileRedesign({
     }
   };
 
-  const thumb = (p, ratio) => (
-    <div style={{ position: 'relative', aspectRatio: ratio, background: p.gradient || '#EEF2FF', overflow: 'hidden' }}>
+  const thumb = (p, ratio, kind) => (
+    <div style={{ position: 'relative', aspectRatio: ratio, background: p.gradient || (kind === 'notes' ? 'rgba(16,185,129,0.12)' : '#EEF2FF'), overflow: 'hidden', width: '100%', height: '100%' }}>
       {p.thumbnail_url
         ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-        : <div style={{ padding: 12, fontWeight: 800, fontSize: 13, color: '#1E1B4B', lineHeight: 1.35, overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical' }}>{p.title}</div>}
+        : kind === 'notes'
+          ? <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><FileText size={34} color="#10B981" /></div>
+          : kind === 'articles'
+            ? <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Newspaper size={34} color="#8B3DFF" /></div>
+            : kind === 'deep'
+              ? <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Play size={34} color="#8B3DFF" /></div>
+              : <div style={{ padding: 12, fontWeight: 800, fontSize: 13, color: '#1E1B4B', lineHeight: 1.35, overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical' }}>{p.title}</div>}
+      {kind === 'deep' && fmtDuration(p) && (
+        <span style={{ position: 'absolute', right: 6, bottom: 6, background: 'rgba(0,0,0,.75)', color: '#fff', fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 999 }}>{fmtDuration(p)}</span>
+      )}
     </div>
   );
 
-  const listRow = (p, icon) => (
+  // Video-card arrangement (mobile ProfileVideoRowCard): left 16:9
+  // thumbnail, right title + stats. Notes/Articles use the same layout —
+  // their preview/thumbnail when available, default icon tile otherwise.
+  const listRow = (p, kind = 'deep') => (
     <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
-      style={{ ...card, display: 'flex', gap: 14, alignItems: 'center', width: '100%', maxWidth: '100%', minWidth: 0, padding: 12, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
-      <div className="fg-list-thumb" style={{ width: 96, flex: '0 1 96px', minWidth: 0, borderRadius: 12, overflow: 'hidden' }}>{thumb(p, '16/10')}</div>
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div title={p.title} style={{ fontWeight: 800, fontSize: 15, color: C.text, overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{p.title}</div>
-        <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: 12.5, color: C.textMuted, flexWrap: 'wrap' }}>
-          {icon}
-          <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Eye size={14} /> {fmtCount(p.view_count)}</span>
-          <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Heart size={14} /> {fmtCount(p.clap_count)}</span>
-          {fmtDuration(p) && <span>{fmtDuration(p)}</span>}
+      style={{ display: 'flex', gap: 12, alignItems: 'flex-start', width: '100%', maxWidth: '100%', minWidth: 0, padding: '4px 0', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', background: 'none', border: 'none', borderRadius: 14 }}>
+      <div className="fg-list-thumb" style={{ flex: '0 0 42%', maxWidth: 230, minWidth: 0, borderRadius: 12, overflow: 'hidden' }}>{thumb(p, '16/9', kind)}</div>
+      <div style={{ minWidth: 0, flex: 1, paddingTop: 2 }}>
+        <div title={p.title} style={{ fontWeight: 600, fontSize: 15, lineHeight: 1.28, color: C.text, overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>{p.title}</div>
+        <div style={{ display: 'flex', gap: 12, marginTop: 6, fontSize: 13, color: C.textMuted, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+            {kind === 'notes' ? <Download size={15} /> : kind === 'articles' ? <Eye size={15} /> : <Play size={15} />}
+            {fmtCount(p.view_count ?? p.plays_count ?? p.downloads_count)}
+          </span>
+          <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Heart size={15} /> {fmtCount(p.clap_count ?? p.likes_count)}</span>
+          {(p.saved_count != null) && <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Bookmark size={15} /> {fmtCount(p.saved_count)}</span>}
           {p.created_at && <span>{timeAgo(p.created_at)}</span>}
         </div>
       </div>
-      <ChevronRight size={18} color={C.textMuted} style={{ flexShrink: 0 }} />
     </button>
   );
 
-  const sectionHead = (title, key, total, min) => (
+  const sectionHead = (title, key, total, min, items) => (
     <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, minWidth: 0, margin: '26px 0 12px' }}>
       <h2 style={{ margin: 0, fontSize: 19, fontWeight: 900, color: C.text }}>{title}</h2>
-      {key && viewAllBtn(key, total, min)}
+      {key && viewAllBtn(key, total, min, items)}
     </div>
   );
 
@@ -226,7 +509,7 @@ export default function ProfileRedesign({
         .fg-head{display:flex;gap:20px;align-items:flex-end;min-width:0}
         .fg-avatar{width:128px;height:128px;margin-top:-56px;flex:0 0 auto}
         .fg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;flex:1;min-width:0}
-        .fg-stat{border-radius:20px;padding:16px 8px;text-align:center;min-width:0;overflow:hidden}
+        .fg-stat{border-radius:16px;padding:10px 8px;text-align:center;min-width:0;overflow:hidden}
         .fg-actions{display:flex;gap:10px;min-width:0}
         .fg-actions .fg-main{flex:1;min-width:0}
         .fg-tabs{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%;-webkit-overflow-scrolling:touch}
@@ -241,10 +524,10 @@ export default function ProfileRedesign({
         @media(max-width:640px){
           .fg-profile{padding:0 12px calc(124px + env(safe-area-inset-bottom))}
           .fg-head{gap:10px}.fg-avatar{width:84px;height:84px;margin-top:-36px}
-          .fg-stats{gap:8px}.fg-stat{padding:12px 4px;border-radius:16px}
+          .fg-stats{gap:8px}.fg-stat{padding:8px 4px;border-radius:14px}
           .fg-quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
           .fg-projects{grid-template-columns:minmax(0,1fr)}
-          .fg-list-thumb{flex-basis:76px!important}
+          .fg-list-thumb{flex-basis:42%!important}
           .fg-tab{padding-left:2px!important;padding-right:2px!important;font-size:11px!important}
           .fg-tab svg{width:20px;height:20px}
         }
@@ -287,7 +570,7 @@ export default function ProfileRedesign({
             <button key={s.label} type="button" className="fg-stat"
               onClick={() => s.path && navigate(s.path)}
               style={{ ...card, cursor: s.path ? 'pointer' : 'default', fontFamily: 'inherit' }}>
-              <div style={{ fontSize: 24, fontWeight: 900, color: C.text, lineHeight: 1.1 }}>{fmtCount(s.value)}</div>
+              <div style={{ fontSize: 20, fontWeight: 900, color: C.text, lineHeight: 1.1 }}>{fmtCount(s.value)}</div>
               <div style={{ fontSize: 13, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.label}</div>
             </button>
           ))}
@@ -425,7 +708,7 @@ export default function ProfileRedesign({
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
                     <h2 style={{ margin: 0, fontSize: 19, fontWeight: 900, color: C.text }}>Posts</h2>
-                    {viewAllBtn('posts', feedPosts.length, 9)}
+                    {viewAllBtn('posts', feedPosts.length, 9, feedPosts)}
                   </div>
                   <div className="fg-grid">
                     {visible('posts', feedPosts, 9).map(p => (
@@ -446,7 +729,7 @@ export default function ProfileRedesign({
               <>
                 {quickBites.length > 0 && (
                   <>
-                    {sectionHead('Quick Bites', 'quick', quickBites.length, 6)}
+                    {sectionHead('Quick Bites', 'quick', quickBites.length, 6, quickBites)}
                     <div className="fg-quick">
                       {visible('quick', quickBites, 6).map(p => (
                         <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
@@ -465,25 +748,25 @@ export default function ProfileRedesign({
                 )}
                 {deepBites.length > 0 && (
                   <>
-                    {sectionHead('Deep Bites', 'deep', deepBites.length, 4)}
+                    {sectionHead('Deep Bites', 'deep', deepBites.length, 4, deepBites)}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {visible('deep', deepBites, 4).map(p => listRow(p, <Play size={14} />))}
+                      {visible('deep', deepBites, 4).map(p => listRow(p, 'deep'))}
                     </div>
                   </>
                 )}
                 {notes.length > 0 && (
                   <>
-                    {sectionHead('Material / Notes', 'notes', notes.length, 4)}
+                    {sectionHead('Material / Notes', 'notes', notes.length, 4, notes)}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {visible('notes', notes, 4).map(p => listRow(p, <FileText size={14} />))}
+                      {visible('notes', notes, 4).map(p => listRow(p, 'notes'))}
                     </div>
                   </>
                 )}
                 {articles.length > 0 && (
                   <>
-                    {sectionHead('Articles', 'articles', articles.length, 4)}
+                    {sectionHead('Articles', 'articles', articles.length, 4, articles)}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {visible('articles', articles, 4).map(p => listRow(p, <Newspaper size={14} />))}
+                      {visible('articles', articles, 4).map(p => listRow(p, 'articles'))}
                     </div>
                   </>
                 )}
@@ -538,7 +821,7 @@ export default function ProfileRedesign({
                 </>
               ) : projectPosts.length ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {visible('projects', projectPosts, 4).map(p => listRow(p, <Briefcase size={14} />))}
+                  {visible('projects', projectPosts, 4).map(p => listRow(p, 'deep'))}
                 </div>
               ) : empty('No public projects yet', 'Projects this creator chooses to share publicly will appear here.')
             )}
@@ -629,13 +912,19 @@ export default function ProfileRedesign({
                   <h3 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 900, color: C.text, borderLeft: '4px solid #8B3DFF', paddingLeft: 10 }}>Connect</h3>
                   {links.length ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                      {links.map(l => (
+                      {(linksOpen ? links : links.slice(0, 2)).map(l => (
                         <a key={l.platform} href={l.url} target="_blank" rel="noreferrer"
                           style={{ ...chip, justifyContent: 'space-between', padding: '12px 16px', borderRadius: 14 }}>
                           <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
                           <ChevronRight size={16} />
                         </a>
                       ))}
+                      {links.length > 2 && (
+                        <button type="button" aria-expanded={linksOpen} onClick={() => setLinksOpen(v => !v)}
+                          style={{ ...chip, justifyContent: 'center', padding: '10px 16px', borderRadius: 14, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 800, color: '#8B3DFF', width: '100%' }}>
+                          {linksOpen ? 'Show less ↑' : `More (${links.length - 2}) ↓`}
+                        </button>
+                      )}
                     </div>
                   ) : <span style={{ fontSize: 14, color: C.textMuted }}>No links added yet.</span>}
                 </div>
@@ -658,6 +947,10 @@ export default function ProfileRedesign({
             )}
           </div>
         </>
+      )}
+      {cw && (
+        <ContentWindow cw={cw} user={user} isOwnProfile={isOwnProfile} C={C} isDark={isDark}
+          onClose={() => setCw(null)} navigate={navigate} />
       )}
     </div>
   );
