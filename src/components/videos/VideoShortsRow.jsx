@@ -10,6 +10,7 @@ import { DARK as D, LIGHT as L } from '../../styles/tokens';
 import api from '../../api/axios';
 import { getGraphQLShorts, getGraphQLVideos } from '../../api/graphql';
 import VideoCard from './VideoCard';
+import { columnsFor, gridStyle } from '../../utils/responsiveGrid';
 
 function useT() {
   const { resolvedTheme } = useTheme();
@@ -44,7 +45,7 @@ function shuffleArray(array) {
 
 
 // ── Short portrait card ────────────────────────────────────────────────────────
-export function ShortCard({ v, i, onClick }) {
+export function ShortCard({ v, i, onClick, fluid = false }) {
   const [hov, setHov] = useState(false);
   const color = catColor(v.category);
   return (
@@ -60,6 +61,7 @@ export function ShortCard({ v, i, onClick }) {
         padding: 14, cursor: 'pointer', position: 'relative', overflow: 'hidden',
         boxShadow: hov ? `0 8px 24px rgba(0,0,0,0.5), 0 0 20px ${color}30` : '0 4px 16px rgba(0,0,0,0.35)',
         transform: hov ? 'translateY(-4px) scale(1.02)' : 'none',
+        ...(fluid ? { width: '100%', height: 'auto', aspectRatio: '9/16' } : {}),
         transition: 'all 0.22s ease',
       }}
     >
@@ -132,6 +134,12 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
   const [longs, setLongs]             = useState([]);
   const [loading, setLoading]         = useState(true);
   const [fetchError, setFetchError]   = useState(false);
+  const [winW, setWinW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1024));
+  useEffect(() => {
+    const h = () => setWinW(window.innerWidth);
+    window.addEventListener('resize', h);
+    return () => window.removeEventListener('resize', h);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -214,6 +222,12 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
           height: 373px;
           border-radius: 20px;
         }
+        .shorts-grid-container .short-card-item {
+          width: 100%;
+          height: auto;
+          aspect-ratio: 9/16;
+          flex-shrink: 1;
+        }
         @media (max-width: 768px) {
           .shorts-row-container {
             display: grid !important;
@@ -231,7 +245,7 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
             aspect-ratio: 9/16;
             flex-shrink: 1;
           }
-          .short-card-item:nth-child(n+5) {
+          .shorts-row-container.is-row .short-card-item:nth-child(n+5) {
             display: none !important;
           }
         }
@@ -242,11 +256,11 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
         <div style={{ marginBottom: variant === 'long' ? 0 : 24 }}>
 
           {loading ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(260px, 100%), 1fr))', gap: 16 }}>
-              {[1, 2, 3].map(i => <div key={i} className="skeleton" style={{ aspectRatio: '16/9', borderRadius: 12 }} />)}
+            <div style={gridStyle(winW, 'wide')}>
+              {Array.from({ length: columnsFor(winW, 'wide') * 2 }).map((_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '16/9', borderRadius: 12 }} />)}
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(320px, 100%), 1fr))', gap: 16 }}>
+            <div style={gridStyle(winW, 'wide')}>
               {finalLongs.map(v => <VideoCard key={v.id} video={v} />)}
             </div>
           )}
@@ -259,16 +273,16 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
           <SectionHeader icon="/assets/quick-bites-icon.webp" label="Quick Bites" onSeeAll={() => navigate('/shorts')} t={t} />
           <div
             ref={scrollRef}
-            className="shorts-row-container"
-            style={{
+            className={variant === 'all' ? 'shorts-row-container is-row' : 'shorts-grid-container'}
+            style={variant === 'all' ? {
               paddingBottom: 4,
-              marginLeft: variant === 'all' ? -18 : 0, marginRight: variant === 'all' ? -18 : 0,
-              paddingLeft: variant === 'all' ? 18 : 0, paddingRight: variant === 'all' ? 18 : 0,
+              marginLeft: -18, marginRight: -18,
+              paddingLeft: 18, paddingRight: 18,
               scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch',
-            }}
+            } : gridStyle(winW, 'short')}
           >
             {loading
-              ? Array.from({ length: 5 }).map((_, i) => (
+              ? Array.from({ length: variant === 'short' ? limit : 5 }).map((_, i) => (
                   <div key={i} className="skeleton short-card-item" />
                 ))
               : finalShorts.map((v, i) => (
