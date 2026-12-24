@@ -14,23 +14,27 @@ export default function Footer() {
   const isDark = !mounted || resolvedTheme === 'dark';
 
   return (
-    <footer style={{ 
+    <footer className="fg-footer" style={{
       background: 'var(--surface)',
       borderTop: '1px solid var(--border)',
       padding: '60px 24px 40px',
-      marginTop: 'auto'
+      marginTop: 'auto',
+      width: '100%',
+      maxWidth: '100%',
+      overflowX: 'clip',
+      boxSizing: 'border-box'
     }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '40px', marginBottom: '60px' }}>
+      <div style={{ maxWidth: 1200, margin: '0 auto', minWidth: 0 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '40px', marginBottom: '60px' }}>
           
           {/* Brand Col */}
-          <div style={{ maxWidth: '300px' }}>
+          <div style={{ maxWidth: '300px', minWidth: 0 }}>
             <div style={{ marginBottom: 12 }}>
-              <FocusGramBrand size={32} showSubtitle={true} />
+              <FocusGramBrand size={32} showSubtitle={false} />
             </div>
             <p style={{ color: 'var(--sub)', fontSize: 13, lineHeight: 1.6, marginTop: 10 }}>
-              Where Developers Ship, Share & Grow.<br />
-              <span style={{ fontSize: 11, color: 'var(--dim)' }}>Powered by Code Plus Academy</span>
+              Not Just Social. Social with Focus.<br />
+              <span style={{ fontSize: 11, color: 'var(--dim)' }}>Notes, Quick Bites, Deep Bites and a study community for students.</span>
             </p>
           </div>
 
@@ -90,7 +94,10 @@ export default function Footer() {
             font-size: 13px;
             flex-wrap: wrap;
           }
+          .fg-footer, .fg-footer * { box-sizing: border-box; }
+          .fg-footer a { overflow-wrap: anywhere; }
           @media (max-width: 768px) {
+            .fg-footer { padding: 44px 16px calc(128px + env(safe-area-inset-bottom)) !important; }
             .footer-bottom {
               flex-direction: column !important;
               align-items: center !important;
@@ -116,7 +123,7 @@ export default function Footer() {
             <a href="https://youtube.com/@code_plus_academy" style={{ color: 'var(--dim)' }}>YouTube</a>
           </div>
           <div style={{ color: 'var(--dim)', fontSize: 13 }}>
-            © {new Date().getFullYear()} FocusGram (powered by Code Plus Academy) · Made with ♥ for developers
+            © {new Date().getFullYear()} FocusGram · Made for students who came to grow
           </div>
         </div>
       </div>

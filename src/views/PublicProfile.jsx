@@ -166,6 +166,7 @@ export default function PublicProfile({ customUsername } = {}) {
   const [error, setError] = useState(null);
   const [isFollowing, setIsFollowing] = useState(false);
   const [hasRequested, setHasRequested] = useState(false);
+  const [isSelf, setIsSelf] = useState(false);
 
   const [activeTab, setActiveTab] = useState("Posts");
   const [contentFilter, setContentFilter] = useState("All");
@@ -240,6 +241,7 @@ export default function PublicProfile({ customUsername } = {}) {
         if (!isMounted) return;
         setUser(data.user);
         setIsFollowing(!!data.is_following);
+        setIsSelf(!!(data.is_self ?? data.isSelf ?? data.user?.is_self ?? data.user?.isSelf));
         // Public GitHub-showcase projects (feature-flagged on the backend;
         // 404/disabled simply leaves the honest empty state).
         api.get(`/github/showcase/by/${username}`, { params: { limit: 24 } })
@@ -438,7 +440,9 @@ export default function PublicProfile({ customUsername } = {}) {
         color: C.text,
         fontFamily: "'Manrope', sans-serif",
         transition: "background 0.35s, color 0.35s",
-        overflowX: "hidden",
+        overflowX: "clip",
+        width: "100%",
+        maxWidth: "100vw",
       }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
@@ -696,6 +700,7 @@ export default function PublicProfile({ customUsername } = {}) {
         isFollowing={isFollowing}
         hasRequested={hasRequested}
         onFollowToggle={handleFollowToggle}
+        isSelf={isSelf}
       />
 
       <MobileBottomNav />

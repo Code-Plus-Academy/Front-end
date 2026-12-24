@@ -94,17 +94,27 @@ function timeAgo(dateStr) {
   return `${Math.floor(d / 365)} yr ago`;
 }
 
+function formatDisplayName(name) {
+  const raw = String(name || '').trim();
+  // Stored names sometimes arrive camel-cased without a space ("AtharvaKapse").
+  return raw && !raw.includes(' ') ? raw.replace(/([a-z])([A-Z])/g, '$1 $2') : raw;
+}
+
 export default function ProfileRedesign({
   user, userPosts, userEducation, userCerts, userSkills, projects = [],
-  isDark, C, activeTab, setActiveTab, isFollowing, hasRequested, onFollowToggle,
+  isDark, C, activeTab, setActiveTab, isFollowing, hasRequested, onFollowToggle, isSelf = false,
 }) {
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
   const [followLoading, setFollowLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const isOwnProfile = !!(currentUser?.username && user.username &&
-    currentUser.username.toLowerCase() === user.username.toLowerCase());
+  const normUsername = (v) => String(v || '').trim().replace(/^@/, '').toLowerCase();
+  const isOwnProfile = !!(
+    isSelf || user.is_self || user.isSelf ||
+    (currentUser?.id && user.id && String(currentUser.id) === String(user.id)) ||
+    (normUsername(currentUser?.username) && normUsername(currentUser?.username) === normUsername(user.username))
+  );
   const isVerified = !!(user.is_verified || VERIFIED_TYPES.includes(user.account_type));
   const isOnline = !!(user.is_online || user.online_status === 'online');
   const isPrivateLocked = user.is_private && !isFollowing && !isOwnProfile;
@@ -129,7 +139,7 @@ export default function ProfileRedesign({
     padding: '8px 14px', borderRadius: 999, fontSize: 13, fontWeight: 600,
     background: isDark ? 'rgba(139,61,255,0.14)' : '#EEF2FF',
     color: C.text, border: `1px solid ${C.border}`,
-    textDecoration: 'none', maxWidth: '100%',
+    textDecoration: 'none', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box',
   };
 
   const shareProfile = async () => {
@@ -146,16 +156,16 @@ export default function ProfileRedesign({
     <div style={{ position: 'relative', aspectRatio: ratio, background: p.gradient || '#EEF2FF', overflow: 'hidden' }}>
       {p.thumbnail_url
         ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-        : <div style={{ padding: 12, fontWeight: 800, fontSize: 13, color: '#1E1B4B', lineHeight: 1.35 }}>{p.title}</div>}
+        : <div style={{ padding: 12, fontWeight: 800, fontSize: 13, color: '#1E1B4B', lineHeight: 1.35, overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical' }}>{p.title}</div>}
     </div>
   );
 
   const listRow = (p, icon) => (
     <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
-      style={{ ...card, display: 'flex', gap: 14, alignItems: 'center', width: '100%', padding: 12, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
-      <div style={{ width: 96, flexShrink: 0, borderRadius: 12, overflow: 'hidden' }}>{thumb(p, '16/10')}</div>
+      style={{ ...card, display: 'flex', gap: 14, alignItems: 'center', width: '100%', maxWidth: '100%', minWidth: 0, padding: 12, cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}>
+      <div className="fg-list-thumb" style={{ width: 96, flex: '0 1 96px', minWidth: 0, borderRadius: 12, overflow: 'hidden' }}>{thumb(p, '16/10')}</div>
       <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontWeight: 800, fontSize: 15, color: C.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.title}</div>
+        <div title={p.title} style={{ fontWeight: 800, fontSize: 15, color: C.text, overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{p.title}</div>
         <div style={{ display: 'flex', gap: 14, marginTop: 6, fontSize: 12.5, color: C.textMuted, flexWrap: 'wrap' }}>
           {icon}
           <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Eye size={14} /> {fmtCount(p.view_count)}</span>
@@ -164,12 +174,12 @@ export default function ProfileRedesign({
           {p.created_at && <span>{timeAgo(p.created_at)}</span>}
         </div>
       </div>
-      <ChevronRight size={18} color={C.textMuted} />
+      <ChevronRight size={18} color={C.textMuted} style={{ flexShrink: 0 }} />
     </button>
   );
 
   const sectionHead = (title) => (
-    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', margin: '26px 0 12px' }}>
+    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, minWidth: 0, margin: '26px 0 12px' }}>
       <h2 style={{ margin: 0, fontSize: 19, fontWeight: 900, color: C.text }}>{title}</h2>
     </div>
   );
@@ -187,23 +197,33 @@ export default function ProfileRedesign({
   return (
     <div className="fg-profile">
       <style>{`
-        .fg-profile{max-width:1080px;margin:0 auto;padding:0 16px 48px;box-sizing:border-box}
-        .fg-head{display:flex;gap:20px;align-items:flex-end}
-        .fg-avatar{width:128px;height:128px;margin-top:-56px;flex-shrink:0}
-        .fg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;flex:1}
-        .fg-stat{border-radius:20px;padding:16px 8px;text-align:center}
-        .fg-actions{display:flex;gap:10px}
-        .fg-actions .fg-main{flex:1}
-        .fg-tabs{display:flex;overflow-x:auto;scrollbar-width:none}
-        .fg-tab{flex:1;min-width:76px}
-        .fg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-        .fg-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-        .fg-projects{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-        .fg-about{display:grid;grid-template-columns:1fr;gap:14px}
-        @media(min-width:900px){.fg-about{grid-template-columns:1fr 1fr}.fg-grid{gap:8px}}
+        .fg-profile{width:100%;max-width:1080px;margin:0 auto;padding:0 16px calc(112px + env(safe-area-inset-bottom));box-sizing:border-box;overflow-x:clip}
+        .fg-profile *,.fg-profile *::before,.fg-profile *::after{box-sizing:border-box}
+        .fg-profile img{max-width:100%}
+        .fg-head{display:flex;gap:20px;align-items:flex-end;min-width:0}
+        .fg-avatar{width:128px;height:128px;margin-top:-56px;flex:0 0 auto}
+        .fg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;flex:1;min-width:0}
+        .fg-stat{border-radius:20px;padding:16px 8px;text-align:center;min-width:0;overflow:hidden}
+        .fg-actions{display:flex;gap:10px;min-width:0}
+        .fg-actions .fg-main{flex:1;min-width:0}
+        .fg-tabs{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%;-webkit-overflow-scrolling:touch}
+        .fg-tabs::-webkit-scrollbar{display:none}
+        .fg-tab{flex:1 1 0;min-width:0}
+        .fg-tab-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .fg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+        .fg-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:12px}
+        .fg-projects{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px;min-width:0}
+        .fg-about{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+        @media(min-width:900px){.fg-about{grid-template-columns:repeat(2,minmax(0,1fr))}.fg-grid{gap:8px}}
         @media(max-width:640px){
-          .fg-head{gap:12px}.fg-avatar{width:92px;height:92px;margin-top:-40px}
-          .fg-stat{padding:12px 4px;border-radius:16px}.fg-quick{grid-template-columns:repeat(3,1fr);gap:8px}
+          .fg-profile{padding:0 12px calc(124px + env(safe-area-inset-bottom))}
+          .fg-head{gap:10px}.fg-avatar{width:84px;height:84px;margin-top:-36px}
+          .fg-stats{gap:8px}.fg-stat{padding:12px 4px;border-radius:16px}
+          .fg-quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+          .fg-projects{grid-template-columns:minmax(0,1fr)}
+          .fg-list-thumb{flex-basis:76px!important}
+          .fg-tab{padding-left:2px!important;padding-right:2px!important;font-size:11px!important}
+          .fg-tab svg{width:20px;height:20px}
         }
       `}</style>
 
@@ -237,7 +257,7 @@ export default function ProfileRedesign({
 
         <div className="fg-stats">
           {[
-            { label: 'Posts', value: userPosts.length, path: null },
+            { label: 'Posts', value: feedPosts.length, path: null },
             { label: 'Followers', value: user.followers_count || 0, path: `/u/${user.username}/followers` },
             { label: 'Following', value: user.following_count || 0, path: `/u/${user.username}/following` },
           ].map(s => (
@@ -245,7 +265,7 @@ export default function ProfileRedesign({
               onClick={() => s.path && navigate(s.path)}
               style={{ ...card, cursor: s.path ? 'pointer' : 'default', fontFamily: 'inherit' }}>
               <div style={{ fontSize: 24, fontWeight: 900, color: C.text, lineHeight: 1.1 }}>{fmtCount(s.value)}</div>
-              <div style={{ fontSize: 13, color: C.textMuted, marginTop: 2 }}>{s.label}</div>
+              <div style={{ fontSize: 13, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.label}</div>
             </button>
           ))}
         </div>
@@ -253,11 +273,11 @@ export default function ProfileRedesign({
 
       {/* ── Identity ── */}
       <div style={{ marginTop: 18 }}>
-        <h1 style={{ margin: 0, fontSize: 30, fontWeight: 900, color: C.text, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {user.name || user.username}
+        <h1 style={{ margin: 0, fontSize: 'clamp(24px, 7vw, 30px)', fontWeight: 900, color: C.text, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', overflowWrap: 'anywhere', minWidth: 0 }}>
+          {formatDisplayName(user.name || user.username)}
           {isVerified && <BadgeCheck size={26} color="#3B5BFF" aria-label="Verified" />}
         </h1>
-        <div style={{ fontSize: 16, color: C.textMuted, marginTop: 2 }}>@{user.username}</div>
+        <div style={{ fontSize: 16, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>@{user.username}</div>
         {user.account_type && (
           <div style={{ marginTop: 8 }}>
             <span style={{ ...chip, color: '#8B3DFF', fontWeight: 800, padding: '4px 12px' }}>
@@ -272,14 +292,14 @@ export default function ProfileRedesign({
           </div>
         )}
         {user.bio && (
-          <p style={{ margin: '12px 0 0', fontSize: 15.5, lineHeight: 1.55, color: C.text, whiteSpace: 'pre-line', maxWidth: 720 }}>{user.bio}</p>
+          <p style={{ margin: '12px 0 0', fontSize: 15.5, lineHeight: 1.55, color: C.text, whiteSpace: 'pre-line', maxWidth: 720, overflowWrap: 'anywhere' }}>{user.bio}</p>
         )}
 
         {links.length > 0 && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 14 }}>
             {links.map(l => (
               <a key={l.platform} href={l.url} target="_blank" rel="noreferrer" style={chip}>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.label}</span>
+                <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
               </a>
             ))}
           </div>
@@ -289,7 +309,7 @@ export default function ProfileRedesign({
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
             {userSkills.map((s, i) => (
               <span key={s.name + i} style={{
-                padding: '7px 16px', borderRadius: 999, fontSize: 13.5, fontWeight: 700,
+                padding: '7px 16px', borderRadius: 999, fontSize: 13.5, fontWeight: 700, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                 background: i === 0 ? '#8B3DFF' : (isDark ? 'rgba(139,61,255,0.16)' : '#EDE9FE'),
                 color: i === 0 ? '#fff' : '#7C3AED',
               }}>{s.name}</span>
@@ -367,7 +387,7 @@ export default function ProfileRedesign({
                     borderBottom: active ? '3px solid #8B3DFF' : '3px solid transparent', marginBottom: -1,
                   }}>
                   <Icon size={24} strokeWidth={active ? 2.4 : 1.8} />
-                  {label}
+                  <span className="fg-tab-label">{label}</span>
                 </button>
               );
             })}
@@ -384,7 +404,7 @@ export default function ProfileRedesign({
                   <div className="fg-grid">
                     {feedPosts.map(p => (
                       <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
-                        style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 8, overflow: 'hidden', position: 'relative' }}>
+                        style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 8, overflow: 'hidden', position: 'relative', width: '100%', minWidth: 0 }}>
                         {thumb(p, '1/1')}
                         <span style={{ position: 'absolute', left: 8, bottom: 8, display: 'inline-flex', gap: 4, alignItems: 'center', color: '#fff', fontSize: 12, fontWeight: 800, textShadow: '0 1px 6px rgba(0,0,0,.7)' }}>
                           <Eye size={14} /> {fmtCount(p.view_count)}
@@ -404,10 +424,10 @@ export default function ProfileRedesign({
                     <div className="fg-quick">
                       {quickBites.map(p => (
                         <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
-                          style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 16, overflow: 'hidden', position: 'relative', textAlign: 'left' }}>
+                          style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 16, overflow: 'hidden', position: 'relative', textAlign: 'left', width: '100%', minWidth: 0 }}>
                           {thumb(p, '9/16')}
                           <span style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: 10, background: 'linear-gradient(transparent 55%, rgba(0,0,0,.65))', color: '#fff' }}>
-                            <span style={{ fontWeight: 800, fontSize: 13, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.title}</span>
+                            <span style={{ fontWeight: 800, fontSize: 13, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{p.title}</span>
                             <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center', fontSize: 12, marginTop: 4 }}>
                               <Play size={13} /> {fmtCount(p.view_count)}{fmtDuration(p) ? ` · ${fmtDuration(p)}` : ''}
                             </span>
@@ -450,15 +470,15 @@ export default function ProfileRedesign({
               projects.length ? (
                 <div className="fg-projects">
                   {projects.map(pr => (
-                    <div key={pr.short_id || pr.repo_full_name} style={{ ...card, overflow: 'hidden' }}>
+                    <div key={pr.short_id || pr.repo_full_name} style={{ ...card, overflow: 'hidden', minWidth: 0, maxWidth: '100%' }}>
                       {pr.cover_image_url && (
                         <img src={pr.cover_image_url} alt={pr.title || pr.repo_full_name} loading="lazy"
                           style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', display: 'block' }} />
                       )}
-                      <div style={{ padding: 16 }}>
-                        <div style={{ fontWeight: 900, fontSize: 16, color: C.text }}>{pr.title || pr.repo_full_name}</div>
-                        {pr.repo_full_name && <div style={{ fontSize: 12.5, color: C.textMuted, marginTop: 2 }}>{pr.repo_full_name}</div>}
-                        {pr.description && <p style={{ fontSize: 13.5, color: C.textSec, lineHeight: 1.5, margin: '8px 0 0' }}>{pr.description}</p>}
+                      <div style={{ padding: 16, minWidth: 0 }}>
+                        <div title={pr.title || pr.repo_full_name} style={{ fontWeight: 900, fontSize: 16, color: C.text, overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{pr.title || pr.repo_full_name}</div>
+                        {pr.repo_full_name && <div style={{ fontSize: 12.5, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pr.repo_full_name}</div>}
+                        {pr.description && <p style={{ fontSize: 13.5, color: C.textSec, lineHeight: 1.5, margin: '8px 0 0', overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical' }}>{pr.description}</p>}
                         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 12, fontSize: 12.5, color: C.textMuted }}>
                           {pr.repo_language && <span>{pr.repo_language}</span>}
                           <span style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Star size={14} /> {fmtCount(pr.stars_count)}</span>
@@ -467,11 +487,11 @@ export default function ProfileRedesign({
                         {Array.isArray(pr.topics) && pr.topics.length > 0 && (
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
                             {pr.topics.slice(0, 5).map(t => (
-                              <span key={t} style={{ fontSize: 11.5, fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: isDark ? 'rgba(139,61,255,0.16)' : '#EDE9FE', color: '#7C3AED' }}>{t}</span>
+                              <span key={t} style={{ fontSize: 11.5, fontWeight: 700, padding: '3px 10px', borderRadius: 999, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', background: isDark ? 'rgba(139,61,255,0.16)' : '#EDE9FE', color: '#7C3AED' }}>{t}</span>
                             ))}
                           </div>
                         )}
-                        <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+                        <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap', minWidth: 0 }}>
                           {pr.repo_full_name && (
                             <a href={`https://github.com/${pr.repo_full_name}`} target="_blank" rel="noreferrer" style={chip}>
                               GitHub <ExternalLink size={13} />
@@ -504,13 +524,13 @@ export default function ProfileRedesign({
                           <h3 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: C.text }}>Education</h3>
                           <span style={{ fontSize: 12, fontWeight: 800, padding: '5px 12px', borderRadius: 999, background: isDark ? 'rgba(139,61,255,0.16)' : '#EDE9FE', color: '#7C3AED' }}>Academic</span>
                         </div>
-                        <div style={{ display: 'flex', gap: 16, marginTop: 16 }}>
+                        <div style={{ display: 'flex', gap: 16, marginTop: 16, minWidth: 0 }}>
                           <div style={{ width: 56, height: 56, borderRadius: 16, flexShrink: 0, background: isDark ? 'rgba(139,61,255,0.16)' : '#EDE9FE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <GraduationCap size={28} color="#8B3DFF" />
                           </div>
-                          <div>
-                            <div style={{ fontWeight: 900, fontSize: 17, color: C.text }}>{edu.degree}</div>
-                            {edu.school && <div style={{ fontSize: 14.5, color: C.textSec, marginTop: 4, lineHeight: 1.45 }}>{edu.school}</div>}
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 900, fontSize: 17, color: C.text, overflowWrap: 'anywhere' }}>{edu.degree}</div>
+                            {edu.school && <div style={{ fontSize: 14.5, color: C.textSec, marginTop: 4, lineHeight: 1.45, overflowWrap: 'anywhere' }}>{edu.school}</div>}
                             {edu.specialization && (
                               <span style={{ display: 'inline-block', marginTop: 10, fontSize: 13, fontWeight: 800, padding: '6px 14px', borderRadius: 999, background: isDark ? 'rgba(139,61,255,0.16)' : '#EDE9FE', color: '#7C3AED' }}>
                                 {edu.specialization}
@@ -530,9 +550,9 @@ export default function ProfileRedesign({
                     {sectionHead('Certifications')}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                       {userCerts.map((cert, i) => (
-                        <div key={i} style={{ ...card, padding: 16, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
+                        <div key={i} style={{ ...card, padding: 16, display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', minWidth: 0 }}>
                           <div>
-                            <div style={{ fontWeight: 800, color: C.text }}>{cert.title}</div>
+                            <div style={{ fontWeight: 800, color: C.text, overflowWrap: 'anywhere' }}>{cert.title}</div>
                             <div style={{ fontSize: 13, color: C.textMuted, marginTop: 3 }}>
                               {[cert.issuer, cert.date].filter(Boolean).join(' · ')}
                             </div>
@@ -552,7 +572,7 @@ export default function ProfileRedesign({
               <div className="fg-about">
                 <div style={{ ...card, padding: 20 }}>
                   <h3 style={{ margin: '0 0 10px', fontSize: 16, fontWeight: 900, color: C.text, borderLeft: '4px solid #8B3DFF', paddingLeft: 10 }}>Bio</h3>
-                  <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: C.textSec, whiteSpace: 'pre-line' }}>
+                  <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: C.textSec, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
                     {user.bio || 'No bio provided.'}
                   </p>
                 </div>
@@ -571,7 +591,7 @@ export default function ProfileRedesign({
                   {userSkills.length ? (
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                       {userSkills.map((s, i) => (
-                        <span key={s.name + i} style={{ padding: '7px 16px', borderRadius: 999, fontSize: 13.5, fontWeight: 700, background: isDark ? 'rgba(139,61,255,0.16)' : '#EDE9FE', color: '#7C3AED' }}>{s.name}</span>
+                        <span key={s.name + i} style={{ padding: '7px 16px', borderRadius: 999, fontSize: 13.5, fontWeight: 700, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', background: isDark ? 'rgba(139,61,255,0.16)' : '#EDE9FE', color: '#7C3AED' }}>{s.name}</span>
                       ))}
                     </div>
                   ) : <span style={{ fontSize: 14, color: C.textMuted }}>No skills listed yet.</span>}
@@ -583,7 +603,7 @@ export default function ProfileRedesign({
                       {links.map(l => (
                         <a key={l.platform} href={l.url} target="_blank" rel="noreferrer"
                           style={{ ...chip, justifyContent: 'space-between', padding: '12px 16px', borderRadius: 14 }}>
-                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.label}</span>
+                          <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
                           <ChevronRight size={16} />
                         </a>
                       ))}
@@ -596,8 +616,8 @@ export default function ProfileRedesign({
                     <span style={{ width: 48, height: 48, borderRadius: 14, flexShrink: 0, background: isDark ? 'rgba(34,197,94,0.14)' : '#DCFCE7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <ShieldCheck size={24} color="#16A34A" />
                     </span>
-                    <span style={{ flex: 1 }}>
-                      <span style={{ display: 'block', fontWeight: 900, fontSize: 15.5, color: C.text }}>Two-factor authentication (2FA)</span>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: 'block', fontWeight: 900, fontSize: 15.5, color: C.text, overflowWrap: 'anywhere' }}>Two-factor authentication (2FA)</span>
                       <span style={{ display: 'block', fontSize: 13, color: C.textMuted, marginTop: 3 }}>
                         Manage TOTP, recovery codes and security events in Settings.
                       </span>
