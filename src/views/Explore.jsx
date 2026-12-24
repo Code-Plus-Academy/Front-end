@@ -40,6 +40,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { DARK as DARK_T, LIGHT as LIGHT_T } from '../styles/tokens';
 import VideoShortsRow, { ShortCard } from '../components/videos/VideoShortsRow';
+import { columnsFor, pageLimitFor, gridStyle } from '../utils/responsiveGrid';
 import VideoDiscoveryBlock from '../components/videos/VideoDiscoveryBlock';
 import { TopProfileCard, PeopleCard } from '../components/people/PeopleCards';
 
@@ -1404,6 +1405,17 @@ export default function Explore() {
     setMounted(true);
   }, []);
 
+  // YouTube-style responsive grid: columns + API page limit follow screen width
+  const [winW, setWinW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1024));
+  useEffect(() => {
+    const h = () => setWinW(window.innerWidth);
+    window.addEventListener('resize', h);
+    return () => window.removeEventListener('resize', h);
+  }, []);
+  const wideCols = columnsFor(winW, 'wide');       // Deep Bites / Material / Articles
+  const wideLimit = pageLimitFor(winW, 'wide');    // cols x 4 rows per API call
+  const shortLimit = pageLimitFor(winW, 'short');  // Quick Bites cols x 3 rows
+
   // ── Auth prompt modal state ──
   // reason: null | 'like' | 'save' | 'comment'
   const [authPrompt, setAuthPrompt] = useState(null);
@@ -1462,14 +1474,14 @@ export default function Explore() {
           query: debouncedQuery,
           type,
           offset: offsetVal,
-          limit: 12,
+          limit: wideLimit,
         });
         items = secRes?.items || [];
         hasMoreVal = secRes?.hasMore || false;
       } catch (gqlErr) {
         console.warn('[Search Section GraphQL] Falling back to REST:', gqlErr?.message);
         const res = await api.get('/search/section', {
-          params: { q: debouncedQuery, type, offset: offsetVal, limit: 12 },
+          params: { q: debouncedQuery, type, offset: offsetVal, limit: wideLimit },
         });
         items = res.data.items || [];
         hasMoreVal = res.data.hasMore || false;
@@ -1487,7 +1499,7 @@ export default function Explore() {
     } finally {
       setSearchSectionLoading(false);
     }
-  }, [debouncedQuery]);
+  }, [debouncedQuery, wideLimit]);
 
   useEffect(() => {
     if (debouncedQuery.length >= 2) {
@@ -1553,16 +1565,18 @@ export default function Explore() {
   }, []);
 
   /* ── Fetch articles (Optimized single-query GraphQL + graceful REST fallback) ── */
+  const notesLimitRef = useRef(0);
   useEffect(() => {
-    if (activeChip !== 'Notes' || notesTab.length > 0) return;
+    if (activeChip !== 'Notes' || notesLimitRef.current >= wideLimit) return;
+    notesLimitRef.current = wideLimit;
     let cancelled = false;
     setNotesLoading(true);
-    api.get('/notes/recent', { params: { limit: 20 } })
+    api.get('/notes/recent', { params: { limit: wideLimit } })
       .then(res => { if (!cancelled) setNotesTab(res.data?.notes || res.data?.items || res.data?.data || []); })
       .catch(() => { if (!cancelled) setNotesTab([]); })
       .finally(() => { if (!cancelled) setNotesLoading(false); });
     return () => { cancelled = true; };
-  }, [activeChip]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeChip, wideLimit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchArticles = useCallback(async (pageNum = 1, reset = false) => {
     if (pageNum === 1) setLoadingA(true);
@@ -1593,7 +1607,7 @@ export default function Explore() {
         const secRes = await getGraphQLSearchSection({
           query: debouncedQuery || '',
           type: 'articles',
-          limit: 50,
+          limit: Math.max(50, wideLimit * 3),
           offset: 0,
         });
         const rawArticles = secRes?.items || [];
@@ -1694,7 +1708,7 @@ export default function Explore() {
       }
 
       // Paginate
-      const PAGE_SIZE = 20;
+      const PAGE_SIZE = wideLimit;
       const startIdx = (pageNum - 1) * PAGE_SIZE;
       const slice = merged.slice(startIdx, startIdx + PAGE_SIZE);
       setHasMore(startIdx + PAGE_SIZE < merged.length);
@@ -1719,13 +1733,13 @@ export default function Explore() {
       setLoadingA(false);
       setLoadingMore(false);
     }
-  }, [activeChip, debouncedQuery, topDevs]);
+  }, [activeChip, debouncedQuery, topDevs, wideLimit]);
 
   useEffect(() => {
     setPage(1);
     setHasMore(true);
     fetchArticles(1, true);
-  }, [activeChip, debouncedQuery]);
+  }, [activeChip, debouncedQuery, wideLimit]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleLoadMore = useCallback(() => {
     if (loadingMore || !hasMore) return;
@@ -1739,20 +1753,12 @@ export default function Explore() {
   /* ─────────────────────────────────────────────────────────────────────────
      BREAKPOINT — JS hook for responsive layout
   ───────────────────────────────────────────────────────────────────────── */
-  const [winW, setWinW] = useState(1024);
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    setWinW(window.innerWidth);
-    const h = () => setWinW(window.innerWidth);
-    window.addEventListener('resize', h);
-    return () => window.removeEventListener('resize', h);
-  }, []);
   const isDesktop = winW >= 1024;
   const isWide    = winW >= 1400; // extra breakpoint for very wide screens
 
   const handleLoadMoreSearch = () => {
     if (searchSectionLoading || !searchSectionHasMore) return;
-    fetchSearchSection(searchTab, searchSectionOffset + 12);
+    fetchSearchSection(searchTab, searchSectionOffset + wideLimit);
   };
 
   const ExploreNoteCard = ({ note, t }) => {
@@ -1852,7 +1858,7 @@ export default function Explore() {
           {notesList.length > 0 && (
             <div style={{ marginBottom: 24 }}>
               <SectionLabel color="#0EA5E9">Notes & Study Material</SectionLabel>
-              <div style={{ display: 'grid', gridTemplateColumns: isDesktop ? 'repeat(2, 1fr)' : '1fr', gap: 14 }}>
+              <div style={gridStyle(winW, 'wide')}>
                 {notesList.map(n => (
                   <ExploreNoteCard key={n.id} note={n} t={t} />
                 ))}
@@ -1863,7 +1869,7 @@ export default function Explore() {
           {articlesList.length > 0 && (
             <div style={{ marginBottom: 24 }}>
               <SectionLabel color="#0891B2">Articles & Projects</SectionLabel>
-              <div style={{ display: 'grid', gridTemplateColumns: isDesktop ? 'repeat(2, 1fr)' : '1fr', gap: 16 }}>
+              <div style={gridStyle(winW, 'wide')}>
                 {articlesList.map(a => (
                   <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} horizontal={isDesktop} />
                 ))}
@@ -1874,7 +1880,7 @@ export default function Explore() {
           {peopleList.length > 0 && (
             <div style={{ marginBottom: 24 }}>
               <SectionLabel color="#10B981">People</SectionLabel>
-              <div style={{ display: 'grid', gridTemplateColumns: isDesktop ? 'repeat(2, 1fr)' : '1fr', gap: 16 }}>
+              <div style={gridStyle(winW, 'wide')}>
                 {peopleList.map(p => (
                   <PeopleCard key={p.id} person={p} onAuthRequired={handleAuthRequired} />
                 ))}
@@ -1896,7 +1902,7 @@ export default function Explore() {
         </SectionLabel>
 
         {searchTab === 'Videos' && (
-          <div style={{ display: 'grid', gridTemplateColumns: isDesktop ? 'repeat(3, 1fr)' : '1fr', gap: 16, marginBottom: 20 }}>
+          <div style={{ ...gridStyle(winW, 'wide'), marginBottom: 20 }}>
             {searchSectionItems.map(v => (
               <VideoCard key={v.id} video={v} />
             ))}
@@ -1904,9 +1910,10 @@ export default function Explore() {
         )}
 
         {searchTab === 'Shorts' && (
-          <div style={{ display: 'grid', gridTemplateColumns: isDesktop ? 'repeat(4, 1fr)' : 'repeat(2, 1fr)', gap: 16, marginBottom: 20 }}>
+          <div style={{ ...gridStyle(winW, 'short'), marginBottom: 20 }}>
             {searchSectionItems.map((v, i) => (
               <ShortCard
+                fluid
                 key={v.id}
                 v={v}
                 i={i}
@@ -1926,7 +1933,7 @@ export default function Explore() {
         )}
 
         {searchTab === 'Notes' && (
-          <div style={{ display: 'grid', gridTemplateColumns: isDesktop ? 'repeat(2, 1fr)' : '1fr', gap: 14, marginBottom: 20 }}>
+          <div style={{ ...gridStyle(winW, 'wide'), marginBottom: 20 }}>
             {searchSectionItems.map(n => (
               <ExploreNoteCard key={n.id} note={n} t={t} />
             ))}
@@ -1934,7 +1941,7 @@ export default function Explore() {
         )}
 
         {searchTab === 'Articles' && (
-          <div style={{ display: 'grid', gridTemplateColumns: isDesktop ? 'repeat(3, 1fr)' : '1fr', gap: 16, marginBottom: 20 }}>
+          <div style={{ ...gridStyle(winW, 'wide'), marginBottom: 20 }}>
             {searchSectionItems.map(a => (
               <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} />
             ))}
@@ -1942,7 +1949,7 @@ export default function Explore() {
         )}
 
         {searchTab === 'People' && (
-          <div style={{ display: 'grid', gridTemplateColumns: isDesktop ? 'repeat(2, 1fr)' : '1fr', gap: 16, marginBottom: 20 }}>
+          <div style={{ ...gridStyle(winW, 'wide'), marginBottom: 20 }}>
             {searchSectionItems.map(p => (
               <PeopleCard key={p.id} person={p} onAuthRequired={handleAuthRequired} />
             ))}
@@ -2009,7 +2016,7 @@ export default function Explore() {
       {/* ── ROW 1: Deep Bites (Full Width) — Quick Bites fakt tyachya tab madhe ── */}
       <div style={{ width: '100%' }}>
         <SectionLabel color="#7A00FF">Deep Bites</SectionLabel>
-        <VideoShortsRow limit={8} variant="long" />
+        <VideoShortsRow limit={wideLimit} variant="long" />
       </div>
 
       {/* ── ROW 3: Articles (Full Width) ── */}
@@ -2018,8 +2025,8 @@ export default function Explore() {
         {loadingA
           ? (
             /* Skeleton grid — same columns as live grid */
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 24 }}>
-              {[...Array(6)].map((_, i) => <ArticleCardSkeleton key={i} t={t} />)}
+            <div style={gridStyle(winW, 'wide')}>
+              {Array.from({ length: wideCols * 2 }).map((_, i) => <ArticleCardSkeleton key={i} t={t} />)}
             </div>
           )
           : articles.length === 0
@@ -2029,7 +2036,7 @@ export default function Explore() {
                 <TrendingArticlesBanner articles={articles} t={t} onNavigate={goArticle} />
 
                 {/* Feed articles — responsive YouTube-style grid */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 24, marginBottom: 24 }}>
+                <div style={{ ...gridStyle(winW, 'wide'), marginBottom: 24 }}>
                   {articles.map((a) => (
                     <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} horizontal={false} />
                   ))}
@@ -2098,7 +2105,7 @@ export default function Explore() {
           <div style={{
             flex: 1,
             width: '100%',
-            maxWidth: 1100,
+            maxWidth: isDesktop ? 2400 : 1100,
             margin: '0 auto',
             padding: isDesktop ? '20px 24px 0' : '14px 18px 0',
             boxSizing: 'border-box',
@@ -2114,22 +2121,22 @@ export default function Explore() {
         ) : (
           /* ── Mobile-app Explore tabs, responsive ── */
           <div style={{
-            flex: 1, padding: isDesktop ? '18px 24px 0' : '14px 16px 0',
-            maxWidth: isDesktop ? 1200 : 560, width: '100%', margin: '0 auto',
+            flex: 1, padding: isDesktop ? (isWide ? '18px 40px 0' : '18px 24px 0') : '14px 16px 0',
+            maxWidth: isDesktop ? 2400 : 560, width: '100%', margin: '0 auto',
             boxSizing: 'border-box', overflowX: 'hidden',
           }}>
             {activeChip === 'Deep Bites' && (<>
               {/* Founder correction: Deep Bites tab madhe fakt Deep Bites, Quick Bites fakt tyachya tab madhe */}
               <SectionLabel>Deep Bites</SectionLabel>
-              <VideoShortsRow limit={12} variant="long" />
+              <VideoShortsRow limit={wideLimit} variant="long" />
             </>)}
-            {activeChip === 'Quick Bites' && <VideoShortsRow limit={20} variant="short" />}
+            {activeChip === 'Quick Bites' && <VideoShortsRow limit={shortLimit} variant="short" />}
             {activeChip === 'Notes' && (<>
               {notesLoading
                 ? [...Array(3)].map((_, i) => <ArticleCardSkeleton key={i} t={t} />)
                 : notesTab.length === 0
                   ? <EmptyState query="" t={t} />
-                  : <div style={{ display: 'grid', gridTemplateColumns: isDesktop ? 'repeat(2,minmax(0,1fr))' : 'minmax(0,1fr)', gap: 16 }}>
+                  : <div style={gridStyle(winW, 'wide')}>
                       {notesTab.map(n => <ExploreNoteCard key={n.id} note={n} t={t} />)}
                     </div>}
             </>)}
@@ -2138,7 +2145,7 @@ export default function Explore() {
                 ? [...Array(4)].map((_, i) => <ArticleCardSkeleton key={i} t={t} />)
                 : articles.length === 0
                   ? <EmptyState query={debouncedQuery} t={t} />
-                  : <div style={{ display: 'grid', gridTemplateColumns: isDesktop ? 'repeat(auto-fill,minmax(320px,1fr))' : 'minmax(0,1fr)', gap: 16 }}>
+                  : <div style={gridStyle(winW, 'wide')}>
                       {articles.map(a => <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} />)}
                     </div>}
               {!loadingA && hasMore && <LoadMoreTrigger onVisible={handleLoadMore} loading={loadingMore} />}
