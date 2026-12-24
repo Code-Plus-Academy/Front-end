@@ -3590,13 +3590,14 @@ export default function Settings({ initialSection = "profile" }) {
   const { user } = useAuth();
   const isDark = resolvedTheme === 'dark';
   const setIsDark = (v) => setTheme(v ? 'dark' : 'light');
-  const [active, setActive] = useState(initialSection);
-
-  useEffect(() => {
-    if (initialSection) {
-      setActive(initialSection);
+  const [active, setActive] = useState(() => {
+    // Deep link support: /settings?section=security (e.g. profile 2FA card)
+    if (typeof window !== 'undefined') {
+      const section = new URLSearchParams(window.location.search).get('section');
+      if (section && NAV.some(n => n.id === section)) return section;
     }
-  }, [initialSection]);
+    return initialSection;
+  });
   const [search, setSearch] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [mobileNav, setMobileNav] = useState(false);

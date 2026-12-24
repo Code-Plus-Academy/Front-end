@@ -6,8 +6,7 @@ import { Helmet } from 'react-helmet-async';
 import MobileBottomNav from '../components/layout/MobileBottomNav';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api/axios';
-import DesktopProfile from '../components/profile/DesktopProfile';
-import MobileProfile from '../components/profile/MobileProfile';
+import ProfileRedesign from '../components/profile/ProfileRedesign';
 import LottieProfileLoader from '../components/ui/LottieProfileLoader';
 
 // ── HELPERS — map real DB rows to the shape the UI expects ────────────────────
@@ -101,7 +100,8 @@ function timeAgo(dateStr) {
   return `${Math.floor(d / 30)}mo ago`;
 }
 
-const TABS = ["Activity", "Content", "Projects", "Education", "Certifications", "About"];
+const TABS = ["Posts", "Videos", "Projects", "Education", "About"];
+const LEGACY_TABS = { Activity: "Posts", Home: "Posts", Content: "Videos", Certifications: "Education" };
 
 // ── HELPERS ───────────────────────────────────────────────────────────────────
 
@@ -161,18 +161,19 @@ export default function PublicProfile({ customUsername } = {}) {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [posts, setPosts] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isFollowing, setIsFollowing] = useState(false);
   const [hasRequested, setHasRequested] = useState(false);
 
-  const [activeTab, setActiveTab] = useState("Activity");
+  const [activeTab, setActiveTab] = useState("Posts");
   const [contentFilter, setContentFilter] = useState("All");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     let tabParam = params.get('tab');
-    if (tabParam === 'Home') tabParam = 'Activity';
+    if (LEGACY_TABS[tabParam]) tabParam = LEGACY_TABS[tabParam];
     const filterParam = params.get('filter');
     if (tabParam && TABS.includes(tabParam)) setActiveTab(tabParam);
     if (filterParam) setContentFilter(filterParam);
@@ -182,7 +183,7 @@ export default function PublicProfile({ customUsername } = {}) {
     setActiveTab(tab);
     const params = new URLSearchParams(window.location.search);
     params.set('tab', tab);
-    if (tab !== 'Content') {
+    if (tab !== 'Videos') {
       params.delete('filter');
     }
     window.history.pushState(null, '', `?${params.toString()}`);
@@ -191,7 +192,7 @@ export default function PublicProfile({ customUsername } = {}) {
   const handleFilterChange = (filter) => {
     setContentFilter(filter);
     const params = new URLSearchParams(window.location.search);
-    params.set('tab', 'Content');
+    params.set('tab', 'Videos');
     params.set('filter', filter);
     window.history.pushState(null, '', `?${params.toString()}`);
   };
@@ -239,6 +240,11 @@ export default function PublicProfile({ customUsername } = {}) {
         if (!isMounted) return;
         setUser(data.user);
         setIsFollowing(!!data.is_following);
+        // Public GitHub-showcase projects (feature-flagged on the backend;
+        // 404/disabled simply leaves the honest empty state).
+        api.get(`/github/showcase/by/${username}`, { params: { limit: 24 } })
+          .then(res => { if (isMounted) setProjects(res.data?.projects || []); })
+          .catch(() => { if (isMounted) setProjects([]); });
         setHasRequested(!!data.has_requested);
         
         try {
@@ -676,48 +682,21 @@ export default function PublicProfile({ customUsername } = {}) {
         {/* Bottom fade & Inner Shadow Boundary (G4) Removed as per request */}
       </div>
 
-      {isDesktop ? (
-        <DesktopProfile
-          user={user}
-          posts={posts}
-          userEducation={userEducation}
-          userCerts={userCerts}
-          userSkills={userSkills}
-          userPosts={userPosts}
-          userActivity={userActivity}
-          resolvedTheme={resolvedTheme}
-          isDark={isDark}
-          C={C}
-          activeTab={activeTab}
-          setActiveTab={handleTabChange}
-          contentFilter={contentFilter}
-          setContentFilter={handleFilterChange}
-          isFollowing={isFollowing}
-          hasRequested={hasRequested}
-          onFollowToggle={handleFollowToggle}
-        />
-      ) : (
-        <MobileProfile
-          user={user}
-          posts={posts}
-          userEducation={userEducation}
-          userCerts={userCerts}
-          userSkills={userSkills}
-          userPosts={userPosts}
-          userActivity={userActivity}
-          resolvedTheme={resolvedTheme}
-          isDark={isDark}
-          C={C}
-          parseSkills={parseSkills}
-          activeTab={activeTab}
-          setActiveTab={handleTabChange}
-          contentFilter={contentFilter}
-          setContentFilter={handleFilterChange}
-          isFollowing={isFollowing}
-          hasRequested={hasRequested}
-          onFollowToggle={handleFollowToggle}
-        />
-      )}
+      <ProfileRedesign
+        user={user}
+        userPosts={userPosts}
+        userEducation={userEducation}
+        userCerts={userCerts}
+        userSkills={userSkills}
+        projects={projects}
+        isDark={isDark}
+        C={C}
+        activeTab={activeTab}
+        setActiveTab={handleTabChange}
+        isFollowing={isFollowing}
+        hasRequested={hasRequested}
+        onFollowToggle={handleFollowToggle}
+      />
 
       <MobileBottomNav />
 
