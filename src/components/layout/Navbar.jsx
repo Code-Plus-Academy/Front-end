@@ -65,10 +65,12 @@ export default function Navbar({ notifCount = 0 }) {
       else setMobileNavOpen(false);
     };
     document.addEventListener('keydown', onKey);
+    document.documentElement.classList.toggle('fg-sidebar-open', mobileNavOpen);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKey);
+      document.documentElement.classList.remove('fg-sidebar-open');
       document.body.style.overflow = prevOverflow;
     };
   }, [mobileNavOpen, installPopup]);
@@ -282,6 +284,8 @@ export default function Navbar({ notifCount = 0 }) {
         .hub-icon-action { background: none; border: none; color: var(--sub); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 8px; border-radius: 8px; transition: all 0.2s; }
         .hub-icon-action:hover { color: var(--text); background: var(--border-bright); }
         .search-suggestion-item:hover { background: var(--border-bright) !important; }
+        main { transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1); }
+        html.fg-sidebar-open main { transform: translateX(min(300px, 84vw)); }
         @media(max-width: 768px) {
           .cpa-main-nav { gap: 6px !important; margin-left: 4px !important; }
           .cpa-main-nav a { padding: 4px 8px !important; background: rgba(255, 255, 255, 0.08) !important; border-radius: 9999px !important; font-size: 11px !important; }
@@ -292,7 +296,7 @@ export default function Navbar({ notifCount = 0 }) {
         }
       `}</style>
 
-      <nav className="glass-nav-explore gradient-border" style={{ position: 'fixed', top: 0, margin: 15, left: 0, right: 0, borderRadius: '40vw', height: 64, zIndex: 110, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
+      <nav className="glass-nav-explore gradient-border" style={{ position: 'fixed', top: 0, margin: 15, left: 0, right: 0, borderRadius: '40vw', height: 64, zIndex: 110, transform: mobileNavOpen ? 'translateX(min(300px, 84vw))' : 'none', transition: 'transform 0.28s cubic-bezier(0.4, 0, 0.2, 1)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 1 }}>
           {/* Brand Logo — always goes home */}
           <div
@@ -691,7 +695,7 @@ export default function Navbar({ notifCount = 0 }) {
             style={{
               position: 'fixed',
               inset: 0,
-              background: 'rgba(0,0,0,0.45)',
+              background: 'rgba(0,0,0,0.18)',
               zIndex: 199,
               opacity: mobileNavOpen ? 1 : 0,
               pointerEvents: mobileNavOpen ? 'auto' : 'none',
@@ -707,8 +711,8 @@ export default function Navbar({ notifCount = 0 }) {
               top: 0,
               bottom: 0,
               left: 0,
-              width: 340,
-              maxWidth: '88vw',
+              width: 300,
+              maxWidth: '84vw',
               boxSizing: 'border-box',
               overflowY: 'auto',
               paddingTop: 'max(16px, env(safe-area-inset-top))',
@@ -740,7 +744,7 @@ export default function Navbar({ notifCount = 0 }) {
             {user ? (
               <div style={{ padding: '6px 8px 18px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
-                  <span style={{ width: 72, height: 72, borderRadius: '50%', padding: 3, flexShrink: 0, background: 'linear-gradient(135deg,#22C3EE,#3B5BFF,#8B3DFF,#FF3DA6)', display: 'flex', boxSizing: 'border-box' }}>
+                  <span style={{ width: 48, height: 48, borderRadius: '50%', padding: 3, flexShrink: 0, background: 'linear-gradient(135deg,#22C3EE,#3B5BFF,#8B3DFF,#FF3DA6)', display: 'flex', boxSizing: 'border-box' }}>
                     <img
                       src={user.avatar_url || `https://api.dicebear.com/7.x/bottts/svg?seed=${user.username || 'focusgram'}`}
                       alt=""
@@ -748,7 +752,7 @@ export default function Navbar({ notifCount = 0 }) {
                     />
                   </span>
                   <span style={{ minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 20, fontWeight: 800, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
+                    <span style={{ display: 'block', fontSize: 17, fontWeight: 800, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
                     {user.username && (
                       <span style={{ display: 'block', fontSize: 14, color: 'var(--sub)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>
                     )}
@@ -772,7 +776,7 @@ export default function Navbar({ notifCount = 0 }) {
             )}
 
             {sidebarSections.map((section) => (
-              <div key={section.id} style={{ marginBottom: 20 }}>
+              <div key={section.id} style={{ marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 10px 10px', color: '#7C3AED', fontSize: 13, fontWeight: 800, letterSpacing: '0.08em' }}>
                   <Sparkles size={14} />
                   {section.title}
@@ -781,7 +785,7 @@ export default function Navbar({ notifCount = 0 }) {
                   {section.items.map(({ id, path, popup, icon: Icon, label, subtitle, badge }, idx) => {
                     const active = !!path && (location.pathname === path || (path !== '/' && location.pathname.startsWith(path)));
                     const rowStyle = {
-                      display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px',
+                      display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px',
                       textDecoration: 'none', position: 'relative',
                       background: active ? 'rgba(124,58,237,0.08)' : 'transparent',
                       borderTop: idx === 0 ? 'none' : '1px solid var(--border)',
@@ -789,12 +793,12 @@ export default function Navbar({ notifCount = 0 }) {
                     const inner = (
                       <>
                         {active && <span style={{ position: 'absolute', left: 0, top: 14, bottom: 14, width: 4, borderRadius: 4, background: '#7C3AED' }} />}
-                        <span style={{ width: 52, height: 52, borderRadius: 16, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? '#7C3AED' : 'rgba(124,58,237,0.12)', color: active ? '#fff' : '#7C3AED' }}>
-                          <Icon size={24} />
+                        <span style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? '#7C3AED' : 'rgba(124,58,237,0.12)', color: active ? '#fff' : '#7C3AED' }}>
+                          <Icon size={21} />
                         </span>
                         <span style={{ minWidth: 0, flex: 1 }}>
-                          <span style={{ display: 'block', fontSize: 16, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
-                          <span style={{ display: 'block', fontSize: 13, color: 'var(--sub)', marginTop: 2 }}>{subtitle}</span>
+                          <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+                          <span style={{ display: 'block', fontSize: 12.5, color: 'var(--sub)', marginTop: 1 }}>{subtitle}</span>
                         </span>
                         {!!badge && badge > 0 && (
                           <span style={{ minWidth: 20, height: 20, padding: '0 6px', borderRadius: 10, background: '#e04242', color: '#fff', fontSize: 11, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -836,7 +840,7 @@ export default function Navbar({ notifCount = 0 }) {
                 <Link
                   to="/search"
                   onClick={() => setMobileNavOpen(false)}
-                  style={{ flex: 1, height: 56, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'rgba(124,58,237,0.10)', color: 'var(--text)', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}
+                  style={{ flex: 1, height: 48, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'rgba(124,58,237,0.10)', color: 'var(--text)', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}
                 >
                   <Search size={22} style={{ color: '#7C3AED' }} />
                   Search
@@ -845,7 +849,7 @@ export default function Navbar({ notifCount = 0 }) {
                   to="/posts/new"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label="Create post"
-                  style={{ width: 56, height: 56, borderRadius: 18, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(124,58,237,0.10)', color: '#7C3AED', textDecoration: 'none' }}
+                  style={{ width: 48, height: 48, borderRadius: 16, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(124,58,237,0.10)', color: '#7C3AED', textDecoration: 'none' }}
                 >
                   <PenSquare size={26} />
                 </Link>
