@@ -57,7 +57,7 @@ export default function Navbar({ notifCount = 0 }) {
   const mobileNavItems = [
     { id: 'home', path: '/', icon: Home, label: 'Home' },
     { id: 'career', path: '/career', icon: Compass, label: 'Career' },
-    { id: 'studio', path: '/creator', icon: Sparkles, label: 'Studio' },
+    { id: 'studio', path: '/creator/dashboard', icon: Sparkles, label: 'Studio' },
     { id: 'explore', path: '/explore', icon: Compass, label: 'Explore' },
     { id: 'notes', path: '/notes', icon: BookOpen, label: 'Notes Arena' },
     { id: 'messages', path: '/network', icon: MessageCircle, label: 'Messages', badge: unreadMessages },
@@ -397,7 +397,7 @@ export default function Navbar({ notifCount = 0 }) {
               </Link>
 
               <Link
-                to="/creator"
+                to="/creator/dashboard"
                 style={{
                   display: 'flex',
                   alignItems: 'center',

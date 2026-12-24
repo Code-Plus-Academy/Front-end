@@ -96,7 +96,7 @@ export default function MobileBottomNav() {
           {TABS.map((item) => {
             if (item.special) return <div key={item.key} style={{ width: 48, flex: '0 0 48px' }} />;
 
-            const route = item.key === 'profile' ? `/u/${user.username}` : item.route;
+            const route = item.key === 'profile' ? (user?.username ? `/u/${user.username}` : '/settings') : item.route;
             const active = item.key === 'profile'
               ? currentPath.startsWith('/u/')
               : currentPath === item.route || (item.key === 'home' && currentPath === '/feed');
