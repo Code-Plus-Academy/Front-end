@@ -69,7 +69,7 @@ const CSS=`
 .fg-acc ul{list-style:none;margin:0;padding:0 24px 20px}
 @media(max-width:1023px){.fg-footer-cols{grid-template-columns:repeat(3,1fr)!important}.fg-footer-top{grid-template-columns:1fr!important}}
 @media(max-width:640px){.fg-footer-cols{display:none!important}.fg-footer-mobile{display:block}.fg-footer-legal{padding:20px 24px!important}}
-@media(max-width:767px){.fg-mpad{padding-left:20px!important;padding-right:20px!important}.fg-sechead{padding:64px 20px 32px!important}.fg-herotext{padding:56px 20px 40px!important}}@media(max-width:560px){.fg-h1{font-size:40px}.fg-h2{font-size:34px}}
+@media(max-width:767px){.fg-mpad{padding-left:20px!important;padding-right:20px!important}.fg-sechead{padding:64px 20px 32px!important}.fg-herotext{padding:56px 20px 40px!important}.fg-sections{grid-template-columns:minmax(0,1fr)!important}.fg-section-card{flex-direction:column!important;padding:32px 20px!important;gap:24px!important;min-width:0;border-left:none!important}.fg-section-card:not(:first-child){border-top:1px solid ${LINE}!important}.fg-section-text{width:100%;min-width:0}.fg-section-img{width:100%!important;height:340px!important}.fg-section-img img{display:block;width:100%;height:100%}}@media(max-width:560px){.fg-h1{font-size:40px}.fg-h2{font-size:34px}}
 `;
 function Wordmark({light}){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><span style={{fontSize:20,fontWeight:700,letterSpacing:'-.02em',color:light?'#fff':INK}}>Focus<span style={light?{}:GRADT}>Gram</span></span></a>)}
 const MENUS=[
@@ -153,15 +153,15 @@ function AppSections(){
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:960}}>Every section, <span style={GRADT}>defined plainly.</span></h2>
   <p className="fg-body" style={{marginTop:24,maxWidth:680}}>Eight sections, one direction. Each card says what the section is, what job it does for you, and who it is for — no guessing.</p></div>
   <div className="fg-sections" style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',borderTop:`1px solid ${LINE}`,background:'#fff'}}>
-   {items.map((b,i)=>(<article key={b.k} className="fg-card fg-mpad" style={{borderLeft:i%2?`1px solid ${LINE}`:'none',borderTop:i>1?`1px solid ${LINE}`:'none',display:'flex',gap:28,padding:'40px 44px',background:'#fff'}}>
-    <div style={{flex:1,minWidth:0}}>
+   {items.map((b,i)=>(<article key={b.k} className="fg-card fg-mpad fg-section-card" style={{borderLeft:i%2?`1px solid ${LINE}`:'none',borderTop:i>1?`1px solid ${LINE}`:'none',display:'flex',gap:28,padding:'40px 44px',background:'#fff'}}>
+    <div className="fg-section-text" style={{flex:1,minWidth:0}}>
     <p className="fg-eyebrow" style={GRADT}>{String(i+1).padStart(2,'0')} — Section</p>
     <h3 style={{fontSize:34,lineHeight:1.1,margin:'14px 0 0',letterSpacing:'-.02em'}}>{b.k}</h3>
     <p style={{fontSize:20,lineHeight:1.45,fontWeight:600,marginTop:14}}>{b.def}</p>
     <p style={{fontSize:16,lineHeight:1.7,color:'#222',marginTop:12}}>{b.job}</p>
     <p style={{fontSize:15,lineHeight:1.65,color:'#555',marginTop:12}}><strong style={{color:'#111'}}>Who it is for:</strong> {b.who}</p>
     <p style={{marginTop:20}}><a href={b.h} style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',color:PURPLE}}>{b.cta} <span className="fg-arrow">→</span></a></p></div>
-    <div style={{width:132,flexShrink:0,alignSelf:'flex-start',height:264,overflow:'hidden',background:PAPER,borderRadius:18,border:`1px solid ${LINE}`}}><img src={b.img} alt={b.alt} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top'}}/></div>
+    <div className="fg-section-img" style={{width:132,flexShrink:0,alignSelf:'flex-start',height:264,overflow:'hidden',background:PAPER,borderRadius:18,border:`1px solid ${LINE}`}}><img src={b.img} alt={b.alt} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top'}}/></div>
    </article>))}
   </div>
  </section>);
