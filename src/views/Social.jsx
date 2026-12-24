@@ -2031,6 +2031,7 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
   const T = useT();
   const nav = useNavigate();
   const { user } = useAuth();
+  const { setChromeVisible } = useImmersiveChrome();
   const [conversations, setConversations] = useState([]);
   const [requests,      setRequests]      = useState([]);
   const [loading,       setLoading]       = useState(true);
@@ -2038,6 +2039,11 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
   const [activeConv,    setActiveConv]    = useState(null);
   const [newConvUser,   setNewConvUser]   = useState(null);
   const [query,         setQuery]         = useState('');
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.innerWidth < 769) return;
+    setChromeVisible(!(activeConv || newConvUser));
+    return () => setChromeVisible(true);
+  }, [activeConv, newConvUser, setChromeVisible]);
   const [globalUsers,   setGlobalUsers]   = useState([]);
   const [isSearchingGlobal, setIsSearchingGlobal] = useState(false);
   const [showUserPicker, setShowUserPicker] = useState(false);

@@ -16,6 +16,7 @@ import {
 } from '../api/graphql';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { useImmersiveChrome } from '../context/ImmersiveChromeContext';
 import MobileBottomNav from '../components/layout/MobileBottomNav';
 import SharedContentCard from '../components/direct/SharedContentCard';
 import LinkPreviewCard from '../components/direct/LinkPreviewCard';
@@ -1721,6 +1722,7 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
 
 export function DMInbox() {
   const { user } = useAuth();
+  const { setChromeVisible } = useImmersiveChrome();
   const navigate = useNavigate();
   const searchInputRef = useRef(null);
   const [conversations, setConversations] = useState([]);
@@ -1728,6 +1730,10 @@ export function DMInbox() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('all'); // 'all', 'unread', 'groups', 'direct', 'requests'
   const [activeConv, setActiveConv] = useState(null);
+  useEffect(() => {
+    setChromeVisible(!activeConv);
+    return () => setChromeVisible(true);
+  }, [activeConv, setChromeVisible]);
   const [query, setQuery] = useState('');
   const [globalUsers, setGlobalUsers] = useState([]);
   const [isSearchingGlobal, setIsSearchingGlobal] = useState(false);
@@ -2309,6 +2315,11 @@ export function DMInbox() {
 export function DMThread() {
   const { conversationId } = useParams();
   const navigate = useNavigate();
+  const { setChromeVisible } = useImmersiveChrome();
+  useEffect(() => {
+    setChromeVisible(false);
+    return () => setChromeVisible(true);
+  }, [setChromeVisible]);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
