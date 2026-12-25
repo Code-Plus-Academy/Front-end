@@ -335,16 +335,23 @@ function useBuilders() {
   const [source, setSource] = useState('loading'); // loading | live | fallback
   useEffect(() => {
     let alive = true;
-    api.get('/stats/builders').then((res) => {
-      if (!alive) return;
-      const rows = Array.isArray(res.data?.builders) ? res.data.builders : [];
-      if (rows.length > 0) {
+    const apply = (rows) => {
+      if (!alive) return false;
+      if (Array.isArray(rows) && rows.length > 0) {
         setBuilders(rows.map(normalizeBuilder).filter((b) => b.name));
         setSource('live');
-      } else {
-        setSource('fallback'); // API reachable but no published rows yet
+        return true;
       }
-    }).catch(() => { if (alive) setSource('fallback'); });
+      return false;
+    };
+    // Same-origin proxy first: direct api.codeplusacademy.in calls are
+    // CORS-blocked on preview hosts, which hid 3 of the 4 live builders.
+    fetch('/api/builders', { headers: { Accept: 'application/json' } })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data) => { if (!apply(data?.builders)) throw new Error('empty'); })
+      .catch(() => api.get('/stats/builders')
+        .then((res) => { if (!apply(res.data?.builders) && alive) setSource('fallback'); })
+        .catch(() => { if (alive) setSource('fallback'); }));
     return () => { alive = false; };
   }, []);
   return [builders, source];
