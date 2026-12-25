@@ -197,7 +197,56 @@ const CSS=`
 .fg-trydemo{padding:96px 64px;position:relative}.fg-tryskip{position:absolute;top:20px;right:20px;z-index:5}.fg-trygrid{display:grid;grid-template-columns:1fr 440px;gap:64px;align-items:center}.fg-trytabs{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin-top:28px;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.fg-trytabs::-webkit-scrollbar{display:none}.fg-trytabs button{height:44px;padding:0 18px;border-radius:99px;border:1px solid #E8E2F2;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#1F2430;flex:0 0 auto;white-space:nowrap}.fg-tryauth{height:100%;display:flex;flex-direction:column;justify-content:flex-end;background:radial-gradient(80% 55% at 50% 30%,#fff,#F7F3FF 60%,#FFFBF4)}.fg-tryauth-icon{align-self:center;margin:auto auto 0;width:92px;height:92px;border-radius:28px;box-shadow:0 24px 60px rgba(139,61,255,.35);animation:fgTryFloat 2.6s ease-in-out infinite}.fg-tryauth-sheet{background:#fff;border-radius:30px 30px 0 0;padding:14px 24px 28px;box-shadow:0 -18px 50px rgba(20,24,36,.16);text-align:center;animation:fgTryUp .45s cubic-bezier(.2,.9,.25,1)}.fg-tryauth-sheet:before{content:'';display:block;width:46px;height:5px;border-radius:99px;background:#E8E2F2;margin:0 auto 20px}@keyframes fgTryFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.04)}}@keyframes fgTryUp{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){.fg-tryauth-icon,.fg-tryauth-sheet{animation:none}}.fg-trytabs button[aria-current=true]{background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff;border-color:transparent}.fg-tryphone{width:min(440px,100%);height:min(820px,calc(100svh - 96px));margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;box-shadow:0 24px 70px rgba(59,91,255,.20)}.fg-tryphone iframe{width:100%;height:100%;border:0;display:block;background:#fff}.fg-tryplaceholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;background:radial-gradient(70% 55% at 50% 42%,#fff,#F7F3FF 58%,#FFFBF4)}
 .fg-tryphone{position:relative}.fg-tryphone iframe{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.fg-trybottomnav{position:absolute;left:10px;right:10px;bottom:10px;z-index:6;display:flex;align-items:center;justify-content:space-around;background:rgba(255,255,255,.96);border:1px solid #E8E2F2;border-radius:99px;padding:8px 6px;box-shadow:0 14px 40px rgba(20,24,36,.18)}.fg-trybottomnav button{border:0;background:none;cursor:pointer;font-size:10px;font-weight:700;letter-spacing:.08em;color:#6B7280;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 8px}.fg-trybottomnav button[aria-current=true]{color:#8B3DFF}.fg-trybottomnav .fg-tryplus{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff;font-size:26px;line-height:1;justify-content:center;box-shadow:0 10px 26px rgba(139,61,255,.4)}.fg-tryauth{position:absolute;inset:0;z-index:7}
 @media(max-width:1023px){.fg-trydemo{padding:64px 0}.fg-trygrid{grid-template-columns:1fr;gap:32px}.fg-trygrid>div:first-child{padding:0 20px}.fg-tryphone{width:100vw;height:calc(100svh - 64px);border:none;border-radius:0;box-shadow:none}}
+/* Full-screen loading popup (founder 2026-12-25): covers the whole screen
+   until the site has fully loaded, then fades out. */
+.fg-loader{position:fixed;inset:0;width:100vw;height:100dvh;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:24px;background:radial-gradient(80% 60% at 50% 38%,#fff,#F7F3FF 58%,#FFFBF4);opacity:1;transition:opacity .45s ease}
+.fg-loader[data-leaving="true"]{opacity:0;pointer-events:none}
+.fg-loader-icon{width:96px;height:96px;border-radius:28px;box-shadow:0 24px 60px rgba(139,61,255,.35);animation:fgTryFloat 2.6s ease-in-out infinite}
+.fg-loader-word{height:30px;width:auto;display:block}
+.fg-loader-bar{width:min(280px,72vw);height:6px;border-radius:99px;background:#E8E2F2;overflow:hidden}
+.fg-loader-bar i{display:block;height:100%;width:42%;border-radius:99px;background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);animation:fgLoadSlide 1.15s ease-in-out infinite}
+@keyframes fgLoadSlide{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+.fg-loader p{margin:0;font-family:${MONO};font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#7A6AA0}
+@media(prefers-reduced-motion:reduce){.fg-loader-icon,.fg-loader-bar i{animation:none}.fg-loader{transition:none}}
 `;
+/* Full-screen loading popup: stays until the whole site has loaded —
+   window load event, fonts, and the background screenshot chunk — then
+   fades out. A 10s safety cap means a stalled asset can never trap the
+   visitor on the loader. Scroll is locked while it is up. */
+function SiteLoader(){
+ const shots=useShots();
+ const [leaving,setLeaving]=useState(false);const [gone,setGone]=useState(false);
+ const startRef=useRef(0);
+ useEffect(()=>{startRef.current=performance.now();
+  const prev=document.body.style.overflow;document.body.style.overflow='hidden';
+  /* Hard safety cap from first paint, independent of every asset. */
+  const cap=setTimeout(()=>{setLeaving(true);document.body.style.overflow='';
+   setTimeout(()=>setGone(true),480);},10000);
+  return()=>{clearTimeout(cap);document.body.style.overflow=prev;};},[]);
+ useEffect(()=>{if(!shots)return;let live=true;let fadeT;
+  const pageLoaded=document.readyState==='complete'
+   ?Promise.resolve()
+   :new Promise(res=>window.addEventListener('load',res,{once:true}));
+  const fontsReady=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
+  const safety=new Promise(res=>setTimeout(res,10000));
+  Promise.race([Promise.all([pageLoaded,fontsReady]),safety]).then(()=>{
+   if(!live)return;
+   const wait=Math.max(0,700-(performance.now()-startRef.current));
+   fadeT=setTimeout(()=>{if(!live)return;setLeaving(true);
+    document.body.style.overflow='';
+    setTimeout(()=>{if(live)setGone(true);},480);},wait);
+  });
+  return()=>{live=false;clearTimeout(fadeT);};
+ },[shots]);
+ if(gone)return null;
+ return(<div className="fg-loader" data-leaving={leaving} role="status" aria-live="polite" aria-label="Loading FocusGram">
+  <img className="fg-loader-icon" src="/focusgram_logo.webp" alt="" width={96} height={96}/>
+  <img className="fg-loader-word" src="/focusgram-logo.svg" alt="FocusGram"/>
+  <div className="fg-loader-bar" aria-hidden><i/></div>
+  <p>Loading FocusGram…</p>
+  <noscript><style>{'.fg-loader{display:none!important}'}</style></noscript>
+ </div>);
+}
 function Wordmark(){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><img src="/focusgram-logo.svg" alt="FocusGram" className="fg-wordmark-svg" loading="eager"/></a>)}
 const MENUS=[
  ['Explore',[['Quick Bites','/explore','Short videos that say one thing completely.'],['Deep Bites','/explore','Longer videos for topics that cannot be rushed.'],['Articles','/articles','Step-by-step reading when you want the full picture.']]],
@@ -803,7 +852,7 @@ function Footer(){
 }
 export default function LandingRedesign(){
  return(<div className="fg" style={{minHeight:'100vh',background:'#fff',color:INK,fontFamily:'Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif',WebkitFontSmoothing:'antialiased'}}>
-  <style>{CSS}</style><Nav/>
+  <style>{CSS}</style><SiteLoader/><Nav/>
   <main><Hero/><TryDemo/><FeedScroll/><AppWindows/><Benefits/><AppSections/><Pillars/><KnowledgeFlow/><Compare/><Audience/><Stats/><Faq/><FinalCta/></main>
   <Footer/>
  </div>);
