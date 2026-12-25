@@ -194,7 +194,7 @@ const CSS=`
 @media(max-width:1023px){.fg-winstage{position:absolute!important;inset:0;z-index:0}.fg-winphone{--fg-phone-h:100svh;width:100vw;height:100%;border:none;border-radius:0}.fg-wintext{position:relative;z-index:3;align-self:start;padding:14px 16px 12px!important;justify-content:flex-start!important;align-items:center;text-align:center;background:linear-gradient(180deg,#FFFBF4,#F7F3FF);border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-wintext .fg-body{display:none}.fg-wintext .fg-h2{font-size:30px}.fg-wintext .fg-body{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px!important;line-height:1.45;margin-top:0!important;max-width:560px}.fg-wintext .fg-winprog{display:none!important}.fg-wintext .fg-btn{height:36px!important;padding:0 16px!important;font-size:13px!important}.fg-wintext p{margin-top:6px!important}.fg-wintabs{margin-top:10px!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px;width:100%;justify-content:center}.fg-wintabs button{height:34px;padding:0 13px;font-size:12px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){.fg-winphone .fg-winimg{transition:none!important}}
 
-.fg-trydemo{padding:96px 64px}.fg-trygrid{display:grid;grid-template-columns:1fr 440px;gap:64px;align-items:center}.fg-trytabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}.fg-trytabs button{height:44px;padding:0 18px;border-radius:99px;border:1px solid #E8E2F2;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#1F2430}.fg-trytabs button[aria-current=true]{background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff;border-color:transparent}.fg-tryphone{width:min(440px,100%);height:min(820px,calc(100svh - 96px));margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;box-shadow:0 24px 70px rgba(59,91,255,.20)}.fg-tryphone iframe{width:100%;height:100%;border:0;display:block;background:#fff}.fg-tryplaceholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;background:radial-gradient(70% 55% at 50% 42%,#fff,#F7F3FF 58%,#FFFBF4)}
+.fg-trydemo{padding:96px 64px;position:relative}.fg-tryskip{position:absolute;top:20px;right:20px;z-index:5}.fg-trygrid{display:grid;grid-template-columns:1fr 440px;gap:64px;align-items:center}.fg-trytabs{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin-top:28px;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.fg-trytabs::-webkit-scrollbar{display:none}.fg-trytabs button{height:44px;padding:0 18px;border-radius:99px;border:1px solid #E8E2F2;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#1F2430;flex:0 0 auto;white-space:nowrap}.fg-tryauth{height:100%;display:flex;flex-direction:column;justify-content:flex-end;background:radial-gradient(80% 55% at 50% 30%,#fff,#F7F3FF 60%,#FFFBF4)}.fg-tryauth-icon{align-self:center;margin:auto auto 0;width:92px;height:92px;border-radius:28px;box-shadow:0 24px 60px rgba(139,61,255,.35);animation:fgTryFloat 2.6s ease-in-out infinite}.fg-tryauth-sheet{background:#fff;border-radius:30px 30px 0 0;padding:14px 24px 28px;box-shadow:0 -18px 50px rgba(20,24,36,.16);text-align:center;animation:fgTryUp .45s cubic-bezier(.2,.9,.25,1)}.fg-tryauth-sheet:before{content:'';display:block;width:46px;height:5px;border-radius:99px;background:#E8E2F2;margin:0 auto 20px}@keyframes fgTryFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.04)}}@keyframes fgTryUp{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){.fg-tryauth-icon,.fg-tryauth-sheet{animation:none}}.fg-trytabs button[aria-current=true]{background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff;border-color:transparent}.fg-tryphone{width:min(440px,100%);height:min(820px,calc(100svh - 96px));margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;box-shadow:0 24px 70px rgba(59,91,255,.20)}.fg-tryphone iframe{width:100%;height:100%;border:0;display:block;background:#fff}.fg-tryplaceholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;background:radial-gradient(70% 55% at 50% 42%,#fff,#F7F3FF 58%,#FFFBF4)}
 @media(max-width:1023px){.fg-trydemo{padding:64px 20px}.fg-trygrid{grid-template-columns:1fr;gap:32px}.fg-tryphone{height:min(760px,calc(100svh - 80px))}}
 `;
 function Wordmark(){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><img src="/focusgram-logo.svg" alt="FocusGram" className="fg-wordmark-svg" loading="eager"/></a>)}
@@ -397,26 +397,35 @@ const TRY_TABS=[
  ['Network','/network','Your people, on the same path.'],
 ];
 function TryDemo(){
- const [open,setOpen]=useState(false);const [tab,setTab]=useState(0);
- const [label,src,desc]=TRY_TABS[tab];
+ /* Chips stay in order with Feed first, but the demo itself starts on
+    Explore: Feed and Network need a logged-in user, so those two show
+    the wallet-style login popup instead of a login page. */
+ const [open,setOpen]=useState(false);const [tab,setTab]=useState(1);
+ const [label,src]=TRY_TABS[tab];
+ const needsLogin=label==='Feed'||label==='Network';
  return(<section id="fg-try" className="fg-frame fg-gridbg fg-trydemo" style={{background:PAPER,borderTop:`1px solid ${LINE}`,scrollMarginTop:64}}>
+  <a href="#fg-windows" className="fg-btn2 fg-tryskip">Skip</a>
   <div className="fg-trygrid">
    <div>
     <h2 className="fg-h2" style={{maxWidth:760}}><span style={GRADT}>Try FocusGram</span></h2>
     {!open
-     ?<p style={{marginTop:36,display:'flex',gap:12,flexWrap:'wrap'}}><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button><a href="#fg-windows" className="fg-btn2">Skip</a></p>
-     :<>
-       <div className="fg-trytabs" role="tablist" aria-label="Try FocusGram demo">
+     ?<p style={{marginTop:36}}><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button></p>
+     :<div className="fg-trytabs" role="tablist" aria-label="Try FocusGram demo">
         {TRY_TABS.map(([l],i)=>(<button key={l} type="button" role="tab" aria-current={i===tab} aria-selected={i===tab} onClick={()=>setTab(i)}>{l}</button>))}
-       </div>
-       <p className="fg-body" style={{marginTop:20,fontSize:16}}><b>{label}.</b> {desc}</p>
-       <p style={{marginTop:24,display:'flex',gap:12,flexWrap:'wrap'}}><a href={src} className="fg-btn">Open {label}</a><button type="button" className="fg-btn2" style={{cursor:'pointer'}} onClick={()=>setOpen(false)}>Close demo</button><a href="#fg-windows" className="fg-btn2">Skip</a></p>
-      </>}
+       </div>}
    </div>
    <div className="fg-tryphone">
-    {open
-     ?<iframe key={src} src={src} title={`FocusGram ${label} — live demo`} loading="lazy"/>
-     :<div className="fg-tryplaceholder"><p style={{display:'flex',gap:12,flexWrap:'wrap',justifyContent:'center'}}><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button><a href="#fg-windows" className="fg-btn2">Skip</a></p></div>}
+    {!open
+     ?<div className="fg-tryplaceholder"><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button></div>
+     :needsLogin
+      ?<div className="fg-tryauth" role="dialog" aria-label={`Login to explore ${label}`}>
+         <img src="/focusgram_logo.webp" alt="FocusGram" className="fg-tryauth-icon"/>
+         <div className="fg-tryauth-sheet">
+          <p style={{fontSize:24,fontWeight:700,letterSpacing:'-.02em',margin:0}}>Login to explore {label}</p>
+          <p style={{margin:'26px 0 0',display:'flex',gap:12,justifyContent:'center',flexWrap:'wrap'}}><a href="/login" className="fg-btn">Login</a><a href="/register" className="fg-btn2">Sign up</a></p>
+         </div>
+        </div>
+      :<iframe key={src} src={src} title={`FocusGram ${label} — live demo`} loading="lazy"/>}
    </div>
   </div>
  </section>);
