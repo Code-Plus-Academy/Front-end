@@ -416,7 +416,7 @@ function KnowledgeFlow(){
   :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',display:'flex',alignItems:'center',...(phase==='before'?{top:0}:{bottom:0})};
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
   <div ref={wrapRef} style={pinned?{height:'340vh',position:'relative'}:{position:'relative'}}>
-   <div style={{...panelStyle,'--fg-lock':lockP}}>
+   <div style={panelStyle}>
     <div className="fg-mpad" style={{width:'100%',maxWidth:1440,margin:'0 auto',padding:'0 64px'}}>
      <p className="fg-eyebrow">How knowledge moves here</p>
      <div className="fg-flow" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:64,alignItems:'center',marginTop:32}}>
