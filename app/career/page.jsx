@@ -1,7 +1,8 @@
-import { CareerPage } from '@/src/components/static/StaticGroupA';
+import { CareerListPage } from '@/src/components/static/CareerPages';
 
-// Existing app/career/page.jsx was a client page with no metadata export;
-// metadata below is new. Positions/applications/saved logic lives in CareerPage.
+// Career list redesigned in the Polygon Labs career-page environment,
+// softened for FocusGram. Positions/applications/saved logic lives in
+// CareerListPage; hiring is honestly basic-stage.
 export const metadata = {
   title: 'Career | FocusGram',
   description: 'Open roles and internships at FocusGram, when available. Hiring is at a very basic stage today.',
@@ -16,5 +17,5 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <CareerPage />;
+  return <CareerListPage />;
 }
