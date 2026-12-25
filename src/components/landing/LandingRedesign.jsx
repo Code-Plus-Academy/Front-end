@@ -402,9 +402,7 @@ function TryDemo(){
  return(<section id="fg-try" className="fg-frame fg-gridbg fg-trydemo" style={{background:PAPER,borderTop:`1px solid ${LINE}`,scrollMarginTop:64}}>
   <div className="fg-trygrid">
    <div>
-    <p className="fg-eyebrow">Live demo</p>
-    <h2 className="fg-h2" style={{marginTop:24,maxWidth:760}}>Want a try? <span style={GRADT}>Try FocusGram.</span></h2>
-    <p className="fg-body" style={{marginTop:24,maxWidth:620}}>Nothing loads until you ask. Tap Try FocusGram and the real pages render here — start with the Feed, then Explore Quick Bites, Deep Bites, Material, Articles and Network.</p>
+    <h2 className="fg-h2" style={{maxWidth:760}}><span style={GRADT}>Try FocusGram</span></h2>
     {!open
      ?<p style={{marginTop:36,display:'flex',gap:12,flexWrap:'wrap'}}><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button><a href="#fg-windows" className="fg-btn2">Skip</a></p>
      :<>
@@ -418,7 +416,7 @@ function TryDemo(){
    <div className="fg-tryphone">
     {open
      ?<iframe key={src} src={src} title={`FocusGram ${label} — live demo`} loading="lazy"/>
-     :<div className="fg-tryplaceholder"><p className="fg-eyebrow">FocusGram</p><p style={{fontSize:24,fontWeight:700,letterSpacing:'-.02em',margin:'16px 0 0'}}>Your demo starts<br/>when you say so.</p><p style={{marginTop:28,display:'flex',gap:12,flexWrap:'wrap',justifyContent:'center'}}><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button><a href="#fg-windows" className="fg-btn2">Skip</a></p></div>}
+     :<div className="fg-tryplaceholder"><p style={{display:'flex',gap:12,flexWrap:'wrap',justifyContent:'center'}}><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button><a href="#fg-windows" className="fg-btn2">Skip</a></p></div>}
    </div>
   </div>
  </section>);
