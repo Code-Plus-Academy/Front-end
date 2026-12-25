@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import Login from '../../src/views/auth/Login';
 import { PublicOnlyRoute } from '../../src/components/layout/RouteWrappers';
+import AuthShell from '@/src/components/static/AuthShell';
 
 export const metadata = {
   title: 'Log In | FocusGram',
@@ -19,9 +20,11 @@ export const metadata = {
 export default function Page() {
   return (
     <PublicOnlyRoute>
-      <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg)' }} />}>
-        <Login />
-      </Suspense>
+      <AuthShell>
+        <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg)' }} />}>
+          <Login />
+        </Suspense>
+      </AuthShell>
     </PublicOnlyRoute>
   );
 }

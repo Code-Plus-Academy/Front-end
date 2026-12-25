@@ -1,7 +1,6 @@
-import React from 'react';
-import { Builders } from '../../src/views/Static';
-import { AppLayout } from '../../src/components/layout/RouteWrappers';
+import { BuildersPage } from '@/src/components/static/StaticGroupA';
 
+// Same Builders component as /builders, as on the branch.
 export const metadata = {
   title: 'Meet the Team — FocusGram',
   description: 'Meet the software engineers, designers, founders, and core maintainers who built and scale FocusGram.',
@@ -16,9 +15,5 @@ export const metadata = {
 };
 
 export default function Page() {
-  return (
-    <AppLayout>
-      <Builders />
-    </AppLayout>
-  );
+  return <BuildersPage />;
 }
