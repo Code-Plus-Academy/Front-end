@@ -109,14 +109,17 @@ const CSS=`
    (square corners on one diagonal, white text, square marker); category =
    pale outline pill (fully rounded, purple text, round dot). */
 .fg-firsttype,.fg-firstcat{position:absolute;z-index:0;transform:translate(-50%,-50%);font-family:${MONO};font-size:10px;letter-spacing:.1em;text-transform:uppercase;pointer-events:none;white-space:nowrap}
-.fg-firsttype{font-weight:700;color:#fff;background:linear-gradient(120deg,#22C3EE,#3B5BFF 45%,#8B3DFF 80%,#FF3DA6);border-radius:4px 16px 4px 16px;padding:7px 13px;box-shadow:0 10px 24px rgba(59,91,255,.32)}
+.fg-firsttype{font-weight:700;color:rgba(255,255,255,.92);background:linear-gradient(120deg,rgba(34,195,238,.55),rgba(59,91,255,.55) 45%,rgba(139,61,255,.55) 80%,rgba(255,61,166,.55));border-radius:4px 16px 4px 16px;padding:7px 13px;box-shadow:none;opacity:.62;filter:saturate(.65)}
 .fg-firsttype::before{content:'';display:inline-block;width:7px;height:7px;background:#fff;margin-right:7px;vertical-align:0;transform:rotate(45deg)}
-.fg-firstcat{color:#5B21B6;background:rgba(255,255,255,.78);border:1px solid rgba(139,61,255,.4);border-radius:99px;padding:5px 11px}
+.fg-firstcat{color:rgba(91,33,182,.75);background:rgba(255,255,255,.55);border:1px solid rgba(139,61,255,.22);border-radius:99px;padding:5px 11px;opacity:.7}
 .fg-firstcat::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,#22C3EE,#FF3DA6);margin-right:6px;vertical-align:1px}
-.fg-firstcopy{position:relative;z-index:1;max-width:820px;display:flex;flex-direction:column;align-items:center}
+.fg-firstcopy{position:relative;z-index:1;max-width:820px;display:flex;flex-direction:column;align-items:center;text-shadow:0 2px 24px rgba(255,255,255,.9),0 0 42px rgba(255,255,255,.85)}
+.fg-firstcopy .fg-eyebrow{font-size:15px;font-weight:700;letter-spacing:.22em;color:#3B2A6B}
+.fg-firstcopy .fg-body{font-size:16px;line-height:1.55;color:#3A4050;max-width:520px}
+.fg-firstcopy .fg-btn{height:48px;padding:0 24px;font-size:15px;box-shadow:0 8px 20px rgba(139,61,255,.22)}
 .fg-firstcopy .fg-h1{font-size:clamp(56px,5.2vw,80px)}
 .fg-firstscroll{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-family:${MONO};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#7A6AA0;white-space:nowrap}
-@media(max-width:1023px){.fg-firstbg{width:30vw;opacity:.08}.fg-firsttype{font-size:8.5px;padding:5px 9px}.fg-firstcat{font-size:8.5px;padding:3px 8px;opacity:.85}.fg-firstpage{padding:32px 22px 64px}.fg-firstcopy .fg-h1{font-size:clamp(38px,11vw,48px)}.fg-firstlines{width:52%;opacity:.45}}
+@media(max-width:1023px){.fg-firstbg{width:30vw;opacity:.05}.fg-firstnet{opacity:.35}.fg-firsttype{font-size:8px;padding:4px 8px;opacity:.5}.fg-firstcat{font-size:8px;padding:3px 7px;opacity:.55}.fg-firstpage{padding:32px 22px 64px}.fg-firstcopy .fg-eyebrow{font-size:14px}.fg-firstcopy .fg-h1{font-size:clamp(42px,12.5vw,54px);line-height:1.08;max-width:11ch}.fg-firstcopy .fg-body{font-size:14.5px;line-height:1.5;max-width:32ch}.fg-firstcopy .fg-btn{height:46px;padding:0 22px;font-size:14.5px}.fg-firstlines{width:52%;opacity:.3}}
 .fg-heropanel{position:relative;height:100%;max-width:1440px;margin:0 auto}
 .fg-herobanner{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:36px 40px 24px;overflow:hidden}
 .fg-herocopy{max-width:920px;text-align:center;display:flex;flex-direction:column;align-items:center}
