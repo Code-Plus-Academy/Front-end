@@ -26,9 +26,9 @@ const STEPS=[
  {k:'Give back',t:'Back to the three who shared.',d:'The improved material returns to the same people — with thanks attached. Knowledge that circulates, grows.',img:'FEED_SHOT'},
 ];
 const BENEFITS=[
- {img:'FEED_SHOT',alt:'FocusGram Feed — real app screen',k:'1 · FEED',t:'The first screen you land on',d:'Posts, videos and material from people you follow and topics you care about. This is your home screen in the app.'},
+ {img:'FEED_SHOT',alt:'FocusGram Feed — real app screen',k:'1 · FEED',t:'Posts worth your attention',d:'Posts, videos and material from people you follow and topics you care about. This is your home screen in the app.'},
  {img:'NOTES_SHOT',alt:'FocusGram Material — real app screen',k:'2 · MATERIAL',t:'Material for every topic',d:'Research papers, PDFs and long documents shared by people. Open it, save it, return to it — even offline.'},
- {img:'QUICK_SHOT',alt:'FocusGram Quick Bites — real app screen',k:'3 · QUICK BITES',t:'One concept in one short video',d:'Short videos, each saying one idea completely. Watch one in a short break and still move forward.'},
+ {img:'QUICK_SHOT',alt:'FocusGram Quick Bites — real app screen',k:'3 · QUICK BITES',t:'One concept in one quick video',d:'Short videos, each saying one idea completely. Watch one in a short break and still move forward.'},
 ];
 const FAQS=[
  ['What is FocusGram?','A social app for everyone: a feed of posts, Quick Bites, Deep Bites, material, articles and your people — pointing at what matters to you instead of away from it.'],
