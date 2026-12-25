@@ -90,15 +90,28 @@ const CSS=`
 .fg-feedphone{--fg-phone-h:calc(100svh - 64px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;animation:fg-phone-glowup 1.6s cubic-bezier(.22,.8,.24,1) both;box-shadow:0 0 calc(24px + var(--fg-feed-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-feed-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
 .fg-feedphone img{width:100%;height:auto;display:block;will-change:transform;transform:translateY(calc(-1.66% - var(--fg-feed-p,0) * (98.34% - var(--fg-phone-h))))}
 .fg-feedstage{position:relative}
-.fg-introcards{grid-column:7 / span 6;align-self:center;padding:32px 48px 32px 8px;display:grid;grid-template-columns:1fr 1fr;gap:14px;position:relative;z-index:1}
-.fg-introcard{background:#fff;border:1px solid ${LINE};border-radius:18px;padding:20px 22px;box-shadow:0 14px 34px rgba(31,36,48,.08)}
+/* Hero phase 1 (Polygon visual analysis, adapted): centred copy in a
+   1200-1280 container, then the product visual (6 intro cards) below the CTA,
+   peeking/cropping at the fold instead of a blank half-screen. */
+.fg-heropanel{position:relative;height:100%;max-width:1280px;margin:0 auto}
+.fg-herobanner{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:clamp(56px,9vh,96px) 24px 32px;overflow:hidden}
+.fg-herocopy{max-width:800px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.fg-herocopy .fg-h1{font-size:clamp(64px,5.2vw,76px)}
+.fg-herocopy .fg-body{max-width:620px}
+.fg-introcards{width:min(1080px,100%);flex:1;min-height:0;margin-top:clamp(40px,6vh,64px);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(150px,1fr));gap:22px}
+.fg-introcard{background:rgba(255,255,255,.92);border:1px solid ${LINE};border-radius:22px;padding:24px 26px;box-shadow:0 14px 34px rgba(31,36,48,.07);display:flex;gap:18px;align-items:stretch;min-height:0;overflow:hidden}
+.fg-introcard-txt{min-width:0;display:flex;flex-direction:column;justify-content:center}
 .fg-introcard b{display:block;font-size:19px;letter-spacing:-.01em;margin-top:8px}
-.fg-introcard span{display:block;font-size:14px;line-height:1.55;color:#444;margin-top:6px}
-@media(max-width:1023px){.fg-introcards{position:absolute;left:16px;right:16px;bottom:18px;padding:0;grid-template-columns:1fr 1fr;gap:10px;z-index:1}.fg-introcard{padding:14px 16px}.fg-introcard b{font-size:16px}.fg-introcard span{font-size:12px}}
+.fg-introcard span{display:block;font-size:14px;line-height:1.5;color:#444;margin-top:6px}
+.fg-introcard-img{flex:0 0 76px;border-radius:14px;overflow:hidden;border:1px solid ${LINE};background:linear-gradient(160deg,#EAF6FF,#F3E9FF 55%,#FFE9F5)}
+.fg-introcard-img img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.fg-feedstage-d{position:absolute;top:0;bottom:0;right:clamp(24px,6vw,96px);width:min(440px,42vw);display:flex;align-items:stretch;justify-content:center;min-height:0}
+.fg-splithead{display:grid;grid-template-columns:1.4fr 1fr;gap:48px;align-items:end}
+@media(max-width:1023px){.fg-splithead{grid-template-columns:1fr;gap:20px}.fg-cards{padding:0 20px 64px!important}}
 .fg-feedstage::before{content:'';position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 45%,rgba(139,61,255,.28),rgba(34,195,238,.10) 55%,transparent 75%);opacity:calc(.25 + var(--fg-feed-p,0) * .75);transition:opacity .3s linear;pointer-events:none}
 .fg-feedintro{position:absolute;left:64px;top:50%;transform:translateY(-50%);z-index:3;width:min(500px,40vw);pointer-events:none}
 .fg-feedintro .fg-feedintro-d{font-size:12px;line-height:1.45;color:#5B6472}
-@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;left:0;right:0;bottom:0;top:calc(var(--fg-lock,0)*var(--fg-intro-h,122px));z-index:0}.fg-feedphone{--fg-phone-h:calc(100svh - 64px - var(--fg-lock,0)*var(--fg-intro-h,122px));width:100vw;height:100%;border:none;border-radius:0}.fg-heroscroll-text{position:relative;z-index:2;align-self:start;padding:28px 20px 16px!important;justify-content:flex-start!important;background:rgba(255,251,244,.98);border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-heroscroll-text .fg-body{display:none}.fg-heroscroll-text .fg-btn,.fg-heroscroll-text .fg-btn2{height:48px;padding:0 20px}.fg-feedintro{left:0;right:0;top:0;transform:none;width:auto;padding:10px 16px 8px;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-feedintro .fg-h2{font-size:20px!important;line-height:1.15;margin-top:0!important}.fg-feedintro .fg-feedintro-d{font-size:11px!important;line-height:1.35;margin-top:5px!important}}
+@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;left:0;right:0;bottom:0;top:calc(var(--fg-lock,0)*var(--fg-intro-h,122px));z-index:0;width:auto!important}.fg-feedphone{--fg-phone-h:calc(100svh - 64px - var(--fg-lock,0)*var(--fg-intro-h,122px));width:100vw;height:100%;border:none;border-radius:0}.fg-herobanner{align-items:stretch;padding:28px 20px 20px}.fg-herocopy{align-items:flex-start;text-align:left;max-width:none}.fg-herocopy .fg-h1{font-size:clamp(44px,11.5vw,48px)}.fg-herocopy .fg-body{display:block;font-size:15px;line-height:1.5;margin-top:16px!important}.fg-herocopy .fg-btn,.fg-herocopy .fg-btn2{height:48px;padding:0 20px}.fg-introcards{grid-template-columns:1fr;grid-template-rows:repeat(6,minmax(118px,1fr));gap:12px;margin-top:24px}.fg-introcard{padding:16px 18px;border-radius:20px}.fg-introcard b{font-size:16px}.fg-introcard span{font-size:12.5px}.fg-introcard-img{flex-basis:58px}.fg-feedintro{left:0;right:0;top:0;transform:none;width:auto;padding:10px 16px 8px;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-feedintro .fg-h2{font-size:20px!important;line-height:1.15;margin-top:0!important}.fg-feedintro .fg-feedintro-d{font-size:11px!important;line-height:1.35;margin-top:5px!important}}
 @media(prefers-reduced-motion:reduce){.fg-feedphone{animation:none}.fg-feedphone img{transform:translateY(-1.66%)}}
 .fg-winphone{--fg-phone-h:min(calc(100svh - 64px),940px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;box-shadow:0 0 calc(24px + var(--fg-win-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-win-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
 .fg-winphone .fg-winimg{position:absolute;left:0;top:0;width:100%;height:auto;display:block;will-change:transform,opacity}
@@ -145,6 +158,7 @@ function Nav(){
  </header></>);
 }
 function Hero(){
+ const shots=useShots();
  const wrapRef=useRef(null);const introRef=useRef(null);const [introH,setIntroH]=useState(122);const [prog,setProg]=useState(0);const [phase,setPhase]=useState('before');const [pinned,setPinned]=useState(true);
  useEffect(()=>{if(!introRef.current||typeof ResizeObserver==='undefined')return;const ro=new ResizeObserver(()=>{if(introRef.current)setIntroH(introRef.current.offsetHeight);});ro.observe(introRef.current);return()=>ro.disconnect();},[]);
  useEffect(()=>{const mq=window.matchMedia('(prefers-reduced-motion: no-preference)');
@@ -174,26 +188,28 @@ function Hero(){
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,position:'relative',zIndex:2}}>
   <div ref={wrapRef} id="fg-feed-scroll" style={{height:pinned?'410vh':'auto',position:'relative'}}>
    <div style={{...panelStyle,'--fg-lock':lockP,'--fg-intro-h':introH+'px'}}>
-    <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
-     <div className="fg-herotext fg-heroscroll-text" style={{gridColumn:'1 / span 6',padding:'64px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0,opacity:1-bannerOut,visibility:bannerOut>=1?'hidden':'visible',pointerEvents:bannerOut>0.5?'none':'auto',transform:`translateY(${-18*bannerOut}px)`}}>
-      <p className="fg-eyebrow" style={{margin:0}}>For everyone, everywhere</p>
-      <h1 className="fg-h1" style={{marginTop:24,maxWidth:680}}>Open your phone for people. <span style={GRADT}>Stay for what matters.</span></h1>
-      <p className="fg-body" style={{marginTop:24,maxWidth:560}}>Posts from people you follow, videos worth your time, material worth keeping. FocusGram is a social app where the scroll points somewhere — toward your people and your interests, not away from them.</p>
-      <div style={{marginTop:32,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Join FocusGram free</a><a href="/explore" onClick={scrollFeed} className="fg-btn2">See what people share ↓</a></div>
-      <div style={{marginTop:36,maxWidth:420}} aria-hidden>
-       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 12px'}}>{feedP>0.92?'Next screen — Explore ↓':bannerOut<1?'Keep scrolling — Start exploring ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
+    <div className="fg-heropanel">
+     <div className="fg-herobanner" style={{opacity:1-bannerOut,visibility:bannerOut>=1?'hidden':'visible',pointerEvents:bannerOut>0.5?'none':'auto',transform:`translateY(${-18*bannerOut}px)`}}>
+      <div className="fg-herocopy">
+       <p className="fg-eyebrow" style={{margin:0}}>For everyone, everywhere</p>
+       <h1 className="fg-h1" style={{marginTop:20}}>Open your phone for people. <span style={GRADT}>Stay for what matters.</span></h1>
+       <p className="fg-body" style={{marginTop:20}}>Posts from people you follow, videos worth your time, material worth keeping — a social app where the scroll points somewhere.</p>
+       <div style={{marginTop:28,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Join FocusGram free</a><a href="/explore" onClick={scrollFeed} className="fg-btn2">See what people share ↓</a></div>
+      </div>
+      <div className="fg-introcards" aria-hidden={introIn>0.5} style={{pointerEvents:'none'}}>
+       {[['FEED','Posts from your people','Photos, thoughts and updates from people you follow.','FEED_SHOT'],['EXPLORE','Find what interests you','Topics, people and ideas beyond your circle.','EXPLORE_WIN_SHOT'],['QUICK BITES','One idea, one short video','Sharp thoughts in the time of a short break.','QUICK_SHOT'],['DEEP BITES','Full topics, full depth','Longer videos when a summary is not enough.','DEEP_SHOT'],['MATERIAL','Papers worth keeping','Research papers and PDFs, filed by topic.','NOTES_SHOT'],['PEOPLE','Your circle, here','Messages and a network that shares your interests.','MESSAGES_SHOT']].map(([k,t,d,img])=>(
+        <div key={k} className="fg-introcard"><div className="fg-introcard-txt"><p className="fg-eyebrow" style={{margin:0,...GRADT}}>{k}</p><b>{t}</b><span>{d}</span></div><div className="fg-introcard-img" aria-hidden>{shots?.[img]&&<img src={shots[img]} alt="" loading="lazy" decoding="async"/>}</div></div>))}
+      </div>
+      <div style={{marginTop:20,width:'min(420px,100%)'}} aria-hidden>
+       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 10px',textAlign:'center'}}>{feedP>0.92?'Next screen — Explore ↓':bannerOut<1?'Keep scrolling — Start exploring ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
        <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${feedP*100}%`,background:GRAD,borderRadius:99}}/></div>
       </div>
-     </div>
-     <div className="fg-introcards" aria-hidden={introIn>0.5} style={{opacity:1-introIn,visibility:introIn>=1?'hidden':'visible',pointerEvents:'none'}}>
-      {[['FEED','Posts from your people','Photos, thoughts and updates from people you follow.'],['EXPLORE','Find what interests you','Topics, people and ideas beyond your circle.'],['QUICK BITES','One idea, one short video','Sharp thoughts in the time of a short break.'],['DEEP BITES','Full topics, full depth','Longer videos when a summary is not enough.'],['MATERIAL','Papers worth keeping','Research papers and PDFs, filed by topic.'],['PEOPLE','Your circle, here','Messages and a network that shares your interests.']].map(([k,t,d])=>(
-       <div key={k} className="fg-introcard"><p className="fg-eyebrow" style={{margin:0,...GRADT}}>{k}</p><b>{t}</b><span>{d}</span></div>))}
      </div>
      <div ref={introRef} className="fg-feedintro" aria-hidden={lockP<0.5} style={{opacity:introP,visibility:introP<=0?'hidden':'visible'}}>
       <h2 className="fg-h2">Your feed, <span style={GRADT}>pointed at what matters.</span></h2>
       <p className="fg-feedintro-d" style={{marginTop:10,maxWidth:460}}>Posts, videos and material from people you follow and topics you care about — opening the app starts with direction, not distraction.</p>
      </div>
-     <div className="fg-feedstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':feedP,opacity:introIn,transform:`translateY(${(1-riseP)*18}vh)`}}>
+     <div className="fg-feedstage fg-feedstage-d" style={{'--fg-feed-p':feedP,opacity:introIn,transform:`translateY(${(1-riseP)*18}vh)`}}>
       <div className="fg-feedphone" style={{'--fg-feed-p':feedP}}>
        <img src={LONG_FEED_SHOT} fetchPriority="low" decoding="async" alt="FocusGram Feed — real long app screenshot, scrolling as you scroll the page"/>
       </div>
@@ -326,13 +342,13 @@ function AppWindows(){
 function Benefits(){
  const shots=useShots();
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff'}}>
-  <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Inside the app</p>
-  <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>What you see when you open FocusGram</h2>
-  <p className="fg-body" style={{marginTop:24,maxWidth:640}}>These are real screens from the app — not designs. You start on the Feed, open Material for a topic, and watch Quick Bites one idea at a time.</p></div>
-  <div className="fg-cards" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',borderTop:`1px solid ${LINE}`}}>
-   {BENEFITS.map((b,i)=>(<article key={b.k} className="fg-card" style={{borderLeft:i?`1px solid ${LINE}`:'none',display:'flex',flexDirection:'column'}}>
-    <div style={{height:380,overflow:'hidden',background:PAPER,borderBottom:`1px solid ${LINE}`,margin:20,marginBottom:0,borderRadius:16}}><img src={shots?.[b.img]} alt={b.alt} loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top',display:'block'}}/></div>
-    <div className="fg-mpad" style={{padding:32}}><p className="fg-eyebrow" style={GRADT}>{b.k}</p>
+  <div className="fg-sechead fg-splithead" style={{padding:'96px 64px 48px',maxWidth:1280,margin:'0 auto'}}><div><p className="fg-eyebrow">Inside the app</p>
+  <h2 className="fg-h2" style={{marginTop:24,maxWidth:760}}>What you see when you open FocusGram</h2></div>
+  <p className="fg-body" style={{maxWidth:520}}>These are real screens from the app — not designs. You start on the Feed, open Material for a topic, and watch Quick Bites one idea at a time.</p></div>
+  <div className="fg-cards" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:22,maxWidth:1280,margin:'0 auto',padding:'0 64px 96px'}}>
+   {BENEFITS.map((b,i)=>(<article key={b.k} className="fg-card" style={{border:`1px solid ${LINE}`,borderRadius:22,background:'#fff',overflow:'hidden',display:'flex',flexDirection:'column',minHeight:400}}>
+    <div style={{height:220,overflow:'hidden',background:PAPER,borderBottom:`1px solid ${LINE}`}}><img src={shots?.[b.img]} alt={b.alt} loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top',display:'block'}}/></div>
+    <div className="fg-mpad" style={{padding:28}}><p className="fg-eyebrow" style={GRADT}>{b.k}</p>
     <h3 style={{fontSize:26,lineHeight:1.2,margin:'14px 0 0',letterSpacing:'-.01em'}}>{b.t}</h3>
     <p style={{fontSize:16,lineHeight:1.65,color:'#222',marginTop:12}}>{b.d}</p><p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',color:PURPLE,marginTop:20}}>EXPLORE <span className="fg-arrow">→</span></p></div>
    </article>))}
