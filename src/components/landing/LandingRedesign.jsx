@@ -388,19 +388,19 @@ function TryDemo(){
     <h2 className="fg-h2" style={{marginTop:24,maxWidth:760}}>Want a try? <span style={GRADT}>Try FocusGram.</span></h2>
     <p className="fg-body" style={{marginTop:24,maxWidth:620}}>Nothing loads until you ask. Tap Try FocusGram and the real pages render here — start with the Feed, then Explore Quick Bites, Deep Bites, Material, Articles and Network.</p>
     {!open
-     ?<p style={{marginTop:36}}><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button></p>
+     ?<p style={{marginTop:36,display:'flex',gap:12,flexWrap:'wrap'}}><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button><a href="#fg-windows" className="fg-btn2">Skip</a></p>
      :<>
        <div className="fg-trytabs" role="tablist" aria-label="Try FocusGram demo">
         {TRY_TABS.map(([l],i)=>(<button key={l} type="button" role="tab" aria-current={i===tab} aria-selected={i===tab} onClick={()=>setTab(i)}>{l}</button>))}
        </div>
        <p className="fg-body" style={{marginTop:20,fontSize:16}}><b>{label}.</b> {desc}</p>
-       <p style={{marginTop:24,display:'flex',gap:12,flexWrap:'wrap'}}><a href={src} className="fg-btn">Open {label}</a><button type="button" className="fg-btn2" style={{cursor:'pointer'}} onClick={()=>setOpen(false)}>Close demo</button></p>
+       <p style={{marginTop:24,display:'flex',gap:12,flexWrap:'wrap'}}><a href={src} className="fg-btn">Open {label}</a><button type="button" className="fg-btn2" style={{cursor:'pointer'}} onClick={()=>setOpen(false)}>Close demo</button><a href="#fg-windows" className="fg-btn2">Skip</a></p>
       </>}
    </div>
    <div className="fg-tryphone">
     {open
      ?<iframe key={src} src={src} title={`FocusGram ${label} — live demo`} loading="lazy"/>
-     :<div className="fg-tryplaceholder"><p className="fg-eyebrow">FocusGram</p><p style={{fontSize:24,fontWeight:700,letterSpacing:'-.02em',margin:'16px 0 0'}}>Your demo starts<br/>when you say so.</p><p style={{marginTop:28}}><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button></p></div>}
+     :<div className="fg-tryplaceholder"><p className="fg-eyebrow">FocusGram</p><p style={{fontSize:24,fontWeight:700,letterSpacing:'-.02em',margin:'16px 0 0'}}>Your demo starts<br/>when you say so.</p><p style={{marginTop:28,display:'flex',gap:12,flexWrap:'wrap',justifyContent:'center'}}><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button><a href="#fg-windows" className="fg-btn2">Skip</a></p></div>}
    </div>
   </div>
  </section>);
