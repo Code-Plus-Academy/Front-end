@@ -53,7 +53,7 @@ const CSS=`
 .fg-menu{position:relative}
 /* Header name = the FocusGram name logo SVG normally used in the header
    (FocusGramWordmark /focusgram-logo.svg), resized to the 64px header. */
-.fg-wordmark-svg{height:clamp(20px,2vw,26px);width:auto;display:block;flex-shrink:0}
+.fg-wordmark-svg{height:clamp(20px,2vw,24px);width:auto;display:block;flex-shrink:0}
 .fg-menu>button{display:flex;align-items:center;gap:8px;height:64px;padding:0 24px;border:none;border-left:1px solid ${LINE};background:transparent;font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;color:${INK}}
 .fg-menu:hover>button,.fg-menu:focus-within>button{background:${PAPER}}
 .fg-dropdown{position:absolute;top:64px;left:0;width:360px;background:#fff;border:1px solid ${LINE};border-top:none;border-radius:0 0 18px 18px;box-shadow:0 28px 60px rgba(31,36,48,.14);padding:10px;opacity:0;visibility:hidden;transform:translateY(8px);transition:all .22s ease;z-index:70}
