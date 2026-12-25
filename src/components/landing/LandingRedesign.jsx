@@ -91,7 +91,8 @@ const CSS=`
 .fg-feedphone img{width:100%;height:auto;display:block;will-change:transform;transform:translateY(calc(-1.66% - var(--fg-feed-p,0) * (98.34% - var(--fg-phone-h))))}
 .fg-feedstage{position:relative}
 .fg-feedstage::before{content:'';position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 45%,rgba(139,61,255,.28),rgba(34,195,238,.10) 55%,transparent 75%);opacity:calc(.25 + var(--fg-feed-p,0) * .75);transition:opacity .3s linear;pointer-events:none}
-@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;inset:0;z-index:0}.fg-feedphone{--fg-phone-h:calc(100svh - 64px);width:100vw;height:100%;border:none;border-radius:0}.fg-heroscroll-text{position:relative;z-index:2;align-self:start;padding:28px 20px 8px!important;justify-content:flex-start!important;background:linear-gradient(180deg,rgba(255,251,244,.96),rgba(255,251,244,.88) 62%,rgba(255,251,244,.25));transition:opacity .35s ease}.fg-heroscroll-text .fg-body{display:none}.fg-heroscroll-text .fg-btn,.fg-heroscroll-text .fg-btn2{height:48px;padding:0 20px}}
+.fg-feedintro{position:absolute;left:64px;top:50%;transform:translateY(-50%);z-index:3;width:min(500px,40vw);pointer-events:none}
+@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;left:0;right:0;bottom:0;top:calc(var(--fg-lock,0)*92px);z-index:0}.fg-feedphone{--fg-phone-h:calc(100svh - 64px - var(--fg-lock,0)*92px);width:100vw;height:100%;border:none;border-radius:0}.fg-heroscroll-text{position:relative;z-index:2;align-self:start;padding:28px 20px 16px!important;justify-content:flex-start!important;background:rgba(255,251,244,.98);border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-heroscroll-text .fg-body{display:none}.fg-heroscroll-text .fg-btn,.fg-heroscroll-text .fg-btn2{height:48px;padding:0 20px}.fg-feedintro{left:0;right:0;top:0;transform:none;width:auto;padding:12px 16px 10px;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-feedintro .fg-h2{font-size:21px!important;line-height:1.15;margin-top:4px!important}.fg-feedintro .fg-feedintro-d{font-size:13px!important;line-height:1.35;margin-top:4px!important}.fg-feedintro .fg-feedintro-who{display:none}}
 @media(prefers-reduced-motion:reduce){.fg-feedphone{animation:none}.fg-feedphone img{transform:translateY(-1.66%)}}
 .fg-winphone{--fg-phone-h:min(calc(100svh - 64px),940px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;box-shadow:0 0 calc(24px + var(--fg-win-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-win-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
 .fg-winphone .fg-winimg{position:absolute;left:0;top:0;width:100%;height:auto;display:block;will-change:transform,opacity}
@@ -161,9 +162,9 @@ function Hero(){
   :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER,...(phase==='before'?{top:0}:{bottom:0})};
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,position:'relative',zIndex:2}}>
   <div ref={wrapRef} style={{height:pinned?'300vh':'auto',position:'relative'}}>
-   <div style={panelStyle}>
+   <div style={{...panelStyle,'--fg-lock':lockP}}>
     <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
-     <div className="fg-herotext fg-heroscroll-text" style={{gridColumn:'1 / span 6',padding:'64px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0,opacity:1-lockP,pointerEvents:lockP>0.5?'none':'auto',transform:`translateY(${-18*lockP}px)`}}>
+     <div className="fg-herotext fg-heroscroll-text" style={{gridColumn:'1 / span 6',padding:'64px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0,opacity:1-lockP,visibility:lockP>=1?'hidden':'visible',pointerEvents:lockP>0.5?'none':'auto',transform:`translateY(${-18*lockP}px)`}}>
       <p className="fg-eyebrow" style={{margin:0}}>For students across India</p>
       <h1 className="fg-h1" style={{marginTop:24,maxWidth:680}}>Open your phone to learn. <span style={GRADT}>Stay with it.</span></h1>
       <p className="fg-body" style={{marginTop:24,maxWidth:560}}>You came for one chapter, one concept, one note. FocusGram keeps the feed, the videos and your study circle pointed at that — so the scroll works for your goal, not against it.</p>
@@ -172,6 +173,12 @@ function Hero(){
        <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 12px'}}>{feedP>0.92?'Next screen — Explore ↓':lockP<1?'Keep scrolling — Start learning ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
        <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${feedP*100}%`,background:GRAD,borderRadius:99}}/></div>
       </div>
+     </div>
+     <div className="fg-feedintro" aria-hidden={lockP<0.5} style={{opacity:lockP,visibility:lockP<=0?'hidden':'visible'}}>
+      <p className="fg-eyebrow" style={{margin:0}}>01 · Feed — your home screen</p>
+      <h2 className="fg-h2" style={{marginTop:14}}>Your daily learning feed, <span style={GRADT}>pointed at your goal.</span></h2>
+      <p className="fg-body fg-feedintro-d" style={{marginTop:14,maxWidth:460}}>Posts, notes and videos from students learning what you are learning — opening the app starts with direction, not distraction.</p>
+      <p className="fg-feedintro-who" style={{marginTop:14,fontSize:14,color:'#5B6472'}}><b style={{color:'#1F2430'}}>Who it is for:</b> every student, every day — the first screen after you sign up.</p>
      </div>
      <div className="fg-feedstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':feedP,opacity:0.28+0.18*riseP+0.54*lockP,filter:`brightness(${0.7+0.3*lockP}) saturate(${0.78+0.22*lockP})`,transform:`translateY(${(1-riseP)*18}vh) scale(${0.985+0.015*lockP})`,transition:'opacity .35s ease,filter .35s ease,transform .35s ease'}}>
       <div className="fg-feedphone" style={{'--fg-feed-p':feedP}}>
@@ -274,7 +281,7 @@ function AppWindows(){
  return(<section id="fg-windows" className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div ref={wrapRef} style={{height:`${N*170}vh`,position:'relative'}}>
    {WINDOWS.map(w=>(<span key={w.id} id={'fg-win-'+w.id} aria-hidden/>))}
-   <div style={panelStyle}>
+   <div style={{...panelStyle,'--fg-lock':lockP}}>
     <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
      <div className="fg-herotext fg-wintext" style={{gridColumn:'1 / span 6',padding:'48px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0}}>
       <p className="fg-eyebrow" style={{margin:0}}>Inside the app — {String(dispSeg+1).padStart(2,'0')} / {String(N).padStart(2,'0')} · {win.k}</p>
@@ -405,7 +412,7 @@ function KnowledgeFlow(){
   :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',display:'flex',alignItems:'center',...(phase==='before'?{top:0}:{bottom:0})};
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
   <div ref={wrapRef} style={pinned?{height:'340vh',position:'relative'}:{position:'relative'}}>
-   <div style={panelStyle}>
+   <div style={{...panelStyle,'--fg-lock':lockP}}>
     <div className="fg-mpad" style={{width:'100%',maxWidth:1440,margin:'0 auto',padding:'0 64px'}}>
      <p className="fg-eyebrow">How knowledge moves here</p>
      <div className="fg-flow" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:64,alignItems:'center',marginTop:32}}>
