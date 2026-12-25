@@ -481,15 +481,59 @@ const POINT_RULES = [
   ['Gain Followers', '+10 pts', 'Community Reach'],
   ['Upvotes & Likes', '+5 pts', 'Peer Appreciation'],
 ];
+const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+function normalizeContributor(raw, index) {
+  if (!raw || typeof raw !== 'object') return null;
+  const username = String(raw.username || raw.handle || '').replace(/^@/, '');
+  const name = String(raw.name || raw.full_name || username || '').trim();
+  if (!name && !username) return null;
+  return {
+    ...raw,
+    id: raw.id || username || `contributor-${index}`,
+    name: name || username,
+    username,
+    avatar: raw.avatar || raw.avatar_url || raw.profile_image || '',
+    headline: raw.headline || raw.role || raw.role_title || '',
+    institution: raw.institution || raw.college || '',
+    rank: num(raw.rank) || index + 1,
+    points: num(raw.points ?? raw.total_points),
+    postsCount: num(raw.postsCount ?? raw.posts_count),
+    videosCount: num(raw.videosCount ?? raw.videos_count),
+    shortsCount: num(raw.shortsCount ?? raw.shorts_count),
+    commentsCount: num(raw.commentsCount ?? raw.comments_count),
+    followersCount: num(raw.followersCount ?? raw.followers_count),
+    likesReceived: num(raw.likesReceived ?? raw.likes_received),
+  };
+}
 export function ContributorsPage() {
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [source, setSource] = useState('loading'); // loading | live | unavailable
+  const [totalActive, setTotalActive] = useState(0);
+  const [scoringRules, setScoringRules] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [visibleCount, setVisibleCount] = useState(51);
   useEffect(() => {
     let alive = true;
-    api.get('/stats/contributors')
-      .then((res) => { if (alive) setList(Array.isArray(res.data?.contributors) ? res.data.contributors : []); })
-      .catch((err) => { console.warn('Contributors fetch warning:', err.message); if (alive) setList([]); })
+    const apply = (data) => {
+      if (!alive) return false;
+      const rows = Array.isArray(data?.contributors) ? data.contributors : null;
+      if (!rows) return false;
+      const normalized = rows.map(normalizeContributor).filter(Boolean)
+        .sort((a, b) => (b.points - a.points) || (a.rank - b.rank));
+      setList(normalized);
+      setTotalActive(num(data.total_active_contributors ?? data.totalActiveContributors) || normalized.length);
+      if (data.scoring_rules && typeof data.scoring_rules === 'object') setScoringRules(data.scoring_rules);
+      setSource('live');
+      return true;
+    };
+    // Same-origin proxy first (CORS-safe on preview), direct API as fallback.
+    fetch('/api/contributors', { headers: { Accept: 'application/json' } })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data) => { if (!apply(data)) throw new Error('empty'); })
+      .catch(() => api.get('/stats/contributors')
+        .then((res) => { if (!apply(res.data) && alive) setSource('unavailable'); })
+        .catch((err) => { console.warn('Contributors fetch warning:', err.message); if (alive) setSource('unavailable'); }))
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, []);
@@ -498,10 +542,11 @@ export function ContributorsPage() {
   const totalColleges = new Set(list.map((c) => c.institution).filter(Boolean)).size;
   const filtered = list.filter((c) => filter === 'creators' ? (c.videosCount > 0 || c.shortsCount > 0)
     : filter === 'scholars' ? (c.postsCount > 0) : true);
-  const topThree = filtered.slice(0, 3).filter((c) => (c.points || 0) > 0);
-  const rest = topThree.length > 0 ? filtered.slice(topThree.length) : filtered;
+  const visible = filtered.slice(0, visibleCount);
+  const topThree = visible.slice(0, 3).filter((c) => (c.points || 0) > 0);
+  const rest = topThree.length > 0 ? visible.slice(topThree.length) : visible;
   const stats = [
-    ['Total Contributors', list.length, 'Registered community members'],
+    ['Total Contributors', totalActive || list.length, source === 'live' ? 'Live from FocusGram' : 'Registered community members'],
     ['Total Points Distributed', totalPoints, 'Calculated in real-time'],
     ['Active Point Earners', activeEarners, 'Published posts, videos & notes'],
     ['Institutions', totalColleges, 'Colleges represented'],
@@ -512,14 +557,18 @@ export function ContributorsPage() {
       <h3 style={{ fontSize: 22, margin: '10px 0 4px', letterSpacing: '-.01em' }}>
         {c.username ? <a href={`/u/${c.username}`}>{c.name || c.username}</a> : (c.name || 'Contributor')}
       </h3>
+      {c.avatar && <img src={c.avatar} alt="" width={56} height={56} loading="lazy" style={{ borderRadius: 16, objectFit: 'cover', marginTop: 12 }} />}
       {c.username && <p style={{ margin: 0, color: '#555', fontSize: 14 }}>@{c.username}</p>}
+      {c.headline && <p style={{ margin: '6px 0 0', color: '#555', fontSize: 14 }}>{c.headline}</p>}
       {c.institution && <p style={{ margin: '6px 0 0', color: '#555', fontSize: 14 }}>{c.institution}</p>}
       <p style={{ fontSize: 28, fontWeight: 600, margin: '16px 0 4px' }}>{c.points || 0} <span style={{ fontSize: 14, color: '#555' }}>pts</span></p>
       <p style={{ marginTop: 12 }}>
         <span className="sg-chip">Notes/Posts {c.postsCount || 0}</span>
         <span className="sg-chip">Videos {c.videosCount || 0}</span>
         <span className="sg-chip">Shorts {c.shortsCount || 0}</span>
-        {typeof c.commentsCount === 'number' && <span className="sg-chip">Comments {c.commentsCount}</span>}
+        <span className="sg-chip">Comments {c.commentsCount || 0}</span>
+        {c.followersCount > 0 && <span className="sg-chip">Followers {c.followersCount}</span>}
+        {c.likesReceived > 0 && <span className="sg-chip">Likes {c.likesReceived}</span>}
       </p>
     </article>
   );
@@ -545,26 +594,31 @@ export function ContributorsPage() {
         </p>
       </Section>
       <Section eyebrow="How points work" title="Points, in the open" style={{ paddingTop: 0 }}>
-        <Accordion items={POINT_RULES.map(([action, points, desc]) => [`${action} — ${points}`, desc])} />
+        <Accordion items={(scoringRules && Object.keys(scoringRules).length ? Object.entries(scoringRules).map(([k, v]) => [k.replace(/_/g, ' '), String(v)]) : POINT_RULES.map(([action, points, desc]) => [`${action} — ${points}`, desc]))} />
       </Section>
       <Section eyebrow="Live leaderboard" title="The Podium • Top Contributors" style={{ paddingTop: 0 }}>
-        <p style={{ fontSize: 15, color: '#555', margin: '-12px 0 24px' }}>Ranked dynamically by videos, notes, articles, shorts & peer support</p>
+        <p style={{ fontSize: 15, color: '#555', margin: '-12px 0 24px' }}>Ranked dynamically by videos, notes, articles, shorts & peer support{source === 'live' ? ' · Live contributor details from FocusGram.' : source === 'unavailable' ? ' · Live list is unavailable right now.' : ''}</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 28 }}>
           {[['all', 'All Contributors'], ['creators', 'Creators'], ['scholars', 'Scholars']].map(([id, label]) => (
-            <button key={id} className="sg-pill" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
+            <button key={id} className="sg-pill" aria-pressed={filter === id} onClick={() => { setFilter(id); setVisibleCount(51); }}>{label}</button>
           ))}
         </div>
         {loading ? <p style={{ fontSize: 16 }}>Calculating real-time user points across posts, videos & notes...</p>
           : filtered.length === 0 ? (
             <div className="sg-card" style={{ maxWidth: 760 }}>
-              <h3 style={{ fontSize: 24, margin: '0 0 10px' }}>Leaderboard is Ready for Activity</h3>
-              <p style={{ fontSize: 16, lineHeight: 1.65, color: '#444' }}>No contributor points have been earned yet. Be the first to join the leaderboard by uploading material, publishing a video, or answering questions!</p>
+              <h3 style={{ fontSize: 24, margin: '0 0 10px' }}>{source === 'unavailable' ? 'Live leaderboard unavailable right now' : 'Leaderboard is Ready for Activity'}</h3>
+              <p style={{ fontSize: 16, lineHeight: 1.65, color: '#444' }}>{source === 'unavailable' ? 'We could not load contributor details just now. Please try again in a little while.' : 'No contributor points have been earned yet. Be the first to join the leaderboard by uploading material, publishing a video, or answering questions!'}</p>
               <p style={{ marginTop: 20 }}><a className="sg-btn" href="/notes/upload">Upload First Notes (+30 pts)</a></p>
             </div>
           ) : (
             <>
               {topThree.length > 0 && <div className="sg-cols sg-3">{topThree.map(card)}</div>}
               {rest.length > 0 && <div className="sg-cols sg-3" style={{ marginTop: 20 }}>{rest.map(card)}</div>}
+              {filtered.length > visibleCount && (
+                <p style={{ marginTop: 32, textAlign: 'center' }}>
+                  <button className="sg-pill" onClick={() => setVisibleCount((n) => n + 48)}>Show more contributors ({filtered.length - visibleCount} remaining)</button>
+                </p>
+              )}
             </>
           )}
       </Section>
