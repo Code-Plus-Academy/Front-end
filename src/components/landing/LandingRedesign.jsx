@@ -188,10 +188,12 @@ const CSS=`
 .fg-appnav button .fg-navico{font-size:20px;line-height:1}
 .fg-appnav button[aria-current="page"]{color:#2F6BFF;font-weight:700}
 .fg-appnav .fg-navplus{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#22C3EE,#3B5BFF);color:#fff;font-size:28px;align-items:center;justify-content:center;margin-top:-22px;box-shadow:0 10px 24px rgba(59,91,255,.45);padding:0}
+.fg-winhead{margin:0 0 14px}.fg-winhead .fg-h2{font-size:clamp(30px,3.4vw,46px);margin-top:8px;max-width:560px}
+@media(max-width:1023px){.fg-winhead{margin-bottom:6px}.fg-winhead .fg-eyebrow{display:none}.fg-winhead .fg-h2{font-size:24px!important;margin-top:0}}
 .fg-wintabs{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:20px;padding:4px 2px;max-width:100%}.fg-wintabs::-webkit-scrollbar{display:none}.fg-wintabs button{flex:0 0 auto}
-.fg-wintabs button{height:44px;padding:0 18px;border-radius:99px;border:1px solid #E8E2F2;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#1F2430}
+.fg-wintabs button,.fg-wintabs a{height:44px;padding:0 18px;border-radius:99px;border:1px solid #E8E2F2;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#1F2430;display:inline-flex;align-items:center;flex:0 0 auto;white-space:nowrap}
 .fg-wintabs button[aria-current="true"]{background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff;border-color:transparent}
-@media(max-width:1023px){.fg-winstage{position:absolute!important;inset:0;z-index:0}.fg-winphone{--fg-phone-h:100svh;width:100vw;height:100%;border:none;border-radius:0}.fg-wintext{position:relative;z-index:3;align-self:start;padding:14px 16px 12px!important;justify-content:flex-start!important;align-items:center;text-align:center;background:linear-gradient(180deg,#FFFBF4,#F7F3FF);border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-wintext .fg-body{display:none}.fg-wintext .fg-h2{font-size:30px}.fg-wintext .fg-body{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px!important;line-height:1.45;margin-top:0!important;max-width:560px}.fg-wintext .fg-winprog{display:none!important}.fg-wintext .fg-btn{height:36px!important;padding:0 16px!important;font-size:13px!important}.fg-wintext p{margin-top:6px!important}.fg-wintabs{margin-top:10px!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px;width:100%;justify-content:center}.fg-wintabs button{height:34px;padding:0 13px;font-size:12px;white-space:nowrap}}
+@media(max-width:1023px){.fg-winstage{position:absolute!important;inset:0;z-index:0}.fg-winphone{--fg-phone-h:100svh;width:100vw;height:100%;border:none;border-radius:0}.fg-wintext{position:relative;z-index:3;align-self:start;padding:14px 16px 12px!important;justify-content:flex-start!important;align-items:center;text-align:center;background:linear-gradient(180deg,#FFFBF4,#F7F3FF);border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-wintext .fg-body{display:none}.fg-wintext .fg-h2{font-size:30px}.fg-wintext .fg-body{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px!important;line-height:1.45;margin-top:0!important;max-width:560px}.fg-wintext .fg-winprog{display:none!important}.fg-wintext .fg-btn{height:36px!important;padding:0 16px!important;font-size:13px!important}.fg-wintext p{margin-top:6px!important}.fg-wintabs{margin-top:10px!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px;width:100%;justify-content:center}.fg-wintabs button,.fg-wintabs a{height:34px;padding:0 13px;font-size:12px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){.fg-winphone .fg-winimg{transition:none!important}}
 
 .fg-trydemo{padding:96px 64px;position:relative}.fg-tryskip{position:absolute;top:20px;right:20px;z-index:5}.fg-trygrid{display:grid;grid-template-columns:1fr 440px;gap:64px;align-items:center}.fg-trytabs{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin-top:28px;padding-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.fg-trytabs::-webkit-scrollbar{display:none}.fg-trytabs button{height:44px;padding:0 18px;border-radius:99px;border:1px solid #E8E2F2;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#1F2430;flex:0 0 auto;white-space:nowrap}.fg-tryauth{height:100%;display:flex;flex-direction:column;justify-content:flex-end;background:radial-gradient(80% 55% at 50% 30%,#fff,#F7F3FF 60%,#FFFBF4)}.fg-tryauth-icon{align-self:center;margin:auto auto 0;width:92px;height:92px;border-radius:28px;box-shadow:0 24px 60px rgba(139,61,255,.35);animation:fgTryFloat 2.6s ease-in-out infinite}.fg-tryauth-sheet{background:#fff;border-radius:30px 30px 0 0;padding:14px 24px 28px;box-shadow:0 -18px 50px rgba(20,24,36,.16);text-align:center;animation:fgTryUp .45s cubic-bezier(.2,.9,.25,1)}.fg-tryauth-sheet:before{content:'';display:block;width:46px;height:5px;border-radius:99px;background:#E8E2F2;margin:0 auto 20px}@keyframes fgTryFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.04)}}@keyframes fgTryUp{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}@media(prefers-reduced-motion:reduce){.fg-tryauth-icon,.fg-tryauth-sheet{animation:none}}.fg-trytabs button[aria-current=true]{background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff;border-color:transparent}.fg-tryphone{width:min(440px,100%);height:min(820px,calc(100svh - 96px));margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;box-shadow:0 24px 70px rgba(59,91,255,.20)}.fg-tryphone iframe{width:100%;height:100%;border:0;display:block;background:#fff}.fg-tryplaceholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;background:radial-gradient(70% 55% at 50% 42%,#fff,#F7F3FF 58%,#FFFBF4)}
@@ -493,23 +495,6 @@ function TryDemo(){
  </section>);
 }
 
-function ExploreStart(){
- const shots=useShots();
- return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
-  <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',alignItems:'center'}}>
-   <div className="fg-sechead" style={{gridColumn:'1 / span 7',padding:'96px 64px'}}>
-    <p className="fg-eyebrow">Next screen — Explore</p>
-    <h2 className="fg-h2" style={{marginTop:24,maxWidth:760}}>The Feed ends. <span style={GRADT}>Explore begins.</span></h2>
-    <p className="fg-body" style={{marginTop:24,maxWidth:620}}>Find any topic, person or idea in seconds — Deep Bites, Quick Bites, material and articles, discovered by interest, not by noise.</p>
-    <p style={{marginTop:36}}><a href="/explore" className="fg-btn">Explore now</a></p>
-   </div>
-   <div style={{gridColumn:'8 / span 5',padding:'48px 32px',display:'flex',justifyContent:'center'}}>
-    <img src={shots?.DEEP_SHOT} alt="FocusGram Explore — real app screen" loading="lazy" decoding="async" style={{width:'min(320px,84vw)',border:`1px solid ${LINE}`,borderRadius:28,boxShadow:'0 24px 60px rgba(59,91,255,.18)',display:'block'}}/>
-   </div>
-  </div>
- </section>);
-}
-
 const WINDOWS=[
  {id:'explore',k:'Explore',nav:'explore',img:'EXPLORE_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Explore — real app screen, Videos tab',t:'Explore begins.',d:'The Feed ends and Explore begins — Posts, Quick Bites, Deep Bites, Material and Articles in one place — discovered by interest, not by noise.',h:'/explore',cta:'Explore now'},
  {id:'quick',k:'Quick Bites',nav:'explore',img:'QUICK_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Quick Bites — real app screen',t:'One concept. One short video.',d:'Quick Bites say a single idea completely — a sharp thought, a skill, a story, in the time of a short break.',h:'/shorts',cta:'Watch Quick Bites'},
@@ -546,7 +531,7 @@ function AppWindows(){
  const lockP=holding?0:Math.min(1,(local-HOLD)/0.06);
  const win=WINDOWS[dispSeg];
  const chipsRef=useRef(null);
- useEffect(()=>{const box=chipsRef.current;if(!box)return;const chip=box.children[dispSeg];if(!chip)return;
+ useEffect(()=>{const box=chipsRef.current;if(!box)return;const chip=box.children[dispSeg+1];if(!chip)return;
   box.scrollTo({left:chip.offsetLeft-(box.clientWidth-chip.clientWidth)/2,behavior:'smooth'});},[dispSeg]);
  const goTo=(i)=>{const el=document.getElementById('fg-win-'+WINDOWS[i].id);
   if(!pinned){if(el)el.scrollIntoView({behavior:'smooth'});return;}
@@ -557,6 +542,13 @@ function AppWindows(){
  const go=(id)=>{if(id==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}
   goTo(id==='network'?N-1:0);};
  if(!pinned)return(<section id="fg-windows" className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
+  <div className="fg-sechead" style={{padding:'72px 64px 8px'}}>
+   <p className="fg-eyebrow">Your feed, pointed at what matters.</p>
+   <h2 className="fg-h2" style={{marginTop:16,maxWidth:760}}>The Feed ends. <span style={GRADT}>Explore begins.</span></h2>
+   <div className="fg-wintabs" aria-label="Explore content">
+    <a href="/explore">Posts</a><a href="/shorts">Quick Bites</a><a href="/videos">Deep Bites</a><a href="/notes">Material</a><a href="/articles">Articles</a>
+   </div>
+  </div>
   {WINDOWS.map((w,i)=>(<div key={w.id} id={'fg-win-'+w.id} className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',alignItems:'center',borderTop:i?`1px solid ${LINE}`:'none'}}>
    <div className="fg-sechead" style={{gridColumn:'1 / span 7',padding:'72px 64px'}}>
     <h2 className="fg-h2" style={{marginTop:24,maxWidth:760}}>{w.t}</h2>
@@ -582,8 +574,15 @@ function AppWindows(){
    <div style={{...panelStyle,'--fg-lock':lockP}}>
     <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
      <div className="fg-herotext fg-wintext" style={{gridColumn:'1 / span 6',padding:'24px 48px 32px 64px',display:'flex',flexDirection:'column',justifyContent:'flex-start',minWidth:0}}>
+      {/* Combined in one section (founder 2026-12-25): Feed line, Explore
+          line, and Posts / Quick / Deep / Material / Articles pills. */}
+      <div className="fg-winhead">
+       <p className="fg-eyebrow">Your feed, pointed at what matters.</p>
+       <h2 className="fg-h2">The Feed ends. <span style={GRADT}>Explore begins.</span></h2>
+      </div>
       <p className="fg-body" style={{marginTop:0,maxWidth:560,fontSize:16}}>{win.d}</p>
       <div ref={chipsRef} className="fg-wintabs" role="tablist" aria-label="App windows">
+       <a href="/explore">Posts</a>
        {WINDOWS.map((w,i)=>(<button key={w.id} role="tab" aria-current={i===dispSeg} onClick={()=>goTo(i)}>{w.k}</button>))}
       </div>
       <p style={{marginTop:10}}><a href={win.h} className="fg-btn" style={{height:42,padding:'0 20px',fontSize:14,borderRadius:99}}>{win.cta}</a></p>
