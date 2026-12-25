@@ -10,15 +10,16 @@ import {
   XCircle, AlertCircle, Lock,
 } from 'lucide-react';
 
-// Career area redesign (PR #96 preview only) — Polygon Labs career-page
-// environment softened for FocusGram: grid hero, cut-corner blue block,
-// numbered rows, clean open-role rows (title left, location right).
+// Career area (PR #96 preview only) — grid environment the founder liked,
+// customised to FocusGram after his 2026-12-25 feedback: gradient navy
+// instead of royal blue, softer corners, section-orbit hero art with the
+// real logo, copy in FocusGram's voice, clean open-role rows.
 // No invented testimonials, CEO video, values, photos or roles: sections
 // without real FocusGram content use honest basic-stage copy or are omitted.
 // All existing career logic/APIs/flows are preserved from the previous
 // app/career pages and CareerPage (StaticGroupA).
 
-const INK = '#1F2430', LINE = '#E8E2F2', PAPER = '#FFFBF4', BLUE = '#1D3FD1';
+const INK = '#1F2430', LINE = '#E8E2F2', PAPER = '#FFFBF4';
 const MONO = 'ui-monospace,SFMono-Regular,Menlo,monospace';
 const GRAD = 'linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6)';
 const CSS = `
@@ -44,19 +45,27 @@ const CSS = `
 .cg-footer-mobile{display:none}
 .cg-acc{border-bottom:1px solid ${LINE}}.cg-acc>button{width:100%;display:flex;justify-content:space-between;gap:16px;padding:20px 4px;background:none;border:0;font:inherit;font-weight:700;cursor:pointer;text-align:left;color:${INK}}
 /* Polygon career: cut-corner blue block + stepped top edge */
-.cg-blue{background:linear-gradient(150deg,#2748E0,${BLUE} 55%,#17309E);color:#fff;clip-path:polygon(0 56px,18% 56px,18% 28px,38% 28px,38% 0,62% 0,62% 28px,82% 28px,82% 56px,100% 56px,100% calc(100% - 44px),calc(100% - 44px) 100%,0 100%)}
-.cg-blue .cg-eyebrow{color:#BFD0FF}
+.cg-blue{background:radial-gradient(720px 420px at 10% -12%,rgba(34,195,238,.34),transparent 60%),radial-gradient(720px 460px at 94% 114%,rgba(255,61,166,.28),transparent 60%),linear-gradient(155deg,#131A4A,#1B1050 52%,#2A0A4A);color:#fff;border-radius:36px;position:relative;overflow:hidden}
+.cg-blue::after{content:'';position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.04) 1px,transparent 1px);background-size:96px 100%,100% 96px;pointer-events:none}
+.cg-blue>*{position:relative;z-index:1}
+.cg-blue .cg-eyebrow{color:#9FD8FF}
+.cg-play{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:15px;background:${GRAD};flex:none;box-shadow:0 14px 34px rgba(139,61,255,.4)}
+.cg-play::before{content:'';width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-left:13px solid #fff;margin-left:3px}
+.cg-sect{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.28);font-family:${MONO};font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#EAF2FF}
+.cg-sect i{width:7px;height:7px;border-radius:50%;background:${GRAD};flex:none}
 .cg-numrow{display:grid;grid-template-columns:64px 1fr 1.2fr;gap:20px;padding:26px 0;border-top:1px solid rgba(255,255,255,.28);align-items:baseline}
 .cg-numrow:first-of-type{border-top:0}
 .cg-role{display:grid;grid-template-columns:1fr auto;gap:8px 24px;padding:28px 4px;border-top:1px solid ${LINE};align-items:baseline;transition:all .15s}
-a.cg-role:hover{background:#fff;padding-left:16px;padding-right:16px}
+a.cg-role:hover,.cg-role:hover{background:#fff;border-radius:20px;padding-left:18px;padding-right:18px;box-shadow:inset 4px 0 0 #8B3DFF}
 .cg-role-loc{font-family:${MONO};font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#555;text-align:right;white-space:nowrap}
 .cg-hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
-.cg-hero-art{clip-path:polygon(44px 0,100% 0,100% calc(100% - 44px),calc(100% - 44px) 100%,0 100%,0 44px);background:linear-gradient(150deg,#2748E0,${BLUE} 50%,#6D28D9);color:#fff;padding:44px;min-height:320px;display:flex;flex-direction:column;justify-content:flex-end;gap:14px}
+.cg-hero-art{border-radius:32px;background:radial-gradient(520px 340px at 88% -14%,rgba(34,195,238,.42),transparent 60%),radial-gradient(520px 380px at 4% 116%,rgba(255,61,166,.36),transparent 60%),linear-gradient(155deg,#131A4A,#1B1050 55%,#2A0A4A);color:#fff;padding:44px;min-height:340px;display:flex;flex-direction:column;justify-content:flex-end;gap:16px;position:relative;overflow:hidden}
+.cg-hero-art::after{content:'';position:absolute;inset:0;background-image:linear-gradient(to right,rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.045) 1px,transparent 1px);background-size:72px 100%,100% 72px;pointer-events:none}
+.cg-hero-art>*{position:relative;z-index:1}
 .cg-dash{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
 .cg-msg{max-width:78%;width:fit-content;padding:12px 16px;border-radius:16px;margin-bottom:12px;line-height:1.55}
 @media(max-width:1023px){.cg-footer-cols{grid-template-columns:repeat(3,1fr)!important}.cg-footer-top{grid-template-columns:1fr!important}.cg-dash{grid-template-columns:1fr}}
-@media(max-width:900px){.cg-h1{font-size:40px}.cg-h2{font-size:28px}.cg-pad{padding-left:20px!important;padding-right:20px!important}.cg-nav{display:none!important}.cg-hero{grid-template-columns:1fr}.cg-hero-art{min-height:220px;padding:28px}.cg-numrow{grid-template-columns:44px 1fr}.cg-numrow p:last-child{grid-column:2}.cg-role{grid-template-columns:1fr}.cg-role-loc{text-align:left}}
+@media(max-width:900px){.cg-blue{padding:56px 26px 48px!important;border-radius:28px}.cg-hero-art{padding:30px 26px;border-radius:26px}.cg-h1{font-size:40px}.cg-h2{font-size:28px}.cg-pad{padding-left:20px!important;padding-right:20px!important}.cg-nav{display:none!important}.cg-hero{grid-template-columns:1fr}.cg-hero-art{min-height:220px;padding:28px}.cg-numrow{grid-template-columns:44px 1fr}.cg-numrow p:last-child{grid-column:2}.cg-role{grid-template-columns:1fr}.cg-role-loc{text-align:left}}
 @media(max-width:640px){.cg-footer-cols{display:none!important}.cg-footer-mobile{display:block}.cg-card{padding:22px}}
 `;
 
@@ -139,13 +148,31 @@ export function CareerShell({ children }) {
 export function CareerSection({ children, style }) {
   return <section className="cg-pad" style={{ padding: '56px 64px', ...style }}>{children}</section>;
 }
-function BackLink({ href = '/career', label = 'Back to Open Roles' }) {
+function BackLink({ href = '/career', label = 'Back to all roles' }) {
   return (
     <p style={{ margin: '0 0 28px' }}>
       <a href={href} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#6D28D9', fontSize: 15 }}>
         <ArrowLeft size={16} /> {label}
       </a>
     </p>
+  );
+}
+
+const FG_SECTIONS = ['Feed', 'Explore', 'Quick Bites', 'Deep Bites', 'Material', 'Articles', 'Network'];
+function HeroArt({ eyebrow, title, body, children }) {
+  return (
+    <div className="cg-hero-art">
+      <p style={{ display: 'flex', alignItems: 'center', gap: 14, margin: 0 }}>
+        <span className="cg-play" aria-hidden />
+        <span className="cg-eyebrow" style={{ color: '#9FD8FF' }}>{eyebrow}</span>
+      </p>
+      <p style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-.02em', lineHeight: 1.22, margin: 0 }}>{title}</p>
+      {body && <p style={{ fontSize: 15.5, lineHeight: 1.65, margin: 0, color: '#DCE9FF' }}>{body}</p>}
+      <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: 0 }}>
+        {FG_SECTIONS.map((label) => <span key={label} className="cg-sect"><i />{label}</span>)}
+      </p>
+      {children}
+    </div>
   );
 }
 
@@ -284,42 +311,40 @@ export function CareerListPage() {
       <section className="cg-gridbg cg-pad" style={{ padding: '72px 64px 64px', borderBottom: `1px solid ${LINE}` }}>
         <div className="cg-hero">
           <div>
-            <p className="cg-eyebrow">Career</p>
-            <h1 className="cg-h1" style={{ marginTop: 16 }}>Join us at<br />FocusGram</h1>
+            <p className="cg-eyebrow">Build with FocusGram</p>
+            <h1 className="cg-h1" style={{ marginTop: 16 }}>Help build the feed<br />with direction</h1>
             <p style={{ fontSize: 18, lineHeight: 1.6, maxWidth: 560, marginTop: 20 }}>
               We are building a focused social media platform for everyone. Hiring and internships are at a very basic stage today — when a role is open, it is listed here, and only here.
             </p>
             <p style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 28 }}>
-              <a className="cg-btn" href="#open-roles">See open roles</a>
-              <a className="cg-btn-ghost" href="/builders">Meet the builders</a>
+              <a className="cg-btn" href="#open-roles">See what&apos;s open</a>
+              <a className="cg-btn-ghost" href="/builders">Who is building it</a>
             </p>
           </div>
-          <div className="cg-hero-art" aria-hidden>
-            <p className="cg-eyebrow" style={{ color: '#BFD0FF', margin: 0 }}>Focus · Build · Connect</p>
-            <p style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-.02em', lineHeight: 1.2, margin: 0 }}>Not Just Social.<br />Social with Focus.</p>
-            <p style={{ fontSize: 15, lineHeight: 1.6, margin: 0, color: '#DCE6FF' }}>Posts, Quick Bites, Deep Bites, Material and Articles — one feed pointing at growth, for everyone.</p>
-          </div>
+          <HeroArt eyebrow="What you would build"
+            title="One feed, seven sections, pointed at growth"
+            body="For everyone who came to grow — your work would sit inside the sections people open every day." />
         </div>
       </section>
 
       <div className="cg-pad" style={{ padding: '0 64px' }}>
-        <div className="cg-blue" style={{ padding: '120px 64px 72px' }}>
-          <p className="cg-eyebrow">Honest stage</p>
-          <h2 className="cg-h2" style={{ margin: '14px 0 16px', maxWidth: 640 }}>Small team, early days</h2>
+        <div className="cg-blue" style={{ padding: '84px 64px 72px' }}>
+          <p className="cg-eyebrow">Where we are</p>
+          <h2 className="cg-h2" style={{ margin: '14px 0 16px', maxWidth: 640 }}>Early, small, and building in the open</h2>
           <p style={{ fontSize: 17, lineHeight: 1.7, maxWidth: 680, margin: 0, color: '#E4EBFF' }}>
             There is no large hiring machine here yet. Roles open one at a time, applications are read by the people building FocusGram, and your application page keeps the conversation, tasks and documents in one place.
           </p>
           <div style={{ marginTop: 40 }}>
             {[
-              ['01', 'Apply from the role page', 'Sign in, add your details and a resume or portfolio link. That is the whole form.'],
-              ['02', 'Track it in one place', 'Your application page shows status, recruiter messages and any assigned tasks.'],
-              ['03', 'Documents stay attached', 'Offer letters and certificates, when issued, appear with your application.'],
-              ['04', 'No role open? Contribute anyway', 'Explore the project on GitHub, or meet the builders and tell us what you would work on.'],
+              ['01', 'Apply in minutes', 'Sign in, add your details and a resume or portfolio link. That is the whole form.'],
+              ['02', 'One page for everything', 'Status, messages from the team and any assigned tasks live on your application page.'],
+              ['03', 'Papers stay with you', 'Offer letters and certificates, when issued, appear right beside your application.'],
+              ['04', 'Nothing open today?', 'Contribute on GitHub, or tell the builders what you would love to work on.'],
             ].map(([n, title, body]) => (
               <div key={n} className="cg-numrow">
-                <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '.14em', margin: 0, color: '#BFD0FF' }}>{n}</p>
+                <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '.14em', margin: 0, color: '#9FD8FF' }}>{n}</p>
                 <p style={{ fontSize: 20, fontWeight: 600, margin: 0 }}>{title}</p>
-                <p style={{ fontSize: 15.5, lineHeight: 1.65, margin: 0, color: '#DCE6FF' }}>{body}</p>
+                <p style={{ fontSize: 15.5, lineHeight: 1.65, margin: 0, color: '#DCE9FF' }}>{body}</p>
               </div>
             ))}
           </div>
@@ -328,8 +353,8 @@ export function CareerListPage() {
 
       <CareerSection style={{ paddingTop: 64 }}>
         <div id="open-roles" style={{ scrollMarginTop: 24 }}>
-          <p className="cg-eyebrow">Open Roles</p>
-          <h2 className="cg-h2" style={{ margin: '12px 0 28px' }}>Roles, when they are open</h2>
+          <p className="cg-eyebrow">Open now</p>
+          <h2 className="cg-h2" style={{ margin: '12px 0 28px' }}>What&apos;s open right now</h2>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 32 }}>
           {[['POSITIONS', 'Roles'], ['MY_APPLICATIONS', 'My Applications'], ['SAVED', 'Saved Roles']].map(([id, label]) => (
@@ -588,11 +613,10 @@ export function CareerPositionPage() {
                 {pay ? <span>{pay}</span> : null}
               </p>
             </div>
-            <div className="cg-hero-art">
-              <p className="cg-eyebrow" style={{ color: '#BFD0FF', margin: 0 }}>Join us at FocusGram</p>
-              <p style={{ fontSize: 26, fontWeight: 600, letterSpacing: '-.02em', lineHeight: 1.25, margin: 0 }}>Hiring is at a very basic stage — this role, read by the builders.</p>
+            <HeroArt eyebrow="This role at FocusGram"
+              title="Read by the builders, not a hiring machine">
               <p style={{ margin: 0 }}><a href="#apply" style={{ background: '#fff', color: '#6D28D9', fontWeight: 800, padding: '14px 26px', borderRadius: 14, display: 'inline-block' }}>Apply below</a></p>
-            </div>
+            </HeroArt>
           </div>
         )}
       </section>
