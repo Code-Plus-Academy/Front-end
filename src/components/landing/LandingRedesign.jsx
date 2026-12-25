@@ -476,6 +476,18 @@ function Pillars(){
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:1000}}>You open the phone for one thing. Forty minutes later, the scroll decided.</h2>
   <p className="fg-body" style={{marginTop:24,maxWidth:680}}>That is not a willpower problem — it is a direction problem. FocusGram is built on three pillars that give the same phone a different direction.</p></div>
   <div className="fg-pillars" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',borderTop:`1px solid ${LINE}`,background:'#fff'}}>
+   {[['Minute 0','“I only came to check one message.”','You open the phone for your people — then one post becomes ten, and the message is still unanswered.','On FocusGram, Feed and Network start with your people and your topics.','/feed','Open Feed'],
+    ['Minute 10','“I only wanted to understand one topic.”','One video leads to the next. The topic you came for is somewhere behind everything you did not ask for.','Explore, Quick Bites and Deep Bites keep that one topic in front of you.','/explore','Explore a topic'],
+    ['Minute 40','“I saved that paper somewhere…”','A screenshot in the gallery, a forward in a chat, a PDF with no name. The thing you needed is saved — and still lost.','Material keeps papers and PDFs filed by topic, ready to find again.','/notes','Browse Material']].map(([time,moment,pain,answer,h,cta],i)=>(
+    <article key={time} className="fg-mpad" style={{padding:40,borderLeft:i?`1px solid ${LINE}`:'none',background:i===1?'linear-gradient(160deg,#F2FBFF,#FFF5FA)':'#fff'}}>
+     <p style={{fontFamily:MONO,fontSize:13,letterSpacing:'.14em',margin:0,...GRADT}}>{time.toUpperCase()}</p>
+     <h3 style={{fontSize:26,lineHeight:1.25,letterSpacing:'-.01em',margin:'18px 0 0'}}>{moment}</h3>
+     <p style={{fontSize:16,lineHeight:1.65,color:'#555',marginTop:14}}>{pain}</p>
+     <p style={{fontSize:16,lineHeight:1.65,color:'#111',fontWeight:600,marginTop:14}}>{answer}</p>
+     <p style={{marginTop:20}}><a href={h} style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',color:PURPLE}}>{cta} <span className="fg-arrow">→</span></a></p>
+    </article>))}
+  </div>
+  <div className="fg-pillars" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',borderTop:`1px solid ${LINE}`,background:'#fff'}}>
    {items.map(([n,k,t,d],i)=>(<article key={k} className="fg-mpad" style={{padding:40,borderLeft:i?`1px solid ${LINE}`:'none'}}>
     <p style={{fontFamily:MONO,fontSize:13,letterSpacing:'.14em',margin:0,...GRADT}}>{n} — {k.toUpperCase()}</p>
     <h3 style={{fontSize:28,lineHeight:1.2,letterSpacing:'-.01em',margin:'18px 0 0'}}>{t}</h3>
