@@ -17,7 +17,7 @@ const CSS=`
 .hl-card:hover{border-color:#C9B8F2;transform:translateY(-3px);box-shadow:0 16px 40px rgba(139,61,255,.12)}
 .hl-rail a{display:flex;justify-content:space-between;align-items:center;padding:16px 4px;border-bottom:1px solid ${LINE};font-size:16px}
 .hl-rail a:hover{color:#6D28D9}
-@media(max-width:900px){.hl-h1{font-size:40px}.hl-cols{grid-template-columns:1fr!important}.hl-pad{padding-left:20px!important;padding-right:20px!important}}
+.hl-footlink{display:block;padding:7px 0;font-size:15px;color:#333;transition:all .15s}.hl-footlink:hover{color:#6D28D9;transform:translateX(4px)}.hl-acc{border-bottom:1px solid #E8E2F2}.hl-acc button{width:100%;display:flex;justify-content:space-between;padding:20px 24px;background:none;border:0;font:inherit;font-weight:700;cursor:pointer;text-align:left}.hl-footer-mobile{display:none}@media(max-width:1023px){.hl-footer-cols{grid-template-columns:repeat(3,1fr)!important}.hl-footer-top{grid-template-columns:1fr!important}}@media(max-width:640px){.hl-footer-cols{display:none!important}.hl-footer-mobile{display:block}}@media(max-width:900px){.hl-h1{font-size:40px}.hl-cols{grid-template-columns:1fr!important}.hl-pad{padding-left:20px!important;padding-right:20px!important}}
 `;
 function Shell({eyebrow,title,sub,children}){
  return(<div className="hl" style={{background:PAPER,color:INK,fontFamily:'Inter,system-ui,sans-serif'}}>
@@ -35,11 +35,67 @@ function Shell({eyebrow,title,sub,children}){
     <p style={{fontSize:18,lineHeight:1.6,maxWidth:640,marginTop:20}}>{sub}</p>
    </section>
    {children}
-   <footer className="hl-pad" style={{padding:'32px 64px',borderTop:`1px solid ${LINE}`,display:'flex',flexWrap:'wrap',gap:16,justifyContent:'space-between',fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',color:'#555',background:'#fff'}}>
-    <span>© 2026 FocusGram</span>
-    <span><a href="/help">Help</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/support">Support</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/legal">Legal</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/terms">Terms</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/privacy">Privacy</a></span>
-   </footer>
+   <SiteFooter/>
   </div>
+ </div>);
+}
+
+const FOOT_COLS=[
+ ['Product',[['Feed','/feed'],['Explore','/explore'],['Quick Bites','/shorts'],['Deep Bites','/videos'],['Notes','/notes'],['Articles','/articles']]],
+ ['Learn',[['Notes library','/notes'],['Explore topics','/explore'],['Search','/search'],['Study Circle','/network'],['FAQ','/faq']]],
+ ['Create / Studio',[['Creator Studio','/creator'],['Share your notes','/register'],['Download the app','/download'],['Start learning free','/register']]],
+ ['Learn & Support',[['Help Centre','/help'],['FAQ','/faq'],['Contact support','/support'],['Download help','/download']]],
+ ['Company',[['About FocusGram','/about'],['Instagram — @_focusgram','https://www.instagram.com/_focusgram'],['Creator Studio','/creator'],['Download','/download']]],
+ ['Legal',[['Legal hub','/legal'],['Terms','/terms'],['Privacy','/privacy'],['Cookie policy','/cookie-policy'],['Copyright','/copyright-policy'],['Grievance Officer','/legal/grievance-officer']]],
+];
+function SiteFooter(){
+ const [open,setOpen]=useState(0);
+ return(<footer style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
+  <div className="hl-gridbg" style={{backgroundColor:'#fff'}}>
+   <div className="hl-footer-top" style={{display:'grid',gridTemplateColumns:'1.2fr 1fr',borderBottom:`1px solid ${LINE}`}}>
+    <div className="hl-pad" style={{padding:'64px 48px'}}>
+     <a href="/" style={{display:'flex',alignItems:'center',gap:10}}><img src="/focusgram_logo.webp" alt="" width={38} height={38} style={{borderRadius:11}}/><span style={{fontSize:22,fontWeight:700}}>FocusGram</span></a>
+     <p style={{fontSize:16,lineHeight:1.65,color:'#333',maxWidth:380,marginTop:20}}>Not Just Social. Social with Focus. Built for students who came to grow — notes, concepts and a study circle pointing the same way.</p>
+     <p style={{marginTop:24,display:'flex',gap:12,flexWrap:'wrap'}}>
+      <a href="https://www.instagram.com/_focusgram" style={{display:'inline-flex',alignItems:'center',height:44,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:99,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',background:'#fff'}}>Instagram — @_focusgram</a>
+      <a href="/download" style={{display:'inline-flex',alignItems:'center',height:44,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:99,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',background:'#fff'}}>Get the app</a>
+     </p></div>
+    <div className="hl-pad" style={{padding:'64px 48px',borderLeft:`1px solid ${LINE}`}}>
+     <p className="hl-eyebrow">Start today</p>
+     <p style={{fontSize:24,fontWeight:600,letterSpacing:'-.02em',margin:'16px 0 0'}}>Your next scroll can point somewhere.</p>
+     <form action="/register" method="get" style={{display:'flex',gap:10,marginTop:24,flexWrap:'wrap'}}>
+      <input type="email" name="email" placeholder="Your email" aria-label="Your email" style={{flex:'1 1 220px',height:54,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:16,fontSize:16,background:'#fff',color:INK}}/>
+      <button type="submit" style={{height:54,cursor:'pointer',padding:'0 28px',border:0,borderRadius:16,background:GRAD,color:'#fff',fontWeight:700}}>Start learning free</button>
+     </form>
+     <p style={{fontSize:13,color:'#666',marginTop:14}}>Free to start. Your content stays yours.</p>
+    </div>
+   </div>
+   <div className="hl-footer-cols" style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',borderBottom:`1px solid ${LINE}`}}>
+    {FOOT_COLS.map(([title,links],i)=>(<nav key={title} aria-label={title} style={{padding:'48px 28px 56px',borderLeft:i?`1px solid ${LINE}`:'none'}}>
+     <p className="hl-eyebrow">{title}</p>
+     <ul style={{listStyle:'none',padding:0,margin:'20px 0 0'}}>{links.map(([l,h])=>(<li key={l+h}><a className="hl-footlink" href={h}>{l}</a></li>))}</ul></nav>))}
+   </div>
+   <div className="hl-footer-mobile">
+    {FOOT_COLS.map(([title,links],i)=>(<div key={title} className="hl-acc">
+     <button aria-expanded={open===i} onClick={()=>setOpen(open===i?-1:i)}>{title}<span aria-hidden>{open===i?'−':'+'}</span></button>
+     {open===i&&<ul style={{listStyle:'none',padding:'0 24px 20px',margin:0}}>{links.map(([l,h])=>(<li key={l+h}><a className="hl-footlink" href={h} style={{fontSize:16,padding:'10px 0'}}>{l}</a></li>))}</ul>}
+    </div>))}
+   </div>
+   <div className="hl-pad" style={{display:'flex',flexWrap:'wrap',gap:16,justifyContent:'space-between',padding:'24px 48px',fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',color:'#555'}}>
+    <span>© {new Date().getFullYear()} FocusGram</span><span>FOCUS · BUILD · CONNECT</span>
+    <span><a href="/legal">Legal</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/terms">Terms</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/privacy">Privacy</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/cookie-policy">Cookies</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/help">Help</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/support">Support</a></span>
+   </div>
+  </div>
+ </footer>);
+}
+function QuestionsCard(){
+ return(<div style={{marginTop:32,background:'#fff',border:`1px solid ${LINE}`,borderRadius:18,padding:'24px'}}>
+  <p className="hl-eyebrow">Questions?</p>
+  <p style={{fontSize:15,lineHeight:1.65,color:'#444',margin:'12px 0 0'}}>Not sure what a document means for you? Ask a human, or find a plain answer first.</p>
+  <p style={{display:'flex',flexDirection:'column',gap:10,marginTop:18}}>
+   <a href="/support" style={{display:'block',textAlign:'center',padding:'14px 20px',borderRadius:14,background:GRAD,color:'#fff',fontWeight:700}}>Contact support</a>
+   <a href="/help" style={{display:'block',textAlign:'center',padding:'14px 20px',borderRadius:14,border:`1px solid ${LINE}`,fontWeight:700,color:'#6D28D9'}}>Help Centre</a>
+  </p>
  </div>);
 }
 const CATS=[
@@ -98,7 +154,7 @@ export function LegalHub(){
    <nav className="hl-rail" aria-label="Legal documents">
     <p className="hl-eyebrow" style={{marginBottom:8}}>Documents</p>
     {DOCS.map(([t,href])=>(<a key={t} href={href}><span>{t}</span><span aria-hidden>→</span></a>))}
-    <p style={{fontSize:14,lineHeight:1.6,color:'#555',marginTop:24}}>Questions about a document? <a href="/support" style={{color:'#6D28D9',fontWeight:700}}>Contact support</a> or browse the <a href="/help" style={{color:'#6D28D9',fontWeight:700}}>Help Centre</a>.</p>
+    <QuestionsCard/>
    </nav>
    <div>
     <h2 style={{fontSize:32,letterSpacing:'-.02em',margin:'0 0 8px'}}>Overview</h2>
@@ -135,8 +191,9 @@ export function DocPage({eyebrow,title,summary,updated,active,numbered,children}
   <section className="hl-pad hl-cols" style={{padding:'48px 64px 72px',display:'grid',gridTemplateColumns:'1fr 2.4fr',gap:56,alignItems:'start'}}>
    <nav className="hl-rail" aria-label="Documents" style={{position:'sticky',top:88}}>
     <p className="hl-eyebrow" style={{marginBottom:8}}>Documents</p>
-    {[['Help Centre','/help'],['Contact Support','/support'],...DOCS].map(([t,href])=>(
+    {DOCS.map(([t,href])=>(
      <a key={href+t} href={href} style={href===active?{color:'#6D28D9',fontWeight:700}:{}}><span>{t}</span><span aria-hidden>→</span></a>))}
+    <QuestionsCard/>
    </nav>
    <div>
     <div style={{background:'#fff',border:`1px solid ${LINE}`,borderRadius:18,padding:'24px 28px',marginBottom:32}}>
