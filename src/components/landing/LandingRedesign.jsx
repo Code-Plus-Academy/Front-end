@@ -380,7 +380,6 @@ function Hero(){
        <div className="fg-introcard fg-intro-3"><div className="fg-introcard-txt"><p className="fg-eyebrow" style={{margin:0}}>NETWORK</p><b>Your circle, here</b><span>Messages and a network that shares your interests.</span></div><div className="fg-introcard-img" aria-hidden>{shots?.NETWORK_WIN_SHOT&&<img src={shots.NETWORK_WIN_SHOT} alt="" loading="lazy" decoding="async"/>}</div></div>
       </div>
       <div className="fg-keepscroll" style={{marginTop:16,width:'min(420px,100%)'}} aria-hidden>
-       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 10px',textAlign:'center'}}>{firstP<1?'Keep scrolling — Start exploring ↓':'Keep scrolling — Try FocusGram ↓'}</p>
        <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${firstP*100}%`,background:GRAD,borderRadius:99}}/></div>
       </div>
      </div>

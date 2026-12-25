@@ -30,7 +30,9 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import MobileBottomNav from '../components/layout/MobileBottomNav';
 import LottieSearchLoader from '../components/ui/LottieSearchLoader';
 
-import api from '../api/axios';
+import api, { getErrorMessage } from '../api/axios';
+import { EMAIL_REGEX, PASSWORD_REGEX } from '../constants/registration';
+import { recordConsivaFormConsent } from '../utils/consivaConsent';
 import {
   getGraphQLSearch,
   getGraphQLSearchSection,
@@ -191,14 +193,134 @@ function useDebounce(value, delay = 350) {
 ───────────────────────────────────────────────────────────────────────────── */
 function LoginPromptModal({ reason, onClose, t }) {
   const navigate = useNavigate();
+  const { login, refreshUser } = useAuth();
+  const [mode, setMode] = useState('choice'); // choice | login | signup | otp | done
+  const [form, setForm] = useState({ email: '', password: '', confirmPassword: '', date_of_birth: '', consent: false, otp: '' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   const REASONS = {
     like:    { icon: <Heart size={22} color={t.purple} />, title: 'Like this article?',   sub: 'Sign in to show your appreciation to creators.' },
     save:    { icon: <Bookmark size={22} color={t.purple} />, title: 'Save for later?',      sub: 'Sign in to build your personal reading list.'   },
     comment: { icon: <MessageSquare size={22} color={t.purple} />, title: 'Join the discussion?', sub: 'Sign in to comment and connect with creators.'   },
-    try:     { icon: <Search size={22} color={t.purple} />, title: 'Try FocusGram',        sub: 'Sign in to follow people, save material and join the conversation.' },
+    try:     { icon: <Search size={22} color={t.purple} />, title: 'Try FocusGram',        sub: 'Log in or sign up here — you stay on Explore.' },
   };
   const r = REASONS[reason] || REASONS.like;
+  const heading = mode === 'login' ? 'Log in to FocusGram'
+    : mode === 'signup' ? 'Create your account'
+    : mode === 'otp' ? 'Verify your email'
+    : mode === 'done' ? 'Email verified'
+    : r.title;
+  const subheading = mode === 'login' ? 'Use your email and password. You will stay on this Explore page.'
+    : mode === 'signup' ? 'Start registration here with your email. No page change yet.'
+    : mode === 'otp' ? `Enter the 6-digit code sent to ${form.email || 'your email'}.`
+    : mode === 'done' ? 'Continue on the normal registration page to finish your profile setup.'
+    : r.sub;
+
+  const setField = (key, value) => { setForm(prev => ({ ...prev, [key]: value })); setError(''); };
+  const switchMode = (next) => { setMode(next); setError(''); setNotice(''); };
+  const fail = (err, fallback) => setError(
+    err?.response?.data?.error?.message || err?.response?.data?.message || getErrorMessage(err) || fallback
+  );
+
+  const submitLogin = async (e) => {
+    e.preventDefault();
+    if (!EMAIL_REGEX.test(form.email.trim())) { setError('Enter a valid email address.'); return; }
+    if (!form.password) { setError('Enter your password.'); return; }
+    setBusy(true); setError('');
+    try {
+      const res = await api.post('/auth/login', { email: form.email.trim(), password: form.password });
+      if (login) login(res.data);
+      await refreshUser();
+      onClose(); // stay on Explore
+    } catch (err) {
+      fail(err, err?.response?.status === 401 ? 'Invalid email or password.' : 'Could not log in. Please try again.');
+    } finally { setBusy(false); }
+  };
+
+  const submitSignup = async (e) => {
+    e.preventDefault();
+    if (!EMAIL_REGEX.test(form.email.trim())) { setError('Enter a valid email address.'); return; }
+    if (!PASSWORD_REGEX.test(form.password)) {
+      setError('Password must be 8+ characters with uppercase, lowercase, number, and special character.'); return;
+    }
+    if (form.password !== form.confirmPassword) { setError('Passwords do not match.'); return; }
+    if (!form.date_of_birth) { setError('Date of birth is required.'); return; }
+    if (!form.consent) { setError('Please agree to the Terms and Privacy Policy.'); return; }
+    setBusy(true); setError('');
+    try {
+      await api.post('/auth/register/start', {
+        email: form.email.trim(),
+        password: form.password,
+        date_of_birth: form.date_of_birth,
+        terms_privacy_consent: true,
+      });
+      void recordConsivaFormConsent({
+        formType: 'signup',
+        formLabel: 'Account Registration',
+        consentText: 'I agree to the processing of my personal data to create my account.',
+        consentGiven: true,
+        fieldsDisclosed: ['email', 'password', 'date_of_birth'],
+      });
+      setForm(prev => ({ ...prev, password: '', confirmPassword: '', otp: '' }));
+      await refreshUser();
+      setNotice('Verification code sent. Check your email.');
+      setMode('otp'); // user stays in this popup on Explore
+    } catch (err) {
+      const code = err?.response?.data?.error?.code;
+      if (code === 'EMAIL_EXISTS') setError('An account with this email already exists. Log in instead.');
+      else fail(err, 'Could not start registration. Please try again.');
+    } finally { setBusy(false); }
+  };
+
+  const submitOtp = async (e) => {
+    e.preventDefault();
+    const code = form.otp.replace(/\D/g, '').slice(0, 6);
+    if (code.length !== 6) { setError('Enter all 6 digits of your verification code.'); return; }
+    setBusy(true); setError('');
+    try {
+      const res = await api.post('/auth/verify-email-otp', { email: form.email.trim(), otp: code });
+      if (!res.data?.verified) throw new Error('Invalid or expired code.');
+      await refreshUser();
+      setNotice('');
+      setMode('done');
+    } catch (err) {
+      fail(err, 'Invalid or expired code. Please try again.');
+    } finally { setBusy(false); }
+  };
+
+  const resendOtp = async () => {
+    if (busy) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await api.post('/auth/resend-verification', { email: form.email.trim() });
+      setNotice('A new 6-digit verification code has been sent to your email.');
+    } catch (err) {
+      fail(err, 'Could not resend the code. Please try again.');
+    } finally { setBusy(false); }
+  };
+
+  const inputStyle = {
+    width: '100%', boxSizing: 'border-box', padding: '12px 14px', borderRadius: 10,
+    border: `1.5px solid ${t.border}`, background: t.inputBg, color: t.text,
+    fontSize: 14, fontFamily: "'Inter',sans-serif", outline: 'none',
+  };
+  const labelStyle = { display: 'block', fontSize: 12, fontWeight: 700, color: t.text, margin: '0 0 6px', fontFamily: "'Inter',sans-serif" };
+  const primaryStyle = {
+    width: '100%', padding: '13px', borderRadius: 10, background: t.purple, color: '#fff',
+    border: 'none', fontSize: 14, fontWeight: 700, cursor: busy ? 'not-allowed' : 'pointer',
+    fontFamily: "'Inter',sans-serif", boxShadow: `0 4px 18px ${t.purple}55`, opacity: busy ? 0.7 : 1,
+  };
+  const secondaryStyle = {
+    width: '100%', padding: '13px', borderRadius: 10, background: 'none', color: t.purple,
+    border: `1.5px solid ${t.purple}40`, fontSize: 14, fontWeight: 700,
+    cursor: busy ? 'not-allowed' : 'pointer', fontFamily: "'Inter',sans-serif", opacity: busy ? 0.7 : 1,
+  };
+  const textBtnStyle = {
+    background: 'none', border: 'none', cursor: 'pointer', color: t.muted,
+    fontSize: 13, fontFamily: "'Inter',sans-serif", padding: '6px',
+  };
 
   return (
     <div
@@ -211,68 +333,155 @@ function LoginPromptModal({ reason, onClose, t }) {
         animation: 'fadeIn 0.15s ease',
       }}>
       <div
+        role="dialog" aria-modal="true" aria-label={heading}
         onClick={e => e.stopPropagation()}
         style={{
-          width: '100%', maxWidth: 520,
+          width: '100%', maxWidth: 520, maxHeight: '92dvh', overflowY: 'auto',
           background: t.card,
           borderRadius: '20px 20px 0 0',
-          padding: '24px 24px 36px',
+          padding: '24px 24px calc(28px + env(safe-area-inset-bottom))',
           border: `1px solid ${t.border}`,
           borderBottom: 'none',
           boxShadow: '0 -8px 48px rgba(0,0,0,0.4)',
           animation: 'slideUp 0.22s cubic-bezier(0.34,1.56,0.64,1)',
         }}>
-        {/* drag handle */}
         <div style={{ width: 36, height: 4, borderRadius: 2, background: t.border, margin: '0 auto 20px' }} />
 
-        {/* icon */}
         <div style={{
           width: 52, height: 52, borderRadius: '50%',
           background: `${t.purple}18`, border: `2px solid ${t.purple}30`,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 22, marginBottom: 14, margin: '0 auto 14px',
-          color: t.purple,
-          fontFamily: "'JetBrains Mono','Fira Mono',monospace",
+          margin: '0 auto 14px', color: t.purple,
         }}>{r.icon}</div>
 
         <div style={{ textAlign: 'center', marginBottom: 20 }}>
           <div style={{
             fontSize: 18, fontWeight: 700, color: t.text,
             fontFamily: "'Manrope',sans-serif", letterSpacing: '-0.025em', marginBottom: 8,
-          }}>{r.title}</div>
+          }}>{heading}</div>
           <div style={{
             fontSize: 13, color: t.sub, fontFamily: "'Inter',sans-serif",
             lineHeight: 1.65, fontWeight: 400,
-          }}>{r.sub}</div>
+          }}>{subheading}</div>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <button
-            onClick={() => navigate('/login')}
-            style={{
-              width: '100%', padding: '13px', borderRadius: 10,
-              background: t.purple, color: '#fff', border: 'none',
-              fontSize: 14, fontWeight: 600, cursor: 'pointer',
-              fontFamily: "'Inter',sans-serif", letterSpacing: '-0.02em',
-              boxShadow: `0 4px 18px ${t.purple}55`,
-            }}>Sign in to Code+ Academy</button>
-          <button
-            onClick={() => navigate('/signup')}
-            style={{
-              width: '100%', padding: '13px', borderRadius: 10,
-              background: 'none', color: t.purple,
-              border: `1.5px solid ${t.purple}40`,
-              fontSize: 14, fontWeight: 600, cursor: 'pointer',
-              fontFamily: "'Inter',sans-serif", letterSpacing: '-0.02em',
-            }}>Create a free account</button>
-          <button
-            onClick={onClose}
-            style={{
-              background: 'none', border: 'none', cursor: 'pointer',
-              color: t.muted, fontSize: 13, fontFamily: "'Inter',sans-serif",
-              padding: '6px', marginTop: 2,
-            }}>Not now</button>
-        </div>
+        {error && (
+          <div role="alert" style={{
+            padding: '10px 14px', borderRadius: 10, marginBottom: 14,
+            background: 'rgba(239,68,68,0.10)', border: '1px solid rgba(239,68,68,0.35)',
+            color: '#EF4444', fontSize: 13, fontWeight: 600, fontFamily: "'Inter',sans-serif",
+          }}>{error}</div>
+        )}
+        {notice && !error && (
+          <div role="status" style={{
+            padding: '10px 14px', borderRadius: 10, marginBottom: 14,
+            background: `${t.purple}14`, border: `1px solid ${t.purple}35`,
+            color: t.text, fontSize: 13, fontWeight: 600, fontFamily: "'Inter',sans-serif",
+          }}>{notice}</div>
+        )}
+
+        {mode === 'choice' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button type="button" onClick={() => switchMode('login')} style={primaryStyle}>Log in</button>
+            <button type="button" onClick={() => switchMode('signup')} style={secondaryStyle}>Sign up</button>
+            <button type="button" onClick={onClose} style={textBtnStyle}>Not now</button>
+          </div>
+        )}
+
+        {mode === 'login' && (
+          <form onSubmit={submitLogin} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div>
+              <label htmlFor="fg-popup-login-email" style={labelStyle}>Email address</label>
+              <input id="fg-popup-login-email" type="email" required autoComplete="email" autoFocus
+                value={form.email} onChange={e => setField('email', e.target.value)}
+                placeholder="you@example.com" style={inputStyle} />
+            </div>
+            <div>
+              <label htmlFor="fg-popup-login-password" style={labelStyle}>Password</label>
+              <input id="fg-popup-login-password" type="password" required autoComplete="current-password"
+                value={form.password} onChange={e => setField('password', e.target.value)}
+                placeholder="Your password" style={inputStyle} />
+            </div>
+            <button type="submit" disabled={busy} style={primaryStyle}>{busy ? 'Logging in…' : 'Log in'}</button>
+            <button type="button" disabled={busy} onClick={() => switchMode('signup')} style={secondaryStyle}>Create a free account</button>
+            <button type="button" onClick={() => switchMode('choice')} style={textBtnStyle}>Back</button>
+          </form>
+        )}
+
+        {mode === 'signup' && (
+          <form onSubmit={submitSignup} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div>
+              <label htmlFor="fg-popup-signup-email" style={labelStyle}>Email address</label>
+              <input id="fg-popup-signup-email" type="email" required autoComplete="email" autoFocus
+                value={form.email} onChange={e => setField('email', e.target.value)}
+                placeholder="you@example.com" style={inputStyle} />
+            </div>
+            <div>
+              <label htmlFor="fg-popup-signup-password" style={labelStyle}>Create password</label>
+              <input id="fg-popup-signup-password" type="password" required autoComplete="new-password"
+                value={form.password} onChange={e => setField('password', e.target.value)}
+                placeholder="8+ characters" style={inputStyle} />
+              <p style={{ margin: '6px 0 0', fontSize: 11, color: t.sub, fontFamily: "'Inter',sans-serif" }}>
+                Use uppercase, lowercase, a number and a special character.
+              </p>
+            </div>
+            <div>
+              <label htmlFor="fg-popup-signup-confirm" style={labelStyle}>Confirm password</label>
+              <input id="fg-popup-signup-confirm" type="password" required autoComplete="new-password"
+                value={form.confirmPassword} onChange={e => setField('confirmPassword', e.target.value)}
+                placeholder="Repeat your password" style={inputStyle} />
+            </div>
+            <div>
+              <label htmlFor="fg-popup-signup-dob" style={labelStyle}>Date of birth</label>
+              <input id="fg-popup-signup-dob" type="date" required
+                max={new Date().toISOString().split('T')[0]}
+                value={form.date_of_birth} onChange={e => setField('date_of_birth', e.target.value)}
+                style={inputStyle} />
+            </div>
+            <label style={{
+              display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 12,
+              lineHeight: 1.5, color: t.sub, fontFamily: "'Inter',sans-serif", cursor: 'pointer',
+            }}>
+              <input type="checkbox" required checked={form.consent}
+                onChange={e => setField('consent', e.target.checked)}
+                style={{ marginTop: 2, flex: '0 0 auto' }} />
+              <span>
+                I agree to the processing of my personal data to create my account.{' '}
+                (<a href="/terms" target="_blank" rel="noreferrer" style={{ color: t.purple, fontWeight: 700 }}>Terms</a>
+                {' · '}
+                <a href="/privacy" target="_blank" rel="noreferrer" style={{ color: t.purple, fontWeight: 700 }}>Privacy Policy</a>)
+              </span>
+            </label>
+            <button type="submit" disabled={busy} style={primaryStyle}>{busy ? 'Creating account…' : 'Sign up with email'}</button>
+            <button type="button" disabled={busy} onClick={() => switchMode('login')} style={secondaryStyle}>Already have an account? Log in</button>
+            <button type="button" onClick={() => switchMode('choice')} style={textBtnStyle}>Back</button>
+          </form>
+        )}
+
+        {mode === 'otp' && (
+          <form onSubmit={submitOtp} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div>
+              <label htmlFor="fg-popup-otp" style={labelStyle}>6-digit verification code</label>
+              <input id="fg-popup-otp" type="text" required autoFocus inputMode="numeric"
+                autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}
+                value={form.otp} onChange={e => setField('otp', e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="123456"
+                style={{ ...inputStyle, textAlign: 'center', fontSize: 22, letterSpacing: '0.35em', fontWeight: 700 }} />
+            </div>
+            <button type="submit" disabled={busy} style={primaryStyle}>{busy ? 'Verifying…' : 'Verify email'}</button>
+            <button type="button" disabled={busy} onClick={resendOtp} style={secondaryStyle}>Resend code</button>
+            <button type="button" onClick={onClose} style={textBtnStyle}>Not now</button>
+          </form>
+        )}
+
+        {mode === 'done' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button type="button" onClick={() => navigate('/register?next=%2Fexplore')} style={primaryStyle}>
+              Continue registration
+            </button>
+            <button type="button" onClick={onClose} style={textBtnStyle}>Stay on Explore</button>
+          </div>
+        )}
       </div>
     </div>
   );
