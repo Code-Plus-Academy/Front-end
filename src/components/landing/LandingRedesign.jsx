@@ -102,10 +102,11 @@ const CSS=`
 .fg-firstlines-l{left:0}
 .fg-firstlines-r{right:0;transform:scaleX(-1)}
 .fg-firstchip{position:absolute;font-family:${MONO};font-size:10px;letter-spacing:.14em;color:#6D28D9;background:rgba(255,255,255,.85);border:1px solid ${LINE};border-radius:99px;padding:4px 10px;pointer-events:none}
+.fg-firstbg{position:absolute;width:min(215px,21vw);aspect-ratio:9/16;object-fit:cover;object-position:top;border-radius:20px;opacity:.17;filter:saturate(.85);box-shadow:0 24px 50px rgba(31,36,48,.16);pointer-events:none}
 .fg-firstcopy{position:relative;z-index:1;max-width:820px;display:flex;flex-direction:column;align-items:center}
 .fg-firstcopy .fg-h1{font-size:clamp(56px,5.2vw,80px)}
 .fg-firstscroll{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-family:${MONO};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#7A6AA0;white-space:nowrap}
-@media(max-width:1023px){.fg-firstpage{padding:32px 22px 64px}.fg-firstcopy .fg-h1{font-size:clamp(38px,11vw,48px)}.fg-firstlines{width:52%;opacity:.55}.fg-firstchip{display:none}}
+@media(max-width:1023px){.fg-firstbg{width:36vw;opacity:.11}.fg-firstpage{padding:32px 22px 64px}.fg-firstcopy .fg-h1{font-size:clamp(38px,11vw,48px)}.fg-firstlines{width:52%;opacity:.55}.fg-firstchip{display:none}}
 .fg-heropanel{position:relative;height:100%;max-width:1440px;margin:0 auto}
 .fg-herobanner{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:36px 40px 24px;overflow:hidden}
 .fg-herocopy{max-width:920px;text-align:center;display:flex;flex-direction:column;align-items:center}
@@ -153,7 +154,7 @@ const CSS=`
 .fg-wintabs{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:20px;padding:4px 2px;max-width:100%}.fg-wintabs::-webkit-scrollbar{display:none}.fg-wintabs button{flex:0 0 auto}
 .fg-wintabs button{height:44px;padding:0 18px;border-radius:99px;border:1px solid #E8E2F2;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#1F2430}
 .fg-wintabs button[aria-current="true"]{background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff;border-color:transparent}
-@media(max-width:1023px){.fg-winstage{position:absolute!important;inset:0;z-index:0}.fg-winphone{--fg-phone-h:100svh;width:100vw;height:100%;border:none;border-radius:0}.fg-wintext{position:relative;z-index:3;align-self:start;padding:8px 16px 6px!important;justify-content:flex-start!important;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-wintext .fg-body{display:none}.fg-wintext .fg-h2{font-size:30px}.fg-wintext .fg-body{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px!important;line-height:1.35;margin-top:0!important}.fg-wintext .fg-winprog{display:none!important}.fg-wintext .fg-btn{height:36px!important;padding:0 16px!important;font-size:13px!important}.fg-wintext p{margin-top:6px!important}.fg-wintabs{margin-top:6px!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.fg-wintabs button{height:34px;padding:0 13px;font-size:12px;white-space:nowrap}}
+@media(max-width:1023px){.fg-winstage{position:absolute!important;inset:0;z-index:0}.fg-winphone{--fg-phone-h:100svh;width:100vw;height:100%;border:none;border-radius:0}.fg-wintext{position:relative;z-index:3;align-self:start;padding:14px 16px 12px!important;justify-content:flex-start!important;align-items:center;text-align:center;background:linear-gradient(180deg,#FFFBF4,#F7F3FF);border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-wintext .fg-body{display:none}.fg-wintext .fg-h2{font-size:30px}.fg-wintext .fg-body{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px!important;line-height:1.45;margin-top:0!important;max-width:560px}.fg-wintext .fg-winprog{display:none!important}.fg-wintext .fg-btn{height:36px!important;padding:0 16px!important;font-size:13px!important}.fg-wintext p{margin-top:6px!important}.fg-wintabs{margin-top:10px!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px;width:100%;justify-content:center}.fg-wintabs button{height:34px;padding:0 13px;font-size:12px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){.fg-winphone .fg-winimg{transition:none!important}}
 
 `;
@@ -237,6 +238,7 @@ function Hero(){
       <span className="fg-firstchip" style={{left:'10%',top:'58%'}}>MATERIAL</span>
       <span className="fg-firstchip" style={{right:'7%',top:'40%'}}>QUICK BITES</span>
       <span className="fg-firstchip" style={{right:'10%',top:'64%'}}>PEOPLE</span>
+      {shots&&[['FEED_SHOT',{left:'4%',top:'9%',transform:'rotate(-5deg)'}],['QUICK_SHOT',{left:'9%',bottom:'-6%',transform:'rotate(4deg)'}],['EXPLORE_WIN_SHOT',{right:'4%',top:'7%',transform:'rotate(5deg)'}],['NOTES_SHOT',{right:'9%',bottom:'-6%',transform:'rotate(-4deg)'}]].map(([img,st])=>shots[img]&&<img key={img} className="fg-firstbg" src={shots[img]} alt="" aria-hidden loading="lazy" decoding="async" style={st}/>)}
       <div className="fg-firstcopy">
        <p className="fg-eyebrow" style={{margin:0}}>FocusGram</p>
        <h1 className="fg-h1" style={{marginTop:18}}>Not Just Social. <span style={GRADT}>Social with Focus.</span></h1>
@@ -380,7 +382,7 @@ function AppWindows(){
       </div>
      </div>
      <div className="fg-feedstage fg-winstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':dispLocal}}>
-      <div className="fg-winphone" style={{'--fg-win-p':dispLocal,transform:`translateY(${seg===0&&holding?(1-local/HOLD)*18:0}vh)`}}>
+      <div className="fg-winphone" style={{'--fg-win-p':dispLocal,transform:`translateY(${seg===0&&holding?(1-local/HOLD)*5:0}vh)`}}>
        {WINDOWS.map((w,i)=>{
         const p=i===dispSeg?dispLocal:(i<dispSeg?1:0);
         const q=w.start+(1-w.start)*p;
