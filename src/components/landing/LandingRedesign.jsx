@@ -208,6 +208,32 @@ function Hero(){
    setPhase(r.top>64?'before':(r.bottom<window.innerHeight?'after':'during'));};
   update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
   return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)};},[]);
+ // Snap the first-page lift: it must never rest half-lifted (25%/50%).
+ // When scrolling stops inside the lift (prog 0.02–0.14), settle to the
+ // nearest full screen — back to the first page, or down to the banner.
+ useEffect(()=>{const mq=window.matchMedia('(prefers-reduced-motion: no-preference)');
+  let timer=null,busy=false,touching=false;
+  const snap=()=>{if(busy||touching||!mq.matches||!wrapRef.current)return;
+   const r=wrapRef.current.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);
+   const p=(64-r.top)/total;if(p<=0.021||p>=0.139)return;
+   const startY=window.scrollY+r.top-64;const target=startY+total*(p<0.08?0:0.20);
+   const start=window.scrollY;if(Math.abs(target-start)<2)return;
+   busy=true;const t0=performance.now(),dur=450;
+   const step=(t)=>{const q=Math.min(1,(t-t0)/dur);const ease=1-Math.pow(1-q,3);
+    window.scrollTo(0,start+(target-start)*ease);
+    if(q<1)requestAnimationFrame(step);else busy=false;};
+   requestAnimationFrame(step);};
+  const schedule=()=>{if(busy)return;clearTimeout(timer);timer=setTimeout(snap,140);};
+  const onTouchStart=()=>{touching=true;clearTimeout(timer);};
+  const onTouchEnd=()=>{touching=false;schedule();};
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('touchstart',onTouchStart,{passive:true});
+  window.addEventListener('touchend',onTouchEnd,{passive:true});
+  window.addEventListener('touchcancel',onTouchEnd,{passive:true});
+  return()=>{clearTimeout(timer);window.removeEventListener('scroll',schedule);
+   window.removeEventListener('touchstart',onTouchStart);
+   window.removeEventListener('touchend',onTouchEnd);
+   window.removeEventListener('touchcancel',onTouchEnd);};},[]);
  const scrollFeed=(e)=>{if(!pinned||!wrapRef.current)return;e.preventDefault();
   const r=wrapRef.current.getBoundingClientRect();const start=window.scrollY;
   const end=start+r.top-64+Math.max(0,r.height-window.innerHeight);
