@@ -113,13 +113,15 @@ const CSS=`
 .fg-firsttype::before{content:'';display:inline-block;width:7px;height:7px;background:#fff;margin-right:7px;vertical-align:0;transform:rotate(45deg)}
 .fg-firstcat{color:rgba(91,33,182,.75);background:rgba(255,255,255,.55);border:1px solid rgba(139,61,255,.22);border-radius:99px;padding:5px 11px;opacity:.7}
 .fg-firstcat::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,#22C3EE,#FF3DA6);margin-right:6px;vertical-align:1px}
-.fg-firstcopy{position:relative;z-index:1;max-width:820px;display:flex;flex-direction:column;align-items:center;text-shadow:0 2px 24px rgba(255,255,255,.9),0 0 42px rgba(255,255,255,.85)}
-.fg-firstcopy .fg-eyebrow{font-size:15px;font-weight:700;letter-spacing:.22em;color:#3B2A6B}
+.fg-firstcopy{position:relative;z-index:1;width:100%;max-width:min(1180px,96vw);display:flex;flex-direction:column;align-items:center;text-shadow:0 2px 24px rgba(255,255,255,.9),0 0 42px rgba(255,255,255,.85)}
+.fg-firstcopy .fg-eyebrow{font-size:17px;font-weight:700;letter-spacing:.24em;color:#3B2A6B}
 .fg-firstcopy .fg-body{font-size:16px;line-height:1.55;color:#3A4050;max-width:520px}
 .fg-firstcopy .fg-btn{height:48px;padding:0 24px;font-size:15px;box-shadow:0 8px 20px rgba(139,61,255,.22)}
-.fg-firstcopy .fg-h1{font-size:clamp(56px,5.2vw,80px)}
+/* Tagline always one full line (founder 2026-12-25): nowrap, sized by
+   viewport width so the whole line fits without wrapping or cropping. */
+.fg-firstcopy .fg-h1{font-size:clamp(20px,5.35vw,72px);line-height:1.05;white-space:nowrap}
 .fg-firstscroll{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-family:${MONO};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#7A6AA0;white-space:nowrap}
-@media(max-width:1023px){.fg-firstbg{width:30vw;opacity:.05}.fg-firstnet{opacity:.35}.fg-firsttype{font-size:8px;padding:4px 8px;opacity:.5}.fg-firstcat{font-size:8px;padding:3px 7px;opacity:.55}.fg-firstpage{padding:32px 22px 64px}.fg-firstcopy .fg-eyebrow{font-size:14px}.fg-firstcopy .fg-h1{font-size:clamp(42px,12.5vw,54px);line-height:1.08;max-width:11ch}.fg-firstcopy .fg-body{font-size:14.5px;line-height:1.5;max-width:32ch}.fg-firstcopy .fg-btn{height:46px;padding:0 22px;font-size:14.5px}.fg-firstlines{width:52%;opacity:.3}}
+@media(max-width:1023px){.fg-firstbg{width:30vw;opacity:.05}.fg-firstnet{opacity:.35}.fg-firsttype{font-size:8px;padding:4px 8px;opacity:.5}.fg-firstcat{font-size:8px;padding:3px 7px;opacity:.55}.fg-firstpage{padding:32px 22px 64px}.fg-firstcopy .fg-eyebrow{font-size:16px}.fg-firstcopy .fg-h1{font-size:clamp(18px,5.35vw,54px);line-height:1.05;white-space:nowrap}.fg-firstcopy .fg-body{font-size:14.5px;line-height:1.5;max-width:32ch}.fg-firstcopy .fg-btn{height:46px;padding:0 22px;font-size:14.5px}.fg-firstlines{width:52%;opacity:.3}}
 .fg-heropanel{position:relative;height:100%;max-width:1440px;margin:0 auto}
 .fg-herobanner{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:36px 40px 24px;overflow:hidden}
 .fg-herocopy{max-width:920px;text-align:center;display:flex;flex-direction:column;align-items:center}
