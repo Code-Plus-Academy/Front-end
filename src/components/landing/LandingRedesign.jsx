@@ -137,6 +137,7 @@ function Hero(){
  const HOLD=0.16;
  const feedP=pinned?Math.min(1,Math.max(0,(prog-HOLD)/(1-HOLD))):0;
  const lockP=pinned?Math.min(1,Math.max(0,(prog-HOLD)/0.045)):1;
+ const riseP=pinned?Math.min(1,prog/HOLD):1;
  const panelStyle=!pinned?{}:phase==='during'
   ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:5,background:`rgba(255,251,244,${1-feedP*0.88})`,overflow:'hidden'}
   :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER,...(phase==='before'?{top:0}:{bottom:0})};
@@ -154,7 +155,7 @@ function Hero(){
        <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${feedP*100}%`,background:GRAD,borderRadius:99}}/></div>
       </div>
      </div>
-     <div className="fg-feedstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':feedP,opacity:0.32+0.68*lockP,filter:`brightness(${0.72+0.28*lockP}) saturate(${0.8+0.2*lockP})`,transform:`scale(${0.985+0.015*lockP})`,transition:'opacity .35s ease,filter .35s ease,transform .35s ease'}}>
+     <div className="fg-feedstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':feedP,opacity:0.28+0.18*riseP+0.54*lockP,filter:`brightness(${0.7+0.3*lockP}) saturate(${0.78+0.22*lockP})`,transform:`translateY(${(1-riseP)*18}vh) scale(${0.985+0.015*lockP})`,transition:'opacity .35s ease,filter .35s ease,transform .35s ease'}}>
       <div className="fg-feedphone" style={{'--fg-feed-p':feedP}}>
        <img src={LONG_FEED_SHOT} alt="FocusGram Feed — real long app screenshot, scrolling as you scroll the page"/>
       </div>
@@ -266,7 +267,7 @@ function AppWindows(){
       </div>
      </div>
      <div className="fg-feedstage fg-winstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':dispLocal}}>
-      <div className="fg-winphone" style={{'--fg-win-p':dispLocal,transform:`scale(${0.985+0.015*(seg===0?lockP:1)})`,transition:'transform .35s ease'}}>
+      <div className="fg-winphone" style={{'--fg-win-p':dispLocal,transform:`translateY(${seg===0&&holding?(1-local/HOLD)*18:0}vh) scale(${0.985+0.015*(seg===0?lockP:1)})`,transition:'transform .35s ease'}}>
        {WINDOWS.map((w,i)=>{
         const p=i===dispSeg?dispLocal:(i<dispSeg?1:0);
         const q=w.start+(1-w.start)*p;
