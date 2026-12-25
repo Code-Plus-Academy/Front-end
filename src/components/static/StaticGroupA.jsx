@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { recordConsivaFormConsent } from '@/src/utils/consivaConsent';
 import { useAuth } from '@/src/context/AuthContext';
 import initialBuildersData from '@/src/data/builders.json';
+import { SocialIcon, SocialIconLink, socialLinksFor } from '@/src/components/static/SocialIcons';
 
 // Static pages group A — Polygon-style redesign (PR #96 preview, local only).
 // Content/links/APIs preserved from branch feat/landing-redesign-polygon-level
@@ -80,8 +81,18 @@ a.sg-card:hover{border-color:#C9B8F2;transform:translateY(-3px);box-shadow:0 16p
 .sg-tcard-photo img,.sg-tcard-photo span{display:flex;width:100%;height:100%;border-radius:50%;object-fit:cover;filter:grayscale(1);background:#EDE7FA;color:#6D28D9;align-items:center;justify-content:center;font-weight:800;font-size:34px}
 .sg-tcard-bottom{display:flex;gap:18px;align-items:flex-end;margin-top:auto;padding-top:34px}
 .sg-tcard-socials{display:flex;flex-direction:column;gap:0}
-.sg-tcard-socials a{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid #C9B8F2;background:#fff;font-family:${MONO};font-size:11px;font-weight:700;color:#6D28D9;margin-top:-1px}
-.sg-tcard-socials a:hover{background:#F3EEFC}
+.sg-tcard-socials{position:relative;z-index:2}
+.sg-tcard-socials a{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid #C9B8F2;border-radius:11px;background:#fff;color:#3B2A6B;margin-top:6px;transition:all .18s ease}
+.sg-tcard-socials a:first-child{margin-top:0}
+.sg-tcard-socials a:hover,.sg-tcard-socials a:focus-visible{background:${GRAD};border-color:transparent;color:#fff;transform:translateY(-2px);box-shadow:0 10px 22px rgba(139,61,255,.28);outline:none}
+/* Whole card opens the expanded builder profile (stretched link);
+   social/@handle links sit above it and keep their own destination. */
+.sg-tcard-link::after{content:"";position:absolute;inset:0;z-index:1;cursor:pointer}
+.sg-tcard:focus-within{filter:drop-shadow(0 20px 42px rgba(139,61,255,.28))}
+.sg-tcard-link:focus-visible{outline:none}
+.sg-tcard-above{position:relative;z-index:2}
+.sg-detail-social{display:flex;align-items:center;gap:12px;font-weight:700;color:#3B2A6B;padding:10px 14px;border:1px solid ${LINE};border-radius:14px;background:#fff;transition:all .18s ease}
+.sg-detail-social:hover,.sg-detail-social:focus-visible{border-color:transparent;color:#fff;background:${GRAD};transform:translateY(-1px);outline:none}
 .sg-tcard-role{font-size:14.5px;color:#333;margin:0}
 .sg-tcard-role small{display:block;font-family:${MONO};font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7A6AA0;margin-bottom:4px}
 .sg-tcard-more{border-top:1px solid ${LINE};margin-top:22px;padding-top:18px;font-size:14.5px;line-height:1.65;color:#444}
@@ -406,28 +417,22 @@ export function BuildersPage() {
         </div>
         <div className={`sg-team-grid2${filtered.length === 1 ? ' sg-team-single' : ''}`} style={{ marginTop: 28 }}>
           {filtered.map((b) => {
-            const socialLinks = [
-              b.socials?.linkedin && ['in', b.socials.linkedin, `${b.name}'s LinkedIn Profile`],
-              b.socials?.twitter && ['X', b.socials.twitter, `${b.name}'s X Profile`],
-              b.socials?.github && ['GH', b.socials.github, `${b.name}'s GitHub Profile`],
-              b.socials?.instagram && ['IG', b.socials.instagram, `${b.name}'s Instagram Profile`],
-              b.socials?.email && ['@', `mailto:${b.socials.email}`, `Email ${b.name}`],
-            ].filter(Boolean);
+            const socialLinks = socialLinksFor(b.socials);
             const nameParts = (b.name || '').split(' ');
             return (
             <article key={b.id} className="sg-tcard">
               <div className="sg-tcard-border"><div className="sg-tcard-in">
                 <div className="sg-tcard-top">
-                  <h3 className="sg-tcard-name"><a href={`/builders/${b.id}`}>{nameParts[0]}{nameParts.length > 1 && <><br />{nameParts.slice(1).join(' ')}</>}</a></h3>
-                  <a className="sg-tcard-photo" href={`/builders/${b.id}`} aria-label={b.name}>
-                    {b.avatar ? <img src={b.avatar} alt={b.name} loading="lazy" /> : <span aria-hidden>{initials(b.name)}</span>}
-                  </a>
+                  <h3 className="sg-tcard-name"><a className="sg-tcard-link" href={`/builders/${b.id}`} aria-label={`View ${b.name}'s full profile`}>{nameParts[0]}{nameParts.length > 1 && <><br />{nameParts.slice(1).join(' ')}</>}</a></h3>
+                  <span className="sg-tcard-photo" aria-hidden="true">
+                    {b.avatar ? <img src={b.avatar} alt="" loading="lazy" /> : <span>{initials(b.name)}</span>}
+                  </span>
                 </div>
                 <div className="sg-tcard-bottom">
                   {socialLinks.length > 0 && (
                     <p className="sg-tcard-socials" style={{ margin: 0 }}>
-                      {socialLinks.map(([label, href, aria]) => (
-                        <a key={label} href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" aria-label={aria}>{label}</a>
+                      {socialLinks.map((link) => (
+                        <SocialIconLink key={link.kind} link={link} name={b.name} />
                       ))}
                     </p>
                   )}
@@ -444,8 +449,8 @@ export function BuildersPage() {
                     {Array.isArray(b.skills) && b.skills.length > 0 && (
                       <p style={{ margin: '14px 0 0' }}>{b.skills.slice(0, 6).map((sk) => <span key={sk} className="sg-chip">{sk}</span>)}</p>
                     )}
-                    {b.socials?.cpaUsername && <p style={{ margin: '10px 0 0' }}><a href={`/u/${b.socials.cpaUsername}`} style={{ color: '#6D28D9', fontWeight: 600 }}>@{b.socials.cpaUsername}</a></p>}
-                    <p style={{ margin: '14px 0 0' }}><a href={`/builders/${b.id}`} style={{ fontWeight: 700, color: '#6D28D9' }}>View profile →</a></p>
+                    {b.socials?.cpaUsername && <p className="sg-tcard-above" style={{ margin: '10px 0 0' }}><a href={`/u/${b.socials.cpaUsername}`} onClick={(e) => e.stopPropagation()} style={{ color: '#6D28D9', fontWeight: 600 }}>@{b.socials.cpaUsername}</a></p>}
+                    <p aria-hidden="true" style={{ margin: '14px 0 0', fontWeight: 700, color: '#6D28D9' }}>View profile →</p>
                   </div>
                 )}
               </div></div>
@@ -1023,7 +1028,7 @@ export function BuilderDetailPage({ id }) {
   const contributions = (builder.keyContributions && builder.keyContributions.length)
     ? builder.keyContributions
     : (builder.contributions || []).map((c) => ({ title: typeof c === 'string' ? c : c.title, description: typeof c === 'string' ? '' : (c.description || '') }));
-  const socials = Object.entries(builder.socials || {}).filter(([, v]) => v);
+  const socials = socialLinksFor(builder.socials);
   const share = () => { if (typeof window !== 'undefined') { navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 2000); } };
   return (
     <Shell eyebrow="Meet the builders" title={builder.name} sub={builder.bio || builder.role}>
@@ -1042,7 +1047,13 @@ export function BuilderDetailPage({ id }) {
             {(builder.statusBadges || []).map((b) => <span key={b} className="sg-chip" style={{ marginTop: 12 }}>{b}</span>)}
             {socials.length > 0 && (
               <p style={{ marginTop: 20, display: 'grid', gap: 8 }}>
-                {socials.map(([k, v]) => <a key={k} href={v} target="_blank" rel="noreferrer" style={{ fontWeight: 700, color: '#6D28D9', textTransform: 'capitalize' }}>{k} ↗</a>)}
+                {socials.map((link) => (
+                  <a key={link.kind} className="sg-detail-social" href={link.href}
+                    target={/^https?:\/\//.test(link.href) ? '_blank' : undefined} rel="noreferrer"
+                    aria-label={link.kind === 'email' ? `Email ${builder.name}` : `${builder.name} on ${link.label}`}>
+                    <SocialIcon kind={link.kind} size={18} />{link.label}<span aria-hidden="true" style={{ marginLeft: 'auto' }}>↗</span>
+                  </a>
+                ))}
               </p>
             )}
           </aside>

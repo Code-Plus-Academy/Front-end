@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { CareerShell, CareerSection } from '@/src/components/static/CareerPages';
+import { SocialIconLink, socialLinksFor } from '@/src/components/static/SocialIcons';
 
 // About (PR #96 preview only) — FocusGram's own take on the environment the
 // founder liked: hairline grid, mono eyebrows, one deep stats block with a
@@ -32,6 +33,15 @@ const CSS = `
 .ab-team>*:nth-child(3){transform:translateY(88px)}
 .ab-tcard{border-radius:30px;background:linear-gradient(165deg,#fff 52%,#F6F0FF);border:1px solid ${LINE};padding:36px;min-height:340px;display:flex;flex-direction:column;position:relative;overflow:hidden}
 .ab-tcard::before{content:'';position:absolute;top:0;left:0;right:0;height:5px;background:${GRAD}}
+.ab-tcard{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.ab-tcard:hover,.ab-tcard:focus-within{border-color:#C9B8F2;box-shadow:0 22px 48px rgba(139,61,255,.16)}
+/* Whole card opens the expanded builder profile (stretched link);
+   social icons sit above it and keep their own destination. */
+.ab-tcard-link::after{content:'';position:absolute;inset:0;z-index:1;cursor:pointer}
+.ab-tcard-link:focus-visible{outline:none}
+.ab-tcard-socials{position:relative;z-index:2;display:grid;gap:8px;margin:0}
+.ab-tcard-socials a{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid ${LINE};border-radius:13px;background:#fff;color:#3B2A6B;transition:all .18s ease}
+.ab-tcard-socials a:hover,.ab-tcard-socials a:focus-visible{background:${GRAD};border-color:transparent;color:#fff;transform:translateY(-2px);box-shadow:0 12px 24px rgba(139,61,255,.28);outline:none}
 .ab-tphoto{width:118px;height:118px;border-radius:50%;padding:3px;background:${GRAD}}
 .ab-tphoto img,.ab-tphoto span{display:flex;width:100%;height:100%;border-radius:50%;object-fit:cover;background:#EDE7FA;color:#6D28D9;align-items:center;justify-content:center;font-weight:800;font-size:34px}
 .ab-cta{background:${NAVY};color:#fff;border-radius:36px;position:relative;overflow:hidden}
@@ -297,7 +307,8 @@ export function AboutRedesignPage() {
         <h2 className="cg-h2" style={{ margin: '12px 0 40px' }}>The people behind it</h2>
         <div className="ab-team">
           {team.slice(0, 3).map((b) => {
-            const socials = Object.entries(b.socials || {}).filter(([, v]) => v);
+            const socials = socialLinksFor(b.socials);
+            const profileId = b.id || b.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
             return (
               <article key={b.id || b.name} className="ab-tcard">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
@@ -305,17 +316,17 @@ export function AboutRedesignPage() {
                     {b.avatar ? <img src={b.avatar} alt={b.name} /> : <span aria-hidden>{initials(b.name)}</span>}
                   </div>
                   {socials.length > 0 && (
-                    <p style={{ display: 'grid', gap: 6, margin: 0 }}>
-                      {socials.slice(0, 3).map(([k, v]) => (
-                        <a key={k} href={v} target="_blank" rel="noreferrer" aria-label={`${b.name} on ${k}`}
-                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 34, height: 34, border: `1px solid ${LINE}`, borderRadius: 12, background: '#fff', fontFamily: MONO, fontSize: 11, fontWeight: 700, color: '#6D28D9', textTransform: 'uppercase' }}>
-                          {k.slice(0, 2)}
-                        </a>
+                    <p className="ab-tcard-socials">
+                      {socials.map((link) => (
+                        <SocialIconLink key={link.kind} link={link} name={b.name} />
                       ))}
                     </p>
                   )}
                 </div>
-                <h3 style={{ fontSize: 30, letterSpacing: '-.02em', margin: '26px 0 8px', fontWeight: 600 }}>{b.name}</h3>
+                <h3 style={{ fontSize: 30, letterSpacing: '-.02em', margin: '26px 0 8px', fontWeight: 600 }}>
+                  <a className="ab-tcard-link" href={`/builders/${profileId}`} aria-label={`View ${b.name}'s full profile`} style={{ color: 'inherit', textDecoration: 'none' }}>{b.name}</a>
+                </h3>
+                <p aria-hidden="true" style={{ margin: 0, fontWeight: 700, color: '#6D28D9' }}>View profile →</p>
                 <p style={{ marginTop: 'auto', paddingTop: 28 }}>
                   <span className="cg-eyebrow" style={{ display: 'block', marginBottom: 6 }}>{b.status || 'Core Team'}</span>
                   <span style={{ fontSize: 16, color: '#333' }}>{b.role}</span>
