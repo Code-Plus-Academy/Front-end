@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from 'react';
 // Screenshots (~1.66MB base64 in ./shots) load in the background after first
 // paint, so hero text/buttons are never blocked by them. Quality untouched.
-const LONG_FEED_SHOT='/Screenshot_2026-12-25-08-07-03-75.jpg';
 let shotsCache=null,shotsPromise=null;
 function useShots(){
  const [shots,setShots]=useState(shotsCache);
@@ -271,7 +270,7 @@ const MENUS=[
 ];
 function Nav(){
  const [open,setOpen]=useState(false);const [hide,setHide]=useState(false);
- useEffect(()=>{const f=()=>{const el=document.getElementById('fg-windows');const feed=document.getElementById('fg-feed-scroll');let h=false;if(el){const r=el.getBoundingClientRect();h=r.top<=window.innerHeight*1.3&&r.bottom>=window.innerHeight;}if(feed){const r=feed.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);const pr=(64-r.top)/total;if(pr>0.54&&r.bottom>=window.innerHeight)h=true;}setHide(h);};
+ useEffect(()=>{const f=()=>{setHide(false)};
   f();window.addEventListener('scroll',f,{passive:true});window.addEventListener('resize',f);
   return()=>{window.removeEventListener('scroll',f);window.removeEventListener('resize',f)};},[]);
  return(<><div style={{height:64}} aria-hidden/><header style={{position:'fixed',top:0,left:0,right:0,zIndex:60,background:'#fff',borderBottom:`1px solid ${LINE}`,transform:hide&&!open?'translateY(-100%)':'none',transition:'transform .35s ease'}}>
@@ -338,7 +337,7 @@ function Hero(){
  const seg=(a,b)=>pinned?Math.min(1,Math.max(0,(prog-a)/(b-a))):1;
  // Founder order (2026-12-25): 1) first section, 2) Explorer L section,
  // then the Try FocusGram rendering section right after. The Feed
- // screenshot scroll (FeedScroll) comes after the rendering.
+ // Feed/Explore headings and pills live inside TryDemo, no separate simulation.
  const firstP=seg(0.04,0.38);              // first page lifts up on scroll, L banner shows directly
  const bannerOut=0;                        // L section stays as it is until Hero ends
  const panelStyle=!pinned?{position:'relative',height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER}:phase==='during'
@@ -406,48 +405,6 @@ function Hero(){
  </section>);
 }
 
-/* Feed screenshot scroll — after the Try FocusGram rendering section.
-   Intro + full Feed starting screen, then the long screenshot scrolls. */
-function FeedScroll(){
- const wrapRef=useRef(null);const introRef=useRef(null);const [introH,setIntroH]=useState(122);const [prog,setProg]=useState(0);const [phase,setPhase]=useState('before');const [pinned,setPinned]=useState(true);
- useEffect(()=>{if(!introRef.current||typeof ResizeObserver==='undefined')return;const ro=new ResizeObserver(()=>{if(introRef.current)setIntroH(introRef.current.offsetHeight);});ro.observe(introRef.current);return()=>ro.disconnect();},[]);
- useEffect(()=>{const mq=window.matchMedia('(prefers-reduced-motion: no-preference)');
-  const update=()=>{setPinned(mq.matches);if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);
-   setProg(Math.min(1,Math.max(0,(64-r.top)/total)));
-   setPhase(r.top>64?'before':(r.bottom<window.innerHeight?'after':'during'));};
-  update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
-  return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)};},[]);
- const seg=(a,b)=>pinned?Math.min(1,Math.max(0,(prog-a)/(b-a))):1;
- const introIn=seg(0.04,0.18);
- const fullP=seg(0.34,0.48);
- const introP=introIn*(1-fullP);
- const feedP=seg(0.60,1);
- const panelStyle=!pinned?{position:'relative',height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER}:phase==='during'
-  ?{position:'fixed',top:64*(1-fullP),left:0,right:0,height:`calc(100vh - ${64*(1-fullP)}px)`,zIndex:5,background:`rgba(255,251,244,${1-feedP*0.88})`,overflow:'hidden',opacity:feedP<0.92?1:Math.max(0,1-(feedP-0.92)/0.08)}
-  :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER,...(phase==='before'?{top:0}:{bottom:0})};
- return(<section className="fg-frame fg-gridbg" style={{background:PAPER,position:'relative',zIndex:2}}>
-  <div ref={wrapRef} id="fg-feed-scroll" style={{height:pinned?'320vh':'auto',position:'relative'}}>
-   <div style={{...panelStyle,'--fg-lock':introP,'--fg-intro-h':introH+'px'}}>
-    <div className="fg-heropanel">
-     <div ref={introRef} className="fg-feedintro" aria-hidden={introP<0.5} style={{opacity:introP,visibility:introP<=0?'hidden':'visible'}}>
-      <h2 className="fg-h2">Your feed, <span style={GRADT}>pointed at what matters.</span></h2>
-      <p className="fg-feedintro-d" style={{marginTop:10,maxWidth:460}}>Posts, videos and material from people you follow and topics you care about — opening the app starts with direction, not distraction.</p>
-     </div>
-     <div className="fg-feedstage fg-feedstage-d" style={{'--fg-feed-p':feedP,opacity:introIn,transform:`translateY(${(1-introIn)*18}vh)`}}>
-      <div className="fg-feedphone" style={{'--fg-feed-p':feedP}}>
-       <img src={LONG_FEED_SHOT} loading="lazy" fetchPriority="low" decoding="async" alt="FocusGram Feed — real long app screenshot, scrolling as you scroll the page"/>
-      </div>
-     </div>
-    </div>
-   </div>
-  </div>
-  <div style={{overflow:'hidden',borderTop:`1px solid ${LINE}`,background:'#fff'}} aria-label="FocusGram features">
-   <div className="fg-marquee-track">
-    {[0,1].map(copy=>(<div key={copy} aria-hidden={copy===1} style={{display:'flex'}}>{['POSTS','QUICK BITES','DEEP BITES','MATERIAL','ARTICLES','PEOPLE','SEARCH','YOUR INTERESTS'].map(x=>(<div key={x} style={{padding:'20px 40px',borderLeft:`1px solid ${LINE}`,fontFamily:MONO,fontSize:12,letterSpacing:'.14em',whiteSpace:'nowrap'}}>{x}&nbsp;&nbsp;<span style={GRADT}>●</span></div>))}</div>))}
-   </div>
-  </div>
- </section>);
-}
 /* Opt-in live demo (founder 2026-12-25): rendering never starts on its
    own. The user chooses Try FocusGram first; only then the real website
    pages render inside the phone — Feed first, then Explore with Quick
@@ -496,10 +453,15 @@ function TryDemo(){
  const pick=i=>{const l=TRY_TABS[i][0];if(l==='Feed'||l==='Network'){setPopup(l);return}setPopup(null);setTab(i);setVisited(v=>v.includes(i)?v:[...v,i])};
  const nav=[['HOME',0],['EXPLORE',1],['+',-1],['NETWORK',6],['PROFILE',-2]];
  return(<section id="fg-try" className="fg-frame fg-gridbg fg-trydemo" style={{background:PAPER,borderTop:`1px solid ${LINE}`,scrollMarginTop:64}}>
-  <a href="#fg-windows" className="fg-btn2 fg-tryskip">Skip</a>
+  <a href="#fg-inside" className="fg-btn2 fg-tryskip">Skip</a>
   <div className="fg-trygrid">
    <div>
-    <h2 className="fg-h2" style={{maxWidth:760,fontSize:'clamp(52px,7vw,88px)'}}><span style={GRADT}>Try FocusGram</span></h2>
+    <p className="fg-eyebrow">Your feed, pointed at what matters.</p>
+    <h2 className="fg-h2" style={{marginTop:16,maxWidth:760}}>The Feed ends. <span style={GRADT}>Explore begins.</span></h2>
+    <div className="fg-wintabs" aria-label="Try FocusGram sections" style={{marginTop:24}}>
+     {TRY_TABS.map(([l],i)=>(<button key={l} type="button" onClick={()=>{setOpen(true);pick(i)}} onPointerEnter={warm} onTouchStart={warm}>{l==='Feed'?'Posts':l}</button>))}
+    </div>
+    <h3 className="fg-h2" style={{marginTop:36,maxWidth:760,fontSize:'clamp(52px,7vw,88px)'}}><span style={GRADT}>Try FocusGram</span></h3>
     <p style={{marginTop:32}}><button type="button" className="fg-btn" style={{cursor:'pointer',fontSize:18,height:56,padding:'0 34px'}} onClick={()=>setOpen(true)} onPointerEnter={warm} onTouchStart={warm} onFocus={warm}>Try FocusGram</button></p>
    </div>
   </div>
@@ -508,7 +470,7 @@ function TryDemo(){
     <div className="fg-trytabs" role="tablist" aria-label="Try FocusGram demo">
      {TRY_TABS.map(([l],i)=>(<button key={l} type="button" role="tab" aria-current={i===tab&&!popup} aria-selected={i===tab} onClick={()=>pick(i)}>{l}</button>))}
     </div>
-    <a href="#fg-windows" className="fg-btn2 fg-trypopskip" onClick={()=>setOpen(false)}>Skip</a>
+    <a href="#fg-inside" className="fg-btn2 fg-trypopskip" onClick={()=>setOpen(false)}>Skip</a>
    </div>
    <div className="fg-tryphone">
     <div className="fg-tryloading" data-done={loaded.includes(tab)} role="status" aria-label="Loading live demo">
@@ -535,121 +497,9 @@ function TryDemo(){
  </section>);
 }
 
-const WINDOWS=[
- {id:'explore',k:'Explore',nav:'explore',img:'EXPLORE_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Explore — real app screen, Videos tab',t:'Explore begins.',d:'The Feed ends and Explore begins — Posts, Quick Bites, Deep Bites, Material and Articles in one place — discovered by interest, not by noise.',h:'/explore',cta:'Explore now'},
- {id:'quick',k:'Quick Bites',nav:'explore',img:'QUICK_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Quick Bites — real app screen',t:'One concept. One short video.',d:'Quick Bites say a single idea completely — a sharp thought, a skill, a story, in the time of a short break.',h:'/shorts',cta:'Watch Quick Bites'},
- {id:'deep',k:'Deep Bites',nav:'explore',img:'DEEP_WIN_SHOT',crop:3.4,start:0.45,alt:'FocusGram Deep Bites videos — real app screen',t:'Full topics, at full depth.',d:'Deep Bites are longer videos for topics that cannot be rushed, skimmed or understood from a summary alone.',h:'/videos',cta:'Watch Deep Bites'},
- {id:'notes',k:'Material',nav:'explore',img:'NOTES_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Material — real app screen',t:'Material, filed where you find it.',d:'Research papers, PDFs and long material shared by people, organised by topic — searchable and ready when you need it.',h:'/notes',cta:'Browse Material'},
- {id:'articles',k:'Articles',nav:'explore',img:'ARTICLES_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Articles — real app screen',t:'Read it properly, step by step.',d:'Articles explain a topic in order — definitions, examples and reasoning — not just the final answer.',h:'/articles',cta:'Read Articles'},
- {id:'network',k:'Network',nav:'network',img:'NETWORK_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Network and Messages — real app screen',t:'Your people, on the same path.',d:'Messages and a network of people who share your interests — conversations, material and plans without leaving FocusGram.',h:'/network',cta:'Meet your network'},
-];
-function AppNav({active,go}){
- const item=(id,ico,label)=>(<button key={id} onClick={()=>go(id)} aria-current={active===id?'page':undefined} aria-label={label}><span className="fg-navico" aria-hidden>{ico}</span>{label}</button>);
- return(<nav className="fg-appnav" aria-label="FocusGram app sections">
-  {item('home','▦','Home')}{item('explore','◎','Explore')}
-  <button className="fg-navplus" onClick={()=>{window.location.href='/register';}} aria-label="Create — join FocusGram">+</button>
-  {item('network','⬡','Network')}
-  <button onClick={()=>{window.location.href='/login';}} aria-label="Profile — log in"><span className="fg-navico" aria-hidden>◉</span>Profile</button>
- </nav>);
-}
-function AppWindows(){
- const shots=useShots();
- const wrapRef=useRef(null);const [prog,setProg]=useState(0);const [phase,setPhase]=useState('before');const [pinned,setPinned]=useState(true);const [near,setNear]=useState(false);
- const N=WINDOWS.length;
- useEffect(()=>{const mq=window.matchMedia('(prefers-reduced-motion: no-preference)');
-  const update=()=>{setPinned(mq.matches);if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);
-   setProg(Math.min(1,Math.max(0,(64-r.top)/total)));
-   setPhase(r.top>64?'before':(r.bottom<window.innerHeight?'after':'during'));
-   setNear(r.top<=window.innerHeight*1.3&&r.bottom>=window.innerHeight);};
-  update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
-  return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)};},[]);
- const seg=Math.min(N-1,Math.floor(prog*N));const local=Math.min(1,Math.max(0,prog*N-seg));
- const HOLD=0.18;
- const holding=local<HOLD;
- const dispSeg=holding&&seg>0?seg-1:seg;
- const dispLocal=holding?(seg>0?1:0):Math.min(1,(local-HOLD)/(1-HOLD));
- const lockP=holding?0:Math.min(1,(local-HOLD)/0.06);
- const win=WINDOWS[dispSeg];
- const chipsRef=useRef(null);
- useEffect(()=>{const box=chipsRef.current;if(!box)return;const chip=box.children[dispSeg+1];if(!chip)return;
-  box.scrollTo({left:chip.offsetLeft-(box.clientWidth-chip.clientWidth)/2,behavior:'smooth'});},[dispSeg]);
- const goTo=(i)=>{const el=document.getElementById('fg-win-'+WINDOWS[i].id);
-  if(!pinned){if(el)el.scrollIntoView({behavior:'smooth'});return;}
-  if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();
-  const total=Math.max(0,r.height-window.innerHeight);
-  const target=window.scrollY+r.top-64+total*((i+0.30)/N);
-  window.scrollTo({top:target,behavior:'smooth'});};
- const go=(id)=>{if(id==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}
-  goTo(id==='network'?N-1:0);};
- if(!pinned)return(<section id="fg-windows" className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
-  <div className="fg-sechead" style={{padding:'72px 64px 8px'}}>
-   <p className="fg-eyebrow">Your feed, pointed at what matters.</p>
-   <h2 className="fg-h2" style={{marginTop:16,maxWidth:760}}>The Feed ends. <span style={GRADT}>Explore begins.</span></h2>
-   <div className="fg-wintabs" aria-label="Explore content">
-    <a href="/explore">Posts</a><a href="/shorts">Quick Bites</a><a href="/videos">Deep Bites</a><a href="/notes">Material</a><a href="/articles">Articles</a>
-   </div>
-  </div>
-  {WINDOWS.map((w,i)=>(<div key={w.id} id={'fg-win-'+w.id} className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',alignItems:'center',borderTop:i?`1px solid ${LINE}`:'none'}}>
-   <div className="fg-sechead" style={{gridColumn:'1 / span 7',padding:'72px 64px'}}>
-    <h2 className="fg-h2" style={{marginTop:24,maxWidth:760}}>{w.t}</h2>
-    <p className="fg-body" style={{marginTop:24,maxWidth:620}}>{w.d}</p>
-    <p style={{marginTop:32}}><a href={w.h} className="fg-btn">{w.cta}</a></p>
-   </div>
-   <div style={{gridColumn:'8 / span 5',padding:'40px 16px',display:'flex',justifyContent:'center'}}>
-    <div className="fg-winphone" style={{'--fg-phone-h':'min(760px,calc(100svh - 96px))'}}>
-     <img className="fg-winimg" src={shots?.[w.img]} alt={w.alt} loading="lazy" decoding="async" style={{transform:`translateY(-${w.crop}%)`}}/>
-     <AppNav active={w.nav} go={go}/>
-    </div>
-   </div>
-  </div>))}
- </section>);
- const panelStyle=phase==='during'||near
-  ?{position:'fixed',top:0,left:0,right:0,height:'100vh',zIndex:6,background:'#fff',overflow:'hidden',opacity:1}
-  :phase==='before'
-  ?{position:'fixed',top:0,left:0,right:0,height:'100vh',zIndex:1,overflow:'hidden',background:'#fff',opacity:0,visibility:'hidden',pointerEvents:'none'}
-  :{position:'absolute',left:0,right:0,height:'100vh',overflow:'hidden',background:'#fff',bottom:0};
- return(<section id="fg-windows" className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
-  <div ref={wrapRef} style={{height:`${N*182}vh`,position:'relative'}}>
-   {WINDOWS.map(w=>(<span key={w.id} id={'fg-win-'+w.id} aria-hidden/>))}
-   <div style={{...panelStyle,'--fg-lock':lockP}}>
-    <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
-     <div className="fg-herotext fg-wintext" style={{gridColumn:'1 / span 6',padding:'24px 48px 32px 64px',display:'flex',flexDirection:'column',justifyContent:'flex-start',minWidth:0}}>
-      {/* Combined in one section (founder 2026-12-25): Feed line, Explore
-          line, and Posts / Quick / Deep / Material / Articles pills. */}
-      <div className="fg-winhead">
-       <p className="fg-eyebrow">Your feed, pointed at what matters.</p>
-       <h2 className="fg-h2">The Feed ends. <span style={GRADT}>Explore begins.</span></h2>
-      </div>
-      <p className="fg-body" style={{marginTop:0,maxWidth:560,fontSize:16}}>{win.d}</p>
-      <div ref={chipsRef} className="fg-wintabs" role="tablist" aria-label="App windows">
-       <a href="/explore">Posts</a>
-       {WINDOWS.map((w,i)=>(<button key={w.id} role="tab" aria-current={i===dispSeg} onClick={()=>goTo(i)}>{w.k}</button>))}
-      </div>
-      <p style={{marginTop:10}}><a href={win.h} className="fg-btn" style={{height:42,padding:'0 20px',fontSize:14,borderRadius:99}}>{win.cta}</a></p>
-      <div className="fg-winprog" style={{marginTop:8,maxWidth:420}} aria-hidden>
-       <p style={{fontFamily:MONO,fontSize:10,letterSpacing:'.12em',textTransform:'uppercase',color:PURPLE,margin:'0 0 8px'}}>{dispSeg<N-1?`Keep scrolling — next, ${WINDOWS[dispSeg+1].k} ↓`:'Keep scrolling — more inside ↓'}</p>
-       <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${prog*100}%`,background:GRAD,borderRadius:99}}/></div>
-      </div>
-     </div>
-     <div className="fg-feedstage fg-winstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':dispLocal}}>
-      <div className="fg-winphone" style={{'--fg-win-p':dispLocal,transform:`translateY(${seg===0&&holding?(1-local/HOLD)*5:0}vh)`}}>
-       {WINDOWS.map((w,i)=>{
-        const p=i===dispSeg?dispLocal:(i<dispSeg?1:0);
-        const q=w.start+(1-w.start)*p;
-        return(<img key={w.id} className="fg-winimg" src={shots?.[w.img]} alt={i===dispSeg?w.alt:''} aria-hidden={i!==dispSeg} loading="lazy" decoding="async"
-         style={{opacity:i===dispSeg?1:0,transition:'opacity .3s ease',transform:`translateY(calc(-${w.crop}% - ${q} * (${100-w.crop}% - var(--fg-phone-h))))`}}/>);})}
-       <AppNav active={win.nav} go={go}/>
-      </div>
-     </div>
-    </div>
-   </div>
-  </div>
- </section>);
-}
-
 function Benefits(){
  const shots=useShots();
- return(<section className="fg-frame fg-gridbg" style={{background:'#fff'}}>
+ return(<section id="fg-inside" className="fg-frame fg-gridbg" style={{background:'#fff',scrollMarginTop:64}}>
   <div className="fg-sechead fg-splithead" style={{padding:'96px 64px 48px',maxWidth:1280,margin:'0 auto'}}><div><p className="fg-eyebrow">Inside the app</p>
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:760}}>What you see when you open FocusGram</h2></div>
   <p className="fg-body" style={{maxWidth:520}}>These are real screens from the app — not designs. You start on the Feed, open Material for a topic, and watch Quick Bites one idea at a time.</p></div>
@@ -892,7 +742,7 @@ function Footer(){
 export default function LandingRedesign(){
  return(<div className="fg" style={{minHeight:'100vh',background:'#fff',color:INK,fontFamily:'Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif',WebkitFontSmoothing:'antialiased'}}>
   <style>{CSS}</style><SiteLoader/><Nav/>
-  <main><Hero/><TryDemo/><FeedScroll/><AppWindows/><Benefits/><AppSections/><Pillars/><KnowledgeFlow/><Compare/><Audience/><Stats/><Faq/><FinalCta/></main>
+  <main><Hero/><TryDemo/><Benefits/><AppSections/><Pillars/><KnowledgeFlow/><Compare/><Audience/><Stats/><Faq/><FinalCta/></main>
   <Footer/>
  </div>);
 }
