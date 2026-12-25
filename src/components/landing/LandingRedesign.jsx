@@ -97,15 +97,15 @@ const CSS=`
 @media(prefers-reduced-motion:reduce){.fg-feedphone{animation:none}.fg-feedphone img{transform:translateY(-1.66%)}}
 .fg-winphone{--fg-phone-h:min(calc(100svh - 64px),940px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;box-shadow:0 0 calc(24px + var(--fg-win-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-win-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
 .fg-winphone .fg-winimg{position:absolute;left:0;top:0;width:100%;height:auto;display:block;will-change:transform,opacity}
-.fg-appnav{position:absolute;left:auto;right:10px;bottom:10px;z-index:6;display:flex;align-items:flex-end;justify-content:flex-end;gap:2px;background:rgba(255,255,255,.96);border:1px solid #E8E2F2;border-radius:99px;padding:6px 8px 5px;box-shadow:0 10px 28px rgba(20,24,36,.16)}
-.fg-appnav button{border:none;background:none;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:#5B6472;display:flex;flex-direction:column;align-items:center;gap:1px;padding:1px 4px}
-.fg-appnav button .fg-navico{font-size:14px;line-height:1}
+.fg-appnav{position:absolute;left:10px;right:10px;bottom:10px;z-index:6;display:flex;align-items:flex-end;justify-content:space-around;gap:2px;background:rgba(255,255,255,.96);border:1px solid #E8E2F2;border-radius:99px;padding:8px 10px 7px;box-shadow:0 10px 28px rgba(20,24,36,.16)}
+.fg-appnav button{border:none;background:none;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#5B6472;display:flex;flex-direction:column;align-items:center;gap:1px;padding:1px 4px}
+.fg-appnav button .fg-navico{font-size:20px;line-height:1}
 .fg-appnav button[aria-current="page"]{color:#2F6BFF;font-weight:700}
-.fg-appnav .fg-navplus{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#22C3EE,#3B5BFF);color:#fff;font-size:20px;align-items:center;justify-content:center;margin-top:-16px;box-shadow:0 10px 24px rgba(59,91,255,.45);padding:0}
+.fg-appnav .fg-navplus{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#22C3EE,#3B5BFF);color:#fff;font-size:28px;align-items:center;justify-content:center;margin-top:-22px;box-shadow:0 10px 24px rgba(59,91,255,.45);padding:0}
 .fg-wintabs{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:20px;padding:4px 2px;max-width:100%}.fg-wintabs::-webkit-scrollbar{display:none}.fg-wintabs button{flex:0 0 auto}
 .fg-wintabs button{height:44px;padding:0 18px;border-radius:99px;border:1px solid #E8E2F2;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#1F2430}
 .fg-wintabs button[aria-current="true"]{background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff;border-color:transparent}
-@media(max-width:1023px){.fg-winstage{position:absolute!important;inset:0;z-index:0}.fg-winphone{--fg-phone-h:calc(100svh - 64px);width:100vw;height:100%;border:none;border-radius:0}.fg-wintext{position:relative;z-index:3;align-self:start;padding:10px 16px 8px!important;justify-content:flex-start!important;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-wintext .fg-body{display:none}.fg-wintext .fg-h2{font-size:30px}.fg-wintext .fg-body{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px!important;line-height:1.4;margin-top:6px!important}.fg-wintext .fg-winprog{display:none!important}.fg-wintabs{margin-top:8px!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.fg-wintabs button{height:38px;padding:0 14px;font-size:13px;white-space:nowrap}}
+@media(max-width:1023px){.fg-winstage{position:absolute!important;inset:0;z-index:0}.fg-winphone{--fg-phone-h:100svh;width:100vw;height:100%;border:none;border-radius:0}.fg-wintext{position:relative;z-index:3;align-self:start;padding:8px 16px 6px!important;justify-content:flex-start!important;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-wintext .fg-body{display:none}.fg-wintext .fg-h2{font-size:30px}.fg-wintext .fg-body{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px!important;line-height:1.35;margin-top:0!important}.fg-wintext .fg-winprog{display:none!important}.fg-wintext .fg-btn{height:36px!important;padding:0 16px!important;font-size:13px!important}.fg-wintext p{margin-top:6px!important}.fg-wintabs{margin-top:6px!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.fg-wintabs button{height:34px;padding:0 13px;font-size:12px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){.fg-winphone .fg-winimg{transition:none!important}}
 
 `;
@@ -164,7 +164,7 @@ function Hero(){
  const feedP=seg(0.52,1);                  // scrolling starts only after full starting screen hold
  const riseP=seg(0,0.18);
  const panelStyle=!pinned?{}:phase==='during'
-  ?{position:'fixed',top:64*(1-fullP),left:0,right:0,height:`calc(100vh - ${64*(1-fullP)}px)`,zIndex:5,background:`rgba(255,251,244,${1-feedP*0.88})`,overflow:'hidden'}
+  ?{position:'fixed',top:64*(1-fullP),left:0,right:0,height:`calc(100vh - ${64*(1-fullP)}px)`,zIndex:5,background:`rgba(255,251,244,${1-feedP*0.88})`,overflow:'hidden',opacity:feedP<0.92?1:Math.max(0,1-(feedP-0.92)/0.08)}
   :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER,...(phase==='before'?{top:0}:{bottom:0})};
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,position:'relative',zIndex:2}}>
   <div ref={wrapRef} id="fg-feed-scroll" style={{height:pinned?'440vh':'auto',position:'relative'}}>
@@ -264,7 +264,6 @@ function AppWindows(){
  if(!pinned)return(<section id="fg-windows" className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   {WINDOWS.map((w,i)=>(<div key={w.id} id={'fg-win-'+w.id} className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',alignItems:'center',borderTop:i?`1px solid ${LINE}`:'none'}}>
    <div className="fg-sechead" style={{gridColumn:'1 / span 7',padding:'72px 64px'}}>
-    <p className="fg-eyebrow">Inside the app — {w.k}</p>
     <h2 className="fg-h2" style={{marginTop:24,maxWidth:760}}>{w.t}</h2>
     <p className="fg-body" style={{marginTop:24,maxWidth:620}}>{w.d}</p>
     <p style={{marginTop:32}}><a href={w.h} className="fg-btn">{w.cta}</a></p>
@@ -278,18 +277,17 @@ function AppWindows(){
   </div>))}
  </section>);
  const panelStyle=phase==='during'
-  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:5,background:`rgba(255,255,255,${1-dispLocal*0.35})`,overflow:'hidden',opacity:holding&&seg===0?0.32:1,filter:holding&&seg===0?'brightness(.78) saturate(.85)':'none',transition:'opacity .35s ease,filter .35s ease'}
+  ?{position:'fixed',top:0,left:0,right:0,height:'100vh',zIndex:5,background:`rgba(255,255,255,${1-dispLocal*0.35})`,overflow:'hidden',opacity:holding&&seg===0?0.32:1,filter:holding&&seg===0?'brightness(.78) saturate(.85)':'none',transition:'opacity .35s ease,filter .35s ease'}
   :phase==='before'
-  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:1,overflow:'hidden',background:'#fff',opacity:0.32,filter:'brightness(.78) saturate(.85)',pointerEvents:'none'}
-  :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:'#fff',bottom:0};
+  ?{position:'fixed',top:0,left:0,right:0,height:'100vh',zIndex:1,overflow:'hidden',background:'#fff',opacity:0.32,filter:'brightness(.78) saturate(.85)',pointerEvents:'none'}
+  :{position:'absolute',left:0,right:0,height:'100vh',overflow:'hidden',background:'#fff',bottom:0};
  return(<section id="fg-windows" className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div ref={wrapRef} style={{height:`${N*195}vh`,position:'relative'}}>
    {WINDOWS.map(w=>(<span key={w.id} id={'fg-win-'+w.id} aria-hidden/>))}
    <div style={{...panelStyle,'--fg-lock':lockP}}>
     <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
-     <div className="fg-herotext fg-wintext" style={{gridColumn:'1 / span 6',padding:'32px 48px 32px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0}}>
-      <p className="fg-eyebrow" style={{margin:0}}>Inside the app — {String(dispSeg+1).padStart(2,'0')} / {String(N).padStart(2,'0')} · {win.k}</p>
-      <p className="fg-body" style={{marginTop:8,maxWidth:560,fontSize:16}}>{win.d}</p>
+     <div className="fg-herotext fg-wintext" style={{gridColumn:'1 / span 6',padding:'24px 48px 32px 64px',display:'flex',flexDirection:'column',justifyContent:'flex-start',minWidth:0}}>
+      <p className="fg-body" style={{marginTop:0,maxWidth:560,fontSize:16}}>{win.d}</p>
       <div ref={chipsRef} className="fg-wintabs" role="tablist" aria-label="App windows">
        {WINDOWS.map((w,i)=>(<button key={w.id} role="tab" aria-current={i===dispSeg} onClick={()=>goTo(i)}>{w.k}</button>))}
       </div>
