@@ -282,17 +282,78 @@ const BUILDER_FACTS = [
   ['Community', 'Open Access', 'Built For Everyone'],
 ];
 const initials = (name = '') => name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase();
-export function BuildersPage() {
-  const [buildersList, setBuildersList] = useState(Array.isArray(initialBuildersData) ? initialBuildersData : []);
-  const [activeTab, setActiveTab] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
+
+/* Actual builders API: GET /api/stats/builders (Back-end backend/routes/stats.js)
+   reads team_builders and returns { builders: [{ id, name, role, teamCategory,
+   status, avatar, bio, contributions, skills, socials, display_order }] },
+   or { builders: [] } when the table is empty/unavailable. JSON columns may
+   arrive parsed or as strings, so normalize before rendering. The confirmed
+   builders.json entry is only a fallback / field filler — live API values win. */
+const parseMaybeJson = (v) => {
+  if (typeof v !== 'string') return v;
+  try { return JSON.parse(v); } catch { return v; }
+};
+const toStringArray = (v) => {
+  const parsed = parseMaybeJson(v);
+  if (!Array.isArray(parsed)) return typeof parsed === 'string' && parsed ? [parsed] : [];
+  return parsed.map((x) => (typeof x === 'string' ? x : (x?.title || x?.name || x?.skill || ''))).filter(Boolean);
+};
+const toObject = (v) => {
+  const parsed = parseMaybeJson(v);
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+};
+const builderSlug = (name = '') => name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function normalizeBuilder(raw = {}) {
+  const fallback = (initialBuildersData || []).find((x) =>
+    String(x.id).toLowerCase() === String(raw.id ?? '').toLowerCase()
+    || (raw.name && x.name.toLowerCase() === String(raw.name).toLowerCase())) || {};
+  const pick = (key, alt) => {
+    const v = raw[key] ?? (alt ? raw[alt] : undefined);
+    return v === undefined || v === null || v === '' ? fallback[key] : v;
+  };
+  const skills = toStringArray(raw.skills);
+  const contributions = toStringArray(raw.contributions);
+  return {
+    ...fallback,
+    id: fallback.id || raw.id || builderSlug(raw.name || fallback.name || ''),
+    name: pick('name') || '',
+    role: pick('role') || '',
+    teamCategory: pick('teamCategory', 'team_category') || 'engineering',
+    status: pick('status') || '',
+    avatar: pick('avatar', 'avatar_url') || '',
+    bio: pick('bio') || '',
+    skills: skills.length ? skills : toStringArray(fallback.skills),
+    contributions: contributions.length ? contributions : toStringArray(fallback.contributions),
+    socials: { ...toObject(fallback.socials), ...toObject(raw.socials) },
+    keyContributions: Array.isArray(raw.keyContributions) && raw.keyContributions.length ? raw.keyContributions : (fallback.keyContributions || []),
+    currentlyWorkingOn: Array.isArray(raw.currentlyWorkingOn) && raw.currentlyWorkingOn.length ? raw.currentlyWorkingOn : (fallback.currentlyWorkingOn || []),
+    statusBadges: Array.isArray(raw.statusBadges) && raw.statusBadges.length ? raw.statusBadges : (fallback.statusBadges || []),
+  };
+}
+function useBuilders() {
+  const [builders, setBuilders] = useState(() => (Array.isArray(initialBuildersData) ? initialBuildersData.map(normalizeBuilder) : []));
+  const [source, setSource] = useState('loading'); // loading | live | fallback
   useEffect(() => {
     let alive = true;
     api.get('/stats/builders').then((res) => {
-      if (alive && Array.isArray(res.data?.builders) && res.data.builders.length > 0) setBuildersList(res.data.builders);
-    }).catch(() => {});
+      if (!alive) return;
+      const rows = Array.isArray(res.data?.builders) ? res.data.builders : [];
+      if (rows.length > 0) {
+        setBuilders(rows.map(normalizeBuilder).filter((b) => b.name));
+        setSource('live');
+      } else {
+        setSource('fallback'); // API reachable but no published rows yet
+      }
+    }).catch(() => { if (alive) setSource('fallback'); });
     return () => { alive = false; };
   }, []);
+  return [builders, source];
+}
+
+export function BuildersPage() {
+  const [buildersList, buildersSource] = useBuilders();
+  const [activeTab, setActiveTab] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const filtered = buildersList.filter((b) => {
     const category = b.teamCategory || b.team_category || 'engineering';
     const matchesTab = activeTab === 'all' ? true
@@ -301,7 +362,7 @@ export function BuildersPage() {
     const q = searchQuery.toLowerCase();
     const matchesSearch = !q || (b.name || '').toLowerCase().includes(q) || (b.role || '').toLowerCase().includes(q)
       || (b.bio || '').toLowerCase().includes(q)
-      || (Array.isArray(b.skills) && b.skills.some((s) => s.toLowerCase().includes(q)));
+      || (Array.isArray(b.skills) && b.skills.some((sk) => String(sk).toLowerCase().includes(q)));
     return matchesTab && matchesSearch;
   });
   return (
@@ -312,6 +373,11 @@ export function BuildersPage() {
           <p className="sg-team-sub">Get to know <span>the people building FocusGram</span></p>
         </div>
         <p style={{ fontSize: 14.5, color: '#666', margin: '28px 0 0' }}>This page lists people who have confirmed their details for publication.</p>
+        {buildersSource !== 'loading' && (
+          <p style={{ fontSize: 13, color: '#8A7BA8', margin: '8px 0 0' }}>
+            {buildersSource === 'live' ? 'Live team details from FocusGram.' : 'Showing confirmed team details while the live list is unavailable.'}
+          </p>
+        )}
       </section>)}>
       <CrossBanner text={<>Looking for people sharing material and resources? Visit the <strong>Community Contributors Page</strong>.</>}
         linkLabel="View Contributors" href="/contributors" />
@@ -866,23 +932,18 @@ export function CareerPage() {
    invented fallback metrics (286 contributions, 1.2K+ impact, hackathons)
    are NOT carried over. */
 export function BuilderDetailPage({ id }) {
-  const [builders, setBuilders] = useState(Array.isArray(initialBuildersData) ? initialBuildersData : []);
+  const [builders, buildersSource] = useBuilders();
   const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    api.get('/stats/builders').then((res) => {
-      if (alive && Array.isArray(res.data?.builders) && res.data.builders.length > 0) {
-        setBuilders(res.data.builders.map((b) => {
-          const fb = (initialBuildersData || []).find((x) => x.id === b.id);
-          return { ...fb, ...b, keyContributions: b.keyContributions || fb?.keyContributions, currentlyWorkingOn: b.currentlyWorkingOn || fb?.currentlyWorkingOn, statusBadges: b.statusBadges || fb?.statusBadges };
-        }));
-      }
-    }).catch(() => {});
-    return () => { alive = false; };
-  }, []);
   const idx = builders.findIndex((b) => String(b.id).toLowerCase() === String(id).toLowerCase());
   const builder = idx >= 0 ? builders[idx] : null;
   if (!builder) {
+    if (buildersSource === 'loading') {
+      return (
+        <Shell eyebrow="Meet the builders" title="Loading profile…" sub="Fetching live team details.">
+          <Section><a className="sg-btn" href="/builders">← Back to all builders</a></Section>
+        </Shell>
+      );
+    }
     return (
       <Shell eyebrow="Meet the builders" title="Builder profile not found"
         sub="We could not find a team member matching that identifier.">
