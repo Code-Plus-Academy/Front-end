@@ -102,11 +102,14 @@ const CSS=`
 .fg-firstlines-l{left:0}
 .fg-firstlines-r{right:0;transform:scaleX(-1)}
 .fg-firstchip{position:absolute;font-family:${MONO};font-size:10px;letter-spacing:.14em;color:#6D28D9;background:rgba(255,255,255,.85);border:1px solid ${LINE};border-radius:99px;padding:4px 10px;pointer-events:none}
-.fg-firstbg{position:absolute;width:min(215px,21vw);aspect-ratio:9/16;object-fit:cover;object-position:top;border-radius:20px;opacity:.17;filter:saturate(.85);box-shadow:0 24px 50px rgba(31,36,48,.16);pointer-events:none}
+.fg-firstbg{position:absolute;width:min(175px,17vw);aspect-ratio:9/16;object-fit:cover;object-position:top;border-radius:20px;opacity:.15;filter:saturate(.85);box-shadow:0 24px 50px rgba(31,36,48,.16);pointer-events:none}
+.fg-firstnet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.5}
+.fg-firstcat{position:absolute;z-index:0;font-family:${MONO};font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5B21B6;background:rgba(255,255,255,.72);border:1px solid rgba(139,61,255,.35);border-radius:99px;padding:4px 10px;pointer-events:none;white-space:nowrap}
+.fg-firstcat::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,#22C3EE,#FF3DA6);margin-right:6px;vertical-align:1px}
 .fg-firstcopy{position:relative;z-index:1;max-width:820px;display:flex;flex-direction:column;align-items:center}
 .fg-firstcopy .fg-h1{font-size:clamp(56px,5.2vw,80px)}
 .fg-firstscroll{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-family:${MONO};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#7A6AA0;white-space:nowrap}
-@media(max-width:1023px){.fg-firstbg{width:36vw;opacity:.11}.fg-firstpage{padding:32px 22px 64px}.fg-firstcopy .fg-h1{font-size:clamp(38px,11vw,48px)}.fg-firstlines{width:52%;opacity:.55}.fg-firstchip{display:none}}
+@media(max-width:1023px){.fg-firstbg{width:30vw;opacity:.10}.fg-firstcat{font-size:8.5px;padding:3px 7px;opacity:.75}.fg-firstpage{padding:32px 22px 64px}.fg-firstcopy .fg-h1{font-size:clamp(38px,11vw,48px)}.fg-firstlines{width:52%;opacity:.55}.fg-firstchip{display:none}}
 .fg-heropanel{position:relative;height:100%;max-width:1440px;margin:0 auto}
 .fg-herobanner{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:36px 40px 24px;overflow:hidden}
 .fg-herocopy{max-width:920px;text-align:center;display:flex;flex-direction:column;align-items:center}
@@ -238,7 +241,12 @@ function Hero(){
       <span className="fg-firstchip" style={{left:'10%',top:'58%'}}>MATERIAL</span>
       <span className="fg-firstchip" style={{right:'7%',top:'40%'}}>QUICK BITES</span>
       <span className="fg-firstchip" style={{right:'10%',top:'64%'}}>PEOPLE</span>
-      {shots&&[['FEED_SHOT',{left:'4%',top:'9%',transform:'rotate(-5deg)'}],['QUICK_SHOT',{left:'9%',bottom:'-6%',transform:'rotate(4deg)'}],['EXPLORE_WIN_SHOT',{right:'4%',top:'7%',transform:'rotate(5deg)'}],['NOTES_SHOT',{right:'9%',bottom:'-6%',transform:'rotate(-4deg)'}]].map(([img,st])=>shots[img]&&<img key={img} className="fg-firstbg" src={shots[img]} alt="" aria-hidden loading="lazy" decoding="async" style={st}/>)}
+      <svg className="fg-firstnet" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden>
+       {[[130,120,300,210],[130,120,180,430],[870,110,700,200],[870,110,830,420],[180,430,360,560],[830,420,650,560],[300,210,500,120],[700,200,500,120],[360,560,500,620],[650,560,500,620],[180,430,300,210],[830,420,700,200]].map(([x1,y1,x2,y2],i)=>(<line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={i%3===0?'#8B3DFF':i%3===1?'#3B5BFF':'#FF3DA6'} strokeOpacity="0.28" strokeWidth="1.2" strokeDasharray="5 6"/>))}
+       {[[130,120],[870,110],[180,430],[830,420],[300,210],[700,200],[360,560],[650,560],[500,120],[500,620]].map(([cx,cy],i)=>(<g key={i}><circle cx={cx} cy={cy} r="17" fill="none" stroke="#8B3DFF" strokeOpacity="0.35"/><circle cx={cx} cy={cy} r="4" fill={i%2?'#FF3DA6':'#22C3EE'} fillOpacity="0.8"/></g>))}
+      </svg>
+      {shots&&[['FEED_SHOT',{left:'3%',top:'6%',transform:'rotate(-5deg)'}],['EXPLORE_WIN_SHOT',{right:'3%',top:'5%',transform:'rotate(5deg)'}],['QUICK_SHOT',{left:'6%',bottom:'-8%',transform:'rotate(4deg)'}],['DEEP_SHOT',{right:'6%',bottom:'-8%',transform:'rotate(-4deg)'}],['ARTICLES_SHOT',{left:'19%',top:'-9%',transform:'rotate(3deg)'}],['NOTES_SHOT',{right:'19%',top:'-9%',transform:'rotate(-3deg)'}]].map(([img,st])=>shots[img]&&<img key={img} className="fg-firstbg" src={shots[img]} alt="" aria-hidden loading="lazy" decoding="async" style={st}/>)}
+      {[['Posts · Feed',{left:'5%',top:'38%'}],['Biology',{left:'13%',top:'30%'}],['Tech',{left:'4%',top:'52%'}],['Quick Bites',{left:'15%',bottom:'24%'}],['Explore',{right:'5%',top:'36%'}],['Politics',{right:'13%',top:'28%'}],['Podcast',{right:'4%',top:'50%'}],['Deep Bites',{right:'15%',bottom:'24%'}],['Articles',{left:'24%',top:'12%'}],['Material',{right:'24%',top:'12%'}],['Research Papers',{right:'21%',bottom:'13%'}],['Published Papers',{left:'21%',bottom:'13%'}],['Notes',{left:'31%',bottom:'6%'}],['PDF',{right:'31%',bottom:'6%'}]].map(([label,st])=>(<span key={label} className="fg-firstcat" style={st}>{label}</span>))}
       <div className="fg-firstcopy">
        <p className="fg-eyebrow" style={{margin:0}}>FocusGram</p>
        <h1 className="fg-h1" style={{marginTop:18}}>Not Just Social. <span style={GRADT}>Social with Focus.</span></h1>
