@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { FEED_SHOT, NOTES_SHOT, QUICK_SHOT, DEEP_SHOT, ARTICLES_SHOT, MESSAGES_SHOT } from './shots';
+import { FEED_SHOT, NOTES_SHOT, QUICK_SHOT, DEEP_SHOT, ARTICLES_SHOT, MESSAGES_SHOT, LONG_FEED_SHOT } from './shots';
 
 const INK='#1F2430', PURPLE='#8B3DFF', LINE='#E8E2F2', PAPER='#FFFBF4', GRAD='linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6)', GRADT={background:GRAD,WebkitBackgroundClip:'text',backgroundClip:'text',color:'transparent'}, MONO='ui-monospace,SFMono-Regular,Menlo,monospace';
 const STEPS=[
@@ -70,6 +70,11 @@ const CSS=`
 @media(max-width:1023px){.fg-footer-cols{grid-template-columns:repeat(3,1fr)!important}.fg-footer-top{grid-template-columns:1fr!important}}
 @media(max-width:640px){.fg-footer-cols{display:none!important}.fg-footer-mobile{display:block}.fg-footer-legal{padding:20px 24px!important}}
 @media(max-width:767px){.fg-mpad{padding-left:20px!important;padding-right:20px!important}.fg-sechead{padding:64px 20px 32px!important}.fg-herotext{padding:56px 20px 40px!important}.fg-sections{grid-template-columns:minmax(0,1fr)!important}.fg-section-card{flex-direction:column!important;padding:32px 20px!important;gap:24px!important;min-width:0;border-left:none!important}.fg-section-card:not(:first-child){border-top:1px solid ${LINE}!important}.fg-section-text{width:100%;min-width:0}.fg-section-img{width:100%!important;height:340px!important}.fg-section-img img{display:block;width:100%;height:100%}}@media(max-width:560px){.fg-h1{font-size:40px}.fg-h2{font-size:34px}}
+
+.fg-feedphone{--fg-phone-h:max(420px,min(660px,calc(100svh - 150px)));width:min(360px,86vw);height:var(--fg-phone-h);margin:0 auto;border:10px solid #141824;border-radius:38px;overflow:hidden;background:#fff;box-shadow:0 30px 70px rgba(59,91,255,.22);position:relative}
+.fg-feedphone img{width:100%;height:auto;display:block;will-change:transform;transform:translateY(calc(-1.66% - var(--fg-feed-p,0) * (98.34% - var(--fg-phone-h))))}
+@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedphone{--fg-phone-h:max(300px,min(520px,calc(100svh - 380px)));width:min(320px,84vw)}.fg-heroscroll-text{padding:28px 20px 8px!important}.fg-heroscroll-text .fg-body{display:none}.fg-heroscroll-text .fg-btn,.fg-heroscroll-text .fg-btn2{height:48px;padding:0 20px}}
+@media(prefers-reduced-motion:reduce){.fg-feedphone img{transform:translateY(-1.66%)}}
 `;
 function Wordmark({light}){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><span style={{fontSize:20,fontWeight:700,letterSpacing:'-.02em',color:light?'#fff':INK}}>Focus<span style={light?{}:GRADT}>Gram</span></span></a>)}
 const MENUS=[
@@ -99,23 +104,56 @@ function Nav(){
  </header></>);
 }
 function Hero(){
- return(<section className="fg-frame fg-gridbg" style={{overflow:'hidden',background:PAPER}}>
-  <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',minHeight:720}}>
-   <div className="fg-herotext" style={{gridColumn:'1 / span 6',padding:'96px 48px 64px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0}}>
-    <p className="fg-eyebrow" style={{margin:0}}>For students across India</p>
-    <h1 className="fg-h1" style={{marginTop:28,maxWidth:680}}>Open your phone to learn. <span style={GRADT}>Stay with it.</span></h1>
-    <p className="fg-body" style={{marginTop:28,maxWidth:560}}>You came for one chapter, one concept, one note. FocusGram keeps the feed, the videos and your study circle pointed at that — so the scroll works for your goal, not against it.</p>
-    <div style={{marginTop:40,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Start learning free</a><a href="/explore" className="fg-btn2">See what students share</a></div>
-   </div>
-   <div style={{gridColumn:'7 / span 6',position:'relative',minHeight:560,overflow:'hidden',borderLeft:`1px solid ${LINE}`}}>
-    <img src={FEED_SHOT} alt="FocusGram feed — real app screen" className="fg-float" style={{position:'absolute',left:'8%',top:64,width:330,border:`1px solid ${LINE}`,borderRadius:24,boxShadow:'0 24px 60px rgba(59,91,255,.18)',display:'block'}}/>
-    <img src={NOTES_SHOT} alt="FocusGram Notes — real app screen" className="fg-float" style={{animationDelay:'-2s',position:'absolute',left:'46%',top:150,width:330,border:`1px solid ${LINE}`,borderRadius:24,boxShadow:'0 24px 60px rgba(59,91,255,.18)',display:'block'}}/>
-    <img src={QUICK_SHOT} alt="FocusGram Quick Bites — real app screen" className="fg-float" style={{animationDelay:'-4s',position:'absolute',right:-70,top:40,width:300,border:`1px solid ${LINE}`,borderRadius:24,boxShadow:'0 24px 60px rgba(59,91,255,.18)',display:'block'}}/>
+ const wrapRef=useRef(null);const [prog,setProg]=useState(0);const [phase,setPhase]=useState('before');const [pinned,setPinned]=useState(true);
+ useEffect(()=>{const mq=window.matchMedia('(prefers-reduced-motion: no-preference)');
+  const update=()=>{setPinned(mq.matches);if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);
+   setProg(Math.min(1,Math.max(0,(64-r.top)/total)));
+   setPhase(r.top>64?'before':(r.bottom<window.innerHeight?'after':'during'));};
+  update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
+  return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)};},[]);
+ const panelStyle=!pinned?{}:phase==='during'
+  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:5,background:PAPER,overflow:'hidden'}
+  :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',...(phase==='before'?{top:0}:{bottom:0})};
+ return(<section className="fg-frame fg-gridbg" style={{background:PAPER}}>
+  <div ref={wrapRef} style={{height:pinned?'300vh':'auto',position:'relative'}}>
+   <div style={panelStyle}>
+    <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
+     <div className="fg-herotext fg-heroscroll-text" style={{gridColumn:'1 / span 6',padding:'64px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0}}>
+      <p className="fg-eyebrow" style={{margin:0}}>For students across India</p>
+      <h1 className="fg-h1" style={{marginTop:24,maxWidth:680}}>Open your phone to learn. <span style={GRADT}>Stay with it.</span></h1>
+      <p className="fg-body" style={{marginTop:24,maxWidth:560}}>You came for one chapter, one concept, one note. FocusGram keeps the feed, the videos and your study circle pointed at that — so the scroll works for your goal, not against it.</p>
+      <div style={{marginTop:32,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Start learning free</a><a href="/explore" className="fg-btn2">See what students share</a></div>
+      <div style={{marginTop:36,maxWidth:420}} aria-hidden>
+       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 12px'}}>{prog>0.92?'Next screen — Explore ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
+       <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${prog*100}%`,background:GRAD,borderRadius:99}}/></div>
+      </div>
+     </div>
+     <div style={{gridColumn:'7 / span 6',display:'flex',alignItems:'center',justifyContent:'center',padding:'24px 16px',borderLeft:`1px solid ${LINE}`,minHeight:0}}>
+      <div className="fg-feedphone" style={{'--fg-feed-p':pinned?prog:0}}>
+       <img src={LONG_FEED_SHOT} alt="FocusGram Feed — real long app screenshot, scrolling as you scroll the page"/>
+      </div>
+     </div>
+    </div>
    </div>
   </div>
   <div style={{overflow:'hidden',borderTop:`1px solid ${LINE}`,background:'#fff'}} aria-label="FocusGram features">
    <div className="fg-marquee-track">
     {[0,1].map(copy=>(<div key={copy} aria-hidden={copy===1} style={{display:'flex'}}>{['NOTES','QUICK BITES','DEEP BITES','ARTICLES','STUDY CIRCLE','SEARCH','REVISION','YOUR GOAL'].map(x=>(<div key={x} style={{padding:'20px 40px',borderLeft:`1px solid ${LINE}`,fontFamily:MONO,fontSize:12,letterSpacing:'.14em',whiteSpace:'nowrap'}}>{x}&nbsp;&nbsp;<span style={GRADT}>●</span></div>))}</div>))}
+   </div>
+  </div>
+ </section>);
+}
+function ExploreStart(){
+ return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
+  <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',alignItems:'center'}}>
+   <div className="fg-sechead" style={{gridColumn:'1 / span 7',padding:'96px 64px'}}>
+    <p className="fg-eyebrow">Next screen — Explore</p>
+    <h2 className="fg-h2" style={{marginTop:24,maxWidth:760}}>The Feed ends. <span style={GRADT}>Explore begins.</span></h2>
+    <p className="fg-body" style={{marginTop:24,maxWidth:620}}>Find any chapter, subject or topic in seconds — Deep Bites, Quick Bites, notes and articles, discovered by syllabus, not by noise.</p>
+    <p style={{marginTop:36}}><a href="/explore" className="fg-btn">Explore now</a></p>
+   </div>
+   <div style={{gridColumn:'8 / span 5',padding:'48px 32px',display:'flex',justifyContent:'center'}}>
+    <img src={DEEP_SHOT} alt="FocusGram Explore — real app screen" loading="lazy" style={{width:'min(320px,84vw)',border:`1px solid ${LINE}`,borderRadius:28,boxShadow:'0 24px 60px rgba(59,91,255,.18)',display:'block'}}/>
    </div>
   </div>
  </section>);
@@ -362,7 +400,7 @@ function Footer(){
 export default function LandingRedesign(){
  return(<div className="fg" style={{minHeight:'100vh',background:'#fff',color:INK,fontFamily:'Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif',WebkitFontSmoothing:'antialiased'}}>
   <style>{CSS}</style><Nav/>
-  <main><Hero/><Benefits/><AppSections/><Pillars/><KnowledgeFlow/><Compare/><Audience/><Stats/><Faq/><FinalCta/></main>
+  <main><Hero/><ExploreStart/><Benefits/><AppSections/><Pillars/><KnowledgeFlow/><Compare/><Audience/><Stats/><Faq/><FinalCta/></main>
   <Footer/>
  </div>);
 }
