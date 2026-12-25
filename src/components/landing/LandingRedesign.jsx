@@ -11,7 +11,7 @@ function useShots(){
   const load=()=>{shotsPromise??=import('./shots').then(m=>{shotsCache=m;return m;});
    shotsPromise.then(m=>{if(live)setShots(m);});};
   const idle=typeof window.requestIdleCallback==='function';
-  const id=idle?window.requestIdleCallback(load,{timeout:1500}):setTimeout(load,400);
+  const id=idle?window.requestIdleCallback(load,{timeout:800}):setTimeout(load,200);
   return()=>{live=false;if(idle&&window.cancelIdleCallback)window.cancelIdleCallback(id);else clearTimeout(id);};
  },[]);
  return shots;
@@ -226,35 +226,34 @@ const CSS=`
 .fg-loader p{margin:0;font-family:${MONO};font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#7A6AA0}
 @media(prefers-reduced-motion:reduce){.fg-loader-icon,.fg-loader-bar i{animation:none}.fg-loader{transition:none}}
 `;
-/* Full-screen loading popup: stays until the whole site has loaded —
-   window load event, fonts, and the background screenshot chunk — then
-   fades out. A 10s safety cap means a stalled asset can never trap the
-   visitor on the loader. Scroll is locked while it is up. */
+/* Full-screen loading popup (founder 2026-12-25, optimised same day):
+   it used to wait for the window load event, fonts AND the ~1.66MB
+   screenshot chunk — and window load also waited for the 2.96MB long
+   Feed screenshot, so the loader sat for seconds and the page behind
+   it still was not ready. Now it leaves as soon as the first screen
+   is usable: DOM interactive + fonts with an 800ms race, minimum
+   500ms so it does not flash, hard cap 2.2s. Screenshots keep
+   loading in the background and fade into their cards; quality
+   untouched. Scroll is locked only while the loader is up. */
 function SiteLoader(){
- const shots=useShots();
  const [leaving,setLeaving]=useState(false);const [gone,setGone]=useState(false);
- const startRef=useRef(0);
- useEffect(()=>{startRef.current=performance.now();
+ useEffect(()=>{
   const prev=document.body.style.overflow;document.body.style.overflow='hidden';
-  /* Hard safety cap from first paint, independent of every asset. */
-  const cap=setTimeout(()=>{setLeaving(true);document.body.style.overflow='';
-   setTimeout(()=>setGone(true),480);},10000);
-  return()=>{clearTimeout(cap);document.body.style.overflow=prev;};},[]);
- useEffect(()=>{if(!shots)return;let live=true;let fadeT;
-  const pageLoaded=document.readyState==='complete'
+  const start=performance.now();let done=false;let fadeT;
+  const leave=()=>{if(done)return;done=true;
+   const wait=Math.max(0,500-(performance.now()-start));
+   fadeT=setTimeout(()=>{setLeaving(true);document.body.style.overflow='';
+    setTimeout(()=>setGone(true),480);},wait);};
+  const domReady=document.readyState!=='loading'
    ?Promise.resolve()
-   :new Promise(res=>window.addEventListener('load',res,{once:true}));
-  const fontsReady=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
-  const safety=new Promise(res=>setTimeout(res,10000));
-  Promise.race([Promise.all([pageLoaded,fontsReady]),safety]).then(()=>{
-   if(!live)return;
-   const wait=Math.max(0,700-(performance.now()-startRef.current));
-   fadeT=setTimeout(()=>{if(!live)return;setLeaving(true);
-    document.body.style.overflow='';
-    setTimeout(()=>{if(live)setGone(true);},480);},wait);
-  });
-  return()=>{live=false;clearTimeout(fadeT);};
- },[shots]);
+   :new Promise(res=>document.addEventListener('DOMContentLoaded',res,{once:true}));
+  const fontsReady=(document.fonts&&document.fonts.ready)
+   ?Promise.race([document.fonts.ready,new Promise(res=>setTimeout(res,800))])
+   :Promise.resolve();
+  Promise.all([domReady,fontsReady]).then(leave);
+  const cap=setTimeout(leave,2200);
+  return()=>{clearTimeout(cap);clearTimeout(fadeT);document.body.style.overflow=prev;};
+ },[]);
  if(gone)return null;
  return(<div className="fg-loader" data-leaving={leaving} role="status" aria-live="polite" aria-label="Loading FocusGram">
   <img className="fg-loader-icon" src="/focusgram_logo.webp" alt="" width={96} height={96}/>
@@ -436,7 +435,7 @@ function FeedScroll(){
      </div>
      <div className="fg-feedstage fg-feedstage-d" style={{'--fg-feed-p':feedP,opacity:introIn,transform:`translateY(${(1-introIn)*18}vh)`}}>
       <div className="fg-feedphone" style={{'--fg-feed-p':feedP}}>
-       <img src={LONG_FEED_SHOT} fetchPriority="low" decoding="async" alt="FocusGram Feed — real long app screenshot, scrolling as you scroll the page"/>
+       <img src={LONG_FEED_SHOT} loading="lazy" fetchPriority="low" decoding="async" alt="FocusGram Feed — real long app screenshot, scrolling as you scroll the page"/>
       </div>
      </div>
     </div>
@@ -475,7 +474,13 @@ function TryDemo(){
  const tabRef=useRef(1);const switchedRef=useRef(new Set());
  useEffect(()=>{tabRef.current=tab},[tab]);
  const [label]=TRY_TABS[tab];
- useEffect(()=>{if(!open)return;const t=setTimeout(()=>setVisited(v=>v.includes(3)?v:[...v,3]),1800);return()=>clearTimeout(t)},[open]);
+ /* Deep Bites preloads only after Explore has loaded, so it never
+    steals bandwidth from the first live page. */
+ useEffect(()=>{if(!open||!loaded.includes(1))return;const t=setTimeout(()=>setVisited(v=>v.includes(3)?v:[...v,3]),600);return()=>clearTimeout(t)},[open,loaded]);
+ /* Warm the Explore document on intent (hover/touch/focus on the Try
+    button) so the popup's first live page starts faster. */
+ const warm=()=>{if(document.querySelector('link[data-fg-warm]'))return;
+  const l=document.createElement('link');l.rel='prefetch';l.href='/explore';l.dataset.fgWarm='1';document.head.appendChild(l);};
  /* Popup window: lock page scroll while the demo popup is open. */
  useEffect(()=>{if(!open)return;const prev=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=prev}},[open]);
  /* Content finished -> switch before the footer (founder 2026-12-25):
@@ -495,7 +500,7 @@ function TryDemo(){
   <div className="fg-trygrid">
    <div>
     <h2 className="fg-h2" style={{maxWidth:760,fontSize:'clamp(52px,7vw,88px)'}}><span style={GRADT}>Try FocusGram</span></h2>
-    <p style={{marginTop:32}}><button type="button" className="fg-btn" style={{cursor:'pointer',fontSize:18,height:56,padding:'0 34px'}} onClick={()=>setOpen(true)}>Try FocusGram</button></p>
+    <p style={{marginTop:32}}><button type="button" className="fg-btn" style={{cursor:'pointer',fontSize:18,height:56,padding:'0 34px'}} onClick={()=>setOpen(true)} onPointerEnter={warm} onTouchStart={warm} onFocus={warm}>Try FocusGram</button></p>
    </div>
   </div>
   {open&&<div className="fg-trypopup" role="dialog" aria-modal="true" aria-label="Try FocusGram live demo">
@@ -761,7 +766,7 @@ function KnowledgeFlow(){
       </div>
       <div style={{position:'relative',height:'min(62vh,600px)',minHeight:440,border:`1px solid ${LINE}`,borderRadius:20,background:'#fff',overflow:'hidden',boxShadow:'0 20px 50px rgba(139,61,255,.12)'}}>
        <div key={s.k} className="fg-step-anim" style={{position:'absolute',inset:0,opacity:1}}>
-        <img src={shots?.[s.img]} alt={`FocusGram app screen — ${s.k}`} style={{position:'absolute',right:0,top:0,height:'100%',width:'58%',objectFit:'cover',objectPosition:'top',display:'block'}}/>
+        <img src={shots?.[s.img]} alt={`FocusGram app screen — ${s.k}`} loading="lazy" decoding="async" style={{position:'absolute',right:0,top:0,height:'100%',width:'58%',objectFit:'cover',objectPosition:'top',display:'block'}}/>
         <div style={{position:'absolute',left:32,top:32,background:'#fff',border:`1px solid ${LINE}`,borderRadius:16,padding:'20px 24px',boxShadow:'0 12px 32px rgba(31,36,48,.10)',maxWidth:300}}>
          <p className="fg-eyebrow" style={{color:PURPLE,margin:0}}>0{step+1} — {s.k}</p>
          <p style={{fontSize:22,fontWeight:600,lineHeight:1.25,margin:'10px 0 0'}}>{s.t}</p>
