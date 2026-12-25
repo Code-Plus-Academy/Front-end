@@ -114,20 +114,47 @@ const POPULAR=[
  ['Where are the terms and privacy policy?','/legal'],['How do I contact support?','/support'],
 ];
 export function HelpCentre(){
- const [q,setQ]=useState('');
+ const [q,setQ]=useState(''); const [focus,setFocus]=useState(false);
  const cats=useMemo(()=>CATS.filter(c=>(c[0]+' '+c[1]+' '+c[3]).toLowerCase().includes(q.trim().toLowerCase())),[q]);
+ const suggestions=useMemo(()=>{const t=q.trim().toLowerCase(); if(!t) return POPULAR;
+   return [...CATS.map(c=>[c[0],c[2]]),...POPULAR].filter(([x])=>x.toLowerCase().includes(t)).slice(0,6);},[q]);
  return(<Shell eyebrow="Help Centre" title="Hi, how can we help?" sub="Search first. Most answers live here — browse by topic, and if you still need a human, support is one tap away.">
-  <section className="hl-pad" style={{padding:'48px 64px'}}>
-   <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search help — try “notes”, “upload”, “privacy”…" aria-label="Search help"
-    style={{width:'100%',maxWidth:760,height:60,padding:'0 24px',fontSize:17,border:`1px solid ${LINE}`,borderRadius:16,background:'#fff',outlineColor:'#8B3DFF'}}/>
-   <div className="hl-cols" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:20,marginTop:40}}>
-    {cats.map(([t,d,href])=>(<a key={t} className="hl-card" href={href}>
-      <p className="hl-eyebrow">Topic</p>
-      <h2 style={{fontSize:24,letterSpacing:'-.02em',margin:'12px 0 8px'}}>{t}</h2>
-      <p style={{fontSize:15,lineHeight:1.6,color:'#444',margin:0}}>{d}</p>
-      <p style={{marginTop:18,fontWeight:700,color:'#6D28D9'}}>Open →</p></a>))}
+  <section className="hl-pad" style={{padding:'0 64px 72px'}}>
+   {/* Polygon support visual: search hero + autocomplete overlay dropdown */}
+   <div style={{position:'relative',maxWidth:820,margin:'-8px auto 0'}}>
+    <input value={q} onChange={e=>setQ(e.target.value)} onFocus={()=>setFocus(true)} onBlur={()=>setTimeout(()=>setFocus(false),150)}
+     placeholder="Search help — try “notes”, “upload”, “privacy”…" aria-label="Search help" role="combobox" aria-expanded={focus}
+     style={{width:'100%',height:64,padding:'0 28px',fontSize:17,border:`1px solid ${LINE}`,borderRadius:18,background:'#fff',outlineColor:'#8B3DFF',boxShadow:'0 18px 44px rgba(139,61,255,.14)'}}/>
+    {focus&&suggestions.length>0&&(<div role="listbox" style={{position:'absolute',top:72,left:0,right:0,zIndex:20,background:'#fff',border:`1px solid ${LINE}`,borderRadius:16,boxShadow:'0 24px 56px rgba(31,36,48,.16)',overflow:'hidden'}}>
+     <p className="hl-eyebrow" style={{padding:'16px 22px 6px',margin:0}}>{q.trim()?'Suggestions':'Popular searches'}</p>
+     {suggestions.map(([t,href])=>(<a key={t+href} role="option" href={href} style={{display:'flex',justifyContent:'space-between',padding:'13px 22px',fontSize:16,borderTop:`1px solid ${LINE}`}}><span>{t}</span><span aria-hidden>→</span></a>))}
+    </div>)}
    </div>
-   {cats.length===0&&<p style={{fontSize:17,marginTop:32}}>No topic matches “{q}”. Try another word, or <a href="/support" style={{color:'#6D28D9',fontWeight:700}}>contact support</a>.</p>}
+   {/* Browse card overlapping hero, 2-column categories */}
+   <div style={{background:'#fff',border:`1px solid ${LINE}`,borderRadius:22,padding:'36px',marginTop:44,boxShadow:'0 16px 44px rgba(31,36,48,.07)'}}>
+    <p className="hl-eyebrow">Browse articles</p>
+    <h2 style={{fontSize:30,letterSpacing:'-.02em',margin:'10px 0 24px'}}>Browse by topic</h2>
+    <div className="hl-cols" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'8px 40px'}}>
+     {cats.map(([t,d,href])=>(<a key={t} href={href} style={{display:'flex',gap:16,padding:'18px 4px',borderBottom:`1px solid ${LINE}`}}>
+       <span aria-hidden style={{flex:'0 0 44px',height:44,borderRadius:13,background:GRAD,color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:800}}>{t[0]}</span>
+       <span><strong style={{fontSize:18,letterSpacing:'-.01em'}}>{t}</strong>
+       <span style={{display:'block',fontSize:14,lineHeight:1.55,color:'#555',marginTop:4}}>{d}</span></span>
+       <span aria-hidden style={{marginLeft:'auto',color:'#6D28D9',fontWeight:700}}>→</span></a>))}
+    </div>
+    {cats.length===0&&<p style={{fontSize:17}}>No topic matches “{q}”. Try another word, or <a href="/support" style={{color:'#6D28D9',fontWeight:700}}>contact support</a>.</p>}
+   </div>
+   {/* Knowledge-base folder grids: count, 3 links, View all */}
+   <h2 style={{fontSize:32,letterSpacing:'-.02em',margin:'64px 0 24px'}}>Knowledge base</h2>
+   <div className="hl-cols" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:20}}>
+    {CATS.map(([t,d,href],i)=>{const links=[POPULAR[i%POPULAR.length],POPULAR[(i+2)%POPULAR.length],POPULAR[(i+4)%POPULAR.length]];
+     return(<div key={t} className="hl-card" style={{cursor:'default'}}>
+      <p className="hl-eyebrow">Folder · {links.length} articles</p>
+      <h3 style={{fontSize:22,letterSpacing:'-.02em',margin:'12px 0 6px'}}>{t}</h3>
+      <p style={{fontSize:14,lineHeight:1.55,color:'#555',margin:'0 0 14px'}}>{d}</p>
+      {links.map(([lt,lh])=>(<a key={lt} href={lh} style={{display:'flex',justifyContent:'space-between',padding:'9px 0',borderTop:`1px solid ${LINE}`,fontSize:14}}><span>{lt}</span><span aria-hidden>→</span></a>))}
+      <a href={href} style={{display:'inline-block',marginTop:16,fontWeight:700,color:'#6D28D9'}}>View all →</a>
+     </div>);})}
+   </div>
    <h2 style={{fontSize:32,letterSpacing:'-.02em',margin:'64px 0 8px'}}>Most popular</h2>
    <div className="hl-rail" style={{maxWidth:820}}>
     {POPULAR.map(([t,href])=>(<a key={t} href={href}><span>{t}</span><span aria-hidden>→</span></a>))}
@@ -169,6 +196,25 @@ export function LegalHub(){
  </Shell>);
 }
 
+
+function HelpfulForm(){
+ const [vote,setVote]=useState(''); const [sent,setSent]=useState(false);
+ return(<div style={{marginTop:48,background:'#fff',border:`1px solid ${LINE}`,borderRadius:18,padding:'28px'}}>
+  <h2 style={{fontSize:22,letterSpacing:'-.02em',margin:'0 0 6px'}}>Was this helpful?</h2>
+  <p style={{fontSize:14,color:'#555',margin:0}}>Tell us in one line — it goes to support with your note.</p>
+  {sent?<p style={{fontSize:16,marginTop:18}}>Thanks — opening support so a human can follow up. <a href="/support" style={{color:'#6D28D9',fontWeight:700}}>Contact support →</a></p>:
+  <form action="/support" method="get" onSubmit={()=>setSent(true)} style={{maxWidth:640,margin:'20px auto 0'}}>
+   <div style={{display:'flex',gap:10,marginBottom:16}}>
+    {['Yes','Not yet'].map(v=>(<button key={v} type="button" onClick={()=>setVote(v)} aria-pressed={vote===v}
+      style={{padding:'12px 26px',borderRadius:99,cursor:'pointer',fontWeight:700,border:`1px solid ${vote===v?'#8B3DFF':LINE}`,background:vote===v?GRAD:'#fff',color:vote===v?'#fff':INK}}>{v}</button>))}
+   </div>
+   <label htmlFor="hl-feedback" style={{fontFamily:MONO,fontSize:12,letterSpacing:'.1em',textTransform:'uppercase',color:'#555',display:'block',marginBottom:6}}>Your note</label>
+   <textarea id="hl-feedback" name="q" rows={3} placeholder="What were you trying to do?" style={{width:'100%',border:`1px solid ${LINE}`,borderRadius:12,padding:'12px 14px',fontSize:16,boxSizing:'border-box'}}/>
+   <input type="hidden" name="helpful" value={vote}/>
+   <button type="submit" style={{marginTop:16,padding:'14px 30px',border:0,borderRadius:14,background:GRAD,color:'#fff',fontWeight:700,cursor:'pointer'}}>Send to support</button>
+  </form>}
+ </div>);
+}
 const DOC_CSS=`
 .hl-doc{color:${INK}}
 .hl-doc h1{font-size:44px!important;line-height:1.08!important;letter-spacing:-.03em;font-weight:600!important}
@@ -179,6 +225,9 @@ const DOC_CSS=`
 .hl-doc a{color:#6D28D9!important;font-weight:600}
 .hl-doc input,.hl-doc select,.hl-doc textarea{border-radius:12px!important;border:1px solid ${LINE}!important;padding:12px 14px!important;background:#fff!important;color:${INK}!important}
 .hl-doc button{border-radius:12px!important}
+.hl-doc select{appearance:none;-webkit-appearance:none;padding-right:44px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236D28D9' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 16px center!important;cursor:pointer}
+.hl-doc input:focus,.hl-doc select:focus,.hl-doc textarea:focus{outline:2px solid #8B3DFF;outline-offset:1px;border-color:#8B3DFF!important}
+.hl-doc form{max-width:640px;margin-left:auto;margin-right:auto}.hl-doc label{display:block;margin-bottom:6px;font-family:${MONO};font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#555}
 .hl-numbered{counter-reset:sec}.hl-numbered h2{counter-increment:sec}.hl-numbered h2::before{content:counter(sec)'. '}
 @media(max-width:900px){.hl-doc h1{font-size:34px!important}.hl-doc .card{padding:22px!important}}
 `;
@@ -203,6 +252,7 @@ export function DocPage({eyebrow,title,summary,updated,active,numbered,children}
      {updated&&<p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:'#7A6AA0',margin:'16px 0 0'}}>Last updated : {updated}</p>}
     </div>
     <div className={"hl-doc"+(numbered?" hl-numbered":"")}>{children}</div>
+    <HelpfulForm/>
    </div>
   </section>
  </Shell>);

@@ -1,7 +1,6 @@
-import React from 'react';
-import { Partners } from '../../src/views/Static';
-import { AppLayout } from '../../src/components/layout/RouteWrappers';
+import { PartnersPage } from '@/src/components/static/StaticGroupA';
 
+// Metadata preserved verbatim from the branch page.jsx.
 export const metadata = {
   title: 'Collaborate | FocusGram',
   description: 'Interested in collaborating with FocusGram on student learning? Tell us about your idea.',
@@ -16,9 +15,5 @@ export const metadata = {
 };
 
 export default function Page() {
-  return (
-    <AppLayout>
-      <Partners />
-    </AppLayout>
-  );
+  return <PartnersPage />;
 }

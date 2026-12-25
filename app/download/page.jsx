@@ -1,4 +1,4 @@
-import FocusGramDownloadPage from '@/src/components/focusgram_download_page';
+import { DownloadPageB } from '@/src/components/static/StaticGroupB';
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.codeplusacademy.in';
 const canonicalUrl = new URL('/download', baseUrl).toString();
@@ -107,7 +107,7 @@ export default function DownloadPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeStructuredData }}
       />
-      <FocusGramDownloadPage />
+      <DownloadPageB />
     </>
   );
 }

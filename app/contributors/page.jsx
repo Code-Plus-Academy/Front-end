@@ -1,7 +1,6 @@
-import React from 'react';
-import { Contributors } from '../../src/views/Static';
-import { AppLayout } from '../../src/components/layout/RouteWrappers';
+import { ContributorsPage } from '@/src/components/static/StaticGroupA';
 
+// Metadata preserved verbatim from the branch page.jsx.
 export const metadata = {
   title: 'Contributors | FocusGram',
   description: 'Recognizing the students and campus leads across the community.',
@@ -16,9 +15,5 @@ export const metadata = {
 };
 
 export default function Page() {
-  return (
-    <AppLayout>
-      <Contributors />
-    </AppLayout>
-  );
+  return <ContributorsPage />;
 }

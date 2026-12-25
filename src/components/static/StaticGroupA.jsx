@@ -1,0 +1,797 @@
+'use client';
+import { useEffect, useMemo, useState } from 'react';
+import api from '@/src/api/axios';
+import toast from 'react-hot-toast';
+import { recordConsivaFormConsent } from '@/src/utils/consivaConsent';
+import { useAuth } from '@/src/context/AuthContext';
+import initialBuildersData from '@/src/data/builders.json';
+
+// Static pages group A — Polygon-style redesign (PR #96 preview, local only).
+// Content/links/APIs preserved from branch feat/landing-redesign-polygon-level
+// (f39dda5): src/views/{AboutUs,Builders,Contributors,Partners}.jsx,
+// app/career/page.jsx, src/data/builders.json. No invented people, metrics or
+// claims. Creator Studio and hiring are described honestly as early/basic.
+// HelpLegal.jsx does not export its Shell, so the header/footer below copy its
+// structure (same footer columns/social) instead of editing that file.
+const INK = '#1F2430', LINE = '#E8E2F2', PAPER = '#FFFBF4';
+const MONO = 'ui-monospace,SFMono-Regular,Menlo,monospace';
+const GRAD = 'linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6)';
+const CSS = `
+.sg *{box-sizing:border-box}.sg a{text-decoration:none;color:inherit}
+.sg-frame{max-width:1440px;margin:0 auto;border-left:1px solid ${LINE};border-right:1px solid ${LINE}}
+.sg-gridbg{background-image:linear-gradient(to right,rgba(31,36,48,.075) 1px,transparent 1px),linear-gradient(to bottom,rgba(31,36,48,.04) 1px,transparent 1px);background-size:calc(100%/12) 100%,100% 96px}
+.sg-eyebrow{font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#7A6AA0}
+.sg-h1{font-size:64px;line-height:1.04;letter-spacing:-.03em;font-weight:600;margin:0}
+.sg-h2{font-size:34px;letter-spacing:-.02em;font-weight:600;margin:0}
+.sg-card{display:block;background:#fff;border:1px solid ${LINE};border-radius:18px;padding:28px;transition:all .2s ease}
+a.sg-card:hover{border-color:#C9B8F2;transform:translateY(-3px);box-shadow:0 16px 40px rgba(139,61,255,.12)}
+.sg-cols{display:grid;gap:20px}.sg-3{grid-template-columns:repeat(3,1fr)}.sg-4{grid-template-columns:repeat(4,1fr)}.sg-2{grid-template-columns:repeat(2,1fr)}
+.sg-pill{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border:1px solid ${LINE};border-radius:99px;background:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;color:${INK}}
+.sg-pill[aria-pressed="true"]{background:${GRAD};color:#fff;border-color:transparent}
+.sg-chip{display:inline-block;padding:5px 12px;border:1px solid ${LINE};border-radius:99px;font-size:12.5px;background:#fff;margin:0 6px 6px 0}
+.sg-input,.sg-select,.sg-textarea{width:100%;padding:14px 18px;border:1px solid ${LINE};border-radius:14px;font-size:16px;background:#fff;color:${INK};font-family:inherit}
+.sg-select{appearance:none;-webkit-appearance:none;padding-right:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236D28D9' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center;cursor:pointer}
+.sg-input:focus,.sg-select:focus,.sg-textarea:focus{outline:2px solid #8B3DFF;outline-offset:1px;border-color:#8B3DFF}
+.sg-label{display:block;font-family:${MONO};font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#555;margin-bottom:8px}
+.sg-btn{display:inline-block;padding:15px 30px;border-radius:16px;background:${GRAD};color:#fff!important;font-weight:700;border:0;cursor:pointer;font-size:16px;font-family:inherit}
+.sg-btn-ghost{display:inline-block;padding:15px 30px;border-radius:16px;border:1px solid ${LINE};background:#fff;font-weight:700;color:#6D28D9!important}
+.sg-acc{border-bottom:1px solid ${LINE}}.sg-acc>button{width:100%;display:flex;justify-content:space-between;gap:16px;padding:20px 4px;background:none;border:0;font:inherit;font-weight:700;cursor:pointer;text-align:left;color:${INK}}
+.sg-footlink{display:block;padding:7px 0;font-size:15px;color:#333;transition:all .15s}.sg-footlink:hover{color:#6D28D9;transform:translateX(4px)}
+.sg-footer-mobile{display:none}
+@media(max-width:1023px){.sg-footer-cols{grid-template-columns:repeat(3,1fr)!important}.sg-footer-top{grid-template-columns:1fr!important}.sg-4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.sg-h1{font-size:40px}.sg-h2{font-size:28px}.sg-3,.sg-2{grid-template-columns:1fr}.sg-pad{padding-left:20px!important;padding-right:20px!important}.sg-nav{display:none!important}}
+@media(max-width:640px){.sg-4{grid-template-columns:1fr}.sg-footer-cols{display:none!important}.sg-footer-mobile{display:block}}
+`;
+
+const FOOT_COLS = [
+  ['Product', [['Feed', '/feed'], ['Explore', '/explore'], ['Quick Bites', '/shorts'], ['Deep Bites', '/videos'], ['Notes', '/notes'], ['Articles', '/articles']]],
+  ['Learn', [['Notes library', '/notes'], ['Explore topics', '/explore'], ['Search', '/search'], ['Study Circle', '/network'], ['FAQ', '/faq']]],
+  ['Create / Studio', [['Creator Studio', '/creator'], ['Share your notes', '/register'], ['Download the app', '/download'], ['Start learning free', '/register']]],
+  ['Learn & Support', [['Help Centre', '/help'], ['FAQ', '/faq'], ['Contact support', '/support'], ['Download help', '/download']]],
+  ['Company', [['About FocusGram', '/about'], ['Instagram — @_focusgram', 'https://www.instagram.com/_focusgram'], ['Creator Studio', '/creator'], ['Download', '/download']]],
+  ['Legal', [['Legal hub', '/legal'], ['Terms', '/terms'], ['Privacy', '/privacy'], ['Cookie policy', '/cookie-policy'], ['Copyright', '/copyright-policy'], ['Grievance Officer', '/legal/grievance-officer']]],
+];
+
+function SiteFooter() {
+  const [open, setOpen] = useState(0);
+  return (
+    <footer style={{ background: '#fff', borderTop: `1px solid ${LINE}` }}>
+      <div className="sg-gridbg" style={{ backgroundColor: '#fff' }}>
+        <div className="sg-footer-top" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', borderBottom: `1px solid ${LINE}` }}>
+          <div className="sg-pad" style={{ padding: '64px 48px' }}>
+            <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><img src="/focusgram_logo.webp" alt="" width={38} height={38} style={{ borderRadius: 11 }} /><span style={{ fontSize: 22, fontWeight: 700 }}>FocusGram</span></a>
+            <p style={{ fontSize: 16, lineHeight: 1.65, color: '#333', maxWidth: 380, marginTop: 20 }}>Not Just Social. Social with Focus. Built for students who came to grow — notes, concepts and a study circle pointing the same way.</p>
+            <p style={{ marginTop: 24, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <a href="https://www.instagram.com/_focusgram" style={{ display: 'inline-flex', alignItems: 'center', height: 44, padding: '0 20px', border: `1px solid ${LINE}`, borderRadius: 99, fontFamily: MONO, fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', background: '#fff' }}>Instagram — @_focusgram</a>
+              <a href="/download" style={{ display: 'inline-flex', alignItems: 'center', height: 44, padding: '0 20px', border: `1px solid ${LINE}`, borderRadius: 99, fontFamily: MONO, fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', background: '#fff' }}>Get the app</a>
+            </p>
+          </div>
+          <div className="sg-pad" style={{ padding: '64px 48px', borderLeft: `1px solid ${LINE}` }}>
+            <p className="sg-eyebrow">Start today</p>
+            <p style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-.02em', margin: '16px 0 0' }}>Your next scroll can point somewhere.</p>
+            <form action="/register" method="get" style={{ display: 'flex', gap: 10, marginTop: 24, flexWrap: 'wrap' }}>
+              <input type="email" name="email" placeholder="Your email" aria-label="Your email" style={{ flex: '1 1 220px', height: 54, padding: '0 20px', border: `1px solid ${LINE}`, borderRadius: 16, fontSize: 16, background: '#fff', color: INK }} />
+              <button type="submit" style={{ height: 54, cursor: 'pointer', padding: '0 28px', border: 0, borderRadius: 16, background: GRAD, color: '#fff', fontWeight: 700 }}>Start learning free</button>
+            </form>
+            <p style={{ fontSize: 13, color: '#666', marginTop: 14 }}>Free to start. Your content stays yours.</p>
+          </div>
+        </div>
+        <div className="sg-footer-cols" style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', borderBottom: `1px solid ${LINE}` }}>
+          {FOOT_COLS.map(([title, links], i) => (
+            <nav key={title} aria-label={title} style={{ padding: '48px 28px 56px', borderLeft: i ? `1px solid ${LINE}` : 'none' }}>
+              <p className="sg-eyebrow">{title}</p>
+              <ul style={{ listStyle: 'none', padding: 0, margin: '20px 0 0' }}>{links.map(([l, h]) => (<li key={l + h}><a className="sg-footlink" href={h}>{l}</a></li>))}</ul>
+            </nav>
+          ))}
+        </div>
+        <div className="sg-footer-mobile">
+          {FOOT_COLS.map(([title, links], i) => (
+            <div key={title} className="sg-acc">
+              <button aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)} style={{ padding: '20px 24px' }}>{title}<span aria-hidden>{open === i ? '−' : '+'}</span></button>
+              {open === i && <ul style={{ listStyle: 'none', padding: '0 24px 20px', margin: 0 }}>{links.map(([l, h]) => (<li key={l + h}><a className="sg-footlink" href={h} style={{ fontSize: 16, padding: '10px 0' }}>{l}</a></li>))}</ul>}
+            </div>
+          ))}
+        </div>
+        <div className="sg-pad" style={{ display: 'flex', flexWrap: 'wrap', gap: 16, justifyContent: 'space-between', padding: '24px 48px', fontFamily: MONO, fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: '#555' }}>
+          <span>© {new Date().getFullYear()} FocusGram</span><span>FOCUS · BUILD · CONNECT</span>
+          <span><a href="/legal">Legal</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/terms">Terms</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/privacy">Privacy</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/cookie-policy">Cookies</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/help">Help</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="/support">Support</a></span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+const NAV = [['About', '/about'], ['Builders', '/builders'], ['Contributors', '/contributors'], ['Collaborate', '/partners'], ['Resources', '/resources'], ['Career', '/career']];
+function Shell({ eyebrow, title, sub, children }) {
+  return (
+    <div className="sg" style={{ background: PAPER, color: INK, fontFamily: 'Inter,system-ui,sans-serif' }}>
+      <style>{CSS}</style>
+      <div className="sg-frame">
+        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: 64, padding: '0 24px', borderBottom: `1px solid ${LINE}`, background: '#fff' }}>
+          <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{ borderRadius: 10 }} /><span style={{ fontSize: 20, fontWeight: 700 }}>FocusGram</span></a>
+          <nav className="sg-nav" style={{ display: 'flex', gap: 24, fontFamily: MONO, fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase' }}>
+            {NAV.map(([l, h]) => <a key={h} href={h}>{l}</a>)}
+          </nav>
+        </header>
+        <section className="sg-gridbg sg-pad" style={{ padding: '80px 64px 56px', borderBottom: `1px solid ${LINE}` }}>
+          <p className="sg-eyebrow">{eyebrow}</p>
+          <h1 className="sg-h1" style={{ marginTop: 16 }}>{title}</h1>
+          <p style={{ fontSize: 18, lineHeight: 1.6, maxWidth: 680, marginTop: 20 }}>{sub}</p>
+        </section>
+        {children}
+        <SiteFooter />
+      </div>
+    </div>
+  );
+}
+function Section({ eyebrow, title, children, style }) {
+  return (
+    <section className="sg-pad" style={{ padding: '56px 64px', ...style }}>
+      {eyebrow && <p className="sg-eyebrow">{eyebrow}</p>}
+      {title && <h2 className="sg-h2" style={{ margin: '12px 0 28px' }}>{title}</h2>}
+      {children}
+    </section>
+  );
+}
+function Accordion({ items }) {
+  const [open, setOpen] = useState(0);
+  return (
+    <div style={{ background: '#fff', border: `1px solid ${LINE}`, borderRadius: 18, padding: '4px 28px' }}>
+      {items.map(([q, a], i) => (
+        <div key={q} className="sg-acc" style={i === items.length - 1 ? { borderBottom: 0 } : undefined}>
+          <button aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}><span>{q}</span><span aria-hidden>{open === i ? '−' : '+'}</span></button>
+          {open === i && <p style={{ fontSize: 16, lineHeight: 1.7, color: '#444', margin: '0 0 20px', maxWidth: 760 }}>{a}</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+function CrossBanner({ text, linkLabel, href }) {
+  return (
+    <div className="sg-pad" style={{ padding: '28px 64px 0' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'center', background: '#fff', border: `1px solid ${LINE}`, borderRadius: 16, padding: '18px 24px' }}>
+        <span style={{ fontSize: 15 }}>{text}</span>
+        <a href={href} style={{ fontWeight: 700, color: '#6D28D9' }}>{linkLabel} →</a>
+      </div>
+    </div>
+  );
+}
+function CtaBand({ title, sub, primary, secondary }) {
+  return (
+    <div style={{ borderRadius: 20, padding: 40, background: GRAD, color: '#fff', display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'space-between', alignItems: 'center' }}>
+      <div><h2 style={{ fontSize: 30, margin: 0, letterSpacing: '-.02em' }}>{title}</h2>
+        <p style={{ margin: '10px 0 0', fontSize: 16, lineHeight: 1.6, maxWidth: 560 }}>{sub}</p></div>
+      <p style={{ display: 'flex', gap: 12, flexWrap: 'wrap', margin: 0 }}>
+        {primary && <a href={primary[1]} style={{ background: '#fff', color: '#6D28D9', fontWeight: 800, padding: '16px 30px', borderRadius: 16 }}>{primary[0]}</a>}
+        {secondary && <a href={secondary[1]} style={{ border: '1px solid rgba(255,255,255,.7)', color: '#fff', fontWeight: 700, padding: '16px 30px', borderRadius: 16 }}>{secondary[0]}</a>}
+      </p>
+    </div>
+  );
+}
+
+/* ---------------- About (src/views/AboutUs.jsx) ---------------- */
+const ABOUT_FORMATS = [
+  ['Quick Bites', 'Short', 'One concept'], ['Deep Bites', 'Long', 'Go deeper'],
+  ['Notes', 'Revise', 'PDF & study material'], ['Articles', 'Read', 'Step by step'],
+];
+const ABOUT_PILLARS = [
+  ['Notes', 'Notes for revision', 'Lecture notes, PYQs and study material shared by students, organised so you can find and revisit them.', '/notes'],
+  ['Creator Studio', 'Creator Studio (early)', 'A basic studio, still being built, to upload videos, articles and notes.', '/creator'],
+  ['Articles', 'Articles that teach', 'Longer reads that explain a topic step by step, written by creators and students.', '/explore'],
+  ['Feed & Messages', 'Your study circle', 'A feed and messages built around people and topics you chose, so learning stays social.', '/feed'],
+];
+const ABOUT_VALUES = [
+  ['Direction first', 'The scroll should take you closer to your goal, not away from it.'],
+  ['Made with students', 'Notes and resources come from students and creators sharing what helped them learn.'],
+  ['Simple to use', 'Clear screens, readable text and a layout designed for phones first.'],
+];
+export function AboutPage() {
+  return (
+    <Shell eyebrow="Who we are" title="Not Just Social. Social with Focus."
+      sub="FocusGram is a focused social platform for students and youth in India, built to grow with them. Feed, Quick Bites, Deep Bites, notes and articles — with a study community around your goal.">
+      <Section>
+        <div className="sg-cols sg-4">
+          {ABOUT_FORMATS.map(([label, value, change]) => (
+            <div key={label} className="sg-card">
+              <p className="sg-eyebrow">{change}</p>
+              <p style={{ fontSize: 32, fontWeight: 600, letterSpacing: '-.02em', margin: '12px 0 4px' }}>{value}</p>
+              <p style={{ fontFamily: MONO, fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', color: '#555', margin: 0 }}>{label}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+      <Section eyebrow="What is inside" title="One app, one direction." style={{ paddingTop: 0 }}>
+        <div className="sg-cols sg-2">
+          {ABOUT_PILLARS.map(([badge, title, desc, href]) => (
+            <a key={title} className="sg-card" href={href}>
+              <p className="sg-eyebrow">{badge}</p>
+              <h3 style={{ fontSize: 24, letterSpacing: '-.02em', margin: '12px 0 8px' }}>{title}</h3>
+              <p style={{ fontSize: 15, lineHeight: 1.65, color: '#444', margin: 0 }}>{desc}</p>
+              <p style={{ marginTop: 18, fontWeight: 700, color: '#6D28D9' }}>Explore Feature →</p>
+            </a>
+          ))}
+        </div>
+      </Section>
+      <Section eyebrow="Our mission" title="Built for the student who wants to grow" style={{ paddingTop: 0 }}>
+        <p style={{ fontSize: 17, lineHeight: 1.7, maxWidth: 760, margin: '0 0 28px' }}>
+          You open your phone to learn one thing, and the scroll takes you somewhere else. FocusGram keeps the social part — people, videos, chat — and gives it direction: every card should take you closer to your goal.
+        </p>
+        <Accordion items={ABOUT_VALUES} />
+        <div style={{ marginTop: 48 }}>
+          <CtaBand title="Ready to try FocusGram?" sub="Explore notes, watch a Quick Bite, read an article, or join your study circle."
+            primary={['Get Started Free', '/register']} secondary={['Explore FocusGram', '/explore']} />
+        </div>
+      </Section>
+    </Shell>
+  );
+}
+
+/* ---------------- Builders / Team (src/views/Builders.jsx) ---------------- */
+const BUILDER_CATEGORIES = [
+  ['all', 'All Builders'], ['founders', 'Founders & Core'], ['engineering', 'Engineering'],
+  ['design', 'Design & Product'], ['alumni', 'Past Team & Alumni'],
+];
+const BUILDER_FACTS = [
+  ['Engineering', 'In-house', 'Web • Mobile • Backend'],
+  ['What we build', 'Feed, Notes, Studio', 'Quick Bites • Deep Bites • Articles'],
+  ['Philosophy', 'Focus', 'Direction over distraction'],
+  ['Community', 'Open Access', 'Built For Students'],
+];
+const initials = (name = '') => name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase();
+export function BuildersPage() {
+  const [buildersList, setBuildersList] = useState(Array.isArray(initialBuildersData) ? initialBuildersData : []);
+  const [activeTab, setActiveTab] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  useEffect(() => {
+    let alive = true;
+    api.get('/stats/builders').then((res) => {
+      if (alive && Array.isArray(res.data?.builders) && res.data.builders.length > 0) setBuildersList(res.data.builders);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const filtered = buildersList.filter((b) => {
+    const category = b.teamCategory || b.team_category || 'engineering';
+    const matchesTab = activeTab === 'all' ? true
+      : activeTab === 'alumni' ? (b.status || '').toLowerCase().includes('past')
+      : category === activeTab;
+    const q = searchQuery.toLowerCase();
+    const matchesSearch = !q || (b.name || '').toLowerCase().includes(q) || (b.role || '').toLowerCase().includes(q)
+      || (b.bio || '').toLowerCase().includes(q)
+      || (Array.isArray(b.skills) && b.skills.some((s) => s.toLowerCase().includes(q)));
+    return matchesTab && matchesSearch;
+  });
+  return (
+    <Shell eyebrow="The people building FocusGram" title="The people building FocusGram"
+      sub="FocusGram is built by a small team. This page lists people who have confirmed their details for publication.">
+      <CrossBanner text={<>Looking for students sharing notes and resources? Visit the <strong>Community Contributors Page</strong>.</>}
+        linkLabel="View Contributors" href="/contributors" />
+      <Section>
+        <div className="sg-cols sg-4">
+          {BUILDER_FACTS.map(([label, value, sub]) => (
+            <div key={label} className="sg-card" style={{ padding: 24 }}>
+              <p className="sg-eyebrow">{label}</p>
+              <p style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-.02em', margin: '10px 0 4px' }}>{value}</p>
+              <p style={{ fontSize: 13, color: '#6D28D9', margin: 0 }}>{sub}</p>
+            </div>
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '40px 0 18px' }}>
+          {BUILDER_CATEGORIES.map(([id, label]) => (
+            <button key={id} className="sg-pill" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}>{label}</button>
+          ))}
+        </div>
+        <input className="sg-input" style={{ maxWidth: 560 }} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search builders, skills, roles..." aria-label="Search builders, skills, roles" />
+        <div className="sg-cols sg-3" style={{ marginTop: 32 }}>
+          {filtered.map((b) => (
+            <article key={b.id} className="sg-card">
+              <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+                <a href={`/builders/${b.id}`} aria-label={b.name}>
+                  {b.avatar
+                    ? <img src={b.avatar} alt={b.name} width={64} height={64} style={{ borderRadius: 18, objectFit: 'cover' }} />
+                    : <span style={{ display: 'flex', width: 64, height: 64, borderRadius: 18, background: GRAD, color: '#fff', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 20 }}>{initials(b.name)}</span>}
+                </a>
+                <div>
+                  <h3 style={{ fontSize: 21, margin: 0, letterSpacing: '-.01em' }}><a href={`/builders/${b.id}`}>{b.name}</a></h3>
+                  <p style={{ margin: '4px 0 0', color: '#555', fontSize: 14 }}>{b.role}</p>
+                  {b.status && <span className="sg-chip" style={{ marginTop: 8 }}>{b.status}</span>}
+                </div>
+              </div>
+              {b.bio && <p style={{ fontSize: 15, lineHeight: 1.65, color: '#444' }}>{b.bio}</p>}
+              {Array.isArray(b.contributions) && b.contributions.length > 0 && (
+                <><p className="sg-eyebrow" style={{ marginTop: 18 }}>Contributions</p>
+                  <ul style={{ margin: '10px 0 0', paddingLeft: 18, fontSize: 14.5, lineHeight: 1.7, color: '#444' }}>
+                    {b.contributions.map((c) => <li key={c}>{c}</li>)}
+                  </ul></>
+              )}
+              {Array.isArray(b.skills) && b.skills.length > 0 && (
+                <p style={{ marginTop: 18 }}>{b.skills.map((s) => <span key={s} className="sg-chip">{s}</span>)}</p>
+              )}
+              <p style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 18, fontSize: 14, fontWeight: 600 }}>
+                {b.socials?.github && <a href={b.socials.github} target="_blank" rel="noreferrer" aria-label={`${b.name}'s GitHub Profile`} style={{ color: '#6D28D9' }}>GitHub</a>}
+                {b.socials?.linkedin && <a href={b.socials.linkedin} target="_blank" rel="noreferrer" aria-label={`${b.name}'s LinkedIn Profile`} style={{ color: '#6D28D9' }}>LinkedIn</a>}
+                {b.socials?.twitter && <a href={b.socials.twitter} target="_blank" rel="noreferrer" aria-label={`${b.name}'s X Profile`} style={{ color: '#6D28D9' }}>X (Twitter)</a>}
+                {b.socials?.instagram && <a href={b.socials.instagram} target="_blank" rel="noreferrer" aria-label={`${b.name}'s Instagram Profile`} style={{ color: '#6D28D9' }}>Instagram</a>}
+                {b.socials?.email && <a href={`mailto:${b.socials.email}`} aria-label={`Email ${b.name}`} style={{ color: '#6D28D9' }}>Email</a>}
+                {b.socials?.cpaUsername && <a href={`/u/${b.socials.cpaUsername}`} style={{ color: '#6D28D9' }}>@{b.socials.cpaUsername}</a>}
+              </p>
+              <p style={{ marginTop: 14 }}><a href={`/builders/${b.id}`} style={{ fontWeight: 700, color: '#6D28D9' }}>View profile →</a></p>
+            </article>
+          ))}
+        </div>
+        {filtered.length === 0 && <p style={{ fontSize: 16, marginTop: 28 }}>No builders match this search or category yet.</p>}
+        <div style={{ marginTop: 56 }}>
+          <CtaBand title="Want to Build with Us?" sub="Interested in building FocusGram with us? Explore the project and tell us what you would like to work on."
+            primary={['Contribute on GitHub', 'https://github.com/Code-Plus-Academy']} secondary={['Learn About Our Mission', '/about']} />
+        </div>
+      </Section>
+    </Shell>
+  );
+}
+
+/* ---------------- Contributors (src/views/Contributors.jsx) ---------------- */
+const POINT_RULES = [
+  ['Technical Videos', '+40 pts', 'Tutorials & Masterclasses'],
+  ['Posts, Notes & PYQs', '+30 pts', 'Study Material & Articles'],
+  ['Tech Shorts & Tips', '+20 pts', 'Quick Bites & Snippets'],
+  ['Solve Doubts / Comments', '+15 pts', 'Helping Classmates'],
+  ['Gain Followers', '+10 pts', 'Community Reach'],
+  ['Upvotes & Likes', '+5 pts', 'Peer Appreciation'],
+];
+export function ContributorsPage() {
+  const [list, setList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('all');
+  useEffect(() => {
+    let alive = true;
+    api.get('/stats/contributors')
+      .then((res) => { if (alive) setList(Array.isArray(res.data?.contributors) ? res.data.contributors : []); })
+      .catch((err) => { console.warn('Contributors fetch warning:', err.message); if (alive) setList([]); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, []);
+  const totalPoints = list.reduce((sum, c) => sum + (c.points || 0), 0);
+  const activeEarners = list.filter((c) => (c.points || 0) > 0).length;
+  const totalColleges = new Set(list.map((c) => c.institution).filter(Boolean)).size;
+  const filtered = list.filter((c) => filter === 'creators' ? (c.videosCount > 0 || c.shortsCount > 0)
+    : filter === 'scholars' ? (c.postsCount > 0) : true);
+  const topThree = filtered.slice(0, 3).filter((c) => (c.points || 0) > 0);
+  const rest = topThree.length > 0 ? filtered.slice(topThree.length) : filtered;
+  const stats = [
+    ['Total Contributors', list.length, 'Registered community members'],
+    ['Total Points Distributed', totalPoints, 'Calculated in real-time'],
+    ['Active Point Earners', activeEarners, 'Published posts, videos & notes'],
+    ['Institutions', totalColleges, 'Colleges represented'],
+  ];
+  const card = (c) => (
+    <article key={c.id || c.username} className="sg-card">
+      <p className="sg-eyebrow">{c.rank ? `Rank #${c.rank}` : 'Contributor'}{c.tier ? ` · ${c.tier}` : ''}{c.badge ? ` · ${c.badge}` : ''}</p>
+      <h3 style={{ fontSize: 22, margin: '10px 0 4px', letterSpacing: '-.01em' }}>
+        {c.username ? <a href={`/u/${c.username}`}>{c.name || c.username}</a> : (c.name || 'Contributor')}
+      </h3>
+      {c.username && <p style={{ margin: 0, color: '#555', fontSize: 14 }}>@{c.username}</p>}
+      {c.institution && <p style={{ margin: '6px 0 0', color: '#555', fontSize: 14 }}>{c.institution}</p>}
+      <p style={{ fontSize: 28, fontWeight: 600, margin: '16px 0 4px' }}>{c.points || 0} <span style={{ fontSize: 14, color: '#555' }}>pts</span></p>
+      <p style={{ marginTop: 12 }}>
+        <span className="sg-chip">Notes/Posts {c.postsCount || 0}</span>
+        <span className="sg-chip">Videos {c.videosCount || 0}</span>
+        <span className="sg-chip">Shorts {c.shortsCount || 0}</span>
+        {typeof c.commentsCount === 'number' && <span className="sg-chip">Comments {c.commentsCount}</span>}
+      </p>
+    </article>
+  );
+  return (
+    <Shell eyebrow="Automated multi-content leaderboard · Live points" title="Top Content Creators & Community Champions"
+      sub="Earn points automatically across FocusGram (powered by Code Plus Academy) by uploading study notes & PYQs, publishing tech videos, sharing Shorts, and helping fellow student engineers.">
+      <CrossBanner text="Looking for the core team who built the FocusGram platform?"
+        linkLabel="Meet the Builders & Team" href="/builders" />
+      <Section>
+        <div className="sg-cols sg-4">
+          {stats.map(([label, value, sub]) => (
+            <div key={label} className="sg-card" style={{ padding: 24 }}>
+              <p className="sg-eyebrow">{label}</p>
+              <p style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-.02em', margin: '10px 0 4px' }}>{loading ? '…' : value}</p>
+              <p style={{ fontSize: 13, color: '#555', margin: 0 }}>{sub}</p>
+            </div>
+          ))}
+        </div>
+        <p style={{ display: 'flex', flexWrap: 'wrap', gap: 12, margin: '36px 0 0' }}>
+          <a className="sg-btn" href="/posts/new">Create Post</a>
+          <a className="sg-btn-ghost" href="/creator/dashboard">Upload Video</a>
+          <a className="sg-btn-ghost" href="/notes/upload">Upload Notes</a>
+        </p>
+      </Section>
+      <Section eyebrow="How points work" title="Points, in the open" style={{ paddingTop: 0 }}>
+        <Accordion items={POINT_RULES.map(([action, points, desc]) => [`${action} — ${points}`, desc])} />
+      </Section>
+      <Section eyebrow="Live leaderboard" title="The Podium • Top Contributors" style={{ paddingTop: 0 }}>
+        <p style={{ fontSize: 15, color: '#555', margin: '-12px 0 24px' }}>Ranked dynamically by videos, notes, articles, shorts & peer support</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 28 }}>
+          {[['all', 'All Contributors'], ['creators', 'Creators'], ['scholars', 'Scholars']].map(([id, label]) => (
+            <button key={id} className="sg-pill" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
+          ))}
+        </div>
+        {loading ? <p style={{ fontSize: 16 }}>Calculating real-time user points across posts, videos & notes...</p>
+          : filtered.length === 0 ? (
+            <div className="sg-card" style={{ maxWidth: 760 }}>
+              <h3 style={{ fontSize: 24, margin: '0 0 10px' }}>Leaderboard is Ready for Activity</h3>
+              <p style={{ fontSize: 16, lineHeight: 1.65, color: '#444' }}>No contributor points have been earned yet. Be the first to join the leaderboard by uploading notes, publishing a video tutorial, or answering student questions!</p>
+              <p style={{ marginTop: 20 }}><a className="sg-btn" href="/notes/upload">Upload First Notes (+30 pts)</a></p>
+            </div>
+          ) : (
+            <>
+              {topThree.length > 0 && <div className="sg-cols sg-3">{topThree.map(card)}</div>}
+              {rest.length > 0 && <div className="sg-cols sg-3" style={{ marginTop: 20 }}>{rest.map(card)}</div>}
+            </>
+          )}
+      </Section>
+    </Shell>
+  );
+}
+
+/* ---------------- Partners (src/views/Partners.jsx) ---------------- */
+const PARTNER_TRACKS = [
+  ['Campus', 'Students & campus communities', 'Run a study circle, share notes for your course, or help classmates find material before exams.',
+    ['Share notes for your subjects', 'Build a study community', 'Tell us what your campus needs']],
+  ['Creators', 'Teachers & creators', 'Publish Quick Bites, Deep Bites, articles or notes that help students understand one concept well.',
+    ['Publish videos and articles', 'Share notes that help revision', 'Grow with a learning audience']],
+  ['Collaborate', 'Institutions & organisations', 'Have an idea that helps students learn with focus? Tell us about it and we will explore it together.',
+    ['Student learning initiatives', 'Content collaboration', 'Community programs']],
+];
+export function PartnersPage() {
+  const [form, setForm] = useState({ name: '', email: '', orgName: '', partnerType: 'campus', message: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.email.trim() || !form.orgName.trim()) { toast.error('Please complete all required fields.'); return; }
+    setSubmitting(true);
+    try {
+      await api.post('/support/inquiry', {
+        type: 'partner_inquiry', name: form.name, email: form.email,
+        organization: form.orgName, partner_type: form.partnerType, message: form.message,
+      });
+      void recordConsivaFormConsent({
+        formType: 'partner_inquiry', formLabel: 'Partner Inquiry',
+        consentText: 'I agree to the terms and conditions.', consentGiven: true,
+        fieldsDisclosed: ['name', 'email', 'organization', 'partner_type', 'message'],
+      });
+      toast.success('Thanks — your message was received.');
+      setForm({ name: '', email: '', orgName: '', partnerType: 'campus', message: '' });
+    } catch (err) {
+      toast.error('Could not send just now. Please try again later.');
+    } finally { setSubmitting(false); }
+  };
+  return (
+    <Shell eyebrow="Collaborate" title="Learn together, with focus"
+      sub="FocusGram is growing with students, teachers and creators. If you want to collaborate, tell us what you have in mind.">
+      <Section eyebrow="Ways to collaborate" title="Who can collaborate">
+        <div className="sg-cols sg-3">
+          {PARTNER_TRACKS.map(([badge, title, desc, perks]) => (
+            <article key={title} className="sg-card">
+              <p className="sg-eyebrow">{badge}</p>
+              <h3 style={{ fontSize: 24, letterSpacing: '-.02em', margin: '12px 0 8px' }}>{title}</h3>
+              <p style={{ fontSize: 15, lineHeight: 1.65, color: '#444', margin: 0 }}>{desc}</p>
+              <ul style={{ margin: '18px 0 0', paddingLeft: 18, fontSize: 15, lineHeight: 1.8, color: '#333' }}>
+                {perks.map((p) => <li key={p}>{p}</li>)}
+              </ul>
+            </article>
+          ))}
+        </div>
+      </Section>
+      <Section eyebrow="Get in touch" title="Tell us your idea" style={{ paddingTop: 0 }}>
+        <p style={{ fontSize: 16, lineHeight: 1.65, color: '#444', maxWidth: 680, margin: '-12px 0 28px' }}>
+          Fill out the details below. We read every message; replies depend on fit and capacity.
+        </p>
+        <form onSubmit={handleSubmit} className="sg-card" style={{ maxWidth: 820, padding: 36 }}>
+          <div className="sg-cols sg-2">
+            <div><label className="sg-label" htmlFor="sg-p-name">Full Name *</label>
+              <input id="sg-p-name" className="sg-input" required value={form.name} onChange={set('name')} placeholder="Your name" /></div>
+            <div><label className="sg-label" htmlFor="sg-p-email">Email Address *</label>
+              <input id="sg-p-email" className="sg-input" type="email" required value={form.email} onChange={set('email')} placeholder="name@university.edu or corporate.com" /></div>
+          </div>
+          <div style={{ marginTop: 20 }}><label className="sg-label" htmlFor="sg-p-org">Organization / Institution *</label>
+            <input id="sg-p-org" className="sg-input" required value={form.orgName} onChange={set('orgName')} placeholder="Your college, community or organisation" /></div>
+          <div style={{ marginTop: 20 }}><label className="sg-label" htmlFor="sg-p-type">Collaboration Type</label>
+            <select id="sg-p-type" className="sg-select" value={form.partnerType} onChange={set('partnerType')}>
+              <option value="campus">Student / campus community</option>
+              <option value="tech">Teacher / creator</option>
+              <option value="hiring">Institution / organisation</option>
+              <option value="other">Other Collaboration</option>
+            </select></div>
+          <div style={{ marginTop: 20 }}><label className="sg-label" htmlFor="sg-p-msg">Tell Us About Your Idea</label>
+            <textarea id="sg-p-msg" className="sg-textarea" rows={5} value={form.message} onChange={set('message')}
+              placeholder="Share how you would like to collaborate with FocusGram..." /></div>
+          <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 22, fontSize: 15 }}>
+            <input type="checkbox" name="consent" required style={{ marginTop: 3 }} />
+            <span>I agree to the terms and conditions.</span>
+          </label>
+          <button type="submit" className="sg-btn" disabled={submitting} style={{ marginTop: 26, opacity: submitting ? 0.7 : 1 }}>
+            {submitting ? 'Submitting…' : 'Submit Inquiry'}
+          </button>
+        </form>
+      </Section>
+    </Shell>
+  );
+}
+
+/* ---------------- Resources index ----------------
+   There is no app/resources/page.jsx on the branch — only
+   app/resources/[slug]/page.jsx (dynamic resource detail, untouched).
+   This index only links existing routes; it invents no resource list. */
+const RESOURCE_LINKS = [
+  ['Notes library', 'Lecture notes, PYQs and study material shared by students, organised so you can find and revisit them.', '/notes'],
+  ['Explore topics', 'Browse Quick Bites, Deep Bites and articles by topic.', '/explore'],
+  ['Articles', 'Longer reads that explain a topic step by step, written by creators and students.', '/articles'],
+  ['Quick Bites', 'Short videos — one concept at a time.', '/shorts'],
+  ['Deep Bites', 'Longer chapter videos when you want to go deeper.', '/videos'],
+  ['Search', 'Search notes, videos and articles across FocusGram.', '/search'],
+];
+export function ResourcesPage() {
+  return (
+    <Shell eyebrow="Resources" title="Find what helps you learn"
+      sub="Notes, Quick Bites, Deep Bites and articles shared by students and creators — start from the library, a topic, or search.">
+      <Section>
+        <div className="sg-cols sg-3">
+          {RESOURCE_LINKS.map(([title, desc, href]) => (
+            <a key={title} className="sg-card" href={href}>
+              <p className="sg-eyebrow">Resource</p>
+              <h2 style={{ fontSize: 24, letterSpacing: '-.02em', margin: '12px 0 8px' }}>{title}</h2>
+              <p style={{ fontSize: 15, lineHeight: 1.65, color: '#444', margin: 0 }}>{desc}</p>
+              <p style={{ marginTop: 18, fontWeight: 700, color: '#6D28D9' }}>Open →</p>
+            </a>
+          ))}
+        </div>
+        <div style={{ marginTop: 40 }}>
+          <Accordion items={[
+            ['Where do shared resource links open?', 'A shared resource link opens that single resource — its notes, video or article — so you can read or watch it directly.'],
+            ['Can I share my own notes?', 'Yes. Upload notes and study material you created yourself, so classmates can find and revise from them.'],
+            ['Is Creator Studio ready?', 'Creator Studio is early and basic today — a simple studio, still being built, to upload videos, articles and notes.'],
+          ]} />
+        </div>
+        <p style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 36 }}>
+          <a className="sg-btn" href="/notes/upload">Upload Notes</a>
+          <a className="sg-btn-ghost" href="/creator">Creator Studio (early)</a>
+        </p>
+      </Section>
+    </Shell>
+  );
+}
+
+/* ---------------- Career (app/career/page.jsx, functionality kept) ---------------- */
+const STATUS_INT_MAP = { 0: 'draft', 1: 'draft', 2: 'upcoming', 3: 'open', 4: 'closed' };
+const normalizeStr = (val, fallback = '') => {
+  if (val === null || val === undefined) return fallback;
+  if (typeof val === 'string') return val;
+  if (typeof val === 'number') return STATUS_INT_MAP[val] || String(val);
+  if (typeof val === 'object') return val.name || val.value || val.label || val.status || fallback;
+  return String(val);
+};
+const extractSkills = (pos) => {
+  if (Array.isArray(pos.skills) && pos.skills.length > 0) return pos.skills.slice(0, 4);
+  if (typeof pos.skills === 'string' && pos.skills.trim()) return pos.skills.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 4);
+  return [(pos.department || 'Engineering'), (pos.type || 'Full-time')];
+};
+export function CareerPage() {
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState('POSITIONS');
+  const [positions, setPositions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [filterType, setFilterType] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [myApplications, setMyApplications] = useState([]);
+  const [appsLoading, setAppsLoading] = useState(false);
+  const [appStatusFilter, setAppStatusFilter] = useState('ALL');
+  const [savedPositionIds, setSavedPositionIds] = useState(() => {
+    if (typeof window !== 'undefined') {
+      try { return JSON.parse(localStorage.getItem('cpa_saved_positions') || '[]'); } catch { return []; }
+    }
+    return [];
+  });
+
+  const fetchPositions = async () => {
+    try {
+      setLoading(true); setError(null);
+      const res = await api.get('/career/positions');
+      setPositions(res.data?.positions || []);
+    } catch (err) {
+      if (err.response?.status === 404) setPositions([]);
+      else { console.warn('Backend positions endpoint error:', err.message); setError('Unable to load positions right now. Please try again.'); setPositions([]); }
+    } finally { setLoading(false); }
+  };
+  useEffect(() => { fetchPositions(); }, []);
+  useEffect(() => {
+    if (!user) return;
+    setAppsLoading(true);
+    api.get('/career/my-applications', { params: { candidate_id: user.id, email: user.email } })
+      .then((res) => setMyApplications(res.data?.applications || []))
+      .catch((err) => console.warn('Failed fetching candidate applications:', err.message))
+      .finally(() => setAppsLoading(false));
+  }, [user]);
+
+  const toggleSavePosition = (posId, e) => {
+    e.preventDefault(); e.stopPropagation();
+    const updated = savedPositionIds.includes(posId)
+      ? savedPositionIds.filter((id) => id !== posId) : [...savedPositionIds, posId];
+    setSavedPositionIds(updated);
+    if (typeof window !== 'undefined') localStorage.setItem('cpa_saved_positions', JSON.stringify(updated));
+  };
+
+  const filteredPositions = useMemo(() => positions.filter((p) => {
+    const pStatus = normalizeStr(p.status, 'open').toLowerCase().trim();
+    if (pStatus === 'draft') return false;
+    const matchesStatus = statusFilter === 'ALL' ? true
+      : statusFilter === 'open' ? pStatus === 'open'
+      : statusFilter === 'upcoming' ? pStatus === 'upcoming'
+      : ['closed', 'archived'].includes(pStatus);
+    const pType = (p.type || '').toUpperCase();
+    const matchesType = filterType === 'ALL' ? true
+      : filterType === 'INTERN' ? pType.includes('INTERN')
+      : filterType === 'FULLTIME' ? pType.includes('FULL') || pType.includes('CORE')
+      : pType.includes('CONTRACT') || pType.includes('PART');
+    const q = searchQuery.toLowerCase();
+    const matchesSearch = !q || (p.title || '').toLowerCase().includes(q)
+      || (p.department || '').toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
+    return matchesStatus && matchesType && matchesSearch;
+  }), [positions, statusFilter, filterType, searchQuery]);
+  const savedPositions = positions.filter((p) => savedPositionIds.includes(p.id));
+  const filteredMyApplications = myApplications.filter((app) => {
+    if (appStatusFilter === 'ALL') return true;
+    if (appStatusFilter === 'OFFER') return app.status === 'approved' || app.offer_status === 'sent';
+    if (appStatusFilter === 'CERTIFICATE') return (app.documents || []).some((d) => d.document_type === 'certificate');
+    if (appStatusFilter === 'ACTIVE') return ['applied', 'screening', 'interview'].includes(app.status);
+    if (appStatusFilter === 'REJECTED') return app.status === 'rejected';
+    return true;
+  });
+
+  const positionCard = (pos) => {
+    const st = normalizeStr(pos.status, 'open').toLowerCase().trim();
+    const isUpcoming = st === 'upcoming';
+    const isClosed = st === 'closed' || st === 'archived';
+    const hasApplied = myApplications.some((a) => a.position_id === pos.id);
+    const isSaved = savedPositionIds.includes(pos.id);
+    return (
+      <article key={pos.id} className="sg-card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' }}>
+          <p className="sg-eyebrow">{isUpcoming ? 'Opening Soon' : isClosed ? 'Closed' : 'Active Hiring'}</p>
+          <button className="sg-pill" aria-pressed={isSaved} onClick={(e) => toggleSavePosition(pos.id, e)} style={{ padding: '6px 14px', fontSize: 13 }}>
+            {isSaved ? 'Saved' : 'Save'}
+          </button>
+        </div>
+        <h3 style={{ fontSize: 24, letterSpacing: '-.02em', margin: '12px 0 8px' }}>{pos.title}</h3>
+        <p style={{ margin: 0, fontSize: 14, color: '#555' }}>
+          {pos.department || 'Engineering'} · {pos.location || 'Remote'}{pos.type ? ` · ${pos.type}` : ''}{pos.experience_level ? ` · ${pos.experience_level}` : ''}
+        </p>
+        {pos.description && <p style={{ fontSize: 15, lineHeight: 1.65, color: '#444' }}>{pos.description}</p>}
+        <p style={{ marginTop: 14 }}>{extractSkills(pos).map((s) => <span key={s} className="sg-chip">{s}</span>)}</p>
+        {hasApplied && <p style={{ fontSize: 14, fontWeight: 700, color: '#6D28D9' }}>You have applied for this role</p>}
+        <p style={{ marginTop: 18 }}>
+          <a className={isClosed ? 'sg-btn-ghost' : 'sg-btn'} href={`/career/${pos.id}`}>
+            {hasApplied ? 'View Application' : isUpcoming ? 'Notify When Open' : isClosed ? 'Role Closed' : 'Apply for Position'}
+          </a>
+        </p>
+      </article>
+    );
+  };
+
+  return (
+    <Shell eyebrow="Career" title="Build FocusGram with us"
+      sub="Hiring and internships at FocusGram are at a very basic stage today. When a role is open, it is listed here — apply from the role page, and track your application after signing in.">
+      <Section>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 32 }}>
+          {[['POSITIONS', 'Roles'], ['MY_APPLICATIONS', 'My Applications'], ['SAVED', 'Saved Roles']].map(([id, label]) => (
+            <button key={id} className="sg-pill" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}>{label}</button>
+          ))}
+        </div>
+
+        {activeTab === 'POSITIONS' && (
+          <>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'end', marginBottom: 28 }}>
+              <div style={{ flex: '1 1 300px' }}>
+                <label className="sg-label" htmlFor="sg-c-search">Search roles</label>
+                <input id="sg-c-search" className="sg-input" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search by role, tech, or dept…" />
+              </div>
+              <div style={{ flex: '0 1 220px' }}>
+                <label className="sg-label" htmlFor="sg-c-type">Type</label>
+                <select id="sg-c-type" className="sg-select" value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+                  <option value="ALL">All types</option><option value="INTERN">Internship</option>
+                  <option value="FULLTIME">Full-time / Core</option><option value="CONTRACT">Contract / Part-time</option>
+                </select>
+              </div>
+              <div style={{ flex: '0 1 220px' }}>
+                <label className="sg-label" htmlFor="sg-c-status">Status</label>
+                <select id="sg-c-status" className="sg-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                  <option value="ALL">All statuses</option><option value="open">Open</option>
+                  <option value="upcoming">Opening soon</option><option value="closed">Closed</option>
+                </select>
+              </div>
+            </div>
+            {loading ? <p style={{ fontSize: 16 }}>Loading roles…</p>
+              : error ? (
+                <div className="sg-card" style={{ maxWidth: 640 }}>
+                  <h3 style={{ fontSize: 22, margin: '0 0 8px' }}>Something went wrong</h3>
+                  <p style={{ color: '#444', lineHeight: 1.65 }}>{error}</p>
+                  <button className="sg-btn" onClick={fetchPositions}>Try Again</button>
+                </div>
+              ) : filteredPositions.length === 0 ? (
+                <div className="sg-card" style={{ maxWidth: 640 }}>
+                  <h3 style={{ fontSize: 22, margin: '0 0 8px' }}>No open positions found</h3>
+                  <p style={{ color: '#444', lineHeight: 1.65, margin: 0 }}>No roles match the selected filter right now. Check back soon or browse all openings.</p>
+                </div>
+              ) : <div className="sg-cols sg-3">{filteredPositions.map(positionCard)}</div>}
+          </>
+        )}
+
+        {activeTab === 'MY_APPLICATIONS' && (
+          !user ? (
+            <div className="sg-card" style={{ maxWidth: 640 }}>
+              <h3 style={{ fontSize: 22, margin: '0 0 8px' }}>Sign In Required</h3>
+              <p style={{ color: '#444', lineHeight: 1.65 }}>Sign in to your Code Plus Academy account to view your application progress, recruiter tasks, offer letters, and certificates.</p>
+              <p style={{ marginTop: 18 }}><a className="sg-btn" href="/login?redirectTo=/career">Log In Now</a></p>
+            </div>
+          ) : appsLoading ? <p style={{ fontSize: 16 }}>Loading your candidate applications...</p>
+          : (
+            <>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 28 }}>
+                {[['ALL', 'All'], ['ACTIVE', 'Active'], ['OFFER', 'Offers'], ['CERTIFICATE', 'Certificates'], ['REJECTED', 'Rejected']].map(([id, label]) => (
+                  <button key={id} className="sg-pill" aria-pressed={appStatusFilter === id} onClick={() => setAppStatusFilter(id)}>{label}</button>
+                ))}
+              </div>
+              {filteredMyApplications.length === 0 ? (
+                <div className="sg-card" style={{ maxWidth: 640 }}>
+                  <h3 style={{ fontSize: 22, margin: '0 0 8px' }}>No applications under this status</h3>
+                  <p style={{ color: '#444', lineHeight: 1.65 }}>You haven&apos;t submitted any candidate applications matching this filter.</p>
+                  <button className="sg-btn" onClick={() => setActiveTab('POSITIONS')}>Explore Open Roles</button>
+                </div>
+              ) : (
+                <div className="sg-cols sg-2">
+                  {filteredMyApplications.map((app) => (
+                    <article key={app.id} className="sg-card">
+                      <p className="sg-eyebrow">{app.status || 'Application'}</p>
+                      <h3 style={{ fontSize: 22, margin: '10px 0 6px' }}>{app.position_title || 'Position'}</h3>
+                      <p style={{ color: '#555', fontSize: 14, margin: 0 }}>
+                        {app.position_department} • Applied on {new Date(app.applied_at || app.created_at).toLocaleDateString()}
+                      </p>
+                      <p style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 18, fontWeight: 700, fontSize: 14.5 }}>
+                        <a href={`/career/applications/${app.id}`} style={{ color: '#6D28D9' }}>Recruiter Chat & Tasks →</a>
+                        {(app.documents || []).map((d, i) => d.pdf_url || d.url ? (
+                          <a key={i} href={d.pdf_url || d.url} target="_blank" rel="noreferrer" style={{ color: '#6D28D9' }}>
+                            {d.document_type === 'certificate' ? 'Download Certificate PDF' : 'Download Offer Letter PDF'}
+                          </a>
+                        ) : null)}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </>
+          )
+        )}
+
+        {activeTab === 'SAVED' && (
+          savedPositions.length === 0 ? (
+            <div className="sg-card" style={{ maxWidth: 640 }}>
+              <h3 style={{ fontSize: 22, margin: '0 0 8px' }}>No saved roles</h3>
+              <p style={{ color: '#444', lineHeight: 1.65 }}>Click the bookmark icon on any position card to save it to your bookmarks.</p>
+              <button className="sg-btn" onClick={() => setActiveTab('POSITIONS')}>Explore Roles</button>
+            </div>
+          ) : <div className="sg-cols sg-3">{savedPositions.map(positionCard)}</div>
+        )}
+
+        <div style={{ marginTop: 48 }}>
+          <Accordion items={[
+            ['Is hiring open right now?', 'Only roles listed above are open. Hiring and internships are at a very basic stage today, so there may be no open role at times — check back here.'],
+            ['How do I track my application?', 'Sign in, then open My Applications above to see your application progress, recruiter tasks, offer letters, and certificates.'],
+            ['Want to contribute without a role?', 'Explore the project on GitHub and tell us what you would like to work on, or meet the people building FocusGram.'],
+          ]} />
+          <p style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 28 }}>
+            <a className="sg-btn-ghost" href="https://github.com/Code-Plus-Academy">Contribute on GitHub</a>
+            <a className="sg-btn-ghost" href="/builders">Meet the Builders</a>
+          </p>
+        </div>
+      </Section>
+    </Shell>
+  );
+}
