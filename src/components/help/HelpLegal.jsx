@@ -11,6 +11,7 @@ const CSS=`
 .hl *{box-sizing:border-box}.hl a{text-decoration:none;color:inherit}
 .hl-frame{max-width:1440px;margin:0 auto;border-left:1px solid ${LINE};border-right:1px solid ${LINE}}
 .hl-gridbg{background-image:linear-gradient(to right,rgba(31,36,48,.075) 1px,transparent 1px),linear-gradient(to bottom,rgba(31,36,48,.04) 1px,transparent 1px);background-size:calc(100%/12) 100%,100% 96px}
+.hl-wordmark-svg{height:clamp(20px,2vw,24px);width:auto;display:block;flex-shrink:0}
 .hl-eyebrow{font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#7A6AA0}
 .hl-h1{font-size:64px;line-height:1.04;letter-spacing:-.03em;font-weight:600;margin:0}
 .hl-card{display:block;background:#fff;border:1px solid ${LINE};border-radius:18px;padding:28px;transition:all .2s ease}
@@ -24,7 +25,7 @@ function Shell({eyebrow,title,sub,children}){
   <style>{CSS}</style>
   <div className="hl-frame">
    <header style={{display:'flex',justifyContent:'space-between',alignItems:'center',height:64,padding:'0 24px',borderBottom:`1px solid ${LINE}`,background:'#fff'}}>
-    <a href="/" style={{display:'flex',alignItems:'center',gap:10}}><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10}}/><span style={{fontSize:20,fontWeight:700}}>FocusGram</span></a>
+    <a href="/" style={{display:'flex',alignItems:'center',gap:10}}><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10}}/><img src="/focusgram-logo.svg" alt="FocusGram" className="hl-wordmark-svg" loading="eager"/></a>
     <nav style={{display:'flex',gap:24,fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase'}}>
      <a href="/help">Help</a><a href="/support">Support</a><a href="/legal">Legal</a>
     </nav>
@@ -41,9 +42,9 @@ function Shell({eyebrow,title,sub,children}){
 }
 
 const FOOT_COLS=[
- ['Product',[['Feed','/feed'],['Explore','/explore'],['Quick Bites','/shorts'],['Deep Bites','/videos'],['Notes','/notes'],['Articles','/articles']]],
+ ['Product',[['Feed','/feed'],['Explore','/explore'],['Quick Bites','/shorts'],['Deep Bites','/videos'],['Material','/notes'],['Articles','/articles']]],
  ['Explore',[['Material library','/notes'],['Explore topics','/explore'],['Search','/search'],['Community','/network'],['FAQ','/faq']]],
- ['Create / Studio',[['Creator Studio','/creator'],['Share your notes','/register'],['Download the app','/download'],['Start learning free','/register']]],
+ ['Create / Studio',[['Creator Studio','/creator'],['Share material','/register'],['Download the app','/download'],['Join FocusGram free','/register']]],
  ['Learn & Support',[['Help Centre','/help'],['FAQ','/faq'],['Contact support','/support'],['Download help','/download']]],
  ['Company',[['About FocusGram','/about'],['Instagram — @_focusgram','https://www.instagram.com/_focusgram'],['Creator Studio','/creator'],['Download','/download']]],
  ['Legal',[['Legal hub','/legal'],['Terms','/terms'],['Privacy','/privacy'],['Cookie policy','/cookie-policy'],['Copyright','/copyright-policy'],['Grievance Officer','/legal/grievance-officer']]],
@@ -54,7 +55,7 @@ function SiteFooter(){
   <div className="hl-gridbg" style={{backgroundColor:'#fff'}}>
    <div className="hl-footer-top" style={{display:'grid',gridTemplateColumns:'1.2fr 1fr',borderBottom:`1px solid ${LINE}`}}>
     <div className="hl-pad" style={{padding:'64px 48px'}}>
-     <a href="/" style={{display:'flex',alignItems:'center',gap:10}}><img src="/focusgram_logo.webp" alt="" width={38} height={38} style={{borderRadius:11}}/><span style={{fontSize:22,fontWeight:700}}>FocusGram</span></a>
+     <a href="/" style={{display:'flex',alignItems:'center',gap:10}}><img src="/focusgram_logo.webp" alt="" width={38} height={38} style={{borderRadius:11}}/><img src="/focusgram-logo.svg" alt="FocusGram" className="hl-wordmark-svg" loading="lazy"/></a>
      <p style={{fontSize:16,lineHeight:1.65,color:'#333',maxWidth:380,marginTop:20}}>Not Just Social. Social with Focus. Built for everyone who came to grow — posts, material and people pointing the same way.</p>
      <p style={{marginTop:24,display:'flex',gap:12,flexWrap:'wrap'}}>
       <a href="https://www.instagram.com/_focusgram" style={{display:'inline-flex',alignItems:'center',height:44,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:99,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',background:'#fff'}}>Instagram — @_focusgram</a>
@@ -65,7 +66,7 @@ function SiteFooter(){
      <p style={{fontSize:24,fontWeight:600,letterSpacing:'-.02em',margin:'16px 0 0'}}>Your next scroll can point somewhere.</p>
      <form action="/register" method="get" style={{display:'flex',gap:10,marginTop:24,flexWrap:'wrap'}}>
       <input type="email" name="email" placeholder="Your email" aria-label="Your email" style={{flex:'1 1 220px',height:54,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:16,fontSize:16,background:'#fff',color:INK}}/>
-      <button type="submit" style={{height:54,cursor:'pointer',padding:'0 28px',border:0,borderRadius:16,background:GRAD,color:'#fff',fontWeight:700}}>Start learning free</button>
+      <button type="submit" style={{height:54,cursor:'pointer',padding:'0 28px',border:0,borderRadius:16,background:GRAD,color:'#fff',fontWeight:700}}>Join FocusGram free</button>
      </form>
      <p style={{fontSize:13,color:'#666',marginTop:14}}>Free to start. Your content stays yours.</p>
     </div>
@@ -99,8 +100,8 @@ function QuestionsCard(){
  </div>);
 }
 const CATS=[
- ['Getting started','Account, sign up, pick your goal and subjects, first steps in the app.','/faq','account signup register goal subjects start login'],
- ['Notes & library','Find, save and upload notes and PDFs by subject and chapter.','/notes','notes pdf upload download save library chapter'],
+ ['Getting started','Account, sign up, pick your interests, first steps in the app.','/faq','account signup register interests start login'],
+ ['Material & library','Find, save and upload research papers, PDFs and material by topic.','/notes','material notes pdf upload download save library research papers'],
  ['Quick & Deep Bites','Short concept videos and longer chapter videos — where they live.','/explore','quick bites deep bites video shorts explore watch'],
  ['Articles & reading','Long-form articles and step-by-step reading.','/articles','articles read blog long form'],
  ['Creator Studio','Upload and manage your content. Early and basic today, improving in the open.','/creator','creator studio upload publish manage'],
@@ -109,8 +110,8 @@ const CATS=[
  ['Rules & safety','Terms, community expectations and how to report a problem.','/terms','terms rules safety report grievance copyright'],
 ];
 const POPULAR=[
- ['What is FocusGram?','/faq'],['How do I upload my own notes?','/faq'],
- ['Is Creator Studio ready?','/faq'],['How do I start learning?','/faq'],
+ ['What is FocusGram?','/faq'],['How do I upload my own material?','/faq'],
+ ['Is Creator Studio ready?','/faq'],['How do I get started?','/faq'],
  ['Where are the terms and privacy policy?','/legal'],['How do I contact support?','/support'],
 ];
 export function HelpCentre(){
@@ -123,7 +124,7 @@ export function HelpCentre(){
    {/* Polygon support visual: search hero + autocomplete overlay dropdown */}
    <div style={{position:'relative',maxWidth:820,margin:'-8px auto 0'}}>
     <input value={q} onChange={e=>setQ(e.target.value)} onFocus={()=>setFocus(true)} onBlur={()=>setTimeout(()=>setFocus(false),150)}
-     placeholder="Search help — try “notes”, “upload”, “privacy”…" aria-label="Search help" role="combobox" aria-expanded={focus}
+     placeholder="Search help — try “material”, “upload”, “privacy”…" aria-label="Search help" role="combobox" aria-expanded={focus}
      style={{width:'100%',height:64,padding:'0 28px',fontSize:17,border:`1px solid ${LINE}`,borderRadius:18,background:'#fff',outlineColor:'#8B3DFF',boxShadow:'0 18px 44px rgba(139,61,255,.14)'}}/>
     {focus&&suggestions.length>0&&(<div role="listbox" style={{position:'absolute',top:72,left:0,right:0,zIndex:20,background:'#fff',border:`1px solid ${LINE}`,borderRadius:16,boxShadow:'0 24px 56px rgba(31,36,48,.16)',overflow:'hidden'}}>
      <p className="hl-eyebrow" style={{padding:'16px 22px 6px',margin:0}}>{q.trim()?'Suggestions':'Popular searches'}</p>
@@ -224,7 +225,8 @@ const DOC_CSS=`
 .hl-doc table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}
 .hl-doc a{color:#6D28D9!important;font-weight:600}
 .hl-doc input,.hl-doc select,.hl-doc textarea{border-radius:12px!important;border:1px solid ${LINE}!important;padding:12px 14px!important;background:#fff!important;color:${INK}!important}
-.hl-doc button{border-radius:12px!important}
+.hl-doc button{border-radius:99px!important}
+.hl-doc .btn-primary{background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6)!important;color:#fff!important;border:0!important;padding:14px 30px!important;font-weight:700!important;cursor:pointer}
 .hl-doc select{appearance:none;-webkit-appearance:none;padding-right:44px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236D28D9' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 16px center!important;cursor:pointer}
 .hl-doc input:focus,.hl-doc select:focus,.hl-doc textarea:focus{outline:2px solid #8B3DFF;outline-offset:1px;border-color:#8B3DFF!important}
 .hl-doc form{max-width:640px;margin-left:auto;margin-right:auto}.hl-doc label{display:block;margin-bottom:6px;font-family:${MONO};font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#555}
@@ -252,6 +254,41 @@ export function DocPage({eyebrow,title,summary,updated,active,numbered,children}
      {updated&&<p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:'#7A6AA0',margin:'16px 0 0'}}>Last updated : {updated}</p>}
     </div>
     <div className={"hl-doc"+(numbered?" hl-numbered":"")}>{children}</div>
+    <HelpfulForm/>
+   </div>
+  </section>
+ </Shell>);
+}
+
+// Compliance & Support arrangement (Polygon reference, founder 2026-12-25):
+// search help first, then the ticket desk, compliance documents in the left
+// rail. The existing ticket form and its logic stay untouched inside; only
+// the arrangement around it changes, buttons in our gradient pill style.
+export function SupportDesk({children}){
+ return(<Shell eyebrow="Compliance & Support" title="Compliance & Support Desk" sub="Search help first for quick answers. For reports, DPDP requests and content moderation, file a ticket below and track your cases here.">
+  <style>{DOC_CSS+'.hl-doc div:has(>h1){display:none}'}</style>
+  <section className="hl-pad hl-cols" style={{padding:'48px 64px 72px',display:'grid',gridTemplateColumns:'1fr 2.4fr',gap:56,alignItems:'start'}}>
+   <nav className="hl-rail" aria-label="Compliance documents" style={{position:'sticky',top:88}}>
+    <p className="hl-eyebrow" style={{marginBottom:8}}>Compliance</p>
+    {DOCS.map(([t,href])=>(<a key={href+t} href={href}><span>{t}</span><span aria-hidden>→</span></a>))}
+    <QuestionsCard/>
+   </nav>
+   <div>
+    <div className="hl-cols" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:16,marginBottom:32}}>
+     {[['1 · Search help first','Most answers live in the Help Centre — browse by topic before filing.','/help','Open Help Centre'],
+       ['2 · File a ticket','Reports, DPDP requests and moderation issues go to the desk below.','#support-form','Go to the form'],
+       ['3 · Track & appeal','Sign in to see your filed reports, claims on your content, and appeals.','/login','Log in to track']].map(([t,d,href,cta])=>(
+      <a key={t} className="hl-card" href={href} style={{padding:'22px 24px'}}>
+       <h2 style={{fontSize:19,letterSpacing:'-.01em',margin:'0 0 8px'}}>{t}</h2>
+       <p style={{fontSize:14,lineHeight:1.6,color:'#444',margin:'0 0 14px'}}>{d}</p>
+       <span style={{fontWeight:700,color:'#6D28D9'}}>{cta} →</span></a>))}
+    </div>
+    <div id="support-form" style={{background:'#fff',border:`1px solid ${LINE}`,borderRadius:20,padding:'32px',scrollMarginTop:88}}>
+     <p className="hl-eyebrow">Support desk</p>
+     <h2 style={{fontSize:28,letterSpacing:'-.02em',margin:'10px 0 6px'}}>File or track a case</h2>
+     <p style={{fontSize:15,lineHeight:1.65,color:'#444',margin:'0 0 24px',maxWidth:640}}>Tell us what happened, what you expected, and add evidence links if you have them. That gets you a useful answer faster.</p>
+     <div className="hl-doc">{children}</div>
+    </div>
     <HelpfulForm/>
    </div>
   </section>
