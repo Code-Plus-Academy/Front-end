@@ -76,7 +76,7 @@ const CSS=`
 .fg-feedphone img{width:100%;height:auto;display:block;will-change:transform;transform:translateY(calc(-1.66% - var(--fg-feed-p,0) * (98.34% - var(--fg-phone-h))))}
 .fg-feedstage{position:relative}
 .fg-feedstage::before{content:'';position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 45%,rgba(139,61,255,.28),rgba(34,195,238,.10) 55%,transparent 75%);opacity:calc(.25 + var(--fg-feed-p,0) * .75);transition:opacity .3s linear;pointer-events:none}
-@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedphone{--fg-phone-h:max(340px,calc(100svh - 330px));width:min(430px,100vw);border-left:none;border-right:none;border-radius:18px}.fg-heroscroll-text{padding:24px 20px 8px!important}.fg-heroscroll-text .fg-body{display:none}.fg-heroscroll-text .fg-btn,.fg-heroscroll-text .fg-btn2{height:48px;padding:0 20px}}
+@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;inset:0;z-index:0}.fg-feedphone{--fg-phone-h:calc(100svh - 64px);width:100vw;height:100%;border:none;border-radius:0}.fg-heroscroll-text{position:relative;z-index:2;padding:28px 20px 8px!important;justify-content:flex-start!important;background:linear-gradient(180deg,rgba(255,251,244,.96),rgba(255,251,244,.88) 62%,rgba(255,251,244,.25));transition:opacity .35s ease}.fg-heroscroll-text .fg-body{display:none}.fg-heroscroll-text .fg-btn,.fg-heroscroll-text .fg-btn2{height:48px;padding:0 20px}}
 @media(prefers-reduced-motion:reduce){.fg-feedphone{animation:none}.fg-feedphone img{transform:translateY(-1.66%)}}
 .fg-winphone{--fg-phone-h:min(calc(100svh - 64px),940px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;box-shadow:0 0 calc(24px + var(--fg-win-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-win-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
 .fg-winphone .fg-winimg{position:absolute;left:0;top:0;width:100%;height:auto;display:block;will-change:transform,opacity}
@@ -88,7 +88,7 @@ const CSS=`
 .fg-wintabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
 .fg-wintabs button{height:44px;padding:0 18px;border-radius:99px;border:1px solid #E8E2F2;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#1F2430}
 .fg-wintabs button[aria-current="true"]{background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff;border-color:transparent}
-@media(max-width:1023px){.fg-winphone{--fg-phone-h:max(420px,calc(100svh - 300px));width:min(430px,100vw);border-left:none;border-right:none;border-radius:18px}.fg-wintext{padding:24px 20px 8px!important}.fg-wintext .fg-body{display:none}}
+@media(max-width:1023px){.fg-winstage{position:absolute!important;inset:0;z-index:0}.fg-winphone{--fg-phone-h:calc(100svh - 64px);width:100vw;height:100%;border:none;border-radius:0}.fg-wintext{position:relative;z-index:2;padding:20px 20px 8px!important;justify-content:flex-start!important;background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.88) 58%,rgba(255,255,255,.2))}.fg-wintext .fg-body{display:none}.fg-wintext .fg-h2{font-size:30px}.fg-wintabs{margin-top:14px!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.fg-wintabs button{height:38px;padding:0 14px;font-size:13px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){.fg-winphone .fg-winimg{transition:none!important}}
 
 `;
@@ -134,25 +134,28 @@ function Hero(){
   const step=(t)=>{const p=Math.min(1,(t-t0)/dur);const ease=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
    window.scrollTo(0,start+(end-start)*ease);if(p<1)requestAnimationFrame(step);};
   requestAnimationFrame(step);};
+ const HOLD=0.16;
+ const feedP=pinned?Math.min(1,Math.max(0,(prog-HOLD)/(1-HOLD))):0;
+ const lockP=pinned?Math.min(1,Math.max(0,(prog-HOLD)/0.045)):1;
  const panelStyle=!pinned?{}:phase==='during'
-  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:5,background:`rgba(255,251,244,${1-prog*0.88})`,overflow:'hidden'}
+  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:5,background:`rgba(255,251,244,${1-feedP*0.88})`,overflow:'hidden'}
   :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER,...(phase==='before'?{top:0}:{bottom:0})};
- return(<section className="fg-frame fg-gridbg" style={{background:PAPER}}>
+ return(<section className="fg-frame fg-gridbg" style={{background:PAPER,position:'relative',zIndex:2}}>
   <div ref={wrapRef} style={{height:pinned?'300vh':'auto',position:'relative'}}>
    <div style={panelStyle}>
     <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
-     <div className="fg-herotext fg-heroscroll-text" style={{gridColumn:'1 / span 6',padding:'64px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0,opacity:1-prog*0.55,pointerEvents:prog>0.6?'none':'auto'}}>
+     <div className="fg-herotext fg-heroscroll-text" style={{gridColumn:'1 / span 6',padding:'64px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0,opacity:1-lockP,pointerEvents:lockP>0.5?'none':'auto',transform:`translateY(${-18*lockP}px)`}}>
       <p className="fg-eyebrow" style={{margin:0}}>For students across India</p>
       <h1 className="fg-h1" style={{marginTop:24,maxWidth:680}}>Open your phone to learn. <span style={GRADT}>Stay with it.</span></h1>
       <p className="fg-body" style={{marginTop:24,maxWidth:560}}>You came for one chapter, one concept, one note. FocusGram keeps the feed, the videos and your study circle pointed at that — so the scroll works for your goal, not against it.</p>
       <div style={{marginTop:32,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Start learning free</a><a href="/explore" onClick={scrollFeed} className="fg-btn2">See what students share ↓</a></div>
       <div style={{marginTop:36,maxWidth:420}} aria-hidden>
-       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 12px'}}>{prog>0.92?'Next screen — Explore ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
-       <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${prog*100}%`,background:GRAD,borderRadius:99}}/></div>
+       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 12px'}}>{feedP>0.92?'Next screen — Explore ↓':lockP<1?'Keep scrolling — Start learning ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
+       <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${feedP*100}%`,background:GRAD,borderRadius:99}}/></div>
       </div>
      </div>
-     <div className="fg-feedstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':pinned?prog:0}}>
-      <div className="fg-feedphone" style={{'--fg-feed-p':pinned?prog:0}}>
+     <div className="fg-feedstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':feedP,opacity:0.32+0.68*lockP,filter:`brightness(${0.72+0.28*lockP}) saturate(${0.8+0.2*lockP})`,transform:`scale(${0.985+0.015*lockP})`,transition:'opacity .35s ease,filter .35s ease,transform .35s ease'}}>
+      <div className="fg-feedphone" style={{'--fg-feed-p':feedP}}>
        <img src={LONG_FEED_SHOT} alt="FocusGram Feed — real long app screenshot, scrolling as you scroll the page"/>
       </div>
      </div>
@@ -209,12 +212,17 @@ function AppWindows(){
   update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
   return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)};},[]);
  const seg=Math.min(N-1,Math.floor(prog*N));const local=Math.min(1,Math.max(0,prog*N-seg));
- const win=WINDOWS[seg];
+ const HOLD=0.18;
+ const holding=local<HOLD;
+ const dispSeg=holding&&seg>0?seg-1:seg;
+ const dispLocal=holding?(seg>0?1:0):Math.min(1,(local-HOLD)/(1-HOLD));
+ const lockP=holding?0:Math.min(1,(local-HOLD)/0.06);
+ const win=WINDOWS[dispSeg];
  const goTo=(i)=>{const el=document.getElementById('fg-win-'+WINDOWS[i].id);
   if(!pinned){if(el)el.scrollIntoView({behavior:'smooth'});return;}
   if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();
   const total=Math.max(0,r.height-window.innerHeight);
-  const target=window.scrollY+r.top-64+total*((i+0.02)/N);
+  const target=window.scrollY+r.top-64+total*((i+0.30)/N);
   window.scrollTo({top:target,behavior:'smooth'});};
  const go=(id)=>{if(id==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}
   goTo(id==='network'?N-1:0);};
@@ -235,33 +243,35 @@ function AppWindows(){
   </div>))}
  </section>);
  const panelStyle=phase==='during'
-  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:5,background:`rgba(255,255,255,${1-local*0.35})`,overflow:'hidden'}
-  :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:'#fff',...(phase==='before'?{top:0}:{bottom:0})};
+  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:5,background:`rgba(255,255,255,${1-dispLocal*0.35})`,overflow:'hidden',opacity:holding&&seg===0?0.32:1,filter:holding&&seg===0?'brightness(.78) saturate(.85)':'none',transition:'opacity .35s ease,filter .35s ease'}
+  :phase==='before'
+  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:1,overflow:'hidden',background:'#fff',opacity:0.32,filter:'brightness(.78) saturate(.85)',pointerEvents:'none'}
+  :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:'#fff',bottom:0};
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div ref={wrapRef} style={{height:`${N*170}vh`,position:'relative'}}>
    {WINDOWS.map(w=>(<span key={w.id} id={'fg-win-'+w.id} aria-hidden/>))}
    <div style={panelStyle}>
     <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
      <div className="fg-herotext fg-wintext" style={{gridColumn:'1 / span 6',padding:'48px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0}}>
-      <p className="fg-eyebrow" style={{margin:0}}>Inside the app — {String(seg+1).padStart(2,'0')} / {String(N).padStart(2,'0')} · {win.k}</p>
+      <p className="fg-eyebrow" style={{margin:0}}>Inside the app — {String(dispSeg+1).padStart(2,'0')} / {String(N).padStart(2,'0')} · {win.k}</p>
       <h2 className="fg-h2" style={{marginTop:20,maxWidth:680}}>{win.t}</h2>
       <p className="fg-body" style={{marginTop:20,maxWidth:560}}>{win.d}</p>
       <div className="fg-wintabs" role="tablist" aria-label="App windows">
-       {WINDOWS.map((w,i)=>(<button key={w.id} role="tab" aria-current={i===seg} onClick={()=>goTo(i)}>{w.k}</button>))}
+       {WINDOWS.map((w,i)=>(<button key={w.id} role="tab" aria-current={i===dispSeg} onClick={()=>goTo(i)}>{w.k}</button>))}
       </div>
       <p style={{marginTop:28}}><a href={win.h} className="fg-btn">{win.cta}</a></p>
       <div style={{marginTop:28,maxWidth:420}} aria-hidden>
-       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 12px'}}>{seg<N-1?`Keep scrolling — next, ${WINDOWS[seg+1].k} ↓`:'Keep scrolling — more inside ↓'}</p>
+       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 12px'}}>{dispSeg<N-1?`Keep scrolling — next, ${WINDOWS[dispSeg+1].k} ↓`:'Keep scrolling — more inside ↓'}</p>
        <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${prog*100}%`,background:GRAD,borderRadius:99}}/></div>
       </div>
      </div>
-     <div className="fg-feedstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':local}}>
-      <div className="fg-winphone" style={{'--fg-win-p':local}}>
+     <div className="fg-feedstage fg-winstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':dispLocal}}>
+      <div className="fg-winphone" style={{'--fg-win-p':dispLocal,transform:`scale(${0.985+0.015*(seg===0?lockP:1)})`,transition:'transform .35s ease'}}>
        {WINDOWS.map((w,i)=>{
-        const p=i===seg?local:(i<seg?1:0);
+        const p=i===dispSeg?dispLocal:(i<dispSeg?1:0);
         const q=w.start+(1-w.start)*p;
-        return(<img key={w.id} className="fg-winimg" src={w.img} alt={i===seg?w.alt:''} aria-hidden={i!==seg} loading={i===0?'eager':'lazy'}
-         style={{opacity:i===seg?1:0,transition:'opacity .45s ease',transform:`translateY(calc(-${w.crop}% - ${q} * (${100-w.crop}% - var(--fg-phone-h))))`,filter:`brightness(${i===seg?0.94+local*0.06:1})`}}/>);})}
+        return(<img key={w.id} className="fg-winimg" src={w.img} alt={i===dispSeg?w.alt:''} aria-hidden={i!==dispSeg} loading={i===0?'eager':'lazy'}
+         style={{opacity:i===dispSeg?1:0,transition:'opacity .3s ease',transform:`translateY(calc(-${w.crop}% - ${q} * (${100-w.crop}% - var(--fg-phone-h))))`,filter:`brightness(${i===dispSeg?0.9+dispLocal*0.1:1})`}}/>);})}
        <AppNav active={win.nav} go={go}/>
       </div>
      </div>
