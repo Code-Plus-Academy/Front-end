@@ -46,8 +46,8 @@ const CSS=`
 .fg-h1{font-size:72px;line-height:1.02;letter-spacing:-.03em;font-weight:600;margin:0}
 .fg-h2{font-size:64px;line-height:1.05;letter-spacing:-.025em;font-weight:600;margin:0}
 .fg-body{font-size:18px;line-height:1.6;color:#1A1A1A}
-.fg-btn{display:inline-flex;align-items:center;height:56px;padding:0 30px;background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff!important;font-size:16px;font-weight:700;white-space:nowrap;border:none;border-radius:16px;box-shadow:0 10px 28px rgba(139,61,255,.30)}
-.fg-btn2{display:inline-flex;align-items:center;height:56px;padding:0 30px;background:#fff;color:${INK}!important;font-size:16px;font-weight:600;white-space:nowrap;border:1px solid ${LINE};border-radius:16px}
+.fg-btn{display:inline-flex;align-items:center;height:56px;padding:0 30px;background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff!important;font-size:16px;font-weight:700;white-space:nowrap;border:none;border-radius:99px;box-shadow:0 10px 28px rgba(139,61,255,.30)}
+.fg-btn2{display:inline-flex;align-items:center;height:56px;padding:0 30px;background:#fff;color:${INK}!important;font-size:16px;font-weight:600;white-space:nowrap;border:1px solid ${LINE};border-radius:99px}
 .fg-navlink{display:flex;align-items:center;height:64px;padding:0 24px;border-left:1px solid ${LINE};font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .fg-navlink:hover{background:${PAPER}}
 .fg-menu{position:relative}
@@ -291,7 +291,7 @@ function AppWindows(){
       <div ref={chipsRef} className="fg-wintabs" role="tablist" aria-label="App windows">
        {WINDOWS.map((w,i)=>(<button key={w.id} role="tab" aria-current={i===dispSeg} onClick={()=>goTo(i)}>{w.k}</button>))}
       </div>
-      <p style={{marginTop:10}}><a href={win.h} className="fg-btn" style={{height:42,padding:'0 20px',fontSize:14,borderRadius:12}}>{win.cta}</a></p>
+      <p style={{marginTop:10}}><a href={win.h} className="fg-btn" style={{height:42,padding:'0 20px',fontSize:14,borderRadius:99}}>{win.cta}</a></p>
       <div className="fg-winprog" style={{marginTop:8,maxWidth:420}} aria-hidden>
        <p style={{fontFamily:MONO,fontSize:10,letterSpacing:'.12em',textTransform:'uppercase',color:PURPLE,margin:'0 0 8px'}}>{dispSeg<N-1?`Keep scrolling — next, ${WINDOWS[dispSeg+1].k} ↓`:'Keep scrolling — more inside ↓'}</p>
        <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${prog*100}%`,background:GRAD,borderRadius:99}}/></div>
