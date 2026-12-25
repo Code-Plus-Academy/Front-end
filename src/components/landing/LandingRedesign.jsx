@@ -154,7 +154,7 @@ function Hero(){
    window.scrollTo(0,start+(end-start)*ease);if(p<1)requestAnimationFrame(step);};
   requestAnimationFrame(step);};
  const seg=(a,b)=>pinned?Math.min(1,Math.max(0,(prog-a)/(b-a))):1;
- const bannerOut=seg(0.14,0.20);           // Phase 1: banner full screen, then leaves
+ const bannerOut=seg(0.14,0.20);           // Phase 1: banner holds full screen, then leaves
  const introIn=seg(0.18,0.24);             // Phase 2: Feed screen + introduction
  const fullP=seg(0.40,0.46);               // Phase 3: intro leaves, Feed full starting screen
  const introP=introIn*(1-fullP);
