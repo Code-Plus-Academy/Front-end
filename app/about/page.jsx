@@ -1,6 +1,7 @@
-import { AboutPage } from '@/src/components/static/StaticGroupA';
+import { AboutRedesignPage } from '@/src/components/static/AboutPage';
 
-// Metadata preserved verbatim from the branch page.jsx.
+// About redesigned in the Polygon About environment, softened for
+// FocusGram. Metadata preserved from the previous page.jsx.
 export const metadata = {
   title: 'About Us | FocusGram',
   description: 'FocusGram is a focused social platform for everyone — feed, Quick Bites, Deep Bites, material, articles and your people.',
@@ -15,5 +16,5 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <AboutPage />;
+  return <AboutRedesignPage />;
 }

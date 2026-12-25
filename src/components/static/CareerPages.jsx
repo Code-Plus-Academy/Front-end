@@ -119,7 +119,7 @@ function SiteFooter() {
 }
 
 const NAV = [['About', '/about'], ['Builders', '/builders'], ['Contributors', '/contributors'], ['Collaborate', '/partners'], ['Resources', '/resources'], ['Career', '/career']];
-function Shell({ children }) {
+export function CareerShell({ children }) {
   return (
     <div className="cg" style={{ background: PAPER, color: INK, fontFamily: 'Inter,system-ui,sans-serif' }}>
       <style>{CSS}</style>
@@ -136,7 +136,7 @@ function Shell({ children }) {
     </div>
   );
 }
-function Section({ children, style }) {
+export function CareerSection({ children, style }) {
   return <section className="cg-pad" style={{ padding: '56px 64px', ...style }}>{children}</section>;
 }
 function BackLink({ href = '/career', label = 'Back to Open Roles' }) {
@@ -280,7 +280,7 @@ export function CareerListPage() {
   };
 
   return (
-    <Shell>
+    <CareerShell>
       <section className="cg-gridbg cg-pad" style={{ padding: '72px 64px 64px', borderBottom: `1px solid ${LINE}` }}>
         <div className="cg-hero">
           <div>
@@ -326,7 +326,7 @@ export function CareerListPage() {
         </div>
       </div>
 
-      <Section style={{ paddingTop: 64 }}>
+      <CareerSection style={{ paddingTop: 64 }}>
         <div id="open-roles" style={{ scrollMarginTop: 24 }}>
           <p className="cg-eyebrow">Open Roles</p>
           <h2 className="cg-h2" style={{ margin: '12px 0 28px' }}>Roles, when they are open</h2>
@@ -453,8 +453,8 @@ export function CareerListPage() {
             <a className="cg-btn-ghost" href="/builders">Meet the Builders</a>
           </p>
         </div>
-      </Section>
-    </Shell>
+      </CareerSection>
+    </CareerShell>
   );
 }
 
@@ -564,7 +564,7 @@ export function CareerPositionPage() {
   const hasSpecs = Boolean(position?.responsibilities || position?.requirements || position?.perks);
 
   return (
-    <Shell>
+    <CareerShell>
       <section className="cg-gridbg cg-pad" style={{ padding: '56px 64px 48px', borderBottom: `1px solid ${LINE}` }}>
         <BackLink />
         {loading ? (
@@ -598,7 +598,7 @@ export function CareerPositionPage() {
       </section>
 
       {!loading && position && (
-        <Section>
+        <CareerSection>
           <div style={{ display: 'grid', gap: 24, maxWidth: 920 }}>
             <div className="cg-card">
               <p className="cg-eyebrow">01 · The role</p>
@@ -692,9 +692,9 @@ export function CareerPositionPage() {
               )}
             </div>
           </div>
-        </Section>
+        </CareerSection>
       )}
-    </Shell>
+    </CareerShell>
   );
 }
 
@@ -813,7 +813,7 @@ export function CareerApplicationPage() {
   const hasSpecs = Boolean(position?.description || position?.responsibilities || position?.requirements || position?.perks);
 
   return (
-    <Shell>
+    <CareerShell>
       <section className="cg-gridbg cg-pad" style={{ padding: '56px 64px 48px', borderBottom: `1px solid ${LINE}` }}>
         <BackLink label="Back to Careers" />
         <p className="cg-eyebrow">Career · Application</p>
@@ -826,7 +826,7 @@ export function CareerApplicationPage() {
         </div>
       </section>
 
-      <Section>
+      <CareerSection>
         {loading ? <p style={{ fontSize: 16 }}>Loading candidate dashboard…</p>
         : !user ? (
           <div className="cg-card" style={{ maxWidth: 640 }}>
@@ -966,7 +966,7 @@ export function CareerApplicationPage() {
             </aside>
           </div>
         )}
-      </Section>
-    </Shell>
+      </CareerSection>
+    </CareerShell>
   );
 }
