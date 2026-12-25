@@ -101,15 +101,22 @@ const CSS=`
 .fg-firstlines{position:absolute;top:0;bottom:0;width:min(34%,460px);height:100%;pointer-events:none}
 .fg-firstlines-l{left:0}
 .fg-firstlines-r{right:0;transform:scaleX(-1)}
-.fg-firstchip{position:absolute;font-family:${MONO};font-size:10px;letter-spacing:.14em;color:#6D28D9;background:rgba(255,255,255,.85);border:1px solid ${LINE};border-radius:99px;padding:4px 10px;pointer-events:none}
-.fg-firstbg{position:absolute;width:min(175px,17vw);aspect-ratio:9/16;object-fit:cover;object-position:top;border-radius:20px;opacity:.15;filter:saturate(.85);box-shadow:0 24px 50px rgba(31,36,48,.16);pointer-events:none}
-.fg-firstnet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.5}
-.fg-firstcat{position:absolute;z-index:0;font-family:${MONO};font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5B21B6;background:rgba(255,255,255,.72);border:1px solid rgba(139,61,255,.35);border-radius:99px;padding:4px 10px;pointer-events:none;white-space:nowrap}
+.fg-firstbg{position:absolute;width:min(175px,17vw);aspect-ratio:9/16;object-fit:cover;object-position:top;border-radius:20px;opacity:.12;filter:saturate(.85);box-shadow:0 24px 50px rgba(31,36,48,.16);pointer-events:none}
+.fg-firstnet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.55}
+/* Circular ring around the heading (founder 2026-12-25): content types and
+   categories are separate items on the ring, never combined in one pill and
+   never behind the heading copy. Content type = gradient leaf/ticket shape
+   (square corners on one diagonal, white text, square marker); category =
+   pale outline pill (fully rounded, purple text, round dot). */
+.fg-firsttype,.fg-firstcat{position:absolute;z-index:0;transform:translate(-50%,-50%);font-family:${MONO};font-size:10px;letter-spacing:.1em;text-transform:uppercase;pointer-events:none;white-space:nowrap}
+.fg-firsttype{font-weight:700;color:#fff;background:linear-gradient(120deg,#22C3EE,#3B5BFF 45%,#8B3DFF 80%,#FF3DA6);border-radius:4px 16px 4px 16px;padding:7px 13px;box-shadow:0 10px 24px rgba(59,91,255,.32)}
+.fg-firsttype::before{content:'';display:inline-block;width:7px;height:7px;background:#fff;margin-right:7px;vertical-align:0;transform:rotate(45deg)}
+.fg-firstcat{color:#5B21B6;background:rgba(255,255,255,.78);border:1px solid rgba(139,61,255,.4);border-radius:99px;padding:5px 11px}
 .fg-firstcat::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,#22C3EE,#FF3DA6);margin-right:6px;vertical-align:1px}
 .fg-firstcopy{position:relative;z-index:1;max-width:820px;display:flex;flex-direction:column;align-items:center}
 .fg-firstcopy .fg-h1{font-size:clamp(56px,5.2vw,80px)}
 .fg-firstscroll{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-family:${MONO};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#7A6AA0;white-space:nowrap}
-@media(max-width:1023px){.fg-firstbg{width:30vw;opacity:.10}.fg-firstcat{font-size:8.5px;padding:3px 7px;opacity:.75}.fg-firstpage{padding:32px 22px 64px}.fg-firstcopy .fg-h1{font-size:clamp(38px,11vw,48px)}.fg-firstlines{width:52%;opacity:.55}.fg-firstchip{display:none}}
+@media(max-width:1023px){.fg-firstbg{width:30vw;opacity:.08}.fg-firsttype{font-size:8.5px;padding:5px 9px}.fg-firstcat{font-size:8.5px;padding:3px 8px;opacity:.85}.fg-firstpage{padding:32px 22px 64px}.fg-firstcopy .fg-h1{font-size:clamp(38px,11vw,48px)}.fg-firstlines{width:52%;opacity:.45}}
 .fg-heropanel{position:relative;height:100%;max-width:1440px;margin:0 auto}
 .fg-herobanner{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:36px 40px 24px;overflow:hidden}
 .fg-herocopy{max-width:920px;text-align:center;display:flex;flex-direction:column;align-items:center}
@@ -237,16 +244,17 @@ function Hero(){
         {[18,42,66,90,114,138].map((x,i)=>(<path key={x} d={`M ${x} -10 L ${x} ${470+i*18} Q ${x} ${690+i*10} 310 810`} fill="none" stroke={i%3===0?'#8B3DFF':i%3===1?'#3B5BFF':'#FF3DA6'} strokeOpacity={0.34-i*0.035} strokeWidth="1.2"/>))}
         {[[42,210],[90,330],[18,430],[114,540],[66,620]].map(([cx,cy],i)=>(<circle key={i} cx={cx} cy={cy} r="3.2" fill={i%2?'#FF3DA6':'#8B3DFF'} fillOpacity="0.75"/>))}
        </svg>))}
-      <span className="fg-firstchip" style={{left:'7%',top:'34%'}}>FEED</span>
-      <span className="fg-firstchip" style={{left:'10%',top:'58%'}}>MATERIAL</span>
-      <span className="fg-firstchip" style={{right:'7%',top:'40%'}}>QUICK BITES</span>
-      <span className="fg-firstchip" style={{right:'10%',top:'64%'}}>PEOPLE</span>
       <svg className="fg-firstnet" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden>
-       {[[130,120,300,210],[130,120,180,430],[870,110,700,200],[870,110,830,420],[180,430,360,560],[830,420,650,560],[300,210,500,120],[700,200,500,120],[360,560,500,620],[650,560,500,620],[180,430,300,210],[830,420,700,200]].map(([x1,y1,x2,y2],i)=>(<line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={i%3===0?'#8B3DFF':i%3===1?'#3B5BFF':'#FF3DA6'} strokeOpacity="0.28" strokeWidth="1.2" strokeDasharray="5 6"/>))}
-       {[[130,120],[870,110],[180,430],[830,420],[300,210],[700,200],[360,560],[650,560],[500,120],[500,620]].map(([cx,cy],i)=>(<g key={i}><circle cx={cx} cy={cy} r="17" fill="none" stroke="#8B3DFF" strokeOpacity="0.35"/><circle cx={cx} cy={cy} r="4" fill={i%2?'#FF3DA6':'#22C3EE'} fillOpacity="0.8"/></g>))}
+       <ellipse cx="500" cy="350" rx="440" ry="308" fill="none" stroke="#8B3DFF" strokeOpacity="0.30" strokeWidth="1.4" strokeDasharray="6 7"/>
+       <ellipse cx="500" cy="350" rx="368" ry="248" fill="none" stroke="#3B5BFF" strokeOpacity="0.20" strokeWidth="1.2" strokeDasharray="3 8"/>
+       {[[500,42],[240,78],[760,78],[110,168],[890,168],[80,266],[920,266],[110,532],[890,532],[130,602],[870,602],[280,651],[720,651],[500,658]].map(([cx,cy],i)=>(<g key={i}><circle cx={cx} cy={cy} r="15" fill="none" stroke="#8B3DFF" strokeOpacity="0.32"/><circle cx={cx} cy={cy} r="3.6" fill={i%2?'#FF3DA6':'#22C3EE'} fillOpacity="0.85"/></g>))}
       </svg>
-      {shots&&[['FEED_SHOT',{left:'3%',top:'6%',transform:'rotate(-5deg)'}],['EXPLORE_WIN_SHOT',{right:'3%',top:'5%',transform:'rotate(5deg)'}],['QUICK_SHOT',{left:'6%',bottom:'-8%',transform:'rotate(4deg)'}],['DEEP_SHOT',{right:'6%',bottom:'-8%',transform:'rotate(-4deg)'}],['ARTICLES_SHOT',{left:'19%',top:'-9%',transform:'rotate(3deg)'}],['NOTES_SHOT',{right:'19%',top:'-9%',transform:'rotate(-3deg)'}]].map(([img,st])=>shots[img]&&<img key={img} className="fg-firstbg" src={shots[img]} alt="" aria-hidden loading="lazy" decoding="async" style={st}/>)}
-      {[['Posts · Feed',{left:'5%',top:'38%'}],['Biology',{left:'13%',top:'30%'}],['Tech',{left:'4%',top:'52%'}],['Quick Bites',{left:'15%',bottom:'24%'}],['Explore',{right:'5%',top:'36%'}],['Politics',{right:'13%',top:'28%'}],['Podcast',{right:'4%',top:'50%'}],['Deep Bites',{right:'15%',bottom:'24%'}],['Articles',{left:'24%',top:'12%'}],['Material',{right:'24%',top:'12%'}],['Research Papers',{right:'21%',bottom:'13%'}],['Published Papers',{left:'21%',bottom:'13%'}],['Notes',{left:'31%',bottom:'6%'}],['PDF',{right:'31%',bottom:'6%'}]].map(([label,st])=>(<span key={label} className="fg-firstcat" style={st}>{label}</span>))}
+      {shots&&[['FEED_SHOT',{left:'2%',top:'4%',transform:'rotate(-5deg)'}],['EXPLORE_WIN_SHOT',{right:'2%',top:'3%',transform:'rotate(5deg)'}],['QUICK_SHOT',{left:'3%',bottom:'-10%',transform:'rotate(4deg)'}],['DEEP_SHOT',{right:'3%',bottom:'-10%',transform:'rotate(-4deg)'}]].map(([img,st])=>shots[img]&&<img key={img} className="fg-firstbg" src={shots[img]} alt="" aria-hidden loading="lazy" decoding="async" style={st}/>)}
+      {/* Ring, outer: content types (gradient leaf shape). Inner/offset:
+          categories (outline pills). Positions keep the heading copy zone
+          (centre) completely clear on mobile and desktop. */}
+      {[['Feed',{left:'50%',top:'6%'}],['Articles',{left:'24%',top:'11%'}],['Material',{left:'76%',top:'11%'}],['Posts',{left:'11%',top:'24%'}],['Explore',{left:'89%',top:'24%'}],['Quick Bites',{left:'14%',top:'86%'}],['Deep Bites',{left:'86%',top:'86%'}]].map(([label,st])=>(<span key={label} className="fg-firsttype" style={st}>{label}</span>))}
+      {[['Biology',{left:'20%',top:'19%'}],['Politics',{left:'80%',top:'19%'}],['Tech',{left:'8%',top:'38%'}],['Podcast',{left:'88%',top:'38%'}],['Notes',{left:'11%',top:'74%'}],['PDF',{left:'89%',top:'74%'}],['Published Papers',{left:'28%',top:'91%'}],['Research Papers',{left:'72%',top:'91%'}]].map(([label,st])=>(<span key={label} className="fg-firstcat" style={st}>{label}</span>))}
       <div className="fg-firstcopy">
        <p className="fg-eyebrow" style={{margin:0}}>FocusGram</p>
        <h1 className="fg-h1" style={{marginTop:18}}>Not Just Social. <span style={GRADT}>Social with Focus.</span></h1>
