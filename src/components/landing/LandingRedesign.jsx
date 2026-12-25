@@ -127,37 +127,46 @@ const CSS=`
 .fg-herocopy{max-width:920px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .fg-herocopy .fg-h1{font-size:clamp(60px,4.6vw,72px)}
 .fg-herocopy .fg-body{max-width:680px}
-/* Polygon bento (founder screenshots 2026-12-25): unequal gradient cards,
-   wide card top-left, tall card on the right, smaller cards filling the
-   middle/bottom. FocusGram gradient family only, real screenshots, no
-   invented stats. Order: Feed, Explore, Quick, Deep, Material, People. */
+/* Polygon bento (founder screenshots 2026-12-25): unequal gradient cards.
+   Explore is ONE separate full-height vertical card on the right because
+   Quick Bites and Deep Bites both live inside Explore; inside that card
+   Quick (top) and Deep (bottom) stay clearly separate panels. Feed wide
+   top-left, Material + People filling the bottom. Real screenshots dim
+   in the background, text highlighted. No invented stats. */
 .fg-introcards{width:min(1320px,100%);flex:1;min-height:0;margin-top:28px;display:grid;grid-template-columns:1.08fr .92fr .92fr 1fr;grid-template-rows:1.14fr .86fr;gap:16px}
 .fg-introcard{border:none;border-radius:20px;padding:26px 28px;color:#fff;box-shadow:0 16px 36px rgba(31,36,48,.16);display:block;min-height:0;min-width:0;overflow:hidden;position:relative;text-align:left}
 .fg-introcard::before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(100deg,rgba(11,8,48,.42),rgba(11,8,48,.12) 70%);pointer-events:none}
 .fg-introcard::after{content:'';position:absolute;inset:auto -30% -55% auto;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 68%);pointer-events:none}
-.fg-intro-0{grid-column:1/3;background:linear-gradient(125deg,#22C3EE,#3B5BFF 72%)}
-.fg-intro-1{background:linear-gradient(140deg,#3B5BFF,#8B3DFF 85%)}
-.fg-intro-2{background:linear-gradient(140deg,#0EA5C9,#3B5BFF 80%)}
-.fg-intro-3{background:linear-gradient(140deg,#6D28D9,#8B3DFF 55%,#FF3DA6 130%)}
-.fg-intro-4{background:linear-gradient(140deg,#8B3DFF,#FF3DA6 115%)}
-.fg-intro-5{grid-column:4;grid-row:1/3;background:linear-gradient(165deg,#3B5BFF,#8B3DFF 58%,#FF3DA6 125%)}
+.fg-intro-0{grid-column:1/4;grid-row:1;background:linear-gradient(125deg,#22C3EE,#3B5BFF 72%)}
+.fg-intro-1{grid-column:4;grid-row:1/3;background:linear-gradient(165deg,#3B5BFF,#8B3DFF 58%,#FF3DA6 125%)}
+.fg-intro-2{grid-column:1/3;grid-row:2;background:linear-gradient(140deg,#8B3DFF,#FF3DA6 115%)}
+.fg-intro-3{grid-column:3/4;grid-row:2;background:linear-gradient(140deg,#6D28D9,#8B3DFF 55%,#FF3DA6 130%)}
 .fg-introcard-txt{max-width:88%;height:100%;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:2;text-shadow:0 2px 16px rgba(11,8,48,.45)}
 .fg-introcard .fg-eyebrow{white-space:nowrap;color:rgba(255,255,255,.82)}
 .fg-introcard b{display:block;font-size:clamp(22px,min(2.2vw,4.2vh),34px);line-height:1.1;letter-spacing:-.02em;margin-top:10px;color:#fff;overflow-wrap:break-word}
-.fg-intro-0 b,.fg-intro-5 b{font-size:clamp(28px,min(2.9vw,5.4vh),44px)}
+.fg-intro-0 b{font-size:clamp(28px,min(2.9vw,5.4vh),44px)}
 .fg-introcard span{display:block;font-size:clamp(13px,min(1.05vw,2vh),15.5px);line-height:1.45;color:rgba(255,255,255,.92);margin-top:10px;max-width:30ch}
 .fg-introcard-img{position:absolute;inset:0;overflow:hidden;background:transparent;z-index:0;opacity:.30;filter:saturate(.8)}
-.fg-intro-5 .fg-introcard-txt{max-width:88%}
+.fg-intro-1 .fg-introcard-txt{max-width:100%}
+.fg-explore-txt{justify-content:flex-start}
+.fg-explore-txt>b{font-size:clamp(22px,min(2vw,3.8vh),30px)}
+.fg-bitepanels{flex:1;min-height:0;display:grid;grid-template-rows:1fr 1fr;gap:12px;margin-top:16px;width:100%}
+.fg-bitepanel{position:relative;overflow:hidden;border-radius:16px;padding:16px 18px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.34);display:flex;flex-direction:column;justify-content:center;min-height:0}
+.fg-bitepanel-img{position:absolute;inset:0;opacity:.30;filter:saturate(.8);pointer-events:none}
+.fg-bitepanel-img img{width:100%;height:100%;object-fit:cover;object-position:top right;display:block}
+.fg-bitepanel-txt{position:relative;z-index:2}
+.fg-introcard .fg-bitepanel b{font-size:clamp(17px,min(1.45vw,2.8vh),22px);margin-top:6px}
+.fg-introcard .fg-bitepanel span{font-size:clamp(12px,min(.95vw,1.8vh),14px);line-height:1.4;margin-top:6px;max-width:26ch}
 .fg-introcard-img img{width:100%;height:100%;object-fit:cover;object-position:top right;display:block}
-@media(min-width:1024px) and (max-width:1279px){.fg-introcard{padding:20px}.fg-introcard b{font-size:22px}.fg-intro-0 b,.fg-intro-5 b{font-size:29px}.fg-introcard span{font-size:13px}}
+@media(min-width:1024px) and (max-width:1279px){.fg-introcard{padding:20px}.fg-introcard b{font-size:22px}.fg-intro-0 b{font-size:29px}.fg-introcard span{font-size:13px}.fg-introcard .fg-bitepanel b{font-size:17px}.fg-bitepanel{padding:12px 14px}}
 .fg-feedstage-d{position:absolute;top:0;bottom:0;right:clamp(24px,6vw,96px);width:min(440px,42vw);display:flex;align-items:stretch;justify-content:center;min-height:0}
 .fg-splithead{display:grid;grid-template-columns:1.4fr 1fr;gap:48px;align-items:end}
 @media(max-width:1023px){.fg-splithead{grid-template-columns:1fr;gap:20px}.fg-cards{padding:0 20px 64px!important}}
 .fg-feedstage::before{content:'';position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 45%,rgba(139,61,255,.28),rgba(34,195,238,.10) 55%,transparent 75%);opacity:calc(.25 + var(--fg-feed-p,0) * .75);transition:opacity .3s linear;pointer-events:none}
 .fg-feedintro{position:absolute;left:64px;top:50%;transform:translateY(-50%);z-index:3;width:min(500px,40vw);pointer-events:none}
 .fg-feedintro .fg-feedintro-d{font-size:12px;line-height:1.45;color:#5B6472}
-@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;left:0;right:0;bottom:0;top:calc(var(--fg-lock,0)*var(--fg-intro-h,122px));z-index:0;width:auto!important}.fg-feedphone{--fg-phone-h:calc(100svh - 64px - var(--fg-lock,0)*var(--fg-intro-h,122px));width:100vw;height:100%;border:none;border-radius:0}.fg-herobanner{align-items:stretch;padding:16px 16px 12px}.fg-herocopy{align-items:flex-start;text-align:left;max-width:none}.fg-herocopy .fg-h1{font-size:clamp(34px,9.5vw,40px);margin-top:10px!important}.fg-herocopy .fg-body{display:block;font-size:13px;line-height:1.4;margin-top:10px!important}.fg-herocopy .fg-btn,.fg-herocopy .fg-btn2{height:40px;padding:0 10px;font-size:12.5px;white-space:nowrap;flex:1;justify-content:center}.fg-herobtns{margin-top:14px!important;gap:10px!important;flex-wrap:nowrap!important;width:100%}.fg-keepscroll{margin-top:8px!important}.fg-introcards{grid-template-columns:1fr 1fr 1fr 1fr;grid-template-rows:1.15fr .85fr .95fr .7fr;gap:7px;margin-top:10px}.fg-intro-0{grid-column:1/3;grid-row:1/3}.fg-intro-1{grid-column:3/5;grid-row:1}.fg-intro-2{grid-column:3/5;grid-row:2}.fg-intro-3{grid-column:1/3;grid-row:3}.fg-intro-4{grid-column:3/5;grid-row:3}.fg-intro-5{grid-column:1/5;grid-row:4}.fg-introcard{padding:10px 11px;border-radius:16px}.fg-introcard-txt{max-width:92%;min-height:0}.fg-introcard .fg-eyebrow{font-size:8.5px;letter-spacing:.11em;line-height:1.2}.fg-introcard b{font-size:clamp(13.5px,1.95vh,16px);line-height:1.12;margin-top:4px;letter-spacing:-.02em}.fg-intro-0 b{font-size:clamp(19px,2.8vh,23px)}.fg-intro-5 b{font-size:clamp(15px,2.2vh,18px)}.fg-introcard span{font-size:clamp(9.5px,1.35vh,10.5px);line-height:1.3;margin-top:5px;color:rgba(255,255,255,.94)}.fg-introcard-img,.fg-intro-0 .fg-introcard-img,.fg-intro-5 .fg-introcard-img{inset:0;height:auto;width:auto;transform:none;border-radius:0;opacity:.26}.fg-feedintro{left:0;right:0;top:0;transform:none;width:auto;padding:10px 16px 8px;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-feedintro .fg-h2{font-size:20px!important;line-height:1.15;margin-top:0!important}.fg-feedintro .fg-feedintro-d{font-size:11px!important;line-height:1.35;margin-top:5px!important}}
-@media(max-width:1023px) and (max-height:720px){.fg-herocopy .fg-body{display:none}.fg-introcard b,.fg-intro-0 b,.fg-intro-5 b{font-size:13px}.fg-introcard span{font-size:9px;line-height:1.25}}
+@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;left:0;right:0;bottom:0;top:calc(var(--fg-lock,0)*var(--fg-intro-h,122px));z-index:0;width:auto!important}.fg-feedphone{--fg-phone-h:calc(100svh - 64px - var(--fg-lock,0)*var(--fg-intro-h,122px));width:100vw;height:100%;border:none;border-radius:0}.fg-herobanner{align-items:stretch;padding:16px 16px 12px}.fg-herocopy{align-items:flex-start;text-align:left;max-width:none}.fg-herocopy .fg-h1{font-size:clamp(34px,9.5vw,40px);margin-top:10px!important}.fg-herocopy .fg-body{display:block;font-size:13px;line-height:1.4;margin-top:10px!important}.fg-herocopy .fg-btn,.fg-herocopy .fg-btn2{height:40px;padding:0 10px;font-size:12.5px;white-space:nowrap;flex:1;justify-content:center}.fg-herobtns{margin-top:14px!important;gap:10px!important;flex-wrap:nowrap!important;width:100%}.fg-keepscroll{margin-top:8px!important}.fg-introcards{grid-template-columns:1fr 1fr;grid-template-rows:.95fr .85fr .75fr;gap:7px;margin-top:10px}.fg-intro-0{grid-column:1;grid-row:1}.fg-intro-1{grid-column:2;grid-row:1/4}.fg-intro-2{grid-column:1;grid-row:2}.fg-intro-3{grid-column:1;grid-row:3}.fg-introcard{padding:10px 11px;border-radius:16px}.fg-introcard-txt{max-width:92%;min-height:0}.fg-introcard .fg-eyebrow{font-size:8.5px;letter-spacing:.11em;line-height:1.2}.fg-introcard b{font-size:clamp(13.5px,1.95vh,16px);line-height:1.12;margin-top:4px;letter-spacing:-.02em}.fg-intro-0 b{font-size:clamp(17px,2.5vh,21px)}.fg-explore-txt>b{font-size:clamp(15px,2.2vh,18px)}.fg-bitepanels{gap:7px;margin-top:9px}.fg-bitepanel{padding:9px 10px;border-radius:13px}.fg-introcard .fg-bitepanel b{font-size:clamp(12.5px,1.8vh,14.5px);margin-top:3px}.fg-introcard .fg-bitepanel span{font-size:clamp(9px,1.3vh,10px);line-height:1.28;margin-top:3px}.fg-introcard span{font-size:clamp(9.5px,1.35vh,10.5px);line-height:1.3;margin-top:5px;color:rgba(255,255,255,.94)}.fg-introcard-img{inset:0;height:auto;width:auto;transform:none;border-radius:0;opacity:.26}.fg-feedintro{left:0;right:0;top:0;transform:none;width:auto;padding:10px 16px 8px;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-feedintro .fg-h2{font-size:20px!important;line-height:1.15;margin-top:0!important}.fg-feedintro .fg-feedintro-d{font-size:11px!important;line-height:1.35;margin-top:5px!important}}
+@media(max-width:1023px) and (max-height:720px){.fg-herocopy .fg-body{display:none}.fg-introcard b,.fg-intro-0 b,.fg-explore-txt>b{font-size:13px}.fg-introcard .fg-bitepanel b{font-size:11.5px}.fg-introcard span,.fg-introcard .fg-bitepanel span{font-size:8.5px;line-height:1.22}.fg-bitepanel{padding:7px 9px}}
 @media(prefers-reduced-motion:reduce){.fg-feedphone{animation:none}.fg-feedphone img{transform:translateY(-1.66%)}}
 .fg-winphone{--fg-phone-h:min(calc(100svh - 64px),940px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;box-shadow:0 0 calc(24px + var(--fg-win-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-win-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
 .fg-winphone .fg-winimg{position:absolute;left:0;top:0;width:100%;height:auto;display:block;will-change:transform,opacity}
@@ -302,8 +311,17 @@ function Hero(){
        <div className="fg-herobtns" style={{marginTop:24,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Join FocusGram free</a><a href="/explore" onClick={scrollFeed} className="fg-btn2">See what people share ↓</a></div>
       </div>
       <div className="fg-introcards" aria-hidden={introIn>0.5} style={{pointerEvents:'none'}}>
-       {[['FEED','Posts from your people','Photos, thoughts and updates from people you follow.','FEED_SHOT'],['EXPLORE','Find what interests you','Topics, people and ideas beyond your circle.','EXPLORE_WIN_SHOT'],['QUICK BITES','One idea, one short video','Sharp thoughts in the time of a short break.','QUICK_SHOT'],['DEEP BITES','Full topics, full depth','Longer videos when a summary is not enough.','DEEP_SHOT'],['MATERIAL','Papers worth keeping','Research papers and PDFs, filed by topic.','NOTES_SHOT'],['PEOPLE','Your circle, here','Messages and a network that shares your interests.','NETWORK_WIN_SHOT']].map(([k,t,d,img],i)=>(
-        <div key={k} className={`fg-introcard fg-intro-${i}`}><div className="fg-introcard-txt"><p className="fg-eyebrow" style={{margin:0}}>{k}</p><b>{t}</b><span>{d}</span></div><div className="fg-introcard-img" aria-hidden>{shots?.[img]&&<img src={shots[img]} alt="" loading="lazy" decoding="async"/>}</div></div>))}
+       <div className="fg-introcard fg-intro-0"><div className="fg-introcard-txt"><p className="fg-eyebrow" style={{margin:0}}>FEED</p><b>Posts from your people</b><span>Photos, thoughts and updates from people you follow.</span></div><div className="fg-introcard-img" aria-hidden>{shots?.FEED_SHOT&&<img src={shots.FEED_SHOT} alt="" loading="lazy" decoding="async"/>}</div></div>
+       {/* One separate full-height vertical Explore card: Quick Bites and
+           Deep Bites both live inside Explore, arranged as two clearly
+           separate panels (Quick top, Deep bottom) inside this one card. */}
+       <div className="fg-introcard fg-intro-1"><div className="fg-introcard-txt fg-explore-txt"><p className="fg-eyebrow" style={{margin:0}}>EXPLORE</p><b>Find what interests you</b><span>Topics, people and ideas beyond your circle.</span>
+        <div className="fg-bitepanels">
+         <div className="fg-bitepanel"><div className="fg-bitepanel-txt"><p className="fg-eyebrow" style={{margin:0}}>QUICK BITES</p><b>One idea, one short video</b><span>Sharp thoughts in the time of a short break.</span></div><div className="fg-bitepanel-img" aria-hidden>{shots?.QUICK_SHOT&&<img src={shots.QUICK_SHOT} alt="" loading="lazy" decoding="async"/>}</div></div>
+         <div className="fg-bitepanel"><div className="fg-bitepanel-txt"><p className="fg-eyebrow" style={{margin:0}}>DEEP BITES</p><b>Full topics, full depth</b><span>Longer videos when a summary is not enough.</span></div><div className="fg-bitepanel-img" aria-hidden>{shots?.DEEP_SHOT&&<img src={shots.DEEP_SHOT} alt="" loading="lazy" decoding="async"/>}</div></div>
+        </div></div><div className="fg-introcard-img" aria-hidden>{shots?.EXPLORE_WIN_SHOT&&<img src={shots.EXPLORE_WIN_SHOT} alt="" loading="lazy" decoding="async"/>}</div></div>
+       <div className="fg-introcard fg-intro-2"><div className="fg-introcard-txt"><p className="fg-eyebrow" style={{margin:0}}>MATERIAL</p><b>Papers worth keeping</b><span>Research papers and PDFs, filed by topic.</span></div><div className="fg-introcard-img" aria-hidden>{shots?.NOTES_SHOT&&<img src={shots.NOTES_SHOT} alt="" loading="lazy" decoding="async"/>}</div></div>
+       <div className="fg-introcard fg-intro-3"><div className="fg-introcard-txt"><p className="fg-eyebrow" style={{margin:0}}>PEOPLE</p><b>Your circle, here</b><span>Messages and a network that shares your interests.</span></div><div className="fg-introcard-img" aria-hidden>{shots?.NETWORK_WIN_SHOT&&<img src={shots.NETWORK_WIN_SHOT} alt="" loading="lazy" decoding="async"/>}</div></div>
       </div>
       <div className="fg-keepscroll" style={{marginTop:16,width:'min(420px,100%)'}} aria-hidden>
        <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 10px',textAlign:'center'}}>{feedP>0.92?'Next screen — Explore ↓':bannerOut<1?'Keep scrolling — Start exploring ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
