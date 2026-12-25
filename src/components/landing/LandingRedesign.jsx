@@ -19,24 +19,24 @@ function useShots(){
 
 const INK='#1F2430', PURPLE='#8B3DFF', LINE='#E8E2F2', PAPER='#FFFBF4', GRAD='linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6)', GRADT={background:GRAD,WebkitBackgroundClip:'text',backgroundClip:'text',color:'transparent'}, MONO='ui-monospace,SFMono-Regular,Menlo,monospace';
 const STEPS=[
- {k:'Share',t:'Notes leave the drawer.',d:'Three students, three notebooks. One tap each, and the notes stop living in a drawer — they enter one shared library.',img:'NOTES_SHOT'},
- {k:'Organise',t:'Filed where you will find them.',d:'Subject, chapter, topic. The note is shelved by what it teaches, not by who uploaded it or when.',img:'NOTES_SHOT'},
- {k:'Improve',t:'Rough becomes readable.',d:'Handwriting stays, but a clean summary and key points sit with it — the same note, easier to revise at 11 pm.',img:'FEED_SHOT'},
- {k:'Discover',t:'Found three ways.',d:'Search it, get it recommended for your goal, or see it from your own class. One note, three honest paths to it.',img:'QUICK_SHOT'},
- {k:'Learn',t:'Opened, finished, ticked.',d:'You read it, you finish the chapter, the progress ring closes. Small proof that today moved.',img:'QUICK_SHOT'},
- {k:'Give back',t:'Back to the three who shared.',d:'The improved note returns to the same students — with thanks attached. Knowledge that circulates, grows.',img:'FEED_SHOT'},
+ {k:'Share',t:'Material leaves the drawer.',d:'Three people, three saved papers. One tap each, and the material stops living in a drawer — it enters one shared library.',img:'NOTES_SHOT'},
+ {k:'Organise',t:'Filed where you will find them.',d:'Topic, field, question. The material is shelved by what it is about, not by who uploaded it or when.',img:'NOTES_SHOT'},
+ {k:'Improve',t:'Rough becomes readable.',d:'The original stays, but a clean summary and key points sit with it — the same material, easier to return to.',img:'FEED_SHOT'},
+ {k:'Discover',t:'Found three ways.',d:'Search it, get it recommended for your interests, or see it from people you follow. One paper, three honest paths to it.',img:'QUICK_SHOT'},
+ {k:'Read',t:'Opened, finished, ticked.',d:'You read it, you finish it, the progress ring closes. Small proof that today moved.',img:'QUICK_SHOT'},
+ {k:'Give back',t:'Back to the three who shared.',d:'The improved material returns to the same people — with thanks attached. Knowledge that circulates, grows.',img:'FEED_SHOT'},
 ];
 const BENEFITS=[
- {img:'FEED_SHOT',alt:'FocusGram Feed — real app screen',k:'1 · FEED',t:'The first screen you land on',d:'Posts, notes and videos from students learning the same subjects as you. This is your home screen in the app.'},
- {img:'NOTES_SHOT',alt:'FocusGram Notes — real app screen',k:'2 · NOTES',t:'Notes for your subject and chapter',d:'PDFs and handwritten notes shared by students. Open a note, save it, and revise from it — even offline.'},
- {img:'QUICK_SHOT',alt:'FocusGram Quick Bites — real app screen',k:'3 · QUICK BITES',t:'One concept in one short video',d:'Short videos, each teaching one idea completely. Watch one in a five-minute break and still move forward.'},
+ {img:'FEED_SHOT',alt:'FocusGram Feed — real app screen',k:'1 · FEED',t:'The first screen you land on',d:'Posts, videos and material from people you follow and topics you care about. This is your home screen in the app.'},
+ {img:'NOTES_SHOT',alt:'FocusGram Material — real app screen',k:'2 · MATERIAL',t:'Material for every topic',d:'Research papers, PDFs and long documents shared by people. Open it, save it, return to it — even offline.'},
+ {img:'QUICK_SHOT',alt:'FocusGram Quick Bites — real app screen',k:'3 · QUICK BITES',t:'One concept in one short video',d:'Short videos, each saying one idea completely. Watch one in a short break and still move forward.'},
 ];
 const FAQS=[
- ['What is FocusGram?','A social app built around learning: a feed, Quick Bites, Deep Bites, notes, articles and your study circle — all pointing at your goal instead of away from it.'],
- ['Who is it for?','Students in India first — school, college and competitive-exam learners — and anyone who opens their phone to learn one thing and wants to stay with it.'],
- ['Can I upload my own notes?','Yes. Upload notes and PDFs so other students can learn from them. Your content stays yours; FocusGram only displays it.'],
+ ['What is FocusGram?','A social app for everyone: a feed of posts, Quick Bites, Deep Bites, material, articles and your people — pointing at what matters to you instead of away from it.'],
+ ['Who is it for?','Everyone — students, professionals, researchers, creators, anyone who wants their social time to point somewhere.'],
+ ['Can I upload my own material?','Yes. Upload papers, PDFs and material so others can use them. Your content stays yours; FocusGram only displays it.'],
  ['Is Creator Studio ready?','Creator Studio exists in an early, basic form for uploading and managing content. It is improving, and we describe it honestly as basic today.'],
- ['How do I start?','Open FocusGram, pick your goal and subjects, and follow people learning the same things. Your first note or Quick Bite is one tap away.'],
+ ['How do I start?','Open FocusGram, pick your interests, and follow people who share them. Your first post or Quick Bite is one tap away.'],
 ];
 const CSS=`
 .fg *{box-sizing:border-box}.fg a{text-decoration:none;color:inherit}
@@ -90,6 +90,11 @@ const CSS=`
 .fg-feedphone{--fg-phone-h:calc(100svh - 64px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;animation:fg-phone-glowup 1.6s cubic-bezier(.22,.8,.24,1) both;box-shadow:0 0 calc(24px + var(--fg-feed-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-feed-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
 .fg-feedphone img{width:100%;height:auto;display:block;will-change:transform;transform:translateY(calc(-1.66% - var(--fg-feed-p,0) * (98.34% - var(--fg-phone-h))))}
 .fg-feedstage{position:relative}
+.fg-introcards{grid-column:7 / span 6;align-self:center;padding:32px 48px 32px 8px;display:grid;grid-template-columns:1fr 1fr;gap:14px;position:relative;z-index:1}
+.fg-introcard{background:#fff;border:1px solid ${LINE};border-radius:18px;padding:20px 22px;box-shadow:0 14px 34px rgba(31,36,48,.08)}
+.fg-introcard b{display:block;font-size:19px;letter-spacing:-.01em;margin-top:8px}
+.fg-introcard span{display:block;font-size:14px;line-height:1.55;color:#444;margin-top:6px}
+@media(max-width:1023px){.fg-introcards{position:absolute;left:16px;right:16px;bottom:18px;padding:0;grid-template-columns:1fr 1fr;gap:10px;z-index:1}.fg-introcard{padding:14px 16px}.fg-introcard b{font-size:16px}.fg-introcard span{font-size:12px}}
 .fg-feedstage::before{content:'';position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 45%,rgba(139,61,255,.28),rgba(34,195,238,.10) 55%,transparent 75%);opacity:calc(.25 + var(--fg-feed-p,0) * .75);transition:opacity .3s linear;pointer-events:none}
 .fg-feedintro{position:absolute;left:64px;top:50%;transform:translateY(-50%);z-index:3;width:min(500px,40vw);pointer-events:none}
 .fg-feedintro .fg-feedintro-d{font-size:12px;line-height:1.45;color:#5B6472}
@@ -111,9 +116,9 @@ const CSS=`
 `;
 function Wordmark({light}){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><span style={{fontSize:20,fontWeight:700,letterSpacing:'-.02em',color:light?'#fff':INK}}>Focus<span style={light?{}:GRADT}>Gram</span></span></a>)}
 const MENUS=[
- ['Learn',[['Quick Bites','/explore','One concept in one short video — a five-minute break that still teaches.'],['Deep Bites','/explore','Longer videos for chapters that cannot be rushed.'],['Articles','/articles','Step-by-step reading when you want the full picture.']]],
- ['Notes',[['Notes library','/notes','PDFs and handwritten notes filed by subject and chapter.'],['Search notes','/notes','Find the exact topic before your next class or test.'],['Share your notes','/register','Your notebook can become another student\'s revision.']]],
- ['Create',[['Creator Studio','/creator','Upload and manage content — early and basic today, improving in the open.'],['Download the app','/download','Take your library and study circle in your pocket.'],['About FocusGram','/about','Why we built a social app that points at your goal.']]],
+ ['Explore',[['Quick Bites','/explore','Short videos that say one thing completely.'],['Deep Bites','/explore','Longer videos for topics that cannot be rushed.'],['Articles','/articles','Step-by-step reading when you want the full picture.']]],
+ ['Material',[['Material library','/notes','Research papers, PDFs and long material, filed by topic.'],['Search material','/notes','Find the exact paper or document you need.'],['Share material','/register','What you saved can become useful to everyone.']]],
+ ['Create',[['Creator Studio','/creator','Upload and manage content — early and basic today, improving in the open.'],['Download the app','/download','Take your people, posts and material in your pocket.'],['About FocusGram','/about','Why we built a social app that points somewhere.']]],
 ];
 function Nav(){
  const [open,setOpen]=useState(false);const [hide,setHide]=useState(false);
@@ -130,7 +135,7 @@ function Nav(){
     </div>))}
     <a href="/login" className="fg-navlink">Log in</a>
    </nav>
-   <a href="/register" style={{marginLeft:'auto',display:'flex',alignItems:'center',padding:'0 28px',background:GRAD,color:'#fff',fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',whiteSpace:'nowrap'}}>Start learning free</a>
+   <a href="/register" style={{marginLeft:'auto',display:'flex',alignItems:'center',padding:'0 28px',background:GRAD,color:'#fff',fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',whiteSpace:'nowrap'}}>Join FocusGram free</a>
    <button onClick={()=>setOpen(!open)} aria-label="Menu" aria-expanded={open} style={{width:64,border:'none',borderLeft:`1px solid ${LINE}`,background:'#fff',fontSize:20,cursor:'pointer'}}>{open?'✕':'☰'}</button>
   </div>
   {open&&<nav style={{borderTop:`1px solid ${LINE}`,background:'#fff',maxHeight:'calc(100vh - 64px)',overflowY:'auto'}}>{MENUS.map(([label,items])=>(<div key={label} style={{borderBottom:`1px solid ${LINE}`,padding:'18px 24px'}}>
@@ -167,22 +172,26 @@ function Hero(){
   ?{position:'fixed',top:64*(1-fullP),left:0,right:0,height:`calc(100vh - ${64*(1-fullP)}px)`,zIndex:5,background:`rgba(255,251,244,${1-feedP*0.88})`,overflow:'hidden',opacity:feedP<0.92?1:Math.max(0,1-(feedP-0.92)/0.08)}
   :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER,...(phase==='before'?{top:0}:{bottom:0})};
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,position:'relative',zIndex:2}}>
-  <div ref={wrapRef} id="fg-feed-scroll" style={{height:pinned?'440vh':'auto',position:'relative'}}>
+  <div ref={wrapRef} id="fg-feed-scroll" style={{height:pinned?'410vh':'auto',position:'relative'}}>
    <div style={{...panelStyle,'--fg-lock':lockP,'--fg-intro-h':introH+'px'}}>
     <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
      <div className="fg-herotext fg-heroscroll-text" style={{gridColumn:'1 / span 6',padding:'64px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0,opacity:1-bannerOut,visibility:bannerOut>=1?'hidden':'visible',pointerEvents:bannerOut>0.5?'none':'auto',transform:`translateY(${-18*bannerOut}px)`}}>
-      <p className="fg-eyebrow" style={{margin:0}}>For students across India</p>
-      <h1 className="fg-h1" style={{marginTop:24,maxWidth:680}}>Open your phone to learn. <span style={GRADT}>Stay with it.</span></h1>
-      <p className="fg-body" style={{marginTop:24,maxWidth:560}}>You came for one chapter, one concept, one note. FocusGram keeps the feed, the videos and your study circle pointed at that — so the scroll works for your goal, not against it.</p>
-      <div style={{marginTop:32,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Start learning free</a><a href="/explore" onClick={scrollFeed} className="fg-btn2">See what students share ↓</a></div>
+      <p className="fg-eyebrow" style={{margin:0}}>For everyone, everywhere</p>
+      <h1 className="fg-h1" style={{marginTop:24,maxWidth:680}}>Open your phone for people. <span style={GRADT}>Stay for what matters.</span></h1>
+      <p className="fg-body" style={{marginTop:24,maxWidth:560}}>Posts from people you follow, videos worth your time, material worth keeping. FocusGram is a social app where the scroll points somewhere — toward your people and your interests, not away from them.</p>
+      <div style={{marginTop:32,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Join FocusGram free</a><a href="/explore" onClick={scrollFeed} className="fg-btn2">See what people share ↓</a></div>
       <div style={{marginTop:36,maxWidth:420}} aria-hidden>
-       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 12px'}}>{feedP>0.92?'Next screen — Explore ↓':bannerOut<1?'Keep scrolling — Start learning ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
+       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 12px'}}>{feedP>0.92?'Next screen — Explore ↓':bannerOut<1?'Keep scrolling — Start exploring ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
        <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${feedP*100}%`,background:GRAD,borderRadius:99}}/></div>
       </div>
      </div>
+     <div className="fg-introcards" aria-hidden={introIn>0.5} style={{opacity:1-introIn,visibility:introIn>=1?'hidden':'visible',pointerEvents:'none'}}>
+      {[['FEED','Posts from your people','Photos, thoughts and updates from people you follow.'],['EXPLORE','Find what interests you','Topics, people and ideas beyond your circle.'],['QUICK BITES','One idea, one short video','Sharp thoughts in the time of a short break.'],['DEEP BITES','Full topics, full depth','Longer videos when a summary is not enough.'],['MATERIAL','Papers worth keeping','Research papers and PDFs, filed by topic.'],['PEOPLE','Your circle, here','Messages and a network that shares your interests.']].map(([k,t,d])=>(
+       <div key={k} className="fg-introcard"><p className="fg-eyebrow" style={{margin:0,...GRADT}}>{k}</p><b>{t}</b><span>{d}</span></div>))}
+     </div>
      <div ref={introRef} className="fg-feedintro" aria-hidden={lockP<0.5} style={{opacity:introP,visibility:introP<=0?'hidden':'visible'}}>
-      <h2 className="fg-h2">Your daily learning feed, <span style={GRADT}>pointed at your goal.</span></h2>
-      <p className="fg-feedintro-d" style={{marginTop:10,maxWidth:460}}>Posts, notes and videos from students learning what you are learning — opening the app starts with direction, not distraction.</p>
+      <h2 className="fg-h2">Your feed, <span style={GRADT}>pointed at what matters.</span></h2>
+      <p className="fg-feedintro-d" style={{marginTop:10,maxWidth:460}}>Posts, videos and material from people you follow and topics you care about — opening the app starts with direction, not distraction.</p>
      </div>
      <div className="fg-feedstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':feedP,opacity:introIn,transform:`translateY(${(1-riseP)*18}vh)`}}>
       <div className="fg-feedphone" style={{'--fg-feed-p':feedP}}>
@@ -194,7 +203,7 @@ function Hero(){
   </div>
   <div style={{overflow:'hidden',borderTop:`1px solid ${LINE}`,background:'#fff'}} aria-label="FocusGram features">
    <div className="fg-marquee-track">
-    {[0,1].map(copy=>(<div key={copy} aria-hidden={copy===1} style={{display:'flex'}}>{['NOTES','QUICK BITES','DEEP BITES','ARTICLES','STUDY CIRCLE','SEARCH','REVISION','YOUR GOAL'].map(x=>(<div key={x} style={{padding:'20px 40px',borderLeft:`1px solid ${LINE}`,fontFamily:MONO,fontSize:12,letterSpacing:'.14em',whiteSpace:'nowrap'}}>{x}&nbsp;&nbsp;<span style={GRADT}>●</span></div>))}</div>))}
+    {[0,1].map(copy=>(<div key={copy} aria-hidden={copy===1} style={{display:'flex'}}>{['POSTS','QUICK BITES','DEEP BITES','MATERIAL','ARTICLES','PEOPLE','SEARCH','YOUR INTERESTS'].map(x=>(<div key={x} style={{padding:'20px 40px',borderLeft:`1px solid ${LINE}`,fontFamily:MONO,fontSize:12,letterSpacing:'.14em',whiteSpace:'nowrap'}}>{x}&nbsp;&nbsp;<span style={GRADT}>●</span></div>))}</div>))}
    </div>
   </div>
  </section>);
@@ -206,7 +215,7 @@ function ExploreStart(){
    <div className="fg-sechead" style={{gridColumn:'1 / span 7',padding:'96px 64px'}}>
     <p className="fg-eyebrow">Next screen — Explore</p>
     <h2 className="fg-h2" style={{marginTop:24,maxWidth:760}}>The Feed ends. <span style={GRADT}>Explore begins.</span></h2>
-    <p className="fg-body" style={{marginTop:24,maxWidth:620}}>Find any chapter, subject or topic in seconds — Deep Bites, Quick Bites, notes and articles, discovered by syllabus, not by noise.</p>
+    <p className="fg-body" style={{marginTop:24,maxWidth:620}}>Find any topic, person or idea in seconds — Deep Bites, Quick Bites, material and articles, discovered by interest, not by noise.</p>
     <p style={{marginTop:36}}><a href="/explore" className="fg-btn">Explore now</a></p>
    </div>
    <div style={{gridColumn:'8 / span 5',padding:'48px 32px',display:'flex',justifyContent:'center'}}>
@@ -217,12 +226,12 @@ function ExploreStart(){
 }
 
 const WINDOWS=[
- {id:'explore',k:'Explore',nav:'explore',img:'EXPLORE_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Explore — real app screen, Videos tab',t:'Explore begins.',d:'The Feed ends and Explore begins — Videos, Quick Bite, Notes and Articles in one place, discovered by syllabus, not by noise.',h:'/explore',cta:'Explore now'},
- {id:'quick',k:'Quick Bites',nav:'explore',img:'QUICK_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Quick Bites — real app screen',t:'One concept. One short video.',d:'Quick Bites teach a single idea completely — revision and new concepts in the time of a five-minute break.',h:'/shorts',cta:'Watch Quick Bites'},
- {id:'deep',k:'Deep Bites',nav:'explore',img:'DEEP_WIN_SHOT',crop:3.4,start:0.45,alt:'FocusGram Deep Bites videos — real app screen',t:'Full chapters, at full depth.',d:'Deep Bites are longer video lessons for topics that cannot be rushed, skimmed or understood from a summary alone.',h:'/videos',cta:'Watch Deep Bites'},
- {id:'notes',k:'Notes',nav:'explore',img:'NOTES_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Notes — real app screen',t:'Notes, filed where you find them.',d:'Class notes and PDFs shared by students, organised by subject and chapter — searchable and ready for revision night.',h:'/notes',cta:'Browse Notes'},
+ {id:'explore',k:'Explore',nav:'explore',img:'EXPLORE_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Explore — real app screen, Videos tab',t:'Explore begins.',d:'The Feed ends and Explore begins — Posts, Quick Bites, Deep Bites, Material and Articles in one place — discovered by interest, not by noise.',h:'/explore',cta:'Explore now'},
+ {id:'quick',k:'Quick Bites',nav:'explore',img:'QUICK_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Quick Bites — real app screen',t:'One concept. One short video.',d:'Quick Bites say a single idea completely — a sharp thought, a skill, a story, in the time of a short break.',h:'/shorts',cta:'Watch Quick Bites'},
+ {id:'deep',k:'Deep Bites',nav:'explore',img:'DEEP_WIN_SHOT',crop:3.4,start:0.45,alt:'FocusGram Deep Bites videos — real app screen',t:'Full topics, at full depth.',d:'Deep Bites are longer videos for topics that cannot be rushed, skimmed or understood from a summary alone.',h:'/videos',cta:'Watch Deep Bites'},
+ {id:'notes',k:'Material',nav:'explore',img:'NOTES_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Material — real app screen',t:'Material, filed where you find it.',d:'Research papers, PDFs and long material shared by people, organised by topic — searchable and ready when you need it.',h:'/notes',cta:'Browse Material'},
  {id:'articles',k:'Articles',nav:'explore',img:'ARTICLES_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Articles — real app screen',t:'Read it properly, step by step.',d:'Articles explain a topic in order — definitions, examples and reasoning — not just the final answer.',h:'/articles',cta:'Read Articles'},
- {id:'network',k:'Network',nav:'network',img:'NETWORK_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Network and Messages — real app screen',t:'Your people, on the same path.',d:'Messages and a network of students learning the same things — doubts, notes and study plans without leaving FocusGram.',h:'/network',cta:'Meet your network'},
+ {id:'network',k:'Network',nav:'network',img:'NETWORK_WIN_SHOT',crop:3.4,start:0,alt:'FocusGram Network and Messages — real app screen',t:'Your people, on the same path.',d:'Messages and a network of people who share your interests — conversations, material and plans without leaving FocusGram.',h:'/network',cta:'Meet your network'},
 ];
 function AppNav({active,go}){
  const item=(id,ico,label)=>(<button key={id} onClick={()=>go(id)} aria-current={active===id?'page':undefined} aria-label={label}><span className="fg-navico" aria-hidden>{ico}</span>{label}</button>);
@@ -283,7 +292,7 @@ function AppWindows(){
   ?{position:'fixed',top:0,left:0,right:0,height:'100vh',zIndex:1,overflow:'hidden',background:'#fff',opacity:0,visibility:'hidden',pointerEvents:'none'}
   :{position:'absolute',left:0,right:0,height:'100vh',overflow:'hidden',background:'#fff',bottom:0};
  return(<section id="fg-windows" className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
-  <div ref={wrapRef} style={{height:`${N*195}vh`,position:'relative'}}>
+  <div ref={wrapRef} style={{height:`${N*182}vh`,position:'relative'}}>
    {WINDOWS.map(w=>(<span key={w.id} id={'fg-win-'+w.id} aria-hidden/>))}
    <div style={{...panelStyle,'--fg-lock':lockP}}>
     <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
@@ -319,7 +328,7 @@ function Benefits(){
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff'}}>
   <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Inside the app</p>
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>What you see when you open FocusGram</h2>
-  <p className="fg-body" style={{marginTop:24,maxWidth:640}}>These are real screens from the app — not designs. You start on the Feed, open Notes for your chapter, and watch Quick Bites to learn one concept at a time.</p></div>
+  <p className="fg-body" style={{marginTop:24,maxWidth:640}}>These are real screens from the app — not designs. You start on the Feed, open Material for a topic, and watch Quick Bites one idea at a time.</p></div>
   <div className="fg-cards" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',borderTop:`1px solid ${LINE}`}}>
    {BENEFITS.map((b,i)=>(<article key={b.k} className="fg-card" style={{borderLeft:i?`1px solid ${LINE}`:'none',display:'flex',flexDirection:'column'}}>
     <div style={{height:380,overflow:'hidden',background:PAPER,borderBottom:`1px solid ${LINE}`,margin:20,marginBottom:0,borderRadius:16}}><img src={shots?.[b.img]} alt={b.alt} loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top',display:'block'}}/></div>
@@ -335,14 +344,14 @@ function AppSections(){
  const shots=useShots();
  // Polygon menu strategy: benefit-first one-line definition, the job it does, who it is for.
  const items=[
-  {img:'FEED_SHOT',alt:'FocusGram Feed — real app screen',k:'FEED',def:'Your daily learning feed, pointed at your goal.',job:'Shows posts, notes and videos from students learning what you are learning — so opening the app starts with direction, not distraction.',who:'For every student, every day — the first screen after you sign up.',h:'/feed',cta:'Open Feed'},
-  {img:'DEEP_SHOT',alt:'FocusGram Explore — real app screen',k:'EXPLORE',def:'Find any chapter, subject or topic in seconds.',job:'Search and browse Deep Bites, Quick Bites, notes and articles by subject and chapter — discovery by syllabus, not by noise.',who:'For when you know what you need to learn and want it now.',h:'/explore',cta:'Explore now'},
-  {img:'QUICK_SHOT',alt:'FocusGram Quick Bites — real app screen',k:'QUICK BITES',def:'One concept, taught in one short video.',job:'Short vertical videos that each teach a single idea completely — revision and new concepts in the time of a break.',who:'For five-minute breaks, bus rides and last-minute revision.',h:'/shorts',cta:'Watch Quick Bites'},
-  {img:'DEEP_SHOT',alt:'FocusGram Deep Bites — real app screen',k:'DEEP BITES',def:'Full chapters, taught at full depth.',job:'Longer video lessons with chapters, for topics that cannot be rushed, skimmed or understood from a summary alone.',who:'For hard chapters, new subjects and exam preparation.',h:'/videos',cta:'Watch Deep Bites'},
-  {img:'NOTES_SHOT',alt:'FocusGram Notes — real app screen',k:'NOTES',def:'Class notes and PDFs, filed where you can find them.',job:'Notes uploaded by students, organised by university, college, board, standard and topic — searchable and ready offline for revision.',who:'For revision night, missing a lecture, and sharing your own notes.',h:'/notes',cta:'Browse Notes'},
+  {img:'FEED_SHOT',alt:'FocusGram Feed — real app screen',k:'FEED',def:'Your feed, pointed at what matters.',job:'Shows posts, videos and material from people you follow and topics you care about — so opening the app starts with direction, not distraction.',who:'For everyone, every day — the first screen after you sign up.',h:'/feed',cta:'Open Feed'},
+  {img:'DEEP_SHOT',alt:'FocusGram Explore — real app screen',k:'EXPLORE',def:'Find any topic, person or idea in seconds.',job:'Search and browse Deep Bites, Quick Bites, material and articles by topic — discovery by interest, not by noise.',who:'For when you know what you are looking for and want it now.',h:'/explore',cta:'Explore now'},
+  {img:'QUICK_SHOT',alt:'FocusGram Quick Bites — real app screen',k:'QUICK BITES',def:'One concept, taught in one short video.',job:'Short vertical videos that each say a single idea completely — in the time of a break.',who:'For short breaks, bus rides and curious moments.',h:'/shorts',cta:'Watch Quick Bites'},
+  {img:'DEEP_SHOT',alt:'FocusGram Deep Bites — real app screen',k:'DEEP BITES',def:'Full topics, at full depth.',job:'Longer videos with chapters, for topics that cannot be rushed, skimmed or understood from a summary alone.',who:'For deep topics, new fields and serious curiosity.',h:'/videos',cta:'Watch Deep Bites'},
+  {img:'NOTES_SHOT',alt:'FocusGram Material — real app screen',k:'MATERIAL',def:'Papers and PDFs, filed where you can find them.',job:'Research papers and long material uploaded by people, organised by topic — searchable and ready offline.',who:'For research, work, study and sharing what you found.',h:'/notes',cta:'Browse Material'},
   {img:'ARTICLES_SHOT',alt:'FocusGram Articles — real app screen',k:'ARTICLES',def:'Step-by-step reading that builds real understanding.',job:'Long-form articles that explain a topic in order — definitions, examples and reasoning — not just the final answer.',who:'For when a video is too fast and you want to read it properly.',h:'/articles',cta:'Read Articles'},
-  {img:'MESSAGES_SHOT',alt:'FocusGram Messages — real app screen',k:'MESSAGES / NETWORK',def:'Ask classmates and connect with your people.',job:'Direct messages and a network of students on the same path — doubts, notes and study plans without leaving FocusGram.',who:'For asking a doubt, finding a study partner, staying in touch.',h:'/network',cta:'Meet your network'},
-  {img:'FEED_SHOT',alt:'FocusGram study circle — real app screen',k:'STUDY CIRCLE',def:'A circle that shares, improves and returns notes.',job:'Your study circle keeps knowledge moving: one student shares, the next improves it, everyone revises from the better version.',who:'For classes, friend groups and anyone tired of studying solo.',h:'/feed',cta:'Join the circle'},
+  {img:'MESSAGES_SHOT',alt:'FocusGram Messages — real app screen',k:'MESSAGES / NETWORK',def:'Talk to your people, meet new ones.',job:'Direct messages and a network of people who share your interests — without leaving FocusGram.',who:'For conversations, questions, collaboration, staying in touch.',h:'/network',cta:'Meet your network'},
+  {img:'FEED_SHOT',alt:'FocusGram community — real app screen',k:'COMMUNITY',def:'A circle that shares, improves and returns material.',job:'Your circle keeps knowledge moving: one person shares, the next improves it, everyone uses the better version.',who:'For friend groups, teams, communities and anyone tired of scrolling solo.',h:'/feed',cta:'Join the circle'},
  ];
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
   <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Inside the app</p>
@@ -363,12 +372,12 @@ function AppSections(){
  </section>);
 }
 function Pillars(){
- const items=[['01','Direction','The feed knows your goal','You came for one chapter. Recommendations, search and your class all pull toward that chapter — not toward whatever keeps you scrolling longest.'],
- ['02','Library','Notes that stay findable','Screenshots and chat forwards disappear. Here notes are filed by subject, chapter and topic, so revision starts in seconds, not in a search through your gallery.'],
- ['03','Circle','People learning the same thing','Your study circle shares, improves and returns notes. Studying stops feeling like leaving the fun — the fun is pointed at the goal.']];
+ const items=[['01','Direction','The feed knows your interests','You came for your people and your topics. Recommendations and search pull toward those — not toward whatever keeps you scrolling longest.'],
+ ['02','Library','Material that stays findable','Screenshots and chat forwards disappear. Here material is filed by topic, so finding it starts in seconds, not in a search through your gallery.'],
+ ['03','Circle','People who share your interests','Your circle shares, improves and returns material. Social time stops feeling like time away from what matters.']];
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
   <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">The pain, named plainly</p>
-  <h2 className="fg-h2" style={{marginTop:24,maxWidth:1000}}>You open the phone to learn one thing. Forty minutes later, the scroll decided.</h2>
+  <h2 className="fg-h2" style={{marginTop:24,maxWidth:1000}}>You open the phone for one thing. Forty minutes later, the scroll decided.</h2>
   <p className="fg-body" style={{marginTop:24,maxWidth:680}}>That is not a willpower problem — it is a direction problem. FocusGram is built on three pillars that give the same phone a different direction.</p></div>
   <div className="fg-pillars" style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',borderTop:`1px solid ${LINE}`,background:'#fff'}}>
    {items.map(([n,k,t,d],i)=>(<article key={k} className="fg-mpad" style={{padding:40,borderLeft:i?`1px solid ${LINE}`:'none'}}>
@@ -379,13 +388,13 @@ function Pillars(){
  </section>);
 }
 function Audience(){
- const items=[['Exam prep','/explore','Concepts in the order your syllabus asks for them','Quick Bites for the one idea you keep forgetting, Deep Bites and articles when a chapter needs depth — before the test, not after it.'],
- ['Notes','/notes','A library your class keeps improving','Find notes by subject and chapter, save them for offline revision, and share yours so the next student starts ahead.'],
- ['Revision','/notes','The night-before chapter, findable in seconds','Clean summaries sit with the original handwriting, so 11 pm revision is reading — not hunting through screenshots.'],
- ['Creators','/creator','Teach what you just mastered','Upload notes, Quick Bites and articles through Creator Studio — early and basic today, described honestly, improving in the open.']];
+ const items=[['Everyone','/explore','Posts and people, pointed somewhere','A feed of people you follow and topics you care about — social time that gives something back.'],
+ ['Material','/notes','A library everyone keeps improving','Research papers, PDFs and long material by topic — save them, share them, find them in seconds.'],
+ ['Deep dives','/videos','The long version, findable in seconds','Deep Bites and articles when a topic deserves depth, not a summary.'],
+ ['Creators','/creator','Share what you know','Upload material, Quick Bites and articles through Creator Studio — early and basic today, described honestly, improving in the open.']];
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
-  <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Built for your kind of student</p>
-  <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>Same direction, whichever seat you sit in.</h2></div>
+  <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Built for everyone</p>
+  <h2 className="fg-h2" style={{marginTop:24,maxWidth:900}}>Same direction, whoever you are.</h2></div>
   <div className="fg-audience" style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',borderTop:`1px solid ${LINE}`}}>
    {items.map(([k,h,t,d],i)=>(<article key={k} className="fg-card fg-mpad" style={{padding:36,borderLeft:i?`1px solid ${LINE}`:'none',background:'#fff'}}>
     <p className="fg-eyebrow" style={GRADT}>{k}</p>
@@ -458,7 +467,7 @@ function Counter({to}){
  return(<span ref={ref}>{n}</span>);
 }
 function Stats(){
- const items=[[5,'ways to learn in one app — feed, Quick Bites, Deep Bites, notes, articles'],[3,'honest paths to one note — search, your goal, your class'],[6,'steps knowledge moves — share to give back'],[1,'goal everything points at — yours']];
+ const items=[[5,'ways to share in one app — posts, Quick Bites, Deep Bites, material, articles'],[3,'honest paths to one paper — search, your interests, your people'],[6,'steps knowledge moves — share to give back'],[1,'direction everything points at — yours']];
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div className="fg-stats" style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)'}}>
    {items.map(([n,d],i)=>(<div key={n+d} className="fg-mpad" style={{padding:'56px 32px',borderLeft:i?`1px solid ${LINE}`:'none'}}>
@@ -468,7 +477,7 @@ function Stats(){
  </section>);
 }
 function Compare(){
- const rows=[['You open the app for one chapter','You open it for one chapter — and the chapter is what you see'],['Notes sit in chats, screenshots and drawers','Notes live in one library, filed by subject and chapter'],['The scroll decides the next hour','Your goal decides what comes next'],['Studying feels like leaving the fun','Your study circle is the fun']];
+ const rows=[['You open the app for one thing','You open it for one thing — and that is what you see'],['Papers sit in chats, screenshots and drawers','Material lives in one library, filed by topic'],['The scroll decides the next hour','Your interests decide what comes next'],['Social time feels like time away','Your people and your interests are the fun']];
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Without vs with</p>
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:1000}}>Same phone. Same evening. Different direction.</h2></div>
@@ -495,25 +504,25 @@ function Faq(){
  </section>);
 }
 function FinalCta(){
- const goals=[['Exam prep','Your next scroll can revise the chapter your exam asks for.'],['Notes','Your next scroll can open the library your class built.'],['Revision','Your next scroll can finish tonight\'s revision, not start a new distraction.'],['Creating','Your next scroll can teach the concept you just mastered.']];
+ const goals=[['People','Your next scroll can start with your people.'],['Material','Your next scroll can open the library everyone built.'],['Ideas','Your next scroll can finish a thought, not start a new distraction.'],['Creating','Your next scroll can share what you just made.']];
  const [goal,setGoal]=useState(0);
  return(<section style={{background:'linear-gradient(120deg,#123A8F,#3B5BFF 30%,#8B3DFF 65%,#FF3DA6)',color:'#fff'}}>
   <div className="fg-frame fg-mpad" style={{borderLeft:'1px solid rgba(255,255,255,.25)',borderRight:'1px solid rgba(255,255,255,.25)',padding:'120px 64px'}}>
-   <p className="fg-eyebrow" style={{color:'#E9D5FF'}}>Start today — pick your goal</p>
+   <p className="fg-eyebrow" style={{color:'#E9D5FF'}}>Start today — pick your direction</p>
    <div style={{display:'flex',gap:12,flexWrap:'wrap',marginTop:32}} role="group" aria-label="Choose your goal">
     {goals.map(([g],i)=>(<button key={g} className="fg-chip" aria-pressed={goal===i} onClick={()=>setGoal(i)}>{g}</button>))}
    </div>
    <h2 className="fg-h2" style={{marginTop:36,maxWidth:900}}>{goals[goal][1]}</h2>
-   <p style={{fontSize:19,lineHeight:1.65,maxWidth:620,marginTop:28}}>Join students building one library of notes, concepts and momentum — together.</p>
-   <a href="/register" style={{marginTop:44,display:'inline-flex',alignItems:'center',height:60,padding:'0 36px',background:'#fff',color:'#6D28D9',borderRadius:16,fontWeight:700,fontFamily:MONO,fontSize:13,letterSpacing:'.12em',textTransform:'uppercase',whiteSpace:'nowrap'}}>Start learning free</a>
+   <p style={{fontSize:19,lineHeight:1.65,maxWidth:620,marginTop:28}}>Join people building one library of material, ideas and momentum — together.</p>
+   <a href="/register" style={{marginTop:44,display:'inline-flex',alignItems:'center',height:60,padding:'0 36px',background:'#fff',color:'#6D28D9',borderRadius:16,fontWeight:700,fontFamily:MONO,fontSize:13,letterSpacing:'.12em',textTransform:'uppercase',whiteSpace:'nowrap'}}>Join FocusGram free</a>
   </div>
  </section>);
 }
 function Footer(){
  const cols=[
-  ['Product',[['Feed','/feed'],['Explore','/explore'],['Quick Bites','/shorts'],['Deep Bites','/videos'],['Notes','/notes'],['Articles','/articles']]],
-  ['Learn',[['Notes library','/notes'],['Explore topics','/explore'],['Search','/search'],['Study Circle','/network'],['FAQ','/faq']]],
-  ['Create / Studio',[['Creator Studio','/creator'],['Share your notes','/register'],['Download the app','/download'],['Start learning free','/register']]],
+  ['Product',[['Feed','/feed'],['Explore','/explore'],['Quick Bites','/shorts'],['Deep Bites','/videos'],['Material','/notes'],['Articles','/articles']]],
+  ['Explore',[['Material library','/notes'],['Explore topics','/explore'],['Search','/search'],['Community','/network'],['FAQ','/faq']]],
+  ['Create / Studio',[['Creator Studio','/creator'],['Share your notes','/register'],['Download the app','/download'],['Join FocusGram free','/register']]],
   ['Learn & Support',[['Help Centre','/help'],['FAQ','/faq'],['Contact support','/support'],['Download help','/download']]],
   ['Company',[['About FocusGram','/about'],['Instagram — @_focusgram','https://www.instagram.com/_focusgram'],['Creator Studio','/creator'],['Download','/download']]],
   ['Legal',[['Legal hub','/legal'],['Terms','/terms'],['Privacy','/privacy'],['Cookie policy','/cookie-policy'],['Copyright','/copyright-policy'],['Grievance Officer','/legal/grievance-officer']]],
@@ -523,7 +532,7 @@ function Footer(){
   <div className="fg-frame fg-gridbg" style={{backgroundColor:'#fff'}}>
    <div className="fg-footer-top" style={{display:'grid',gridTemplateColumns:'1.2fr 1fr',borderBottom:`1px solid ${LINE}`}}>
     <div className="fg-mpad" style={{padding:'64px 48px'}}><Wordmark/>
-     <p style={{fontSize:16,lineHeight:1.65,color:'#333',maxWidth:380,marginTop:20}}>Not Just Social. Social with Focus. Built for students who came to grow — notes, concepts and a study circle pointing the same way.</p>
+     <p style={{fontSize:16,lineHeight:1.65,color:'#333',maxWidth:380,marginTop:20}}>Not Just Social. Social with Focus. Built for everyone who came to grow — posts, material and people pointing the same way.</p>
      <p style={{marginTop:24,display:'flex',gap:12,flexWrap:'wrap'}}>
       <a href="https://www.instagram.com/_focusgram" style={{display:'inline-flex',alignItems:'center',height:44,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:99,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',background:'#fff'}}>Instagram — @_focusgram</a>
       <a href="/download" style={{display:'inline-flex',alignItems:'center',height:44,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:99,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',background:'#fff'}}>Get the app</a>
@@ -533,7 +542,7 @@ function Footer(){
      <p style={{fontSize:24,fontWeight:600,letterSpacing:'-.02em',margin:'16px 0 0'}}>Your next scroll can point somewhere.</p>
      <form action="/register" method="get" style={{display:'flex',gap:10,marginTop:24,flexWrap:'wrap'}}>
       <input type="email" name="email" placeholder="Your email" aria-label="Your email" style={{flex:'1 1 220px',height:54,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:16,fontSize:16,background:'#fff',color:INK}}/>
-      <button type="submit" className="fg-btn" style={{height:54,cursor:'pointer'}}>Start learning free</button>
+      <button type="submit" className="fg-btn" style={{height:54,cursor:'pointer'}}>Join FocusGram free</button>
      </form>
      <p style={{fontSize:13,color:'#666',marginTop:14}}>Free to start. Your content stays yours.</p>
     </div>

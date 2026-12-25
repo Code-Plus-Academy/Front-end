@@ -70,7 +70,7 @@ const structuredData = {
         '@type': 'Thing',
         name: 'FocusGram Android app',
         description:
-          'A focused social platform for students and youth, with notes, videos, articles and a study community.',
+          'A focused social platform for everyone, with posts, videos, material and articles.',
       },
       primaryImageOfPage: {
         '@type': 'ImageObject',

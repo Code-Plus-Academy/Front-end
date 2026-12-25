@@ -45,7 +45,7 @@ a.sg-card:hover{border-color:#C9B8F2;transform:translateY(-3px);box-shadow:0 16p
 
 const FOOT_COLS = [
   ['Product', [['Feed', '/feed'], ['Explore', '/explore'], ['Quick Bites', '/shorts'], ['Deep Bites', '/videos'], ['Notes', '/notes'], ['Articles', '/articles']]],
-  ['Learn', [['Notes library', '/notes'], ['Explore topics', '/explore'], ['Search', '/search'], ['Study Circle', '/network'], ['FAQ', '/faq']]],
+  ['Explore', [['Material library', '/notes'], ['Explore topics', '/explore'], ['Search', '/search'], ['Community', '/network'], ['FAQ', '/faq']]],
   ['Create / Studio', [['Creator Studio', '/creator'], ['Share your notes', '/register'], ['Download the app', '/download'], ['Start learning free', '/register']]],
   ['Learn & Support', [['Help Centre', '/help'], ['FAQ', '/faq'], ['Contact support', '/support'], ['Download help', '/download']]],
   ['Company', [['About FocusGram', '/about'], ['Instagram — @_focusgram', 'https://www.instagram.com/_focusgram'], ['Creator Studio', '/creator'], ['Download', '/download']]],
@@ -60,7 +60,7 @@ function SiteFooter() {
         <div className="sg-footer-top" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', borderBottom: `1px solid ${LINE}` }}>
           <div className="sg-pad" style={{ padding: '64px 48px' }}>
             <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><img src="/focusgram_logo.webp" alt="" width={38} height={38} style={{ borderRadius: 11 }} /><span style={{ fontSize: 22, fontWeight: 700 }}>FocusGram</span></a>
-            <p style={{ fontSize: 16, lineHeight: 1.65, color: '#333', maxWidth: 380, marginTop: 20 }}>Not Just Social. Social with Focus. Built for students who came to grow — notes, concepts and a study circle pointing the same way.</p>
+            <p style={{ fontSize: 16, lineHeight: 1.65, color: '#333', maxWidth: 380, marginTop: 20 }}>Not Just Social. Social with Focus. Built for everyone who came to grow — posts, material and people pointing the same way.</p>
             <p style={{ marginTop: 24, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <a href="https://www.instagram.com/_focusgram" style={{ display: 'inline-flex', alignItems: 'center', height: 44, padding: '0 20px', border: `1px solid ${LINE}`, borderRadius: 99, fontFamily: MONO, fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', background: '#fff' }}>Instagram — @_focusgram</a>
               <a href="/download" style={{ display: 'inline-flex', alignItems: 'center', height: 44, padding: '0 20px', border: `1px solid ${LINE}`, borderRadius: 99, fontFamily: MONO, fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', background: '#fff' }}>Get the app</a>
@@ -175,20 +175,20 @@ const ABOUT_FORMATS = [
   ['Notes', 'Revise', 'PDF & study material'], ['Articles', 'Read', 'Step by step'],
 ];
 const ABOUT_PILLARS = [
-  ['Notes', 'Notes for revision', 'Lecture notes, PYQs and study material shared by students, organised so you can find and revisit them.', '/notes'],
+  ['Material', 'Material worth keeping', 'Research papers, PDFs and long material shared by people, organised so you can find and revisit them.', '/notes'],
   ['Creator Studio', 'Creator Studio (early)', 'A basic studio, still being built, to upload videos, articles and notes.', '/creator'],
-  ['Articles', 'Articles that teach', 'Longer reads that explain a topic step by step, written by creators and students.', '/explore'],
-  ['Feed & Messages', 'Your study circle', 'A feed and messages built around people and topics you chose, so learning stays social.', '/feed'],
+  ['Articles', 'Articles that explain', 'Longer reads that explain a topic step by step, written by creators and experts.', '/explore'],
+  ['Feed & Messages', 'Your people', 'A feed and messages built around people and topics you chose, so social time points somewhere.', '/feed'],
 ];
 const ABOUT_VALUES = [
   ['Direction first', 'The scroll should take you closer to your goal, not away from it.'],
-  ['Made with students', 'Notes and resources come from students and creators sharing what helped them learn.'],
+  ['Made with everyone', 'Material and resources come from people sharing what helped them.'],
   ['Simple to use', 'Clear screens, readable text and a layout designed for phones first.'],
 ];
 export function AboutPage() {
   return (
     <Shell eyebrow="Who we are" title="Not Just Social. Social with Focus."
-      sub="FocusGram is a focused social platform for students and youth in India, built to grow with them. Feed, Quick Bites, Deep Bites, notes and articles — with a study community around your goal.">
+      sub="FocusGram is a focused social platform for everyone, built to grow with you. Feed, Quick Bites, Deep Bites, material and articles — with your people around your interests.">
       <Section>
         <div className="sg-cols sg-4">
           {ABOUT_FORMATS.map(([label, value, change]) => (
@@ -212,13 +212,13 @@ export function AboutPage() {
           ))}
         </div>
       </Section>
-      <Section eyebrow="Our mission" title="Built for the student who wants to grow" style={{ paddingTop: 0 }}>
+      <Section eyebrow="Our mission" title="Built for everyone who wants to grow" style={{ paddingTop: 0 }}>
         <p style={{ fontSize: 17, lineHeight: 1.7, maxWidth: 760, margin: '0 0 28px' }}>
           You open your phone to learn one thing, and the scroll takes you somewhere else. FocusGram keeps the social part — people, videos, chat — and gives it direction: every card should take you closer to your goal.
         </p>
         <Accordion items={ABOUT_VALUES} />
         <div style={{ marginTop: 48 }}>
-          <CtaBand title="Ready to try FocusGram?" sub="Explore notes, watch a Quick Bite, read an article, or join your study circle."
+          <CtaBand title="Ready to try FocusGram?" sub="Explore material, watch a Quick Bite, read an article, or meet your people."
             primary={['Get Started Free', '/register']} secondary={['Explore FocusGram', '/explore']} />
         </div>
       </Section>
@@ -235,7 +235,7 @@ const BUILDER_FACTS = [
   ['Engineering', 'In-house', 'Web • Mobile • Backend'],
   ['What we build', 'Feed, Notes, Studio', 'Quick Bites • Deep Bites • Articles'],
   ['Philosophy', 'Focus', 'Direction over distraction'],
-  ['Community', 'Open Access', 'Built For Students'],
+  ['Community', 'Open Access', 'Built For Everyone'],
 ];
 const initials = (name = '') => name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase();
 export function BuildersPage() {
@@ -263,7 +263,7 @@ export function BuildersPage() {
   return (
     <Shell eyebrow="The people building FocusGram" title="The people building FocusGram"
       sub="FocusGram is built by a small team. This page lists people who have confirmed their details for publication.">
-      <CrossBanner text={<>Looking for students sharing notes and resources? Visit the <strong>Community Contributors Page</strong>.</>}
+      <CrossBanner text={<>Looking for people sharing material and resources? Visit the <strong>Community Contributors Page</strong>.</>}
         linkLabel="View Contributors" href="/contributors" />
       <Section>
         <div className="sg-cols sg-4">
@@ -382,7 +382,7 @@ export function ContributorsPage() {
   );
   return (
     <Shell eyebrow="Automated multi-content leaderboard · Live points" title="Top Content Creators & Community Champions"
-      sub="Earn points automatically across FocusGram (powered by Code Plus Academy) by uploading study notes & PYQs, publishing tech videos, sharing Shorts, and helping fellow student engineers.">
+      sub="Earn points automatically across FocusGram (powered by Code Plus Academy) by uploading material and papers, publishing videos, sharing Quick Bites, and helping fellow members.">
       <CrossBanner text="Looking for the core team who built the FocusGram platform?"
         linkLabel="Meet the Builders & Team" href="/builders" />
       <Section>
@@ -415,7 +415,7 @@ export function ContributorsPage() {
           : filtered.length === 0 ? (
             <div className="sg-card" style={{ maxWidth: 760 }}>
               <h3 style={{ fontSize: 24, margin: '0 0 10px' }}>Leaderboard is Ready for Activity</h3>
-              <p style={{ fontSize: 16, lineHeight: 1.65, color: '#444' }}>No contributor points have been earned yet. Be the first to join the leaderboard by uploading notes, publishing a video tutorial, or answering student questions!</p>
+              <p style={{ fontSize: 16, lineHeight: 1.65, color: '#444' }}>No contributor points have been earned yet. Be the first to join the leaderboard by uploading material, publishing a video, or answering questions!</p>
               <p style={{ marginTop: 20 }}><a className="sg-btn" href="/notes/upload">Upload First Notes (+30 pts)</a></p>
             </div>
           ) : (
@@ -431,12 +431,12 @@ export function ContributorsPage() {
 
 /* ---------------- Partners (src/views/Partners.jsx) ---------------- */
 const PARTNER_TRACKS = [
-  ['Campus', 'Students & campus communities', 'Run a study circle, share notes for your course, or help classmates find material before exams.',
+  ['Communities', 'Groups & communities', 'Run a circle, share material with your group, or help people find what they need.',
     ['Share notes for your subjects', 'Build a study community', 'Tell us what your campus needs']],
-  ['Creators', 'Teachers & creators', 'Publish Quick Bites, Deep Bites, articles or notes that help students understand one concept well.',
+  ['Creators', 'Creators & experts', 'Publish Quick Bites, Deep Bites, articles or material that helps people understand one topic well.',
     ['Publish videos and articles', 'Share notes that help revision', 'Grow with a learning audience']],
-  ['Collaborate', 'Institutions & organisations', 'Have an idea that helps students learn with focus? Tell us about it and we will explore it together.',
-    ['Student learning initiatives', 'Content collaboration', 'Community programs']],
+  ['Collaborate', 'Institutions & organisations', 'Have an idea that helps people share with focus? Tell us about it and we will explore it together.',
+    ['Community initiatives', 'Content collaboration', 'Community programs']],
 ];
 export function PartnersPage() {
   const [form, setForm] = useState({ name: '', email: '', orgName: '', partnerType: 'campus', message: '' });
@@ -464,7 +464,7 @@ export function PartnersPage() {
   };
   return (
     <Shell eyebrow="Collaborate" title="Learn together, with focus"
-      sub="FocusGram is growing with students, teachers and creators. If you want to collaborate, tell us what you have in mind.">
+      sub="FocusGram is growing with people, creators and communities. If you want to collaborate, tell us what you have in mind.">
       <Section eyebrow="Ways to collaborate" title="Who can collaborate">
         <div className="sg-cols sg-3">
           {PARTNER_TRACKS.map(([badge, title, desc, perks]) => (
@@ -494,7 +494,7 @@ export function PartnersPage() {
             <input id="sg-p-org" className="sg-input" required value={form.orgName} onChange={set('orgName')} placeholder="Your college, community or organisation" /></div>
           <div style={{ marginTop: 20 }}><label className="sg-label" htmlFor="sg-p-type">Collaboration Type</label>
             <select id="sg-p-type" className="sg-select" value={form.partnerType} onChange={set('partnerType')}>
-              <option value="campus">Student / campus community</option>
+              <option value="campus">Community / group</option>
               <option value="tech">Teacher / creator</option>
               <option value="hiring">Institution / organisation</option>
               <option value="other">Other Collaboration</option>
@@ -520,9 +520,9 @@ export function PartnersPage() {
    app/resources/[slug]/page.jsx (dynamic resource detail, untouched).
    This index only links existing routes; it invents no resource list. */
 const RESOURCE_LINKS = [
-  ['Notes library', 'Lecture notes, PYQs and study material shared by students, organised so you can find and revisit them.', '/notes'],
+  ['Material library', 'Research papers, PDFs and long material shared by people, organised so you can find and revisit them.', '/notes'],
   ['Explore topics', 'Browse Quick Bites, Deep Bites and articles by topic.', '/explore'],
-  ['Articles', 'Longer reads that explain a topic step by step, written by creators and students.', '/articles'],
+  ['Articles', 'Longer reads that explain a topic step by step, written by creators and experts.', '/articles'],
   ['Quick Bites', 'Short videos — one concept at a time.', '/shorts'],
   ['Deep Bites', 'Longer chapter videos when you want to go deeper.', '/videos'],
   ['Search', 'Search notes, videos and articles across FocusGram.', '/search'],
@@ -530,7 +530,7 @@ const RESOURCE_LINKS = [
 export function ResourcesPage() {
   return (
     <Shell eyebrow="Resources" title="Find what helps you learn"
-      sub="Notes, Quick Bites, Deep Bites and articles shared by students and creators — start from the library, a topic, or search.">
+      sub="Material, Quick Bites, Deep Bites and articles shared by people and creators — start from the library, a topic, or search.">
       <Section>
         <div className="sg-cols sg-3">
           {RESOURCE_LINKS.map(([title, desc, href]) => (

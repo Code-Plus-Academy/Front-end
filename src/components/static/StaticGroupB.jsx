@@ -60,7 +60,7 @@ function Shell({eyebrow,title,sub,children}){
 // mobile accordion, legal strip) — keep in sync with HelpLegal.jsx.
 const FOOT_COLS=[
  ['Product',[['Feed','/feed'],['Explore','/explore'],['Quick Bites','/shorts'],['Deep Bites','/videos'],['Notes','/notes'],['Articles','/articles']]],
- ['Learn',[['Notes library','/notes'],['Explore topics','/explore'],['Search','/search'],['Study Circle','/network'],['FAQ','/faq']]],
+ ['Explore',[['Material library','/notes'],['Explore topics','/explore'],['Search','/search'],['Community','/network'],['FAQ','/faq']]],
  ['Create / Studio',[['Creator Studio','/creator'],['Share your notes','/register'],['Download the app','/download'],['Start learning free','/register']]],
  ['Learn & Support',[['Help Centre','/help'],['FAQ','/faq'],['Contact support','/support'],['Download help','/download']]],
  ['Company',[['About FocusGram','/about'],['Instagram — @_focusgram','https://www.instagram.com/_focusgram'],['Creator Studio','/creator'],['Download','/download']]],
@@ -73,7 +73,7 @@ function SiteFooter(){
    <div className="sb-footer-top" style={{display:'grid',gridTemplateColumns:'1.2fr 1fr',borderBottom:`1px solid ${LINE}`}}>
     <div className="sb-pad" style={{padding:'64px 48px'}}>
      <a href="/" style={{display:'flex',alignItems:'center',gap:10}}><img src="/focusgram_logo.webp" alt="" width={38} height={38} style={{borderRadius:11}}/><span style={{fontSize:22,fontWeight:700}}>FocusGram</span></a>
-     <p style={{fontSize:16,lineHeight:1.65,color:'#333',maxWidth:380,marginTop:20}}>Not Just Social. Social with Focus. Built for students who came to grow — notes, concepts and a study circle pointing the same way.</p>
+     <p style={{fontSize:16,lineHeight:1.65,color:'#333',maxWidth:380,marginTop:20}}>Not Just Social. Social with Focus. Built for everyone who came to grow — posts, material and people pointing the same way.</p>
      <p style={{marginTop:24,display:'flex',gap:12,flexWrap:'wrap'}}>
       <a href="https://www.instagram.com/_focusgram" style={{display:'inline-flex',alignItems:'center',height:44,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:99,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',background:'#fff'}}>Instagram — @_focusgram</a>
       <a href="/download" style={{display:'inline-flex',alignItems:'center',height:44,padding:'0 20px',border:`1px solid ${LINE}`,borderRadius:99,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',background:'#fff'}}>Get the app</a>
@@ -125,14 +125,14 @@ function CtaBand({title,sub,href,label}){
 
 /* ---------------- Download (content: focusgram_download_page.tsx) ---------------- */
 const DL_FEATURES=[
- ['Community','Stay in the conversation','Learn with your study circle.','Share what you are learning, ask questions and stay in conversation with people working towards similar goals.',['Posts and discussions','Messages with your circle','People with shared goals']],
+ ['Community','Stay in the conversation','Stay close to your people.','Share what you care about, ask questions and stay in conversation with people who share your interests.',['Posts and discussions','Messages with your circle','People with shared interests']],
  ['Notes','Make learning easier to find','Study material that stays connected to your journey.','Explore academic notes, previous-year papers, lab manuals, reference material and other resources organised for learning.',['Academic notes and study resources','Previous-year papers and solutions','College and subject-oriented discovery']],
- ['Explore','Find something worth learning','Find the next thing worth learning.','Browse articles, Quick Bites and Deep Bites from creators and students.',['Articles that explain','Quick Bites and Deep Bites','Topics for your goal']],
+ ['Explore','Find something worth your time','Find the next thing worth your time.','Browse articles, Quick Bites and Deep Bites from creators and people like you.',['Articles that explain','Quick Bites and Deep Bites','Topics you care about']],
  ['Creator Studio','Turn knowledge into something useful','Create, publish and share what you know.','Creator Studio is early and basic: upload articles, videos and notes, and manage what you publish.',['Publish articles','Upload videos','Share notes']],
 ];
 const DL_AUDIENCE=[
- ['Students','Share your progress, discuss implementation ideas and discover how other people approach problems.'],
- ['Students and learners','Explore notes, previous-year papers and learning resources with your study community.'],
+ ['Everyone','Share your progress, discuss ideas and discover how other people approach problems.'],
+ ['Readers and researchers','Explore material, research papers and resources with your community.'],
  ['Creators','Publish articles, videos and useful resources to share what you have learned.'],
 ];
 const DL_STEPS=[
@@ -214,7 +214,7 @@ export function DownloadPageB(){
     <Accordion items={DL_FAQS}/>
    </div>
 
-   <CtaBand title="Bring your learning together." sub="Install FocusGram on Android and find your study circle." href={PHONEPE_APPSTORE_URL} label="Get FocusGram ↗"/>
+   <CtaBand title="Bring your people together." sub="Install FocusGram on Android and find your circle." href={PHONEPE_APPSTORE_URL} label="Get FocusGram ↗"/>
   </section>
  </Shell>);
 }
@@ -273,7 +273,7 @@ export function FaqPageB(){
 const COURSE_SURFACES=[
  ['Explore creators','Enroll in courses from professional creators to track your progress here. Start by browsing creators on Explore.','/explore','Browse Creators'],
  ['Notes library','Academic notes, previous-year papers and study resources organised by subject and chapter.','/notes','Open Notes'],
- ['Articles','Long-form articles and step-by-step reading from creators and students.','/articles','Read Articles'],
+ ['Articles','Long-form articles and step-by-step reading from creators and experts.','/articles','Read Articles'],
  ['Quick Bites','Short concept videos for the next thing worth learning.','/shorts','Watch Quick Bites'],
  ['Deep Bites','Longer chapter videos when a concept needs more room.','/videos','Watch Deep Bites'],
  ['Creator Studio','Early and basic today: upload articles, videos and notes, and manage what you publish.','/creator','Open Creator Studio'],
@@ -297,7 +297,7 @@ export function CoursesPageB(){
      <p style={{fontSize:15,lineHeight:1.65,color:'#444',margin:0}}>{d}</p>
      <p style={{marginTop:18,fontWeight:700,color:'#6D28D9'}}>{label} →</p></a>))}
    </div>
-   <CtaBand title="Take your library in your pocket." sub="Install FocusGram on Android and find your study circle." href="/download" label="Download the app"/>
+   <CtaBand title="Take your library in your pocket." sub="Install FocusGram on Android and find your circle." href="/download" label="Download the app"/>
   </section>
  </Shell>);
 }
