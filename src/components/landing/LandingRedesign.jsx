@@ -76,7 +76,7 @@ const CSS=`
 .fg-feedphone img{width:100%;height:auto;display:block;will-change:transform;transform:translateY(calc(-1.66% - var(--fg-feed-p,0) * (98.34% - var(--fg-phone-h))))}
 .fg-feedstage{position:relative}
 .fg-feedstage::before{content:'';position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 45%,rgba(139,61,255,.28),rgba(34,195,238,.10) 55%,transparent 75%);opacity:calc(.25 + var(--fg-feed-p,0) * .75);transition:opacity .3s linear;pointer-events:none}
-@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;inset:0;z-index:0}.fg-feedphone{--fg-phone-h:calc(100svh - 64px);width:100vw;height:100%;border:none;border-radius:0}.fg-heroscroll-text{position:relative;z-index:2;padding:28px 20px 8px!important;justify-content:flex-start!important;background:linear-gradient(180deg,rgba(255,251,244,.96),rgba(255,251,244,.88) 62%,rgba(255,251,244,.25));transition:opacity .35s ease}.fg-heroscroll-text .fg-body{display:none}.fg-heroscroll-text .fg-btn,.fg-heroscroll-text .fg-btn2{height:48px;padding:0 20px}}
+@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;inset:0;z-index:0}.fg-feedphone{--fg-phone-h:calc(100svh - 64px);width:100vw;height:100%;border:none;border-radius:0}.fg-heroscroll-text{position:relative;z-index:2;align-self:start;padding:28px 20px 8px!important;justify-content:flex-start!important;background:linear-gradient(180deg,rgba(255,251,244,.96),rgba(255,251,244,.88) 62%,rgba(255,251,244,.25));transition:opacity .35s ease}.fg-heroscroll-text .fg-body{display:none}.fg-heroscroll-text .fg-btn,.fg-heroscroll-text .fg-btn2{height:48px;padding:0 20px}}
 @media(prefers-reduced-motion:reduce){.fg-feedphone{animation:none}.fg-feedphone img{transform:translateY(-1.66%)}}
 .fg-winphone{--fg-phone-h:min(calc(100svh - 64px),940px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;box-shadow:0 0 calc(24px + var(--fg-win-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-win-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
 .fg-winphone .fg-winimg{position:absolute;left:0;top:0;width:100%;height:auto;display:block;will-change:transform,opacity}
@@ -85,10 +85,10 @@ const CSS=`
 .fg-appnav button .fg-navico{font-size:19px;line-height:1}
 .fg-appnav button[aria-current="page"]{color:#2F6BFF;font-weight:700}
 .fg-appnav .fg-navplus{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#22C3EE,#3B5BFF);color:#fff;font-size:28px;align-items:center;justify-content:center;margin-top:-26px;box-shadow:0 10px 24px rgba(59,91,255,.45);padding:0}
-.fg-wintabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
+.fg-wintabs{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:20px;padding:4px 2px;max-width:100%}.fg-wintabs::-webkit-scrollbar{display:none}.fg-wintabs button{flex:0 0 auto}
 .fg-wintabs button{height:44px;padding:0 18px;border-radius:99px;border:1px solid #E8E2F2;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#1F2430}
 .fg-wintabs button[aria-current="true"]{background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff;border-color:transparent}
-@media(max-width:1023px){.fg-winstage{position:absolute!important;inset:0;z-index:0}.fg-winphone{--fg-phone-h:calc(100svh - 64px);width:100vw;height:100%;border:none;border-radius:0}.fg-wintext{position:relative;z-index:2;padding:20px 20px 8px!important;justify-content:flex-start!important;background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.88) 58%,rgba(255,255,255,.2))}.fg-wintext .fg-body{display:none}.fg-wintext .fg-h2{font-size:30px}.fg-wintabs{margin-top:14px!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.fg-wintabs button{height:38px;padding:0 14px;font-size:13px;white-space:nowrap}}
+@media(max-width:1023px){.fg-winstage{position:absolute!important;inset:0;z-index:0}.fg-winphone{--fg-phone-h:calc(100svh - 64px);width:100vw;height:100%;border:none;border-radius:0}.fg-wintext{position:relative;z-index:3;align-self:start;padding:14px 16px 12px!important;justify-content:flex-start!important;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-wintext .fg-body{display:none}.fg-wintext .fg-h2{font-size:30px}.fg-wintabs{margin-top:14px!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px}.fg-wintabs button{height:38px;padding:0 14px;font-size:13px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){.fg-winphone .fg-winimg{transition:none!important}}
 
 `;
@@ -99,8 +99,11 @@ const MENUS=[
  ['Create',[['Creator Studio','/creator','Upload and manage content — early and basic today, improving in the open.'],['Download the app','/download','Take your library and study circle in your pocket.'],['About FocusGram','/about','Why we built a social app that points at your goal.']]],
 ];
 function Nav(){
- const [open,setOpen]=useState(false);
- return(<><div style={{height:64}} aria-hidden/><header style={{position:'fixed',top:0,left:0,right:0,zIndex:60,background:'#fff',borderBottom:`1px solid ${LINE}`}}>
+ const [open,setOpen]=useState(false);const [hide,setHide]=useState(false);
+ useEffect(()=>{const f=()=>{const el=document.getElementById('fg-windows');if(!el)return;const r=el.getBoundingClientRect();setHide(r.top<=64&&r.bottom>=window.innerHeight);};
+  f();window.addEventListener('scroll',f,{passive:true});window.addEventListener('resize',f);
+  return()=>{window.removeEventListener('scroll',f);window.removeEventListener('resize',f)};},[]);
+ return(<><div style={{height:64}} aria-hidden/><header style={{position:'fixed',top:0,left:0,right:0,zIndex:60,background:'#fff',borderBottom:`1px solid ${LINE}`,transform:hide&&!open?'translateY(-100%)':'none',transition:'transform .35s ease'}}>
   <div className="fg-frame fg-gridbg" style={{display:'flex',alignItems:'stretch',height:64,backgroundColor:'#fff'}}>
    <div style={{display:'flex',alignItems:'center',padding:'0 24px',flex:'0 0 auto'}}><Wordmark/></div>
    <nav className="fg-navlinks" style={{display:'flex',marginLeft:'auto'}} aria-label="Primary">
@@ -219,6 +222,9 @@ function AppWindows(){
  const dispLocal=holding?(seg>0?1:0):Math.min(1,(local-HOLD)/(1-HOLD));
  const lockP=holding?0:Math.min(1,(local-HOLD)/0.06);
  const win=WINDOWS[dispSeg];
+ const chipsRef=useRef(null);
+ useEffect(()=>{const box=chipsRef.current;if(!box)return;const chip=box.children[dispSeg];if(!chip)return;
+  box.scrollTo({left:chip.offsetLeft-(box.clientWidth-chip.clientWidth)/2,behavior:'smooth'});},[dispSeg]);
  const goTo=(i)=>{const el=document.getElementById('fg-win-'+WINDOWS[i].id);
   if(!pinned){if(el)el.scrollIntoView({behavior:'smooth'});return;}
   if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();
@@ -227,7 +233,7 @@ function AppWindows(){
   window.scrollTo({top:target,behavior:'smooth'});};
  const go=(id)=>{if(id==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}
   goTo(id==='network'?N-1:0);};
- if(!pinned)return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
+ if(!pinned)return(<section id="fg-windows" className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   {WINDOWS.map((w,i)=>(<div key={w.id} id={'fg-win-'+w.id} className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',alignItems:'center',borderTop:i?`1px solid ${LINE}`:'none'}}>
    <div className="fg-sechead" style={{gridColumn:'1 / span 7',padding:'72px 64px'}}>
     <p className="fg-eyebrow">Inside the app — {w.k}</p>
@@ -248,21 +254,20 @@ function AppWindows(){
   :phase==='before'
   ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:1,overflow:'hidden',background:'#fff',opacity:0.32,filter:'brightness(.78) saturate(.85)',pointerEvents:'none'}
   :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:'#fff',bottom:0};
- return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
+ return(<section id="fg-windows" className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div ref={wrapRef} style={{height:`${N*170}vh`,position:'relative'}}>
    {WINDOWS.map(w=>(<span key={w.id} id={'fg-win-'+w.id} aria-hidden/>))}
    <div style={panelStyle}>
     <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
      <div className="fg-herotext fg-wintext" style={{gridColumn:'1 / span 6',padding:'48px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0}}>
       <p className="fg-eyebrow" style={{margin:0}}>Inside the app — {String(dispSeg+1).padStart(2,'0')} / {String(N).padStart(2,'0')} · {win.k}</p>
-      <h2 className="fg-h2" style={{marginTop:20,maxWidth:680}}>{win.t}</h2>
-      <p className="fg-body" style={{marginTop:20,maxWidth:560}}>{win.d}</p>
-      <div className="fg-wintabs" role="tablist" aria-label="App windows">
+      <p className="fg-body" style={{marginTop:14,maxWidth:560,fontSize:16}}>{win.d}</p>
+      <div ref={chipsRef} className="fg-wintabs" role="tablist" aria-label="App windows">
        {WINDOWS.map((w,i)=>(<button key={w.id} role="tab" aria-current={i===dispSeg} onClick={()=>goTo(i)}>{w.k}</button>))}
       </div>
-      <p style={{marginTop:28}}><a href={win.h} className="fg-btn">{win.cta}</a></p>
-      <div style={{marginTop:28,maxWidth:420}} aria-hidden>
-       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 12px'}}>{dispSeg<N-1?`Keep scrolling — next, ${WINDOWS[dispSeg+1].k} ↓`:'Keep scrolling — more inside ↓'}</p>
+      <p style={{marginTop:16}}><a href={win.h} className="fg-btn" style={{height:42,padding:'0 20px',fontSize:14,borderRadius:12}}>{win.cta}</a></p>
+      <div style={{marginTop:14,maxWidth:420}} aria-hidden>
+       <p style={{fontFamily:MONO,fontSize:10,letterSpacing:'.12em',textTransform:'uppercase',color:PURPLE,margin:'0 0 8px'}}>{dispSeg<N-1?`Keep scrolling — next, ${WINDOWS[dispSeg+1].k} ↓`:'Keep scrolling — more inside ↓'}</p>
        <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${prog*100}%`,background:GRAD,borderRadius:99}}/></div>
       </div>
      </div>
