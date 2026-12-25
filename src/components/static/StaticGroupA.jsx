@@ -40,6 +40,15 @@ a.sg-card:hover{border-color:#C9B8F2;transform:translateY(-3px);box-shadow:0 16p
 .sg-footer-mobile{display:none}
 @media(max-width:1023px){.sg-footer-cols{grid-template-columns:repeat(3,1fr)!important}.sg-footer-top{grid-template-columns:1fr!important}.sg-4{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:900px){.sg-detail{grid-template-columns:1fr!important}.sg-h1{font-size:40px}.sg-h2{font-size:28px}.sg-3,.sg-2{grid-template-columns:1fr}.sg-pad{padding-left:20px!important;padding-right:20px!important}.sg-nav{display:none!important}}
+
+.sg-team-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.sg-team-card{background:#fff;border:1px solid ${LINE};border-radius:20px;overflow:hidden;transition:all .2s ease;display:flex;flex-direction:column}
+.sg-team-card:hover{border-color:#C9B8F2;transform:translateY(-3px);box-shadow:0 16px 40px rgba(139,61,255,.12)}
+.sg-team-photo{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#F3EEFC}
+.sg-team-initials{display:flex;width:100%;aspect-ratio:4/5;background:${GRAD};color:#fff;align-items:center;justify-content:center;font-weight:800;font-size:56px}
+@media(max-width:1100px){.sg-team-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.sg-team-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.sg-team-grid{grid-template-columns:1fr}.sg-team-photo,.sg-team-initials{aspect-ratio:16/11}}
 @media(max-width:640px){.sg-4{grid-template-columns:1fr}.sg-footer-cols{display:none!important}.sg-footer-mobile{display:block}}
 `;
 
@@ -261,12 +270,56 @@ export function BuildersPage() {
     return matchesTab && matchesSearch;
   });
   return (
-    <Shell eyebrow="The people building FocusGram" title="The people building FocusGram"
-      sub="FocusGram is built by a small team. This page lists people who have confirmed their details for publication.">
+    <Shell eyebrow="Builders & team" title="Meet the team"
+      sub="Get to know the people building FocusGram. This page lists people who have confirmed their details for publication.">
       <CrossBanner text={<>Looking for people sharing material and resources? Visit the <strong>Community Contributors Page</strong>.</>}
         linkLabel="View Contributors" href="/contributors" />
       <Section>
-        <div className="sg-cols sg-4">
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            {BUILDER_CATEGORIES.map(([id, label]) => (
+              <button key={id} className="sg-pill" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}>{label}</button>
+            ))}
+          </div>
+          <input className="sg-input" style={{ maxWidth: 340, flex: '1 1 240px' }} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search builders, skills, roles..." aria-label="Search builders, skills, roles" />
+        </div>
+        <div className="sg-team-grid" style={{ marginTop: 12 }}>
+          {filtered.map((b) => (
+            <article key={b.id} className="sg-team-card">
+              <a href={`/builders/${b.id}`} aria-label={b.name}>
+                {b.avatar
+                  ? <img className="sg-team-photo" src={b.avatar} alt={b.name} loading="lazy" />
+                  : <span className="sg-team-initials" aria-hidden>{initials(b.name)}</span>}
+              </a>
+              <div style={{ padding: '22px 24px 24px', display: 'flex', flexDirection: 'column', flex: 1 }}>
+                <p className="sg-eyebrow">{b.status || 'FocusGram team'}</p>
+                <h3 style={{ fontSize: 24, margin: '10px 0 4px', letterSpacing: '-.02em' }}><a href={`/builders/${b.id}`}>{b.name}</a></h3>
+                <p style={{ margin: 0, color: '#555', fontSize: 15 }}>{b.role}</p>
+                {b.bio && <p style={{ fontSize: 14.5, lineHeight: 1.65, color: '#444', margin: '14px 0 0' }}>{b.bio}</p>}
+                {Array.isArray(b.contributions) && b.contributions.length > 0 && (
+                  <ul style={{ margin: '14px 0 0', paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: '#444' }}>
+                    {b.contributions.map((c) => <li key={c}>{c}</li>)}
+                  </ul>
+                )}
+                {Array.isArray(b.skills) && b.skills.length > 0 && (
+                  <p style={{ margin: '16px 0 0' }}>{b.skills.slice(0, 6).map((sk) => <span key={sk} className="sg-chip">{sk}</span>)}</p>
+                )}
+                <p style={{ display: 'flex', flexWrap: 'wrap', gap: 16, margin: 'auto 0 0', paddingTop: 18, fontSize: 14, fontWeight: 600 }}>
+                  {b.socials?.github && <a href={b.socials.github} target="_blank" rel="noreferrer" aria-label={`${b.name}'s GitHub Profile`} style={{ color: '#6D28D9' }}>GitHub</a>}
+                  {b.socials?.linkedin && <a href={b.socials.linkedin} target="_blank" rel="noreferrer" aria-label={`${b.name}'s LinkedIn Profile`} style={{ color: '#6D28D9' }}>LinkedIn</a>}
+                  {b.socials?.twitter && <a href={b.socials.twitter} target="_blank" rel="noreferrer" aria-label={`${b.name}'s X Profile`} style={{ color: '#6D28D9' }}>X (Twitter)</a>}
+                  {b.socials?.instagram && <a href={b.socials.instagram} target="_blank" rel="noreferrer" aria-label={`${b.name}'s Instagram Profile`} style={{ color: '#6D28D9' }}>Instagram</a>}
+                  {b.socials?.email && <a href={`mailto:${b.socials.email}`} aria-label={`Email ${b.name}`} style={{ color: '#6D28D9' }}>Email</a>}
+                  {b.socials?.cpaUsername && <a href={`/u/${b.socials.cpaUsername}`} style={{ color: '#6D28D9' }}>@{b.socials.cpaUsername}</a>}
+                </p>
+                <p style={{ margin: '12px 0 0' }}><a href={`/builders/${b.id}`} style={{ fontWeight: 700, color: '#6D28D9' }}>View profile →</a></p>
+              </div>
+            </article>
+          ))}
+        </div>
+        {filtered.length === 0 && <p style={{ fontSize: 16, marginTop: 28 }}>No builders match this search or category yet.</p>}
+        <div className="sg-cols sg-4" style={{ marginTop: 48 }}>
           {BUILDER_FACTS.map(([label, value, sub]) => (
             <div key={label} className="sg-card" style={{ padding: 24 }}>
               <p className="sg-eyebrow">{label}</p>
@@ -275,52 +328,7 @@ export function BuildersPage() {
             </div>
           ))}
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '40px 0 18px' }}>
-          {BUILDER_CATEGORIES.map(([id, label]) => (
-            <button key={id} className="sg-pill" aria-pressed={activeTab === id} onClick={() => setActiveTab(id)}>{label}</button>
-          ))}
-        </div>
-        <input className="sg-input" style={{ maxWidth: 560 }} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search builders, skills, roles..." aria-label="Search builders, skills, roles" />
-        <div className="sg-cols sg-3" style={{ marginTop: 32 }}>
-          {filtered.map((b) => (
-            <article key={b.id} className="sg-card">
-              <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-                <a href={`/builders/${b.id}`} aria-label={b.name}>
-                  {b.avatar
-                    ? <img src={b.avatar} alt={b.name} width={64} height={64} style={{ borderRadius: 18, objectFit: 'cover' }} />
-                    : <span style={{ display: 'flex', width: 64, height: 64, borderRadius: 18, background: GRAD, color: '#fff', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 20 }}>{initials(b.name)}</span>}
-                </a>
-                <div>
-                  <h3 style={{ fontSize: 21, margin: 0, letterSpacing: '-.01em' }}><a href={`/builders/${b.id}`}>{b.name}</a></h3>
-                  <p style={{ margin: '4px 0 0', color: '#555', fontSize: 14 }}>{b.role}</p>
-                  {b.status && <span className="sg-chip" style={{ marginTop: 8 }}>{b.status}</span>}
-                </div>
-              </div>
-              {b.bio && <p style={{ fontSize: 15, lineHeight: 1.65, color: '#444' }}>{b.bio}</p>}
-              {Array.isArray(b.contributions) && b.contributions.length > 0 && (
-                <><p className="sg-eyebrow" style={{ marginTop: 18 }}>Contributions</p>
-                  <ul style={{ margin: '10px 0 0', paddingLeft: 18, fontSize: 14.5, lineHeight: 1.7, color: '#444' }}>
-                    {b.contributions.map((c) => <li key={c}>{c}</li>)}
-                  </ul></>
-              )}
-              {Array.isArray(b.skills) && b.skills.length > 0 && (
-                <p style={{ marginTop: 18 }}>{b.skills.map((s) => <span key={s} className="sg-chip">{s}</span>)}</p>
-              )}
-              <p style={{ display: 'flex', flexWrap: 'wrap', gap: 16, marginTop: 18, fontSize: 14, fontWeight: 600 }}>
-                {b.socials?.github && <a href={b.socials.github} target="_blank" rel="noreferrer" aria-label={`${b.name}'s GitHub Profile`} style={{ color: '#6D28D9' }}>GitHub</a>}
-                {b.socials?.linkedin && <a href={b.socials.linkedin} target="_blank" rel="noreferrer" aria-label={`${b.name}'s LinkedIn Profile`} style={{ color: '#6D28D9' }}>LinkedIn</a>}
-                {b.socials?.twitter && <a href={b.socials.twitter} target="_blank" rel="noreferrer" aria-label={`${b.name}'s X Profile`} style={{ color: '#6D28D9' }}>X (Twitter)</a>}
-                {b.socials?.instagram && <a href={b.socials.instagram} target="_blank" rel="noreferrer" aria-label={`${b.name}'s Instagram Profile`} style={{ color: '#6D28D9' }}>Instagram</a>}
-                {b.socials?.email && <a href={`mailto:${b.socials.email}`} aria-label={`Email ${b.name}`} style={{ color: '#6D28D9' }}>Email</a>}
-                {b.socials?.cpaUsername && <a href={`/u/${b.socials.cpaUsername}`} style={{ color: '#6D28D9' }}>@{b.socials.cpaUsername}</a>}
-              </p>
-              <p style={{ marginTop: 14 }}><a href={`/builders/${b.id}`} style={{ fontWeight: 700, color: '#6D28D9' }}>View profile →</a></p>
-            </article>
-          ))}
-        </div>
-        {filtered.length === 0 && <p style={{ fontSize: 16, marginTop: 28 }}>No builders match this search or category yet.</p>}
-        <div style={{ marginTop: 56 }}>
+        <div style={{ marginTop: 48 }}>
           <CtaBand title="Want to Build with Us?" sub="Interested in building FocusGram with us? Explore the project and tell us what you would like to work on."
             primary={['Contribute on GitHub', 'https://github.com/Code-Plus-Academy']} secondary={['Learn About Our Mission', '/about']} />
         </div>
@@ -843,9 +851,9 @@ export function BuilderDetailPage({ id }) {
         <div className="sg-cols sg-detail" style={{ gridTemplateColumns: 'minmax(260px,1fr) 2fr', alignItems: 'start' }}>
           <aside className="sg-card" style={{ position: 'sticky', top: 24 }}>
             {builder.avatar
-              ? <img src={builder.avatar} alt={builder.name} width={120} height={120} style={{ borderRadius: 24, objectFit: 'cover' }} />
-              : <div aria-hidden style={{ width: 120, height: 120, borderRadius: 24, background: GRAD, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40, fontWeight: 800 }}>{builder.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</div>}
-            <h2 style={{ fontSize: 28, margin: '20px 0 4px', letterSpacing: '-.02em' }}>{builder.name}</h2>
+              ? <img src={builder.avatar} alt={builder.name} style={{ width: '100%', aspectRatio: '4/5', borderRadius: 16, objectFit: 'cover', display: 'block', background: '#F3EEFC' }} />
+              : <div aria-hidden style={{ width: '100%', aspectRatio: '4/5', borderRadius: 16, background: GRAD, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 64, fontWeight: 800 }}>{builder.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</div>}
+            <h2 style={{ fontSize: 32, margin: '22px 0 6px', letterSpacing: '-.02em' }}>{builder.name}</h2>
             <p className="sg-eyebrow">{builder.role}{builder.status ? ` · ${builder.status}` : ''}</p>
             {(builder.statusBadges || []).map((b) => <span key={b} className="sg-chip" style={{ marginTop: 12 }}>{b}</span>)}
             {socials.length > 0 && (
