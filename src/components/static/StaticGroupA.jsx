@@ -52,10 +52,14 @@ a.sg-card:hover{border-color:#C9B8F2;transform:translateY(-3px);box-shadow:0 16p
 /* Polygon Meet-the-team (screenshots 2026-12-25): leadership tag, grid,
    staggered cut-corner cards, name left, round B/W photo right, socials+role
    at the bottom. Softened with the FocusGram gradient. */
-.sg-team-head{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
-.sg-team-tag{display:inline-block;border:1px solid #B9A8DC;padding:5px 10px;font-family:${MONO};font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#555;background:rgba(255,255,255,.7);vertical-align:top;margin:14px 14px 0 0}
-.sg-team-title{display:inline-block;font-size:64px;line-height:1.02;letter-spacing:-.03em;font-weight:600;margin:0}
-.sg-team-sub{border-top:1px solid #C9B8F2;padding-top:18px;font-size:22px;line-height:1.35;color:#333;max-width:520px;justify-self:end;width:100%}
+.sg-wordmark-svg{height:clamp(20px,2vw,24px);width:auto;display:block;flex-shrink:0}
+.sg-team-hero{padding:44px 64px 32px;width:100%}
+.sg-team-head{display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:end;width:100%}
+.sg-team-tag{display:inline-block;border:1px solid #B9A8DC;padding:5px 10px;font-family:${MONO};font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#555;background:rgba(255,255,255,.7);margin:0 0 12px}
+.sg-team-title{display:block;font-size:56px;line-height:1.02;letter-spacing:-.03em;font-weight:600;margin:0}
+.sg-team-sub{border-top:1px solid #C9B8F2;padding-top:14px;font-size:21px;line-height:1.35;color:#333;justify-self:end;width:100%;margin:0}
+.sg-team-meta{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:baseline;width:100%;margin-top:22px;padding-top:14px;border-top:1px solid ${LINE}}
+.sg-team-meta p{margin:0}
 .sg-team-sub span{color:#8A7FA8}
 .sg-team-grid2{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding-bottom:120px}
 .sg-team-grid2>*:nth-child(3n+2){transform:translateY(56px)}
@@ -82,7 +86,7 @@ a.sg-card:hover{border-color:#C9B8F2;transform:translateY(-3px);box-shadow:0 16p
 .sg-tcard-role small{display:block;font-family:${MONO};font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7A6AA0;margin-bottom:4px}
 .sg-tcard-more{border-top:1px solid ${LINE};margin-top:22px;padding-top:18px;font-size:14.5px;line-height:1.65;color:#444}
 @media(max-width:1023px){.sg-team-grid2{grid-template-columns:repeat(2,1fr);padding-bottom:64px}.sg-team-grid2>*:nth-child(3n+2),.sg-team-grid2>*:nth-child(3n){transform:none}.sg-team-grid2>*:nth-child(2n){transform:translateY(44px)}.sg-team-grid2.sg-team-single>*{transform:none}}
-@media(max-width:760px){.sg-team-head{grid-template-columns:1fr}.sg-team-title{font-size:44px}.sg-team-sub{justify-self:start;font-size:18px}.sg-team-grid2{grid-template-columns:1fr;padding-bottom:8px}.sg-team-grid2>*{transform:none!important}.sg-tcard-in,.sg-team-single .sg-tcard-in{padding:28px 24px 24px;min-height:0}.sg-tcard-name,.sg-team-single .sg-tcard-name{font-size:29px}.sg-tcard-photo,.sg-team-single .sg-tcard-photo{width:92px;height:92px}}
+@media(max-width:760px){.sg-team-hero{padding:28px 20px 24px}.sg-team-head{grid-template-columns:1fr;gap:14px}.sg-team-tag{margin-bottom:10px}.sg-team-title{font-size:40px}.sg-team-sub{justify-self:start;font-size:18px;padding-top:12px}.sg-team-meta{margin-top:16px;padding-top:12px;gap:4px 14px}.sg-team-grid2{grid-template-columns:1fr;padding-bottom:8px}.sg-team-grid2>*{transform:none!important}.sg-tcard-in,.sg-team-single .sg-tcard-in{padding:28px 24px 24px;min-height:0}.sg-tcard-name,.sg-team-single .sg-tcard-name{font-size:29px}.sg-tcard-photo,.sg-team-single .sg-tcard-photo{width:92px;height:92px}}
 @media(max-width:640px){.sg-4{grid-template-columns:1fr}.sg-footer-cols{display:none!important}.sg-footer-mobile{display:block}}
 `;
 
@@ -102,7 +106,7 @@ function SiteFooter() {
       <div className="sg-gridbg" style={{ backgroundColor: '#fff' }}>
         <div className="sg-footer-top" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', borderBottom: `1px solid ${LINE}` }}>
           <div className="sg-pad" style={{ padding: '64px 48px' }}>
-            <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><img src="/focusgram_logo.webp" alt="" width={38} height={38} style={{ borderRadius: 11 }} /><span style={{ fontSize: 22, fontWeight: 700 }}>FocusGram</span></a>
+            <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><img src="/focusgram_logo.webp" alt="" width={38} height={38} style={{ borderRadius: 11 }} /><img src="/focusgram-logo.svg" alt="FocusGram" className="sg-wordmark-svg" loading="lazy" /></a>
             <p style={{ fontSize: 16, lineHeight: 1.65, color: '#333', maxWidth: 380, marginTop: 20 }}>Not Just Social. Social with Focus. Built for everyone who came to grow — posts, material and people pointing the same way.</p>
             <p style={{ marginTop: 24, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <a href="https://www.instagram.com/_focusgram" style={{ display: 'inline-flex', alignItems: 'center', height: 44, padding: '0 20px', border: `1px solid ${LINE}`, borderRadius: 99, fontFamily: MONO, fontSize: 12, letterSpacing: '.12em', textTransform: 'uppercase', background: '#fff' }}>Instagram — @_focusgram</a>
@@ -151,7 +155,7 @@ function Shell({ eyebrow, title, sub, hero, children }) {
       <style>{CSS}</style>
       <div className="sg-frame">
         <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: 64, padding: '0 24px', borderBottom: `1px solid ${LINE}`, background: '#fff' }}>
-          <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{ borderRadius: 10 }} /><span style={{ fontSize: 20, fontWeight: 700 }}>FocusGram</span></a>
+          <a href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{ borderRadius: 10 }} /><img src="/focusgram-logo.svg" alt="FocusGram" className="sg-wordmark-svg" loading="eager" /></a>
           <nav className="sg-nav" style={{ display: 'flex', gap: 24, fontFamily: MONO, fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase' }}>
             {NAV.map(([l, h]) => <a key={h} href={h}>{l}</a>)}
           </nav>
@@ -374,17 +378,19 @@ export function BuildersPage() {
   });
   return (
     <Shell hero={(
-      <section className="sg-gridbg sg-pad" style={{ padding: '72px 64px 48px', borderBottom: `1px solid ${LINE}` }}>
+      <section className="sg-gridbg sg-team-hero" style={{ borderBottom: `1px solid ${LINE}` }}>
         <div className="sg-team-head">
-          <div><span className="sg-team-tag">Leadership</span><h1 className="sg-team-title">Meet<br />the team</h1></div>
+          <div><span className="sg-team-tag">Leadership</span><h1 className="sg-team-title">Meet the team</h1></div>
           <p className="sg-team-sub">Get to know <span>the people building FocusGram</span></p>
         </div>
-        <p style={{ fontSize: 14.5, color: '#666', margin: '28px 0 0' }}>This page lists people who have confirmed their details for publication.</p>
-        {buildersSource !== 'loading' && (
-          <p style={{ fontSize: 13, color: '#8A7BA8', margin: '8px 0 0' }}>
-            {buildersSource === 'live' ? 'Live team details from FocusGram.' : 'Showing confirmed team details while the live list is unavailable.'}
-          </p>
-        )}
+        <div className="sg-team-meta">
+          <p style={{ fontSize: 14, color: '#666' }}>This page lists people who have confirmed their details for publication.</p>
+          {buildersSource !== 'loading' && (
+            <p style={{ fontSize: 13, color: '#8A7BA8' }}>
+              {buildersSource === 'live' ? 'Live team details from FocusGram.' : 'Showing confirmed team details while the live list is unavailable.'}
+            </p>
+          )}
+        </div>
       </section>)}>
       <CrossBanner text={<>Looking for people sharing material and resources? Visit the <strong>Community Contributors Page</strong>.</>}
         linkLabel="View Contributors" href="/contributors" />
