@@ -1,6 +1,6 @@
 import React from 'react';
 import { Terms } from '../../src/views/Static';
-import { AppLayout } from '../../src/components/layout/RouteWrappers';
+import { DocPage } from '../../src/components/help/HelpLegal';
 
 export const metadata = {
   title: 'Terms and Conditions | FocusGram',
@@ -17,8 +17,6 @@ export const metadata = {
 
 export default function Page() {
   return (
-    <AppLayout>
-      <Terms />
-    </AppLayout>
+    <DocPage eyebrow="Legal & Privacy" title="Terms of Use" summary="Your content stays yours; these terms explain using FocusGram, eligibility, conduct and liability in full below." updated="July 15, 2026" active="/terms"><Terms /></DocPage>
   );
 }

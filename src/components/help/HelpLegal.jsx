@@ -112,3 +112,41 @@ export function LegalHub(){
   </section>
  </Shell>);
 }
+
+const DOC_CSS=`
+.hl-doc{color:${INK}}
+.hl-doc h1{font-size:44px!important;line-height:1.08!important;letter-spacing:-.03em;font-weight:600!important}
+.hl-doc h2{font-size:24px!important;letter-spacing:-.02em;border-top:1px solid ${LINE};padding-top:28px;margin-top:36px}
+.hl-doc p,.hl-doc li{font-size:16px;line-height:1.75!important;color:#333!important}
+.hl-doc .card{background:#fff!important;border:1px solid ${LINE};border-radius:18px!important;box-shadow:none!important}
+.hl-doc table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}
+.hl-doc a{color:#6D28D9!important;font-weight:600}
+.hl-doc input,.hl-doc select,.hl-doc textarea{border-radius:12px!important;border:1px solid ${LINE}!important;padding:12px 14px!important;background:#fff!important;color:${INK}!important}
+.hl-doc button{border-radius:12px!important}
+.hl-numbered{counter-reset:sec}.hl-numbered h2{counter-increment:sec}.hl-numbered h2::before{content:counter(sec)'. '}
+@media(max-width:900px){.hl-doc h1{font-size:34px!important}.hl-doc .card{padding:22px!important}}
+`;
+// Polygon legal arrangement: left rail documents, plain-language summary on
+// top, last-updated line, then the EXISTING document content unchanged below
+// (numbered sections already in the source). Summary never replaces text.
+export function DocPage({eyebrow,title,summary,updated,active,numbered,children}){
+ return(<Shell eyebrow={eyebrow} title={title} sub={summary}>
+  <style>{DOC_CSS}</style>
+  <section className="hl-pad hl-cols" style={{padding:'48px 64px 72px',display:'grid',gridTemplateColumns:'1fr 2.4fr',gap:56,alignItems:'start'}}>
+   <nav className="hl-rail" aria-label="Documents" style={{position:'sticky',top:88}}>
+    <p className="hl-eyebrow" style={{marginBottom:8}}>Documents</p>
+    {[['Help Centre','/help'],['Contact Support','/support'],...DOCS].map(([t,href])=>(
+     <a key={href+t} href={href} style={href===active?{color:'#6D28D9',fontWeight:700}:{}}><span>{t}</span><span aria-hidden>→</span></a>))}
+   </nav>
+   <div>
+    <div style={{background:'#fff',border:`1px solid ${LINE}`,borderRadius:18,padding:'24px 28px',marginBottom:32}}>
+     <p className="hl-eyebrow">In plain words</p>
+     <p style={{fontSize:17,lineHeight:1.7,margin:'10px 0 0'}}>{summary}</p>
+     <p style={{fontSize:13,color:'#666',margin:'12px 0 0'}}>This summary helps you navigate — it does not replace the full document below.</p>
+     {updated&&<p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:'#7A6AA0',margin:'16px 0 0'}}>Last updated : {updated}</p>}
+    </div>
+    <div className={"hl-doc"+(numbered?" hl-numbered":"")}>{children}</div>
+   </div>
+  </section>
+ </Shell>);
+}
