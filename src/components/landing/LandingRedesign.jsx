@@ -93,17 +93,17 @@ const CSS=`
 /* Hero phase 1 (Polygon visual analysis, adapted): centred copy in a
    1200-1280 container, then the product visual (6 intro cards) below the CTA,
    peeking/cropping at the fold instead of a blank half-screen. */
-.fg-heropanel{position:relative;height:100%;max-width:1280px;margin:0 auto}
-.fg-herobanner{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:clamp(56px,9vh,96px) 24px 32px;overflow:hidden}
-.fg-herocopy{max-width:800px;text-align:center;display:flex;flex-direction:column;align-items:center}
-.fg-herocopy .fg-h1{font-size:clamp(64px,5.2vw,76px)}
-.fg-herocopy .fg-body{max-width:620px}
-.fg-introcards{width:min(1080px,100%);flex:1;min-height:0;margin-top:clamp(40px,6vh,64px);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(150px,1fr));gap:22px}
-.fg-introcard{background:rgba(255,255,255,.92);border:1px solid ${LINE};border-radius:22px;padding:24px 26px;box-shadow:0 14px 34px rgba(31,36,48,.07);display:flex;gap:18px;align-items:stretch;min-height:0;overflow:hidden}
+.fg-heropanel{position:relative;height:100%;max-width:1440px;margin:0 auto}
+.fg-herobanner{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:36px 40px 24px;overflow:hidden}
+.fg-herocopy{max-width:920px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.fg-herocopy .fg-h1{font-size:clamp(60px,4.6vw,72px)}
+.fg-herocopy .fg-body{max-width:680px}
+.fg-introcards{width:min(1320px,100%);flex:1;min-height:0;margin-top:32px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:20px}
+.fg-introcard{background:rgba(255,255,255,.92);border:1px solid ${LINE};border-radius:22px;padding:22px 26px;box-shadow:0 14px 34px rgba(31,36,48,.07);display:flex;gap:20px;align-items:stretch;min-height:0;overflow:hidden}
 .fg-introcard-txt{min-width:0;display:flex;flex-direction:column;justify-content:center}
-.fg-introcard b{display:block;font-size:19px;letter-spacing:-.01em;margin-top:8px}
-.fg-introcard span{display:block;font-size:14px;line-height:1.5;color:#444;margin-top:6px}
-.fg-introcard-img{flex:0 0 76px;border-radius:14px;overflow:hidden;border:1px solid ${LINE};background:linear-gradient(160deg,#EAF6FF,#F3E9FF 55%,#FFE9F5)}
+.fg-introcard b{display:block;font-size:21px;letter-spacing:-.01em;margin-top:8px}
+.fg-introcard span{display:block;font-size:15px;line-height:1.5;color:#444;margin-top:6px}
+.fg-introcard-img{flex:0 0 112px;border-radius:14px;overflow:hidden;border:1px solid ${LINE};background:linear-gradient(160deg,#EAF6FF,#F3E9FF 55%,#FFE9F5)}
 .fg-introcard-img img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .fg-feedstage-d{position:absolute;top:0;bottom:0;right:clamp(24px,6vw,96px);width:min(440px,42vw);display:flex;align-items:stretch;justify-content:center;min-height:0}
 .fg-splithead{display:grid;grid-template-columns:1.4fr 1fr;gap:48px;align-items:end}
@@ -111,7 +111,7 @@ const CSS=`
 .fg-feedstage::before{content:'';position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 45%,rgba(139,61,255,.28),rgba(34,195,238,.10) 55%,transparent 75%);opacity:calc(.25 + var(--fg-feed-p,0) * .75);transition:opacity .3s linear;pointer-events:none}
 .fg-feedintro{position:absolute;left:64px;top:50%;transform:translateY(-50%);z-index:3;width:min(500px,40vw);pointer-events:none}
 .fg-feedintro .fg-feedintro-d{font-size:12px;line-height:1.45;color:#5B6472}
-@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;left:0;right:0;bottom:0;top:calc(var(--fg-lock,0)*var(--fg-intro-h,122px));z-index:0;width:auto!important}.fg-feedphone{--fg-phone-h:calc(100svh - 64px - var(--fg-lock,0)*var(--fg-intro-h,122px));width:100vw;height:100%;border:none;border-radius:0}.fg-herobanner{align-items:stretch;padding:28px 20px 20px}.fg-herocopy{align-items:flex-start;text-align:left;max-width:none}.fg-herocopy .fg-h1{font-size:clamp(44px,11.5vw,48px)}.fg-herocopy .fg-body{display:block;font-size:15px;line-height:1.5;margin-top:16px!important}.fg-herocopy .fg-btn,.fg-herocopy .fg-btn2{height:48px;padding:0 20px}.fg-introcards{grid-template-columns:1fr;grid-template-rows:repeat(6,minmax(118px,1fr));gap:12px;margin-top:24px}.fg-introcard{padding:16px 18px;border-radius:20px}.fg-introcard b{font-size:16px}.fg-introcard span{font-size:12.5px}.fg-introcard-img{flex-basis:58px}.fg-feedintro{left:0;right:0;top:0;transform:none;width:auto;padding:10px 16px 8px;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-feedintro .fg-h2{font-size:20px!important;line-height:1.15;margin-top:0!important}.fg-feedintro .fg-feedintro-d{font-size:11px!important;line-height:1.35;margin-top:5px!important}}
+@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;left:0;right:0;bottom:0;top:calc(var(--fg-lock,0)*var(--fg-intro-h,122px));z-index:0;width:auto!important}.fg-feedphone{--fg-phone-h:calc(100svh - 64px - var(--fg-lock,0)*var(--fg-intro-h,122px));width:100vw;height:100%;border:none;border-radius:0}.fg-herobanner{align-items:stretch;padding:20px 16px 16px}.fg-herocopy{align-items:flex-start;text-align:left;max-width:none}.fg-herocopy .fg-h1{font-size:clamp(38px,10.5vw,44px);margin-top:12px!important}.fg-herocopy .fg-body{display:block;font-size:14px;line-height:1.45;margin-top:12px!important}.fg-herocopy .fg-btn,.fg-herocopy .fg-btn2{height:46px;padding:0 18px;font-size:14px}.fg-herobtns{margin-top:18px!important}.fg-introcards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}.fg-introcard{padding:12px 14px;border-radius:18px;gap:10px}.fg-introcard b{font-size:15px;margin-top:4px}.fg-introcard span{font-size:11px;line-height:1.35;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.fg-introcard-img{flex-basis:44px}.fg-feedintro{left:0;right:0;top:0;transform:none;width:auto;padding:10px 16px 8px;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-feedintro .fg-h2{font-size:20px!important;line-height:1.15;margin-top:0!important}.fg-feedintro .fg-feedintro-d{font-size:11px!important;line-height:1.35;margin-top:5px!important}}
 @media(prefers-reduced-motion:reduce){.fg-feedphone{animation:none}.fg-feedphone img{transform:translateY(-1.66%)}}
 .fg-winphone{--fg-phone-h:min(calc(100svh - 64px),940px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;box-shadow:0 0 calc(24px + var(--fg-win-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-win-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
 .fg-winphone .fg-winimg{position:absolute;left:0;top:0;width:100%;height:auto;display:block;will-change:transform,opacity}
@@ -192,15 +192,15 @@ function Hero(){
      <div className="fg-herobanner" style={{opacity:1-bannerOut,visibility:bannerOut>=1?'hidden':'visible',pointerEvents:bannerOut>0.5?'none':'auto',transform:`translateY(${-18*bannerOut}px)`}}>
       <div className="fg-herocopy">
        <p className="fg-eyebrow" style={{margin:0}}>For everyone, everywhere</p>
-       <h1 className="fg-h1" style={{marginTop:20}}>Open your phone for people. <span style={GRADT}>Stay for what matters.</span></h1>
-       <p className="fg-body" style={{marginTop:20}}>Posts from people you follow, videos worth your time, material worth keeping — a social app where the scroll points somewhere.</p>
-       <div style={{marginTop:28,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Join FocusGram free</a><a href="/explore" onClick={scrollFeed} className="fg-btn2">See what people share ↓</a></div>
+       <h1 className="fg-h1" style={{marginTop:16}}>Open your phone for people. <span style={GRADT}>Stay for what matters.</span></h1>
+       <p className="fg-body" style={{marginTop:16}}>Posts from people you follow, videos worth your time, material worth keeping — a social app where the scroll points somewhere.</p>
+       <div className="fg-herobtns" style={{marginTop:24,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Join FocusGram free</a><a href="/explore" onClick={scrollFeed} className="fg-btn2">See what people share ↓</a></div>
       </div>
       <div className="fg-introcards" aria-hidden={introIn>0.5} style={{pointerEvents:'none'}}>
        {[['FEED','Posts from your people','Photos, thoughts and updates from people you follow.','FEED_SHOT'],['EXPLORE','Find what interests you','Topics, people and ideas beyond your circle.','EXPLORE_WIN_SHOT'],['QUICK BITES','One idea, one short video','Sharp thoughts in the time of a short break.','QUICK_SHOT'],['DEEP BITES','Full topics, full depth','Longer videos when a summary is not enough.','DEEP_SHOT'],['MATERIAL','Papers worth keeping','Research papers and PDFs, filed by topic.','NOTES_SHOT'],['PEOPLE','Your circle, here','Messages and a network that shares your interests.','MESSAGES_SHOT']].map(([k,t,d,img])=>(
         <div key={k} className="fg-introcard"><div className="fg-introcard-txt"><p className="fg-eyebrow" style={{margin:0,...GRADT}}>{k}</p><b>{t}</b><span>{d}</span></div><div className="fg-introcard-img" aria-hidden>{shots?.[img]&&<img src={shots[img]} alt="" loading="lazy" decoding="async"/>}</div></div>))}
       </div>
-      <div style={{marginTop:20,width:'min(420px,100%)'}} aria-hidden>
+      <div style={{marginTop:16,width:'min(420px,100%)'}} aria-hidden>
        <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 10px',textAlign:'center'}}>{feedP>0.92?'Next screen — Explore ↓':bannerOut<1?'Keep scrolling — Start exploring ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
        <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${feedP*100}%`,background:GRAD,borderRadius:99}}/></div>
       </div>
