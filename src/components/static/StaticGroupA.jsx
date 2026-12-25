@@ -39,7 +39,7 @@ a.sg-card:hover{border-color:#C9B8F2;transform:translateY(-3px);box-shadow:0 16p
 .sg-footlink{display:block;padding:7px 0;font-size:15px;color:#333;transition:all .15s}.sg-footlink:hover{color:#6D28D9;transform:translateX(4px)}
 .sg-footer-mobile{display:none}
 @media(max-width:1023px){.sg-footer-cols{grid-template-columns:repeat(3,1fr)!important}.sg-footer-top{grid-template-columns:1fr!important}.sg-4{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:900px){.sg-h1{font-size:40px}.sg-h2{font-size:28px}.sg-3,.sg-2{grid-template-columns:1fr}.sg-pad{padding-left:20px!important;padding-right:20px!important}.sg-nav{display:none!important}}
+@media(max-width:900px){.sg-detail{grid-template-columns:1fr!important}.sg-h1{font-size:40px}.sg-h2{font-size:28px}.sg-3,.sg-2{grid-template-columns:1fr}.sg-pad{padding-left:20px!important;padding-right:20px!important}.sg-nav{display:none!important}}
 @media(max-width:640px){.sg-4{grid-template-columns:1fr}.sg-footer-cols{display:none!important}.sg-footer-mobile{display:block}}
 `;
 
@@ -790,6 +790,108 @@ export function CareerPage() {
             <a className="sg-btn-ghost" href="https://github.com/Code-Plus-Academy">Contribute on GitHub</a>
             <a className="sg-btn-ghost" href="/builders">Meet the Builders</a>
           </p>
+        </div>
+      </Section>
+    </Shell>
+  );
+}
+
+/* ---------------- Builder / Team detail (src/views/BuilderDetail.jsx) ----------------
+   Polygon profile layout: left identity rail, right numbered sections.
+   Only real fields from builders.json / /stats/builders are shown — the old
+   invented fallback metrics (286 contributions, 1.2K+ impact, hackathons)
+   are NOT carried over. */
+export function BuilderDetailPage({ id }) {
+  const [builders, setBuilders] = useState(Array.isArray(initialBuildersData) ? initialBuildersData : []);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    api.get('/stats/builders').then((res) => {
+      if (alive && Array.isArray(res.data?.builders) && res.data.builders.length > 0) {
+        setBuilders(res.data.builders.map((b) => {
+          const fb = (initialBuildersData || []).find((x) => x.id === b.id);
+          return { ...fb, ...b, keyContributions: b.keyContributions || fb?.keyContributions, currentlyWorkingOn: b.currentlyWorkingOn || fb?.currentlyWorkingOn, statusBadges: b.statusBadges || fb?.statusBadges };
+        }));
+      }
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const idx = builders.findIndex((b) => String(b.id).toLowerCase() === String(id).toLowerCase());
+  const builder = idx >= 0 ? builders[idx] : null;
+  if (!builder) {
+    return (
+      <Shell eyebrow="Meet the builders" title="Builder profile not found"
+        sub="We could not find a team member matching that identifier.">
+        <Section><a className="sg-btn" href="/builders">← Back to all builders</a></Section>
+      </Shell>
+    );
+  }
+  const prev = builders.length > 1 ? builders[(idx - 1 + builders.length) % builders.length] : null;
+  const next = builders.length > 1 ? builders[(idx + 1) % builders.length] : null;
+  const contributions = (builder.keyContributions && builder.keyContributions.length)
+    ? builder.keyContributions
+    : (builder.contributions || []).map((c) => ({ title: typeof c === 'string' ? c : c.title, description: typeof c === 'string' ? '' : (c.description || '') }));
+  const socials = Object.entries(builder.socials || {}).filter(([, v]) => v);
+  const share = () => { if (typeof window !== 'undefined') { navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 2000); } };
+  return (
+    <Shell eyebrow="Meet the builders" title={builder.name} sub={builder.bio || builder.role}>
+      <Section>
+        <p style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', margin: '0 0 32px' }}>
+          <a href="/builders" style={{ fontWeight: 700, color: '#6D28D9' }}>← Back to all builders &amp; team</a>
+          <button className="sg-pill" onClick={share}>{copied ? 'Link copied!' : 'Share profile'}</button>
+        </p>
+        <div className="sg-cols sg-detail" style={{ gridTemplateColumns: 'minmax(260px,1fr) 2fr', alignItems: 'start' }}>
+          <aside className="sg-card" style={{ position: 'sticky', top: 24 }}>
+            {builder.avatar
+              ? <img src={builder.avatar} alt={builder.name} width={120} height={120} style={{ borderRadius: 24, objectFit: 'cover' }} />
+              : <div aria-hidden style={{ width: 120, height: 120, borderRadius: 24, background: GRAD, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40, fontWeight: 800 }}>{builder.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}</div>}
+            <h2 style={{ fontSize: 28, margin: '20px 0 4px', letterSpacing: '-.02em' }}>{builder.name}</h2>
+            <p className="sg-eyebrow">{builder.role}{builder.status ? ` · ${builder.status}` : ''}</p>
+            {(builder.statusBadges || []).map((b) => <span key={b} className="sg-chip" style={{ marginTop: 12 }}>{b}</span>)}
+            {socials.length > 0 && (
+              <p style={{ marginTop: 20, display: 'grid', gap: 8 }}>
+                {socials.map(([k, v]) => <a key={k} href={v} target="_blank" rel="noreferrer" style={{ fontWeight: 700, color: '#6D28D9', textTransform: 'capitalize' }}>{k} ↗</a>)}
+              </p>
+            )}
+          </aside>
+          <div style={{ display: 'grid', gap: 20 }}>
+            {contributions.length > 0 && (
+              <div className="sg-card">
+                <p className="sg-eyebrow">01 · Contribution</p>
+                <h3 className="sg-h2" style={{ margin: '12px 0 20px' }}>What they build</h3>
+                <div style={{ display: 'grid', gap: 16 }}>
+                  {contributions.map((c, i) => (
+                    <div key={i} style={{ borderTop: i ? `1px solid ${LINE}` : 'none', paddingTop: i ? 16 : 0 }}>
+                      <p style={{ fontWeight: 700, fontSize: 17, margin: 0 }}>{c.title}{c.role ? <span style={{ color: '#7A6AA0', fontWeight: 600 }}> · {c.role}</span> : null}</p>
+                      {c.description && <p style={{ color: '#444', lineHeight: 1.65, margin: '6px 0 0' }}>{c.description}</p>}
+                      {(c.technologies || []).map((t) => <span key={t} className="sg-chip" style={{ marginTop: 10 }}>{t}</span>)}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {(builder.currentlyWorkingOn || []).length > 0 && (
+              <div className="sg-card">
+                <p className="sg-eyebrow">02 · Now</p>
+                <h3 className="sg-h2" style={{ margin: '12px 0 20px' }}>Currently working on</h3>
+                {builder.currentlyWorkingOn.map((w, i) => (
+                  <p key={i} style={{ margin: '0 0 14px', lineHeight: 1.65 }}><strong>{w.title}</strong>{w.status ? ` — ${w.status}` : ''}{w.description ? <><br /><span style={{ color: '#444' }}>{w.description}</span></> : null}</p>
+                ))}
+              </div>
+            )}
+            {(builder.skills || []).length > 0 && (
+              <div className="sg-card">
+                <p className="sg-eyebrow">03 · Skills</p>
+                <h3 className="sg-h2" style={{ margin: '12px 0 20px' }}>Tools of the trade</h3>
+                <p style={{ margin: 0 }}>{builder.skills.map((s) => <span key={s} className="sg-chip">{s}</span>)}</p>
+              </div>
+            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between' }}>
+              {prev && <a className="sg-btn-ghost" href={`/builders/${prev.id}`}>← {prev.name}</a>}
+              <a className="sg-btn-ghost" href="/contributors">Meet the contributors</a>
+              {next && <a className="sg-btn-ghost" href={`/builders/${next.id}`}>{next.name} →</a>}
+            </div>
+          </div>
         </div>
       </Section>
     </Shell>
