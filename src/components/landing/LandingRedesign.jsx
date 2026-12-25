@@ -229,8 +229,7 @@ function Nav(){
 }
 function Hero(){
  const shots=useShots();
- const wrapRef=useRef(null);const introRef=useRef(null);const [introH,setIntroH]=useState(122);const [prog,setProg]=useState(0);const [phase,setPhase]=useState('before');const [pinned,setPinned]=useState(true);
- useEffect(()=>{if(!introRef.current||typeof ResizeObserver==='undefined')return;const ro=new ResizeObserver(()=>{if(introRef.current)setIntroH(introRef.current.offsetHeight);});ro.observe(introRef.current);return()=>ro.disconnect();},[]);
+ const wrapRef=useRef(null);const [prog,setProg]=useState(0);const [phase,setPhase]=useState('before');const [pinned,setPinned]=useState(true);
  useEffect(()=>{const mq=window.matchMedia('(prefers-reduced-motion: no-preference)');
   const update=()=>{setPinned(mq.matches);if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);
    setProg(Math.min(1,Math.max(0,(64-r.top)/total)));
@@ -244,8 +243,8 @@ function Hero(){
   let timer=null,busy=false,touching=false;
   const snap=()=>{if(busy||touching||!mq.matches||!wrapRef.current)return;
    const r=wrapRef.current.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);
-   const p=(64-r.top)/total;if(p<=0.021||p>=0.139)return;
-   const startY=window.scrollY+r.top-64;const target=startY+total*(p<0.08?0:0.20);
+   const p=(64-r.top)/total;if(p<=0.041||p>=0.379)return;
+   const startY=window.scrollY+r.top-64;const target=startY+total*(p<0.21?0:0.55);
    const start=window.scrollY;if(Math.abs(target-start)<2)return;
    busy=true;const t0=performance.now(),dur=450;
    const step=(t)=>{const q=Math.min(1,(t-t0)/dur);const ease=1-Math.pow(1-q,3);
@@ -263,35 +262,25 @@ function Hero(){
    window.removeEventListener('touchstart',onTouchStart);
    window.removeEventListener('touchend',onTouchEnd);
    window.removeEventListener('touchcancel',onTouchEnd);};},[]);
- const scrollFeed=(e)=>{if(!pinned||!wrapRef.current)return;e.preventDefault();
-  const r=wrapRef.current.getBoundingClientRect();const start=window.scrollY;
-  const end=start+r.top-64+Math.max(0,r.height-window.innerHeight);
-  if(end<=start+4)return;const t0=performance.now(),dur=2600;
-  const step=(t)=>{const p=Math.min(1,(t-t0)/dur);const ease=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
-   window.scrollTo(0,start+(end-start)*ease);if(p<1)requestAnimationFrame(step);};
-  requestAnimationFrame(step);};
  const scrollBanner=(e)=>{if(!pinned||!wrapRef.current)return;e.preventDefault();
   const r=wrapRef.current.getBoundingClientRect();const start=window.scrollY;
-  const end=start+r.top-64+Math.max(0,r.height-window.innerHeight)*0.20;
+  const end=start+r.top-64+Math.max(0,r.height-window.innerHeight)*0.55;
   if(end<=start+4)return;const t0=performance.now(),dur=1500;
   const step=(t)=>{const p=Math.min(1,(t-t0)/dur);const ease=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
    window.scrollTo(0,start+(end-start)*ease);if(p<1)requestAnimationFrame(step);};
   requestAnimationFrame(step);};
  const seg=(a,b)=>pinned?Math.min(1,Math.max(0,(prog-a)/(b-a))):1;
- const firstP=seg(0.02,0.14);              // Phase 0: first page lifts, banner shows directly
- const bannerOut=seg(0.28,0.34);           // Phase 1: banner holds full screen, then leaves
- const introIn=seg(0.32,0.38);             // Phase 2: Feed screen + introduction
- const fullP=seg(0.54,0.60);               // Phase 3: intro leaves, Feed full starting screen
- const introP=introIn*(1-fullP);
- const lockP=introP;
- const feedP=seg(0.66,1);                  // scrolling starts only after full starting screen hold
- const riseP=seg(0.28,0.38);
- const panelStyle=!pinned?{}:phase==='during'
-  ?{position:'fixed',top:64*(1-fullP),left:0,right:0,height:`calc(100vh - ${64*(1-fullP)}px)`,zIndex:5,background:`rgba(255,251,244,${1-feedP*0.88})`,overflow:'hidden',opacity:feedP<0.92?1:Math.max(0,1-(feedP-0.92)/0.08)}
+ // Founder order (2026-12-25): 1) first section, 2) Explorer L section,
+ // then the Try FocusGram rendering section right after. The Feed
+ // screenshot scroll (FeedScroll) comes after the rendering.
+ const firstP=seg(0.04,0.38);              // first page lifts up on scroll, L banner shows directly
+ const bannerOut=0;                        // L section stays as it is until Hero ends
+ const panelStyle=!pinned?{position:'relative',height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER}:phase==='during'
+  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:5,background:PAPER,overflow:'hidden'}
   :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER,...(phase==='before'?{top:0}:{bottom:0})};
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,position:'relative',zIndex:2}}>
-  <div ref={wrapRef} id="fg-feed-scroll" style={{height:pinned?'475vh':'auto',position:'relative'}}>
-   <div style={{...panelStyle,'--fg-lock':lockP,'--fg-intro-h':introH+'px'}}>
+  <div ref={wrapRef} style={{height:pinned?'210vh':'auto',position:'relative'}}>
+   <div style={panelStyle}>
     <div className="fg-heropanel">
      <div className="fg-firstpage" aria-hidden={firstP>0.5} style={{transform:`translateY(${-102*firstP}%)`,visibility:firstP>=1?'hidden':'visible',pointerEvents:firstP>0.5?'none':'auto'}}>
       {['fg-firstlines fg-firstlines-l','fg-firstlines fg-firstlines-r'].map(cls=>(
@@ -323,9 +312,9 @@ function Hero(){
        <p className="fg-eyebrow" style={{margin:0}}>For everyone, everywhere</p>
        <h2 className="fg-h1" style={{marginTop:16}}>Open your phone for people. <span style={GRADT}>Stay for what matters.</span></h2>
        <p className="fg-body" style={{marginTop:16}}>Posts from people you follow, videos worth your time, material worth keeping — a social app where the scroll points somewhere.</p>
-       <div className="fg-herobtns" style={{marginTop:24,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Join FocusGram free</a><a href="/explore" onClick={scrollFeed} className="fg-btn2">See what people share ↓</a></div>
+       <div className="fg-herobtns" style={{marginTop:24,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Join FocusGram free</a><a href="#fg-try" className="fg-btn2">See what people share ↓</a></div>
       </div>
-      <div className="fg-introcards" aria-hidden={introIn>0.5} style={{pointerEvents:'none'}}>
+      <div className="fg-introcards" aria-hidden={false} style={{pointerEvents:'none'}}>
        <div className="fg-introcard fg-intro-0"><div className="fg-introcard-txt"><p className="fg-eyebrow" style={{margin:0}}>FEED</p><b>Posts from your people</b><span>Photos, thoughts and updates from people you follow.</span></div><div className="fg-introcard-img" aria-hidden>{shots?.FEED_SHOT&&<img src={shots.FEED_SHOT} alt="" loading="lazy" decoding="async"/>}</div></div>
        {/* One separate full-height vertical Explore card: Quick Bites and
            Deep Bites both live inside Explore, arranged as two clearly
@@ -341,15 +330,44 @@ function Hero(){
        <div className="fg-introcard fg-intro-3"><div className="fg-introcard-txt"><p className="fg-eyebrow" style={{margin:0}}>NETWORK</p><b>Your circle, here</b><span>Messages and a network that shares your interests.</span></div><div className="fg-introcard-img" aria-hidden>{shots?.NETWORK_WIN_SHOT&&<img src={shots.NETWORK_WIN_SHOT} alt="" loading="lazy" decoding="async"/>}</div></div>
       </div>
       <div className="fg-keepscroll" style={{marginTop:16,width:'min(420px,100%)'}} aria-hidden>
-       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 10px',textAlign:'center'}}>{feedP>0.92?'Next screen — Explore ↓':bannerOut<1?'Keep scrolling — Start exploring ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
-       <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${feedP*100}%`,background:GRAD,borderRadius:99}}/></div>
+       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 10px',textAlign:'center'}}>{firstP<1?'Keep scrolling — Start exploring ↓':'Keep scrolling — Try FocusGram rendering ↓'}</p>
+       <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${firstP*100}%`,background:GRAD,borderRadius:99}}/></div>
       </div>
      </div>
-     <div ref={introRef} className="fg-feedintro" aria-hidden={lockP<0.5} style={{opacity:introP,visibility:introP<=0?'hidden':'visible'}}>
+    </div>
+   </div>
+  </div>
+ </section>);
+}
+
+/* Feed screenshot scroll — after the Try FocusGram rendering section.
+   Intro + full Feed starting screen, then the long screenshot scrolls. */
+function FeedScroll(){
+ const wrapRef=useRef(null);const introRef=useRef(null);const [introH,setIntroH]=useState(122);const [prog,setProg]=useState(0);const [phase,setPhase]=useState('before');const [pinned,setPinned]=useState(true);
+ useEffect(()=>{if(!introRef.current||typeof ResizeObserver==='undefined')return;const ro=new ResizeObserver(()=>{if(introRef.current)setIntroH(introRef.current.offsetHeight);});ro.observe(introRef.current);return()=>ro.disconnect();},[]);
+ useEffect(()=>{const mq=window.matchMedia('(prefers-reduced-motion: no-preference)');
+  const update=()=>{setPinned(mq.matches);if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);
+   setProg(Math.min(1,Math.max(0,(64-r.top)/total)));
+   setPhase(r.top>64?'before':(r.bottom<window.innerHeight?'after':'during'));};
+  update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
+  return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)};},[]);
+ const seg=(a,b)=>pinned?Math.min(1,Math.max(0,(prog-a)/(b-a))):1;
+ const introIn=seg(0.04,0.18);
+ const fullP=seg(0.34,0.48);
+ const introP=introIn*(1-fullP);
+ const feedP=seg(0.60,1);
+ const panelStyle=!pinned?{position:'relative',height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER}:phase==='during'
+  ?{position:'fixed',top:64*(1-fullP),left:0,right:0,height:`calc(100vh - ${64*(1-fullP)}px)`,zIndex:5,background:`rgba(255,251,244,${1-feedP*0.88})`,overflow:'hidden',opacity:feedP<0.92?1:Math.max(0,1-(feedP-0.92)/0.08)}
+  :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER,...(phase==='before'?{top:0}:{bottom:0})};
+ return(<section className="fg-frame fg-gridbg" style={{background:PAPER,position:'relative',zIndex:2}}>
+  <div ref={wrapRef} id="fg-feed-scroll" style={{height:pinned?'320vh':'auto',position:'relative'}}>
+   <div style={{...panelStyle,'--fg-lock':introP,'--fg-intro-h':introH+'px'}}>
+    <div className="fg-heropanel">
+     <div ref={introRef} className="fg-feedintro" aria-hidden={introP<0.5} style={{opacity:introP,visibility:introP<=0?'hidden':'visible'}}>
       <h2 className="fg-h2">Your feed, <span style={GRADT}>pointed at what matters.</span></h2>
       <p className="fg-feedintro-d" style={{marginTop:10,maxWidth:460}}>Posts, videos and material from people you follow and topics you care about — opening the app starts with direction, not distraction.</p>
      </div>
-     <div className="fg-feedstage fg-feedstage-d" style={{'--fg-feed-p':feedP,opacity:introIn,transform:`translateY(${(1-riseP)*18}vh)`}}>
+     <div className="fg-feedstage fg-feedstage-d" style={{'--fg-feed-p':feedP,opacity:introIn,transform:`translateY(${(1-introIn)*18}vh)`}}>
       <div className="fg-feedphone" style={{'--fg-feed-p':feedP}}>
        <img src={LONG_FEED_SHOT} fetchPriority="low" decoding="async" alt="FocusGram Feed — real long app screenshot, scrolling as you scroll the page"/>
       </div>
@@ -766,7 +784,7 @@ function Footer(){
 export default function LandingRedesign(){
  return(<div className="fg" style={{minHeight:'100vh',background:'#fff',color:INK,fontFamily:'Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif',WebkitFontSmoothing:'antialiased'}}>
   <style>{CSS}</style><Nav/>
-  <main><Hero/><TryDemo/><AppWindows/><Benefits/><AppSections/><Pillars/><KnowledgeFlow/><Compare/><Audience/><Stats/><Faq/><FinalCta/></main>
+  <main><Hero/><TryDemo/><FeedScroll/><AppWindows/><Benefits/><AppSections/><Pillars/><KnowledgeFlow/><Compare/><Audience/><Stats/><Faq/><FinalCta/></main>
   <Footer/>
  </div>);
 }
