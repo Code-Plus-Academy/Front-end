@@ -51,6 +51,9 @@ const CSS=`
 .fg-navlink{display:flex;align-items:center;height:64px;padding:0 24px;border-left:1px solid ${LINE};font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .fg-navlink:hover{background:${PAPER}}
 .fg-menu{position:relative}
+/* Header name = the FocusGram name logo SVG normally used in the header
+   (FocusGramWordmark /focusgram-logo.svg), resized to the 64px header. */
+.fg-wordmark-svg{height:clamp(20px,2vw,26px);width:auto;display:block;flex-shrink:0}
 .fg-menu>button{display:flex;align-items:center;gap:8px;height:64px;padding:0 24px;border:none;border-left:1px solid ${LINE};background:transparent;font-family:${MONO};font-size:12px;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;color:${INK}}
 .fg-menu:hover>button,.fg-menu:focus-within>button{background:${PAPER}}
 .fg-dropdown{position:absolute;top:64px;left:0;width:360px;background:#fff;border:1px solid ${LINE};border-top:none;border-radius:0 0 18px 18px;box-shadow:0 28px 60px rgba(31,36,48,.14);padding:10px;opacity:0;visibility:hidden;transform:translateY(8px);transition:all .22s ease;z-index:70}
@@ -189,7 +192,7 @@ const CSS=`
 @media(prefers-reduced-motion:reduce){.fg-winphone .fg-winimg{transition:none!important}}
 
 `;
-function Wordmark({light}){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><span style={{fontSize:20,fontWeight:700,letterSpacing:'-.02em',color:light?'#fff':INK}}>Focus<span style={light?{}:GRADT}>Gram</span></span></a>)}
+function Wordmark(){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><img src="/focusgram-logo.svg" alt="FocusGram" className="fg-wordmark-svg" loading="eager"/></a>)}
 const MENUS=[
  ['Explore',[['Quick Bites','/explore','Short videos that say one thing completely.'],['Deep Bites','/explore','Longer videos for topics that cannot be rushed.'],['Articles','/articles','Step-by-step reading when you want the full picture.']]],
  ['Material',[['Material library','/notes','Research papers, PDFs and long material, filed by topic.'],['Search material','/notes','Find the exact paper or document you need.'],['Share material','/register','What you saved can become useful to everyone.']]],
