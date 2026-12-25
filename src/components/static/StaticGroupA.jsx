@@ -49,6 +49,40 @@ a.sg-card:hover{border-color:#C9B8F2;transform:translateY(-3px);box-shadow:0 16p
 @media(max-width:1100px){.sg-team-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:900px){.sg-team-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.sg-team-grid{grid-template-columns:1fr}.sg-team-photo,.sg-team-initials{aspect-ratio:16/11}}
+/* Polygon Meet-the-team (screenshots 2026-12-25): leadership tag, grid,
+   staggered cut-corner cards, name left, round B/W photo right, socials+role
+   at the bottom. Softened with the FocusGram gradient. */
+.sg-team-head{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+.sg-team-tag{display:inline-block;border:1px solid #B9A8DC;padding:5px 10px;font-family:${MONO};font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#555;background:rgba(255,255,255,.7);vertical-align:top;margin:14px 14px 0 0}
+.sg-team-title{display:inline-block;font-size:64px;line-height:1.02;letter-spacing:-.03em;font-weight:600;margin:0}
+.sg-team-sub{border-top:1px solid #C9B8F2;padding-top:18px;font-size:22px;line-height:1.35;color:#333;max-width:520px;justify-self:end;width:100%}
+.sg-team-sub span{color:#8A7FA8}
+.sg-team-grid2{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding-bottom:120px}
+.sg-team-grid2>*:nth-child(3n+2){transform:translateY(56px)}
+.sg-team-grid2>*:nth-child(3n){transform:translateY(112px)}
+.sg-team-grid2.sg-team-single{grid-template-columns:minmax(0,760px);justify-content:center;padding-bottom:8px}
+.sg-team-grid2.sg-team-single>*{transform:none}
+.sg-tcard{position:relative;filter:drop-shadow(0 14px 30px rgba(139,61,255,.10));transition:filter .2s ease}
+.sg-tcard:hover{filter:drop-shadow(0 20px 42px rgba(139,61,255,.20))}
+.sg-tcard::before{content:"";position:absolute;top:-7px;left:-4px;border:5px solid transparent;border-bottom-color:#8B3DFF;border-left-color:#8B3DFF;z-index:2}
+.sg-tcard-border{clip-path:polygon(38px 0,100% 0,100% calc(100% - 38px),calc(100% - 38px) 100%,0 100%,0 38px);background:linear-gradient(135deg,rgba(34,195,238,.55),rgba(139,61,255,.55) 55%,rgba(255,61,166,.55));padding:1px}
+.sg-tcard-in{clip-path:polygon(37px 0,100% 0,100% calc(100% - 37px),calc(100% - 37px) 100%,0 100%,0 37px);background:linear-gradient(160deg,#fff 55%,#F6F0FF);padding:34px 36px 30px;min-height:250px;display:flex;flex-direction:column}
+.sg-team-single .sg-tcard-in{padding:44px 48px 38px;min-height:320px}
+.sg-tcard-top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+.sg-tcard-name{font-size:34px;line-height:1.12;letter-spacing:-.02em;font-weight:600;margin:0}
+.sg-team-single .sg-tcard-name{font-size:46px}
+.sg-tcard-photo{flex:0 0 auto;width:118px;height:118px;border-radius:50%;padding:3px;background:${GRAD}}
+.sg-team-single .sg-tcard-photo{width:150px;height:150px}
+.sg-tcard-photo img,.sg-tcard-photo span{display:flex;width:100%;height:100%;border-radius:50%;object-fit:cover;filter:grayscale(1);background:#EDE7FA;color:#6D28D9;align-items:center;justify-content:center;font-weight:800;font-size:34px}
+.sg-tcard-bottom{display:flex;gap:18px;align-items:flex-end;margin-top:auto;padding-top:34px}
+.sg-tcard-socials{display:flex;flex-direction:column;gap:0}
+.sg-tcard-socials a{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:1px solid #C9B8F2;background:#fff;font-family:${MONO};font-size:11px;font-weight:700;color:#6D28D9;margin-top:-1px}
+.sg-tcard-socials a:hover{background:#F3EEFC}
+.sg-tcard-role{font-size:14.5px;color:#333;margin:0}
+.sg-tcard-role small{display:block;font-family:${MONO};font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7A6AA0;margin-bottom:4px}
+.sg-tcard-more{border-top:1px solid ${LINE};margin-top:22px;padding-top:18px;font-size:14.5px;line-height:1.65;color:#444}
+@media(max-width:1023px){.sg-team-grid2{grid-template-columns:repeat(2,1fr);padding-bottom:64px}.sg-team-grid2>*:nth-child(3n+2),.sg-team-grid2>*:nth-child(3n){transform:none}.sg-team-grid2>*:nth-child(2n){transform:translateY(44px)}.sg-team-grid2.sg-team-single>*{transform:none}}
+@media(max-width:760px){.sg-team-head{grid-template-columns:1fr}.sg-team-title{font-size:44px}.sg-team-sub{justify-self:start;font-size:18px}.sg-team-grid2{grid-template-columns:1fr;padding-bottom:8px}.sg-team-grid2>*{transform:none!important}.sg-tcard-in,.sg-team-single .sg-tcard-in{padding:28px 24px 24px;min-height:0}.sg-tcard-name,.sg-team-single .sg-tcard-name{font-size:29px}.sg-tcard-photo,.sg-team-single .sg-tcard-photo{width:92px;height:92px}}
 @media(max-width:640px){.sg-4{grid-template-columns:1fr}.sg-footer-cols{display:none!important}.sg-footer-mobile{display:block}}
 `;
 
@@ -111,7 +145,7 @@ function SiteFooter() {
 }
 
 const NAV = [['About', '/about'], ['Builders', '/builders'], ['Contributors', '/contributors'], ['Collaborate', '/partners'], ['Resources', '/resources'], ['Career', '/career']];
-function Shell({ eyebrow, title, sub, children }) {
+function Shell({ eyebrow, title, sub, hero, children }) {
   return (
     <div className="sg" style={{ background: PAPER, color: INK, fontFamily: 'Inter,system-ui,sans-serif' }}>
       <style>{CSS}</style>
@@ -122,11 +156,12 @@ function Shell({ eyebrow, title, sub, children }) {
             {NAV.map(([l, h]) => <a key={h} href={h}>{l}</a>)}
           </nav>
         </header>
+        {hero || (
         <section className="sg-gridbg sg-pad" style={{ padding: '80px 64px 56px', borderBottom: `1px solid ${LINE}` }}>
           <p className="sg-eyebrow">{eyebrow}</p>
           <h1 className="sg-h1" style={{ marginTop: 16 }}>{title}</h1>
           <p style={{ fontSize: 18, lineHeight: 1.6, maxWidth: 680, marginTop: 20 }}>{sub}</p>
-        </section>
+        </section>)}
         {children}
         <SiteFooter />
       </div>
@@ -270,11 +305,17 @@ export function BuildersPage() {
     return matchesTab && matchesSearch;
   });
   return (
-    <Shell eyebrow="Builders & team" title="Meet the team"
-      sub="Get to know the people building FocusGram. This page lists people who have confirmed their details for publication.">
+    <Shell hero={(
+      <section className="sg-gridbg sg-pad" style={{ padding: '72px 64px 48px', borderBottom: `1px solid ${LINE}` }}>
+        <div className="sg-team-head">
+          <div><span className="sg-team-tag">Leadership</span><h1 className="sg-team-title">Meet<br />the team</h1></div>
+          <p className="sg-team-sub">Get to know <span>the people building FocusGram</span></p>
+        </div>
+        <p style={{ fontSize: 14.5, color: '#666', margin: '28px 0 0' }}>This page lists people who have confirmed their details for publication.</p>
+      </section>)}>
       <CrossBanner text={<>Looking for people sharing material and resources? Visit the <strong>Community Contributors Page</strong>.</>}
         linkLabel="View Contributors" href="/contributors" />
-      <Section>
+      <Section style={{ backgroundImage: 'linear-gradient(to right,rgba(31,36,48,.06) 1px,transparent 1px),linear-gradient(to bottom,rgba(31,36,48,.035) 1px,transparent 1px)', backgroundSize: 'calc(100%/12) 100%,100% 96px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
             {BUILDER_CATEGORIES.map(([id, label]) => (
@@ -284,39 +325,54 @@ export function BuildersPage() {
           <input className="sg-input" style={{ maxWidth: 340, flex: '1 1 240px' }} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search builders, skills, roles..." aria-label="Search builders, skills, roles" />
         </div>
-        <div className="sg-team-grid" style={{ marginTop: 12 }}>
-          {filtered.map((b) => (
-            <article key={b.id} className="sg-team-card">
-              <a href={`/builders/${b.id}`} aria-label={b.name}>
-                {b.avatar
-                  ? <img className="sg-team-photo" src={b.avatar} alt={b.name} loading="lazy" />
-                  : <span className="sg-team-initials" aria-hidden>{initials(b.name)}</span>}
-              </a>
-              <div style={{ padding: '22px 24px 24px', display: 'flex', flexDirection: 'column', flex: 1 }}>
-                <p className="sg-eyebrow">{b.status || 'FocusGram team'}</p>
-                <h3 style={{ fontSize: 24, margin: '10px 0 4px', letterSpacing: '-.02em' }}><a href={`/builders/${b.id}`}>{b.name}</a></h3>
-                <p style={{ margin: 0, color: '#555', fontSize: 15 }}>{b.role}</p>
-                {b.bio && <p style={{ fontSize: 14.5, lineHeight: 1.65, color: '#444', margin: '14px 0 0' }}>{b.bio}</p>}
-                {Array.isArray(b.contributions) && b.contributions.length > 0 && (
-                  <ul style={{ margin: '14px 0 0', paddingLeft: 18, fontSize: 14, lineHeight: 1.7, color: '#444' }}>
-                    {b.contributions.map((c) => <li key={c}>{c}</li>)}
-                  </ul>
+        <div className={`sg-team-grid2${filtered.length === 1 ? ' sg-team-single' : ''}`} style={{ marginTop: 28 }}>
+          {filtered.map((b) => {
+            const socialLinks = [
+              b.socials?.linkedin && ['in', b.socials.linkedin, `${b.name}'s LinkedIn Profile`],
+              b.socials?.twitter && ['X', b.socials.twitter, `${b.name}'s X Profile`],
+              b.socials?.github && ['GH', b.socials.github, `${b.name}'s GitHub Profile`],
+              b.socials?.instagram && ['IG', b.socials.instagram, `${b.name}'s Instagram Profile`],
+              b.socials?.email && ['@', `mailto:${b.socials.email}`, `Email ${b.name}`],
+            ].filter(Boolean);
+            const nameParts = (b.name || '').split(' ');
+            return (
+            <article key={b.id} className="sg-tcard">
+              <div className="sg-tcard-border"><div className="sg-tcard-in">
+                <div className="sg-tcard-top">
+                  <h3 className="sg-tcard-name"><a href={`/builders/${b.id}`}>{nameParts[0]}{nameParts.length > 1 && <><br />{nameParts.slice(1).join(' ')}</>}</a></h3>
+                  <a className="sg-tcard-photo" href={`/builders/${b.id}`} aria-label={b.name}>
+                    {b.avatar ? <img src={b.avatar} alt={b.name} loading="lazy" /> : <span aria-hidden>{initials(b.name)}</span>}
+                  </a>
+                </div>
+                <div className="sg-tcard-bottom">
+                  {socialLinks.length > 0 && (
+                    <p className="sg-tcard-socials" style={{ margin: 0 }}>
+                      {socialLinks.map(([label, href, aria]) => (
+                        <a key={label} href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" aria-label={aria}>{label}</a>
+                      ))}
+                    </p>
+                  )}
+                  <p className="sg-tcard-role"><small>{b.status || 'FocusGram team'}</small>{b.role}</p>
+                </div>
+                {(b.bio || (Array.isArray(b.contributions) && b.contributions.length > 0) || (Array.isArray(b.skills) && b.skills.length > 0)) && (
+                  <div className="sg-tcard-more">
+                    {b.bio && <p style={{ margin: 0 }}>{b.bio}</p>}
+                    {Array.isArray(b.contributions) && b.contributions.length > 0 && (
+                      <ul style={{ margin: '12px 0 0', paddingLeft: 18, lineHeight: 1.7 }}>
+                        {b.contributions.map((c) => <li key={c}>{c}</li>)}
+                      </ul>
+                    )}
+                    {Array.isArray(b.skills) && b.skills.length > 0 && (
+                      <p style={{ margin: '14px 0 0' }}>{b.skills.slice(0, 6).map((sk) => <span key={sk} className="sg-chip">{sk}</span>)}</p>
+                    )}
+                    {b.socials?.cpaUsername && <p style={{ margin: '10px 0 0' }}><a href={`/u/${b.socials.cpaUsername}`} style={{ color: '#6D28D9', fontWeight: 600 }}>@{b.socials.cpaUsername}</a></p>}
+                    <p style={{ margin: '14px 0 0' }}><a href={`/builders/${b.id}`} style={{ fontWeight: 700, color: '#6D28D9' }}>View profile →</a></p>
+                  </div>
                 )}
-                {Array.isArray(b.skills) && b.skills.length > 0 && (
-                  <p style={{ margin: '16px 0 0' }}>{b.skills.slice(0, 6).map((sk) => <span key={sk} className="sg-chip">{sk}</span>)}</p>
-                )}
-                <p style={{ display: 'flex', flexWrap: 'wrap', gap: 16, margin: 'auto 0 0', paddingTop: 18, fontSize: 14, fontWeight: 600 }}>
-                  {b.socials?.github && <a href={b.socials.github} target="_blank" rel="noreferrer" aria-label={`${b.name}'s GitHub Profile`} style={{ color: '#6D28D9' }}>GitHub</a>}
-                  {b.socials?.linkedin && <a href={b.socials.linkedin} target="_blank" rel="noreferrer" aria-label={`${b.name}'s LinkedIn Profile`} style={{ color: '#6D28D9' }}>LinkedIn</a>}
-                  {b.socials?.twitter && <a href={b.socials.twitter} target="_blank" rel="noreferrer" aria-label={`${b.name}'s X Profile`} style={{ color: '#6D28D9' }}>X (Twitter)</a>}
-                  {b.socials?.instagram && <a href={b.socials.instagram} target="_blank" rel="noreferrer" aria-label={`${b.name}'s Instagram Profile`} style={{ color: '#6D28D9' }}>Instagram</a>}
-                  {b.socials?.email && <a href={`mailto:${b.socials.email}`} aria-label={`Email ${b.name}`} style={{ color: '#6D28D9' }}>Email</a>}
-                  {b.socials?.cpaUsername && <a href={`/u/${b.socials.cpaUsername}`} style={{ color: '#6D28D9' }}>@{b.socials.cpaUsername}</a>}
-                </p>
-                <p style={{ margin: '12px 0 0' }}><a href={`/builders/${b.id}`} style={{ fontWeight: 700, color: '#6D28D9' }}>View profile →</a></p>
-              </div>
+              </div></div>
             </article>
-          ))}
+            );
+          })}
         </div>
         {filtered.length === 0 && <p style={{ fontSize: 16, marginTop: 28 }}>No builders match this search or category yet.</p>}
         <div className="sg-cols sg-4" style={{ marginTop: 48 }}>
