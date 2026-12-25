@@ -93,26 +93,55 @@ const CSS=`
 /* Hero phase 1 (Polygon visual analysis, adapted): centred copy in a
    1200-1280 container, then the product visual (6 intro cards) below the CTA,
    peeking/cropping at the fold instead of a blank half-screen. */
+/* First page (founder Polygon screenshots 2026-12-25): a separate opening
+   screen before the tagline banner — centred headline, contour lines with
+   dots down both sides curving in at the bottom. On scroll the whole page
+   lifts away and the banner + bento cards underneath show directly. */
+.fg-firstpage{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 24px 72px;background:radial-gradient(70% 55% at 50% 42%,#FFFFFF 0%,#F7F3FF 58%,#FFFBF4 100%);box-shadow:0 30px 60px rgba(31,36,48,.14);overflow:hidden;will-change:transform}
+.fg-firstlines{position:absolute;top:0;bottom:0;width:min(34%,460px);height:100%;pointer-events:none}
+.fg-firstlines-l{left:0}
+.fg-firstlines-r{right:0;transform:scaleX(-1)}
+.fg-firstchip{position:absolute;font-family:${MONO};font-size:10px;letter-spacing:.14em;color:#6D28D9;background:rgba(255,255,255,.85);border:1px solid ${LINE};border-radius:99px;padding:4px 10px;pointer-events:none}
+.fg-firstcopy{position:relative;z-index:1;max-width:820px;display:flex;flex-direction:column;align-items:center}
+.fg-firstcopy .fg-h1{font-size:clamp(56px,5.2vw,80px)}
+.fg-firstscroll{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-family:${MONO};font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#7A6AA0;white-space:nowrap}
+@media(max-width:1023px){.fg-firstpage{padding:32px 22px 64px}.fg-firstcopy .fg-h1{font-size:clamp(38px,11vw,48px)}.fg-firstlines{width:52%;opacity:.55}.fg-firstchip{display:none}}
 .fg-heropanel{position:relative;height:100%;max-width:1440px;margin:0 auto}
 .fg-herobanner{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;padding:36px 40px 24px;overflow:hidden}
 .fg-herocopy{max-width:920px;text-align:center;display:flex;flex-direction:column;align-items:center}
 .fg-herocopy .fg-h1{font-size:clamp(60px,4.6vw,72px)}
 .fg-herocopy .fg-body{max-width:680px}
-.fg-introcards{width:min(1320px,100%);flex:1;min-height:0;margin-top:32px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:20px}
-.fg-introcard{background:rgba(255,255,255,.92);border:1px solid ${LINE};border-radius:22px;padding:22px 26px;box-shadow:0 14px 34px rgba(31,36,48,.07);display:flex;gap:22px;align-items:center;min-height:0;overflow:hidden}
-.fg-introcard-txt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
-.fg-introcard .fg-eyebrow{white-space:nowrap}
-.fg-introcard b{display:block;font-size:21px;line-height:1.2;letter-spacing:-.01em;margin-top:8px}
-.fg-introcard span{display:block;font-size:15px;line-height:1.5;color:#444;margin-top:6px}
-.fg-introcard-img{flex:none;height:min(100%,176px);aspect-ratio:9/16;border-radius:16px;overflow:hidden;border:1px solid ${LINE};background:linear-gradient(160deg,#EAF6FF,#F3E9FF 55%,#FFE9F5);box-shadow:0 10px 24px rgba(31,36,48,.12)}
+/* Polygon bento (founder screenshots 2026-12-25): unequal gradient cards,
+   wide card top-left, tall card on the right, smaller cards filling the
+   middle/bottom. FocusGram gradient family only, real screenshots, no
+   invented stats. Order: Feed, Explore, Quick, Deep, Material, People. */
+.fg-introcards{width:min(1320px,100%);flex:1;min-height:0;margin-top:28px;display:grid;grid-template-columns:1.08fr .92fr .92fr 1fr;grid-template-rows:1.14fr .86fr;gap:16px}
+.fg-introcard{border:none;border-radius:20px;padding:22px 24px;color:#fff;box-shadow:0 16px 36px rgba(31,36,48,.16);display:flex;gap:18px;align-items:center;min-height:0;min-width:0;overflow:hidden;position:relative}
+.fg-introcard::after{content:'';position:absolute;inset:auto -30% -55% auto;width:70%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.28),transparent 68%);pointer-events:none}
+.fg-intro-0{grid-column:1/3;background:linear-gradient(125deg,#22C3EE,#3B5BFF 72%)}
+.fg-intro-1{background:linear-gradient(140deg,#3B5BFF,#8B3DFF 85%)}
+.fg-intro-2{background:linear-gradient(140deg,#0EA5C9,#3B5BFF 80%)}
+.fg-intro-3{background:linear-gradient(140deg,#6D28D9,#8B3DFF 55%,#FF3DA6 130%)}
+.fg-intro-4{background:linear-gradient(140deg,#8B3DFF,#FF3DA6 115%)}
+.fg-intro-5{grid-column:4;grid-row:1/3;flex-direction:column;align-items:flex-start;background:linear-gradient(165deg,#3B5BFF,#8B3DFF 58%,#FF3DA6 125%)}
+.fg-introcard-txt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:1}
+.fg-intro-5 .fg-introcard-txt{flex:none}
+.fg-introcard .fg-eyebrow{white-space:nowrap;color:rgba(255,255,255,.82)}
+.fg-introcard b{display:block;font-size:20px;line-height:1.2;letter-spacing:-.01em;margin-top:8px;color:#fff}
+.fg-intro-0 b,.fg-intro-5 b{font-size:26px}
+.fg-introcard span{display:block;font-size:14.5px;line-height:1.5;color:rgba(255,255,255,.88);margin-top:6px}
+.fg-introcard-img{flex:none;height:min(100%,158px);aspect-ratio:9/16;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.18);box-shadow:0 12px 26px rgba(11,8,48,.28);position:relative;z-index:1}
+.fg-intro-0 .fg-introcard-img{height:min(100%,186px)}
+.fg-intro-5 .fg-introcard-img{height:auto;flex:1;min-height:0;width:min(62%,190px);align-self:center;margin-top:6px}
 .fg-introcard-img img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+@media(min-width:1024px) and (max-width:1279px){.fg-introcard{padding:18px;gap:12px}.fg-introcard b{font-size:17px}.fg-intro-0 b,.fg-intro-5 b{font-size:21px}.fg-introcard span{font-size:13px}.fg-introcard-img{height:min(100%,126px)}.fg-intro-0 .fg-introcard-img{height:min(100%,148px)}}
 .fg-feedstage-d{position:absolute;top:0;bottom:0;right:clamp(24px,6vw,96px);width:min(440px,42vw);display:flex;align-items:stretch;justify-content:center;min-height:0}
 .fg-splithead{display:grid;grid-template-columns:1.4fr 1fr;gap:48px;align-items:end}
 @media(max-width:1023px){.fg-splithead{grid-template-columns:1fr;gap:20px}.fg-cards{padding:0 20px 64px!important}}
 .fg-feedstage::before{content:'';position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 45%,rgba(139,61,255,.28),rgba(34,195,238,.10) 55%,transparent 75%);opacity:calc(.25 + var(--fg-feed-p,0) * .75);transition:opacity .3s linear;pointer-events:none}
 .fg-feedintro{position:absolute;left:64px;top:50%;transform:translateY(-50%);z-index:3;width:min(500px,40vw);pointer-events:none}
 .fg-feedintro .fg-feedintro-d{font-size:12px;line-height:1.45;color:#5B6472}
-@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;left:0;right:0;bottom:0;top:calc(var(--fg-lock,0)*var(--fg-intro-h,122px));z-index:0;width:auto!important}.fg-feedphone{--fg-phone-h:calc(100svh - 64px - var(--fg-lock,0)*var(--fg-intro-h,122px));width:100vw;height:100%;border:none;border-radius:0}.fg-herobanner{align-items:stretch;padding:20px 16px 16px}.fg-herocopy{align-items:flex-start;text-align:left;max-width:none}.fg-herocopy .fg-h1{font-size:clamp(38px,10.5vw,44px);margin-top:12px!important}.fg-herocopy .fg-body{display:block;font-size:14px;line-height:1.45;margin-top:12px!important}.fg-herocopy .fg-btn,.fg-herocopy .fg-btn2{height:46px;padding:0 18px;font-size:14px}.fg-herobtns{margin-top:18px!important}.fg-introcards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}.fg-introcard{padding:12px;border-radius:18px;gap:10px}.fg-introcard .fg-eyebrow{font-size:9px;letter-spacing:.1em}.fg-introcard b{font-size:14px;line-height:1.25;margin-top:4px}.fg-introcard span{font-size:10.5px;line-height:1.35;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.fg-introcard-img{height:min(100%,124px);border-radius:12px}.fg-feedintro{left:0;right:0;top:0;transform:none;width:auto;padding:10px 16px 8px;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-feedintro .fg-h2{font-size:20px!important;line-height:1.15;margin-top:0!important}.fg-feedintro .fg-feedintro-d{font-size:11px!important;line-height:1.35;margin-top:5px!important}}
+@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedstage{position:absolute!important;left:0;right:0;bottom:0;top:calc(var(--fg-lock,0)*var(--fg-intro-h,122px));z-index:0;width:auto!important}.fg-feedphone{--fg-phone-h:calc(100svh - 64px - var(--fg-lock,0)*var(--fg-intro-h,122px));width:100vw;height:100%;border:none;border-radius:0}.fg-herobanner{align-items:stretch;padding:20px 16px 16px}.fg-herocopy{align-items:flex-start;text-align:left;max-width:none}.fg-herocopy .fg-h1{font-size:clamp(38px,10.5vw,44px);margin-top:12px!important}.fg-herocopy .fg-body{display:block;font-size:14px;line-height:1.45;margin-top:12px!important}.fg-herocopy .fg-btn,.fg-herocopy .fg-btn2{height:46px;padding:0 18px;font-size:14px}.fg-herobtns{margin-top:18px!important}.fg-introcards{grid-template-columns:1.12fr .88fr;grid-template-rows:1.12fr .88fr 1fr;gap:10px;margin-top:16px}.fg-intro-0{grid-column:auto}.fg-intro-5{grid-column:auto;grid-row:auto;flex-direction:row;align-items:center}.fg-introcard{padding:12px;border-radius:18px;gap:10px}.fg-introcard .fg-eyebrow{font-size:9px;letter-spacing:.1em}.fg-introcard b,.fg-intro-0 b,.fg-intro-5 b{font-size:14px;line-height:1.25;margin-top:4px}.fg-introcard span{font-size:10.5px;line-height:1.35;margin-top:4px;color:rgba(255,255,255,.9);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.fg-introcard-img,.fg-intro-0 .fg-introcard-img{height:min(100%,118px);border-radius:12px}.fg-intro-5 .fg-introcard-img{flex:none;height:min(100%,118px);width:auto;margin-top:0}.fg-feedintro{left:0;right:0;top:0;transform:none;width:auto;padding:10px 16px 8px;background:#fff;border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-feedintro .fg-h2{font-size:20px!important;line-height:1.15;margin-top:0!important}.fg-feedintro .fg-feedintro-d{font-size:11px!important;line-height:1.35;margin-top:5px!important}}
 @media(prefers-reduced-motion:reduce){.fg-feedphone{animation:none}.fg-feedphone img{transform:translateY(-1.66%)}}
 .fg-winphone{--fg-phone-h:min(calc(100svh - 64px),940px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;box-shadow:0 0 calc(24px + var(--fg-win-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-win-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
 .fg-winphone .fg-winimg{position:absolute;left:0;top:0;width:100%;height:auto;display:block;will-change:transform,opacity}
@@ -136,7 +165,7 @@ const MENUS=[
 ];
 function Nav(){
  const [open,setOpen]=useState(false);const [hide,setHide]=useState(false);
- useEffect(()=>{const f=()=>{const el=document.getElementById('fg-windows');const feed=document.getElementById('fg-feed-scroll');let h=false;if(el){const r=el.getBoundingClientRect();h=r.top<=window.innerHeight*1.3&&r.bottom>=window.innerHeight;}if(feed){const r=feed.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);const pr=(64-r.top)/total;if(pr>0.40&&r.bottom>=window.innerHeight)h=true;}setHide(h);};
+ useEffect(()=>{const f=()=>{const el=document.getElementById('fg-windows');const feed=document.getElementById('fg-feed-scroll');let h=false;if(el){const r=el.getBoundingClientRect();h=r.top<=window.innerHeight*1.3&&r.bottom>=window.innerHeight;}if(feed){const r=feed.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);const pr=(64-r.top)/total;if(pr>0.54&&r.bottom>=window.innerHeight)h=true;}setHide(h);};
   f();window.addEventListener('scroll',f,{passive:true});window.addEventListener('resize',f);
   return()=>{window.removeEventListener('scroll',f);window.removeEventListener('resize',f)};},[]);
  return(<><div style={{height:64}} aria-hidden/><header style={{position:'fixed',top:0,left:0,right:0,zIndex:60,background:'#fff',borderBottom:`1px solid ${LINE}`,transform:hide&&!open?'translateY(-100%)':'none',transition:'transform .35s ease'}}>
@@ -175,31 +204,57 @@ function Hero(){
   const step=(t)=>{const p=Math.min(1,(t-t0)/dur);const ease=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
    window.scrollTo(0,start+(end-start)*ease);if(p<1)requestAnimationFrame(step);};
   requestAnimationFrame(step);};
+ const scrollBanner=(e)=>{if(!pinned||!wrapRef.current)return;e.preventDefault();
+  const r=wrapRef.current.getBoundingClientRect();const start=window.scrollY;
+  const end=start+r.top-64+Math.max(0,r.height-window.innerHeight)*0.20;
+  if(end<=start+4)return;const t0=performance.now(),dur=1500;
+  const step=(t)=>{const p=Math.min(1,(t-t0)/dur);const ease=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+   window.scrollTo(0,start+(end-start)*ease);if(p<1)requestAnimationFrame(step);};
+  requestAnimationFrame(step);};
  const seg=(a,b)=>pinned?Math.min(1,Math.max(0,(prog-a)/(b-a))):1;
- const bannerOut=seg(0.14,0.20);           // Phase 1: banner holds full screen, then leaves
- const introIn=seg(0.18,0.24);             // Phase 2: Feed screen + introduction
- const fullP=seg(0.40,0.46);               // Phase 3: intro leaves, Feed full starting screen
+ const firstP=seg(0.02,0.14);              // Phase 0: first page lifts, banner shows directly
+ const bannerOut=seg(0.28,0.34);           // Phase 1: banner holds full screen, then leaves
+ const introIn=seg(0.32,0.38);             // Phase 2: Feed screen + introduction
+ const fullP=seg(0.54,0.60);               // Phase 3: intro leaves, Feed full starting screen
  const introP=introIn*(1-fullP);
  const lockP=introP;
- const feedP=seg(0.52,1);                  // scrolling starts only after full starting screen hold
- const riseP=seg(0,0.18);
+ const feedP=seg(0.66,1);                  // scrolling starts only after full starting screen hold
+ const riseP=seg(0.28,0.38);
  const panelStyle=!pinned?{}:phase==='during'
   ?{position:'fixed',top:64*(1-fullP),left:0,right:0,height:`calc(100vh - ${64*(1-fullP)}px)`,zIndex:5,background:`rgba(255,251,244,${1-feedP*0.88})`,overflow:'hidden',opacity:feedP<0.92?1:Math.max(0,1-(feedP-0.92)/0.08)}
   :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER,...(phase==='before'?{top:0}:{bottom:0})};
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER,position:'relative',zIndex:2}}>
-  <div ref={wrapRef} id="fg-feed-scroll" style={{height:pinned?'410vh':'auto',position:'relative'}}>
+  <div ref={wrapRef} id="fg-feed-scroll" style={{height:pinned?'475vh':'auto',position:'relative'}}>
    <div style={{...panelStyle,'--fg-lock':lockP,'--fg-intro-h':introH+'px'}}>
     <div className="fg-heropanel">
-     <div className="fg-herobanner" style={{opacity:1-bannerOut,visibility:bannerOut>=1?'hidden':'visible',pointerEvents:bannerOut>0.5?'none':'auto',transform:`translateY(${-18*bannerOut}px)`}}>
+     <div className="fg-firstpage" aria-hidden={firstP>0.5} style={{transform:`translateY(${-102*firstP}%)`,visibility:firstP>=1?'hidden':'visible',pointerEvents:firstP>0.5?'none':'auto'}}>
+      {['fg-firstlines fg-firstlines-l','fg-firstlines fg-firstlines-r'].map(cls=>(
+       <svg key={cls} className={cls} viewBox="0 0 300 800" preserveAspectRatio="none" aria-hidden>
+        {[18,42,66,90,114,138].map((x,i)=>(<path key={x} d={`M ${x} -10 L ${x} ${470+i*18} Q ${x} ${690+i*10} 310 810`} fill="none" stroke={i%3===0?'#8B3DFF':i%3===1?'#3B5BFF':'#FF3DA6'} strokeOpacity={0.34-i*0.035} strokeWidth="1.2"/>))}
+        {[[42,210],[90,330],[18,430],[114,540],[66,620]].map(([cx,cy],i)=>(<circle key={i} cx={cx} cy={cy} r="3.2" fill={i%2?'#FF3DA6':'#8B3DFF'} fillOpacity="0.75"/>))}
+       </svg>))}
+      <span className="fg-firstchip" style={{left:'7%',top:'34%'}}>FEED</span>
+      <span className="fg-firstchip" style={{left:'10%',top:'58%'}}>MATERIAL</span>
+      <span className="fg-firstchip" style={{right:'7%',top:'40%'}}>QUICK BITES</span>
+      <span className="fg-firstchip" style={{right:'10%',top:'64%'}}>PEOPLE</span>
+      <div className="fg-firstcopy">
+       <p className="fg-eyebrow" style={{margin:0}}>FocusGram</p>
+       <h1 className="fg-h1" style={{marginTop:18}}>Not Just Social. <span style={GRADT}>Social with Focus.</span></h1>
+       <p className="fg-body" style={{marginTop:20,maxWidth:600}}>One social app for your people, your videos and the material you want to keep.</p>
+       <div style={{marginTop:28}}><a href="/explore" onClick={scrollBanner} className="fg-btn">Start exploring ↓</a></div>
+      </div>
+      <p className="fg-firstscroll" aria-hidden>Scroll ↓</p>
+     </div>
+     <div className="fg-herobanner" style={{opacity:1-bannerOut,visibility:bannerOut>=1?'hidden':'visible',pointerEvents:bannerOut>0.5||firstP<0.5?'none':'auto',transform:`translateY(${(1-firstP)*26-18*bannerOut}px)`}}>
       <div className="fg-herocopy">
        <p className="fg-eyebrow" style={{margin:0}}>For everyone, everywhere</p>
-       <h1 className="fg-h1" style={{marginTop:16}}>Open your phone for people. <span style={GRADT}>Stay for what matters.</span></h1>
+       <h2 className="fg-h1" style={{marginTop:16}}>Open your phone for people. <span style={GRADT}>Stay for what matters.</span></h2>
        <p className="fg-body" style={{marginTop:16}}>Posts from people you follow, videos worth your time, material worth keeping — a social app where the scroll points somewhere.</p>
        <div className="fg-herobtns" style={{marginTop:24,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Join FocusGram free</a><a href="/explore" onClick={scrollFeed} className="fg-btn2">See what people share ↓</a></div>
       </div>
       <div className="fg-introcards" aria-hidden={introIn>0.5} style={{pointerEvents:'none'}}>
-       {[['FEED','Posts from your people','Photos, thoughts and updates from people you follow.','FEED_SHOT'],['EXPLORE','Find what interests you','Topics, people and ideas beyond your circle.','EXPLORE_WIN_SHOT'],['QUICK BITES','One idea, one short video','Sharp thoughts in the time of a short break.','QUICK_SHOT'],['DEEP BITES','Full topics, full depth','Longer videos when a summary is not enough.','DEEP_SHOT'],['MATERIAL','Papers worth keeping','Research papers and PDFs, filed by topic.','NOTES_SHOT'],['PEOPLE','Your circle, here','Messages and a network that shares your interests.','MESSAGES_SHOT']].map(([k,t,d,img])=>(
-        <div key={k} className="fg-introcard"><div className="fg-introcard-txt"><p className="fg-eyebrow" style={{margin:0,...GRADT}}>{k}</p><b>{t}</b><span>{d}</span></div><div className="fg-introcard-img" aria-hidden>{shots?.[img]&&<img src={shots[img]} alt="" loading="lazy" decoding="async"/>}</div></div>))}
+       {[['FEED','Posts from your people','Photos, thoughts and updates from people you follow.','FEED_SHOT'],['EXPLORE','Find what interests you','Topics, people and ideas beyond your circle.','EXPLORE_WIN_SHOT'],['QUICK BITES','One idea, one short video','Sharp thoughts in the time of a short break.','QUICK_SHOT'],['DEEP BITES','Full topics, full depth','Longer videos when a summary is not enough.','DEEP_SHOT'],['MATERIAL','Papers worth keeping','Research papers and PDFs, filed by topic.','NOTES_SHOT'],['PEOPLE','Your circle, here','Messages and a network that shares your interests.','MESSAGES_SHOT']].map(([k,t,d,img],i)=>(
+        <div key={k} className={`fg-introcard fg-intro-${i}`}><div className="fg-introcard-txt"><p className="fg-eyebrow" style={{margin:0}}>{k}</p><b>{t}</b><span>{d}</span></div><div className="fg-introcard-img" aria-hidden>{shots?.[img]&&<img src={shots[img]} alt="" loading="lazy" decoding="async"/>}</div></div>))}
       </div>
       <div style={{marginTop:16,width:'min(420px,100%)'}} aria-hidden>
        <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 10px',textAlign:'center'}}>{feedP>0.92?'Next screen — Explore ↓':bannerOut<1?'Keep scrolling — Start exploring ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
