@@ -86,7 +86,7 @@ const CSS=`
 @media(max-width:640px){.fg-footer-cols{display:none!important}.fg-footer-mobile{display:block}.fg-footer-legal{padding:20px 24px!important}}
 @media(max-width:767px){.fg-mpad{padding-left:20px!important;padding-right:20px!important}.fg-sechead{padding:64px 20px 32px!important}.fg-herotext{padding:56px 20px 40px!important}.fg-sections{grid-template-columns:minmax(0,1fr)!important}.fg-section-card{flex-direction:column!important;padding:32px 20px!important;gap:24px!important;min-width:0;border-left:none!important}.fg-section-card:not(:first-child){border-top:1px solid ${LINE}!important}.fg-section-text{width:100%;min-width:0}.fg-section-img{width:100%!important;height:340px!important}.fg-section-img img{display:block;width:100%;height:100%}}@media(max-width:560px){.fg-h1{font-size:40px}.fg-h2{font-size:34px}}
 
-@keyframes fg-phone-glowup{from{opacity:0;transform:translateY(36px) scale(.965);filter:brightness(.82) saturate(.85)}to{opacity:1;transform:translateY(0) scale(1);filter:brightness(1) saturate(1)}}
+@keyframes fg-phone-glowup{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:translateY(0)}}
 .fg-feedphone{--fg-phone-h:calc(100svh - 64px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;animation:fg-phone-glowup 1.6s cubic-bezier(.22,.8,.24,1) both;box-shadow:0 0 calc(24px + var(--fg-feed-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-feed-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
 .fg-feedphone img{width:100%;height:auto;display:block;will-change:transform;transform:translateY(calc(-1.66% - var(--fg-feed-p,0) * (98.34% - var(--fg-phone-h))))}
 .fg-feedstage{position:relative}
@@ -117,7 +117,7 @@ const MENUS=[
 ];
 function Nav(){
  const [open,setOpen]=useState(false);const [hide,setHide]=useState(false);
- useEffect(()=>{const f=()=>{const el=document.getElementById('fg-windows');const feed=document.getElementById('fg-feed-scroll');let h=false;if(el){const r=el.getBoundingClientRect();h=r.top<=64&&r.bottom>=window.innerHeight;}if(feed){const r=feed.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);const pr=(64-r.top)/total;if(pr>0.40&&r.bottom>=window.innerHeight)h=true;}setHide(h);};
+ useEffect(()=>{const f=()=>{const el=document.getElementById('fg-windows');const feed=document.getElementById('fg-feed-scroll');let h=false;if(el){const r=el.getBoundingClientRect();h=r.top<=window.innerHeight*1.3&&r.bottom>=window.innerHeight;}if(feed){const r=feed.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);const pr=(64-r.top)/total;if(pr>0.40&&r.bottom>=window.innerHeight)h=true;}setHide(h);};
   f();window.addEventListener('scroll',f,{passive:true});window.addEventListener('resize',f);
   return()=>{window.removeEventListener('scroll',f);window.removeEventListener('resize',f)};},[]);
  return(<><div style={{height:64}} aria-hidden/><header style={{position:'fixed',top:0,left:0,right:0,zIndex:60,background:'#fff',borderBottom:`1px solid ${LINE}`,transform:hide&&!open?'translateY(-100%)':'none',transition:'transform .35s ease'}}>
@@ -184,7 +184,7 @@ function Hero(){
       <h2 className="fg-h2">Your daily learning feed, <span style={GRADT}>pointed at your goal.</span></h2>
       <p className="fg-feedintro-d" style={{marginTop:10,maxWidth:460}}>Posts, notes and videos from students learning what you are learning — opening the app starts with direction, not distraction.</p>
      </div>
-     <div className="fg-feedstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':feedP,opacity:introIn,filter:`brightness(${0.7+0.3*introIn}) saturate(${0.78+0.22*introIn})`,transform:`translateY(${(1-riseP)*18}vh) scale(${0.985+0.015*introIn})`,transition:'opacity .35s ease,filter .35s ease,transform .35s ease'}}>
+     <div className="fg-feedstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':feedP,opacity:introIn,transform:`translateY(${(1-riseP)*18}vh)`}}>
       <div className="fg-feedphone" style={{'--fg-feed-p':feedP}}>
        <img src={LONG_FEED_SHOT} fetchPriority="low" decoding="async" alt="FocusGram Feed — real long app screenshot, scrolling as you scroll the page"/>
       </div>
@@ -235,12 +235,13 @@ function AppNav({active,go}){
 }
 function AppWindows(){
  const shots=useShots();
- const wrapRef=useRef(null);const [prog,setProg]=useState(0);const [phase,setPhase]=useState('before');const [pinned,setPinned]=useState(true);
+ const wrapRef=useRef(null);const [prog,setProg]=useState(0);const [phase,setPhase]=useState('before');const [pinned,setPinned]=useState(true);const [near,setNear]=useState(false);
  const N=WINDOWS.length;
  useEffect(()=>{const mq=window.matchMedia('(prefers-reduced-motion: no-preference)');
   const update=()=>{setPinned(mq.matches);if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);
    setProg(Math.min(1,Math.max(0,(64-r.top)/total)));
-   setPhase(r.top>64?'before':(r.bottom<window.innerHeight?'after':'during'));};
+   setPhase(r.top>64?'before':(r.bottom<window.innerHeight?'after':'during'));
+   setNear(r.top<=window.innerHeight*1.3&&r.bottom>=window.innerHeight);};
   update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
   return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)};},[]);
  const seg=Math.min(N-1,Math.floor(prog*N));const local=Math.min(1,Math.max(0,prog*N-seg));
@@ -276,10 +277,10 @@ function AppWindows(){
    </div>
   </div>))}
  </section>);
- const panelStyle=phase==='during'
-  ?{position:'fixed',top:0,left:0,right:0,height:'100vh',zIndex:5,background:`rgba(255,255,255,${1-dispLocal*0.35})`,overflow:'hidden',opacity:holding&&seg===0?0.32:1,filter:holding&&seg===0?'brightness(.78) saturate(.85)':'none',transition:'opacity .35s ease,filter .35s ease'}
+ const panelStyle=phase==='during'||near
+  ?{position:'fixed',top:0,left:0,right:0,height:'100vh',zIndex:6,background:'#fff',overflow:'hidden',opacity:1}
   :phase==='before'
-  ?{position:'fixed',top:0,left:0,right:0,height:'100vh',zIndex:1,overflow:'hidden',background:'#fff',opacity:0.32,filter:'brightness(.78) saturate(.85)',pointerEvents:'none'}
+  ?{position:'fixed',top:0,left:0,right:0,height:'100vh',zIndex:1,overflow:'hidden',background:'#fff',opacity:0,visibility:'hidden',pointerEvents:'none'}
   :{position:'absolute',left:0,right:0,height:'100vh',overflow:'hidden',background:'#fff',bottom:0};
  return(<section id="fg-windows" className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
   <div ref={wrapRef} style={{height:`${N*195}vh`,position:'relative'}}>
@@ -298,12 +299,12 @@ function AppWindows(){
       </div>
      </div>
      <div className="fg-feedstage fg-winstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':dispLocal}}>
-      <div className="fg-winphone" style={{'--fg-win-p':dispLocal,transform:`translateY(${seg===0&&holding?(1-local/HOLD)*18:0}vh) scale(${0.985+0.015*(seg===0?lockP:1)})`,transition:'transform .35s ease'}}>
+      <div className="fg-winphone" style={{'--fg-win-p':dispLocal,transform:`translateY(${seg===0&&holding?(1-local/HOLD)*18:0}vh)`}}>
        {WINDOWS.map((w,i)=>{
         const p=i===dispSeg?dispLocal:(i<dispSeg?1:0);
         const q=w.start+(1-w.start)*p;
         return(<img key={w.id} className="fg-winimg" src={shots?.[w.img]} alt={i===dispSeg?w.alt:''} aria-hidden={i!==dispSeg} loading="lazy" decoding="async"
-         style={{opacity:i===dispSeg?1:0,transition:'opacity .3s ease',transform:`translateY(calc(-${w.crop}% - ${q} * (${100-w.crop}% - var(--fg-phone-h))))`,filter:`brightness(${i===dispSeg?0.9+dispLocal*0.1:1})`}}/>);})}
+         style={{opacity:i===dispSeg?1:0,transition:'opacity .3s ease',transform:`translateY(calc(-${w.crop}% - ${q} * (${100-w.crop}% - var(--fg-phone-h))))`}}/>);})}
        <AppNav active={win.nav} go={go}/>
       </div>
      </div>
