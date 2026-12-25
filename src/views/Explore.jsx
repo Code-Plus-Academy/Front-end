@@ -196,6 +196,7 @@ function LoginPromptModal({ reason, onClose, t }) {
     like:    { icon: <Heart size={22} color={t.purple} />, title: 'Like this article?',   sub: 'Sign in to show your appreciation to creators.' },
     save:    { icon: <Bookmark size={22} color={t.purple} />, title: 'Save for later?',      sub: 'Sign in to build your personal reading list.'   },
     comment: { icon: <MessageSquare size={22} color={t.purple} />, title: 'Join the discussion?', sub: 'Sign in to comment and connect with creators.'   },
+    try:     { icon: <Search size={22} color={t.purple} />, title: 'Try FocusGram',        sub: 'Sign in to follow people, save material and join the conversation.' },
   };
   const r = REASONS[reason] || REASONS.like;
 
@@ -1397,7 +1398,7 @@ function LoadMoreTrigger({ onVisible, loading }) {
 ───────────────────────────────────────────────────────────────────────────── */
 export default function Explore() {
   const navigate  = useNavigate();
-  const { user }  = useAuth();   // null for guests — page still works
+  const { user, loading: authLoading, authStatus } = useAuth(); // null for guests — page still works
   const t         = useT();
   const [mounted, setMounted] = useState(false);
 
@@ -1417,7 +1418,7 @@ export default function Explore() {
   const shortLimit = pageLimitFor(winW, 'short');  // Quick Bites cols x 3 rows
 
   // ── Auth prompt modal state ──
-  // reason: null | 'like' | 'save' | 'comment'
+  // reason: null | 'like' | 'save' | 'comment' | 'try'
   const [authPrompt, setAuthPrompt] = useState(null);
 
   // ── Search & filter state ──
@@ -1429,6 +1430,18 @@ export default function Explore() {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
   const urlQuery = searchParams.get('q') || '';
+  const tryFocusGram = searchParams.get('try') === 'focusgram';
+  const tryPopupShownRef = useRef(false);
+
+  // Landing "Try FocusGram" goes straight to this original Explore page.
+  // Guests get the default login popup once auth has settled; signed-in
+  // users land on Explore with no popup. Closing it does not reopen it.
+  useEffect(() => {
+    if (!tryFocusGram || tryPopupShownRef.current || authLoading || user) return;
+    if (authStatus !== 'unauthenticated') return;
+    tryPopupShownRef.current = true;
+    setAuthPrompt('try');
+  }, [tryFocusGram, authLoading, authStatus, user]);
 
   useEffect(() => {
     if (urlQuery !== query) {
