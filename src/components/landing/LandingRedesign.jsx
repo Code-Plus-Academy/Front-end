@@ -211,6 +211,9 @@ const CSS=`
    the real page iframe has loaded, then it fades away. */
 .fg-tryloading{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(80% 60% at 50% 38%,#fff,#F7F3FF 58%,#FFFBF4);transition:opacity .4s ease}
 .fg-tryloading[data-done="true"]{opacity:0;pointer-events:none}
+.fg-dots{display:flex;gap:10px}.fg-dots i{width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,#22C3EE,#8B3DFF 60%,#FF3DA6);animation:fgDotBounce 1s ease-in-out infinite}.fg-dots i:nth-child(2){animation-delay:.15s}.fg-dots i:nth-child(3){animation-delay:.3s}
+@keyframes fgDotBounce{0%,100%{transform:translateY(0);opacity:.45}50%{transform:translateY(-14px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.fg-dots i{animation:none}}
 /* Full-screen loading popup (founder 2026-12-25): covers the whole screen
    until the site has fully loaded, then fades out. */
 .fg-loader{position:fixed;inset:0;width:100vw;height:100dvh;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:24px;background:radial-gradient(80% 60% at 50% 38%,#fff,#F7F3FF 58%,#FFFBF4);opacity:1;transition:opacity .45s ease}
@@ -469,10 +472,22 @@ function TryDemo(){
  const [open,setOpen]=useState(false);const [tab,setTab]=useState(1);
  const [popup,setPopup]=useState(null);const [visited,setVisited]=useState([1]);
  const [loaded,setLoaded]=useState([]);
+ const tabRef=useRef(1);const switchedRef=useRef(new Set());
+ useEffect(()=>{tabRef.current=tab},[tab]);
  const [label]=TRY_TABS[tab];
  useEffect(()=>{if(!open)return;const t=setTimeout(()=>setVisited(v=>v.includes(3)?v:[...v,3]),1800);return()=>clearTimeout(t)},[open]);
  /* Popup window: lock page scroll while the demo popup is open. */
  useEffect(()=>{if(!open)return;const prev=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=prev}},[open]);
+ /* Content finished -> switch before the footer (founder 2026-12-25):
+    scrolling near the end of the live page moves to the next section;
+    Deep Bites finished goes to Quick Bites. Once per section. */
+ const NEXT_TAB={1:2,2:3,3:2,4:5,5:1};
+ const onFrameLoad=(i,e)=>{setLoaded(v=>v.includes(i)?v:[...v,i]);
+  try{const w=e.currentTarget.contentWindow;if(!w||w.__fgScrollHook)return;w.__fgScrollHook=true;
+   w.addEventListener('scroll',()=>{if(tabRef.current!==i||switchedRef.current.has(i))return;
+    const d=w.document.documentElement;const total=Math.max(d.scrollHeight,w.document.body?w.document.body.scrollHeight:0);
+    if(total>w.innerHeight*1.5&&w.scrollY+w.innerHeight>=total-1000){switchedRef.current.add(i);const n=NEXT_TAB[i];if(n!==undefined)pick(n)}},{passive:true});
+  }catch(_){}};
  const pick=i=>{const l=TRY_TABS[i][0];if(l==='Feed'||l==='Network'){setPopup(l);return}setPopup(null);setTab(i);setVisited(v=>v.includes(i)?v:[...v,i])};
  const nav=[['HOME',0],['EXPLORE',1],['+',-1],['NETWORK',6],['PROFILE',-2]];
  return(<section id="fg-try" className="fg-frame fg-gridbg fg-trydemo" style={{background:PAPER,borderTop:`1px solid ${LINE}`,scrollMarginTop:64}}>
@@ -493,11 +508,11 @@ function TryDemo(){
    <div className="fg-tryphone">
     <div className="fg-tryloading" data-done={loaded.includes(tab)} role="status" aria-label="Loading live demo">
      <img className="fg-loader-icon" src="/focusgram_logo.webp" alt="" width={96} height={96}/>
-     <div className="fg-loader-bar" aria-hidden><i/></div>
+     <div className="fg-dots" aria-hidden><i/><i/><i/></div>
      <p style={{margin:0,fontFamily:MONO,fontSize:12,letterSpacing:'.16em',textTransform:'uppercase',color:'#7A6AA0'}}>Loading {label}…</p>
     </div>
     {TRY_TABS.map(([l,src],i)=>visited.includes(i)&&l!=='Feed'&&l!=='Network'
-     ?<iframe key={src} src={src} title={`FocusGram ${l} — live demo`} loading="eager" onLoad={()=>setLoaded(v=>v.includes(i)?v:[...v,i])} style={{display:i===tab?'block':'none'}}/>
+     ?<iframe key={src} src={src} title={`FocusGram ${l} — live demo`} loading="eager" onLoad={e=>onFrameLoad(i,e)} style={{display:i===tab?'block':'none'}}/>
      :null)}
     {popup&&<div className="fg-tryauth" role="dialog" aria-label={popup==='+'?'Login to create on FocusGram':`Login to explore ${popup}`}>
       <img src="/focusgram_logo.webp" alt="FocusGram" className="fg-tryauth-icon"/>
