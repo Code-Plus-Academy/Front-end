@@ -71,10 +71,13 @@ const CSS=`
 @media(max-width:640px){.fg-footer-cols{display:none!important}.fg-footer-mobile{display:block}.fg-footer-legal{padding:20px 24px!important}}
 @media(max-width:767px){.fg-mpad{padding-left:20px!important;padding-right:20px!important}.fg-sechead{padding:64px 20px 32px!important}.fg-herotext{padding:56px 20px 40px!important}.fg-sections{grid-template-columns:minmax(0,1fr)!important}.fg-section-card{flex-direction:column!important;padding:32px 20px!important;gap:24px!important;min-width:0;border-left:none!important}.fg-section-card:not(:first-child){border-top:1px solid ${LINE}!important}.fg-section-text{width:100%;min-width:0}.fg-section-img{width:100%!important;height:340px!important}.fg-section-img img{display:block;width:100%;height:100%}}@media(max-width:560px){.fg-h1{font-size:40px}.fg-h2{font-size:34px}}
 
-.fg-feedphone{--fg-phone-h:max(420px,min(660px,calc(100svh - 150px)));width:min(360px,86vw);height:var(--fg-phone-h);margin:0 auto;border:10px solid #141824;border-radius:38px;overflow:hidden;background:#fff;box-shadow:0 30px 70px rgba(59,91,255,.22);position:relative}
+@keyframes fg-phone-glowup{from{opacity:0;transform:translateY(36px) scale(.965);filter:brightness(.82) saturate(.85)}to{opacity:1;transform:translateY(0) scale(1);filter:brightness(1) saturate(1)}}
+.fg-feedphone{--fg-phone-h:calc(100svh - 64px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;animation:fg-phone-glowup 1.6s cubic-bezier(.22,.8,.24,1) both;box-shadow:0 0 calc(24px + var(--fg-feed-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-feed-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
 .fg-feedphone img{width:100%;height:auto;display:block;will-change:transform;transform:translateY(calc(-1.66% - var(--fg-feed-p,0) * (98.34% - var(--fg-phone-h))))}
-@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedphone{--fg-phone-h:max(300px,min(520px,calc(100svh - 380px)));width:min(320px,84vw)}.fg-heroscroll-text{padding:28px 20px 8px!important}.fg-heroscroll-text .fg-body{display:none}.fg-heroscroll-text .fg-btn,.fg-heroscroll-text .fg-btn2{height:48px;padding:0 20px}}
-@media(prefers-reduced-motion:reduce){.fg-feedphone img{transform:translateY(-1.66%)}}
+.fg-feedstage{position:relative}
+.fg-feedstage::before{content:'';position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 45%,rgba(139,61,255,.28),rgba(34,195,238,.10) 55%,transparent 75%);opacity:calc(.25 + var(--fg-feed-p,0) * .75);transition:opacity .3s linear;pointer-events:none}
+@media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedphone{--fg-phone-h:max(340px,calc(100svh - 330px));width:min(430px,100vw);border-left:none;border-right:none;border-radius:18px}.fg-heroscroll-text{padding:24px 20px 8px!important}.fg-heroscroll-text .fg-body{display:none}.fg-heroscroll-text .fg-btn,.fg-heroscroll-text .fg-btn2{height:48px;padding:0 20px}}
+@media(prefers-reduced-motion:reduce){.fg-feedphone{animation:none}.fg-feedphone img{transform:translateY(-1.66%)}}
 `;
 function Wordmark({light}){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><span style={{fontSize:20,fontWeight:700,letterSpacing:'-.02em',color:light?'#fff':INK}}>Focus<span style={light?{}:GRADT}>Gram</span></span></a>)}
 const MENUS=[
@@ -111,24 +114,31 @@ function Hero(){
    setPhase(r.top>64?'before':(r.bottom<window.innerHeight?'after':'during'));};
   update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
   return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)};},[]);
+ const scrollFeed=(e)=>{if(!pinned||!wrapRef.current)return;e.preventDefault();
+  const r=wrapRef.current.getBoundingClientRect();const start=window.scrollY;
+  const end=start+r.top-64+Math.max(0,r.height-window.innerHeight);
+  if(end<=start+4)return;const t0=performance.now(),dur=2600;
+  const step=(t)=>{const p=Math.min(1,(t-t0)/dur);const ease=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+   window.scrollTo(0,start+(end-start)*ease);if(p<1)requestAnimationFrame(step);};
+  requestAnimationFrame(step);};
  const panelStyle=!pinned?{}:phase==='during'
-  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:5,background:PAPER,overflow:'hidden'}
-  :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',...(phase==='before'?{top:0}:{bottom:0})};
+  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:5,background:`rgba(255,251,244,${1-prog*0.88})`,overflow:'hidden'}
+  :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:PAPER,...(phase==='before'?{top:0}:{bottom:0})};
  return(<section className="fg-frame fg-gridbg" style={{background:PAPER}}>
   <div ref={wrapRef} style={{height:pinned?'300vh':'auto',position:'relative'}}>
    <div style={panelStyle}>
     <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
-     <div className="fg-herotext fg-heroscroll-text" style={{gridColumn:'1 / span 6',padding:'64px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0}}>
+     <div className="fg-herotext fg-heroscroll-text" style={{gridColumn:'1 / span 6',padding:'64px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0,opacity:1-prog*0.55,pointerEvents:prog>0.6?'none':'auto'}}>
       <p className="fg-eyebrow" style={{margin:0}}>For students across India</p>
       <h1 className="fg-h1" style={{marginTop:24,maxWidth:680}}>Open your phone to learn. <span style={GRADT}>Stay with it.</span></h1>
       <p className="fg-body" style={{marginTop:24,maxWidth:560}}>You came for one chapter, one concept, one note. FocusGram keeps the feed, the videos and your study circle pointed at that — so the scroll works for your goal, not against it.</p>
-      <div style={{marginTop:32,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Start learning free</a><a href="/explore" className="fg-btn2">See what students share</a></div>
+      <div style={{marginTop:32,display:'flex',gap:14,flexWrap:'wrap'}}><a href="/register" className="fg-btn">Start learning free</a><a href="/explore" onClick={scrollFeed} className="fg-btn2">See what students share ↓</a></div>
       <div style={{marginTop:36,maxWidth:420}} aria-hidden>
        <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 12px'}}>{prog>0.92?'Next screen — Explore ↓':'Keep scrolling — the Feed scrolls with you ↓'}</p>
        <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${prog*100}%`,background:GRAD,borderRadius:99}}/></div>
       </div>
      </div>
-     <div style={{gridColumn:'7 / span 6',display:'flex',alignItems:'center',justifyContent:'center',padding:'24px 16px',borderLeft:`1px solid ${LINE}`,minHeight:0}}>
+     <div className="fg-feedstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':pinned?prog:0}}>
       <div className="fg-feedphone" style={{'--fg-feed-p':pinned?prog:0}}>
        <img src={LONG_FEED_SHOT} alt="FocusGram Feed — real long app screenshot, scrolling as you scroll the page"/>
       </div>
