@@ -194,6 +194,8 @@ const CSS=`
 @media(max-width:1023px){.fg-winstage{position:absolute!important;inset:0;z-index:0}.fg-winphone{--fg-phone-h:100svh;width:100vw;height:100%;border:none;border-radius:0}.fg-wintext{position:relative;z-index:3;align-self:start;padding:14px 16px 12px!important;justify-content:flex-start!important;align-items:center;text-align:center;background:linear-gradient(180deg,#FFFBF4,#F7F3FF);border-bottom:1px solid #E8E2F2;box-shadow:0 10px 28px rgba(20,24,36,.10)}.fg-wintext .fg-body{display:none}.fg-wintext .fg-h2{font-size:30px}.fg-wintext .fg-body{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px!important;line-height:1.45;margin-top:0!important;max-width:560px}.fg-wintext .fg-winprog{display:none!important}.fg-wintext .fg-btn{height:36px!important;padding:0 16px!important;font-size:13px!important}.fg-wintext p{margin-top:6px!important}.fg-wintabs{margin-top:10px!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:4px;width:100%;justify-content:center}.fg-wintabs button{height:34px;padding:0 13px;font-size:12px;white-space:nowrap}}
 @media(prefers-reduced-motion:reduce){.fg-winphone .fg-winimg{transition:none!important}}
 
+.fg-trydemo{padding:96px 64px}.fg-trygrid{display:grid;grid-template-columns:1fr 440px;gap:64px;align-items:center}.fg-trytabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}.fg-trytabs button{height:44px;padding:0 18px;border-radius:99px;border:1px solid #E8E2F2;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#1F2430}.fg-trytabs button[aria-current=true]{background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff;border-color:transparent}.fg-tryphone{width:min(440px,100%);height:min(820px,calc(100svh - 96px));margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;box-shadow:0 24px 70px rgba(59,91,255,.20)}.fg-tryphone iframe{width:100%;height:100%;border:0;display:block;background:#fff}.fg-tryplaceholder{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;background:radial-gradient(70% 55% at 50% 42%,#fff,#F7F3FF 58%,#FFFBF4)}
+@media(max-width:1023px){.fg-trydemo{padding:64px 20px}.fg-trygrid{grid-template-columns:1fr;gap:32px}.fg-tryphone{height:min(760px,calc(100svh - 80px))}}
 `;
 function Wordmark(){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><img src="/focusgram-logo.svg" alt="FocusGram" className="fg-wordmark-svg" loading="eager"/></a>)}
 const MENUS=[
@@ -312,7 +314,7 @@ function Hero(){
        <p className="fg-eyebrow" style={{margin:0}}>FocusGram</p>
        <h1 className="fg-h1" style={{marginTop:18}}>Not Just Social. <span style={GRADT}>Social with Focus.</span></h1>
        <p className="fg-body" style={{marginTop:20,maxWidth:600}}>One social app for your people, your videos and the material you want to keep.</p>
-       <div style={{marginTop:28}}><a href="/explore" onClick={scrollBanner} className="fg-btn">Start exploring ↓</a></div>
+       <div style={{marginTop:28,display:'flex',gap:12,flexWrap:'wrap',justifyContent:'center'}}><a href="/explore" onClick={scrollBanner} className="fg-btn">Start exploring ↓</a><a href="#fg-try" className="fg-btn2">Try FocusGram</a></div>
       </div>
       <p className="fg-firstscroll" aria-hidden>Scroll ↓</p>
      </div>
@@ -362,6 +364,48 @@ function Hero(){
   </div>
  </section>);
 }
+/* Opt-in live demo (founder 2026-12-25): rendering never starts on its
+   own. The user chooses Try FocusGram first; only then the real website
+   pages render inside the phone — Feed first, then Explore with Quick
+   Bites, Deep Bites, Material, Articles and Network. One page at a
+   time, so the demo stays light. */
+const TRY_TABS=[
+ ['Feed','/feed','Posts from your people — the first screen you land on.'],
+ ['Explore','/explore','Find topics, people and ideas beyond your circle.'],
+ ['Quick Bites','/shorts','One idea, one short video.'],
+ ['Deep Bites','/videos','Full topics, at full depth.'],
+ ['Material','/notes','Research papers, PDFs and long material, filed by topic.'],
+ ['Articles','/articles','Read it properly, step by step.'],
+ ['Network','/network','Your people, on the same path.'],
+];
+function TryDemo(){
+ const [open,setOpen]=useState(false);const [tab,setTab]=useState(0);
+ const [label,src,desc]=TRY_TABS[tab];
+ return(<section id="fg-try" className="fg-frame fg-gridbg fg-trydemo" style={{background:PAPER,borderTop:`1px solid ${LINE}`,scrollMarginTop:64}}>
+  <div className="fg-trygrid">
+   <div>
+    <p className="fg-eyebrow">Live demo</p>
+    <h2 className="fg-h2" style={{marginTop:24,maxWidth:760}}>Want a try? <span style={GRADT}>Try FocusGram.</span></h2>
+    <p className="fg-body" style={{marginTop:24,maxWidth:620}}>Nothing loads until you ask. Tap Try FocusGram and the real pages render here — start with the Feed, then Explore Quick Bites, Deep Bites, Material, Articles and Network.</p>
+    {!open
+     ?<p style={{marginTop:36}}><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button></p>
+     :<>
+       <div className="fg-trytabs" role="tablist" aria-label="Try FocusGram demo">
+        {TRY_TABS.map(([l],i)=>(<button key={l} type="button" role="tab" aria-current={i===tab} aria-selected={i===tab} onClick={()=>setTab(i)}>{l}</button>))}
+       </div>
+       <p className="fg-body" style={{marginTop:20,fontSize:16}}><b>{label}.</b> {desc}</p>
+       <p style={{marginTop:24,display:'flex',gap:12,flexWrap:'wrap'}}><a href={src} className="fg-btn">Open {label}</a><button type="button" className="fg-btn2" style={{cursor:'pointer'}} onClick={()=>setOpen(false)}>Close demo</button></p>
+      </>}
+   </div>
+   <div className="fg-tryphone">
+    {open
+     ?<iframe key={src} src={src} title={`FocusGram ${label} — live demo`} loading="lazy"/>
+     :<div className="fg-tryplaceholder"><p className="fg-eyebrow">FocusGram</p><p style={{fontSize:24,fontWeight:700,letterSpacing:'-.02em',margin:'16px 0 0'}}>Your demo starts<br/>when you say so.</p><p style={{marginTop:28}}><button type="button" className="fg-btn" style={{cursor:'pointer'}} onClick={()=>setOpen(true)}>Try FocusGram</button></p></div>}
+   </div>
+  </div>
+ </section>);
+}
+
 function ExploreStart(){
  const shots=useShots();
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
@@ -722,7 +766,7 @@ function Footer(){
 export default function LandingRedesign(){
  return(<div className="fg" style={{minHeight:'100vh',background:'#fff',color:INK,fontFamily:'Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif',WebkitFontSmoothing:'antialiased'}}>
   <style>{CSS}</style><Nav/>
-  <main><Hero/><AppWindows/><Benefits/><AppSections/><Pillars/><KnowledgeFlow/><Compare/><Audience/><Stats/><Faq/><FinalCta/></main>
+  <main><Hero/><TryDemo/><AppWindows/><Benefits/><AppSections/><Pillars/><KnowledgeFlow/><Compare/><Audience/><Stats/><Faq/><FinalCta/></main>
   <Footer/>
  </div>);
 }
