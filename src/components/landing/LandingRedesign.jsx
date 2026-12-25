@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { FEED_SHOT, NOTES_SHOT, QUICK_SHOT, DEEP_SHOT, ARTICLES_SHOT, MESSAGES_SHOT, LONG_FEED_SHOT } from './shots';
+import { FEED_SHOT, NOTES_SHOT, QUICK_SHOT, DEEP_SHOT, ARTICLES_SHOT, MESSAGES_SHOT, LONG_FEED_SHOT, EXPLORE_WIN_SHOT, QUICK_WIN_SHOT, DEEP_WIN_SHOT, NOTES_WIN_SHOT, ARTICLES_WIN_SHOT, NETWORK_WIN_SHOT } from './shots';
 
 const INK='#1F2430', PURPLE='#8B3DFF', LINE='#E8E2F2', PAPER='#FFFBF4', GRAD='linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6)', GRADT={background:GRAD,WebkitBackgroundClip:'text',backgroundClip:'text',color:'transparent'}, MONO='ui-monospace,SFMono-Regular,Menlo,monospace';
 const STEPS=[
@@ -78,6 +78,19 @@ const CSS=`
 .fg-feedstage::before{content:'';position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 45%,rgba(139,61,255,.28),rgba(34,195,238,.10) 55%,transparent 75%);opacity:calc(.25 + var(--fg-feed-p,0) * .75);transition:opacity .3s linear;pointer-events:none}
 @media(max-width:1023px){.fg-hero>*{grid-column:auto!important}.fg-feedphone{--fg-phone-h:max(340px,calc(100svh - 330px));width:min(430px,100vw);border-left:none;border-right:none;border-radius:18px}.fg-heroscroll-text{padding:24px 20px 8px!important}.fg-heroscroll-text .fg-body{display:none}.fg-heroscroll-text .fg-btn,.fg-heroscroll-text .fg-btn2{height:48px;padding:0 20px}}
 @media(prefers-reduced-motion:reduce){.fg-feedphone{animation:none}.fg-feedphone img{transform:translateY(-1.66%)}}
+.fg-winphone{--fg-phone-h:min(calc(100svh - 64px),940px);width:min(440px,100%);height:var(--fg-phone-h);margin:0 auto;border:3px solid #141824;border-radius:26px;overflow:hidden;background:#fff;position:relative;box-shadow:0 0 calc(24px + var(--fg-win-p,0) * 72px) rgba(139,61,255,calc(.18 + var(--fg-win-p,0) * .34)),0 24px 70px rgba(59,91,255,.20)}
+.fg-winphone .fg-winimg{position:absolute;left:0;top:0;width:100%;height:auto;display:block;will-change:transform,opacity}
+.fg-appnav{position:absolute;left:10px;right:10px;bottom:12px;z-index:6;display:flex;align-items:flex-end;justify-content:space-around;background:rgba(255,255,255,.96);border:1px solid #E8E2F2;border-radius:99px;padding:10px 8px 8px;box-shadow:0 14px 36px rgba(20,24,36,.18)}
+.fg-appnav button{border:none;background:none;cursor:pointer;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5B6472;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 6px}
+.fg-appnav button .fg-navico{font-size:19px;line-height:1}
+.fg-appnav button[aria-current="page"]{color:#2F6BFF;font-weight:700}
+.fg-appnav .fg-navplus{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#22C3EE,#3B5BFF);color:#fff;font-size:28px;align-items:center;justify-content:center;margin-top:-26px;box-shadow:0 10px 24px rgba(59,91,255,.45);padding:0}
+.fg-wintabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
+.fg-wintabs button{height:44px;padding:0 18px;border-radius:99px;border:1px solid #E8E2F2;background:#fff;font-size:15px;font-weight:600;cursor:pointer;color:#1F2430}
+.fg-wintabs button[aria-current="true"]{background:linear-gradient(92deg,#22C3EE,#3B5BFF 38%,#8B3DFF 72%,#FF3DA6);color:#fff;border-color:transparent}
+@media(max-width:1023px){.fg-winphone{--fg-phone-h:max(420px,calc(100svh - 300px));width:min(430px,100vw);border-left:none;border-right:none;border-radius:18px}.fg-wintext{padding:24px 20px 8px!important}.fg-wintext .fg-body{display:none}}
+@media(prefers-reduced-motion:reduce){.fg-winphone .fg-winimg{transition:none!important}}
+
 `;
 function Wordmark({light}){return(<a href="/" style={{display:'flex',alignItems:'center',gap:10}} aria-label="FocusGram home"><img src="/focusgram_logo.webp" alt="" width={34} height={34} style={{borderRadius:10,display:'block'}}/><span style={{fontSize:20,fontWeight:700,letterSpacing:'-.02em',color:light?'#fff':INK}}>Focus<span style={light?{}:GRADT}>Gram</span></span></a>)}
 const MENUS=[
@@ -168,6 +181,96 @@ function ExploreStart(){
   </div>
  </section>);
 }
+
+const WINDOWS=[
+ {id:'explore',k:'Explore',nav:'explore',img:EXPLORE_WIN_SHOT,crop:3.4,start:0,alt:'FocusGram Explore — real app screen, Videos tab',t:'Explore begins.',d:'The Feed ends and Explore begins — Videos, Quick Bite, Notes and Articles in one place, discovered by syllabus, not by noise.',h:'/explore',cta:'Explore now'},
+ {id:'quick',k:'Quick Bites',nav:'explore',img:QUICK_WIN_SHOT,crop:3.4,start:0,alt:'FocusGram Quick Bites — real app screen',t:'One concept. One short video.',d:'Quick Bites teach a single idea completely — revision and new concepts in the time of a five-minute break.',h:'/shorts',cta:'Watch Quick Bites'},
+ {id:'deep',k:'Deep Bites',nav:'explore',img:DEEP_WIN_SHOT,crop:3.4,start:0.45,alt:'FocusGram Deep Bites videos — real app screen',t:'Full chapters, at full depth.',d:'Deep Bites are longer video lessons for topics that cannot be rushed, skimmed or understood from a summary alone.',h:'/videos',cta:'Watch Deep Bites'},
+ {id:'notes',k:'Notes',nav:'explore',img:NOTES_WIN_SHOT,crop:3.4,start:0,alt:'FocusGram Notes — real app screen',t:'Notes, filed where you find them.',d:'Class notes and PDFs shared by students, organised by subject and chapter — searchable and ready for revision night.',h:'/notes',cta:'Browse Notes'},
+ {id:'articles',k:'Articles',nav:'explore',img:ARTICLES_WIN_SHOT,crop:3.4,start:0,alt:'FocusGram Articles — real app screen',t:'Read it properly, step by step.',d:'Articles explain a topic in order — definitions, examples and reasoning — not just the final answer.',h:'/articles',cta:'Read Articles'},
+ {id:'network',k:'Network',nav:'network',img:NETWORK_WIN_SHOT,crop:3.4,start:0,alt:'FocusGram Network and Messages — real app screen',t:'Your people, on the same path.',d:'Messages and a network of students learning the same things — doubts, notes and study plans without leaving FocusGram.',h:'/network',cta:'Meet your network'},
+];
+function AppNav({active,go}){
+ const item=(id,ico,label)=>(<button key={id} onClick={()=>go(id)} aria-current={active===id?'page':undefined} aria-label={label}><span className="fg-navico" aria-hidden>{ico}</span>{label}</button>);
+ return(<nav className="fg-appnav" aria-label="FocusGram app sections">
+  {item('home','▦','Home')}{item('explore','◎','Explore')}
+  <button className="fg-navplus" onClick={()=>{window.location.href='/register';}} aria-label="Create — join FocusGram">+</button>
+  {item('network','⬡','Network')}
+  <button onClick={()=>{window.location.href='/login';}} aria-label="Profile — log in"><span className="fg-navico" aria-hidden>◉</span>Profile</button>
+ </nav>);
+}
+function AppWindows(){
+ const wrapRef=useRef(null);const [prog,setProg]=useState(0);const [phase,setPhase]=useState('before');const [pinned,setPinned]=useState(true);
+ const N=WINDOWS.length;
+ useEffect(()=>{const mq=window.matchMedia('(prefers-reduced-motion: no-preference)');
+  const update=()=>{setPinned(mq.matches);if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();const total=Math.max(1,r.height-window.innerHeight);
+   setProg(Math.min(1,Math.max(0,(64-r.top)/total)));
+   setPhase(r.top>64?'before':(r.bottom<window.innerHeight?'after':'during'));};
+  update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
+  return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)};},[]);
+ const seg=Math.min(N-1,Math.floor(prog*N));const local=Math.min(1,Math.max(0,prog*N-seg));
+ const win=WINDOWS[seg];
+ const goTo=(i)=>{const el=document.getElementById('fg-win-'+WINDOWS[i].id);
+  if(!pinned){if(el)el.scrollIntoView({behavior:'smooth'});return;}
+  if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();
+  const total=Math.max(0,r.height-window.innerHeight);
+  const target=window.scrollY+r.top-64+total*((i+0.02)/N);
+  window.scrollTo({top:target,behavior:'smooth'});};
+ const go=(id)=>{if(id==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}
+  goTo(id==='network'?N-1:0);};
+ if(!pinned)return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
+  {WINDOWS.map((w,i)=>(<div key={w.id} id={'fg-win-'+w.id} className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',alignItems:'center',borderTop:i?`1px solid ${LINE}`:'none'}}>
+   <div className="fg-sechead" style={{gridColumn:'1 / span 7',padding:'72px 64px'}}>
+    <p className="fg-eyebrow">Inside the app — {w.k}</p>
+    <h2 className="fg-h2" style={{marginTop:24,maxWidth:760}}>{w.t}</h2>
+    <p className="fg-body" style={{marginTop:24,maxWidth:620}}>{w.d}</p>
+    <p style={{marginTop:32}}><a href={w.h} className="fg-btn">{w.cta}</a></p>
+   </div>
+   <div style={{gridColumn:'8 / span 5',padding:'40px 16px',display:'flex',justifyContent:'center'}}>
+    <div className="fg-winphone" style={{'--fg-phone-h':'min(760px,calc(100svh - 96px))'}}>
+     <img className="fg-winimg" src={w.img} alt={w.alt} loading="lazy" style={{transform:`translateY(-${w.crop}%)`}}/>
+     <AppNav active={w.nav} go={go}/>
+    </div>
+   </div>
+  </div>))}
+ </section>);
+ const panelStyle=phase==='during'
+  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',zIndex:5,background:`rgba(255,255,255,${1-local*0.35})`,overflow:'hidden'}
+  :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',background:'#fff',...(phase==='before'?{top:0}:{bottom:0})};
+ return(<section className="fg-frame fg-gridbg" style={{background:'#fff',borderTop:`1px solid ${LINE}`}}>
+  <div ref={wrapRef} style={{height:`${N*170}vh`,position:'relative'}}>
+   {WINDOWS.map(w=>(<span key={w.id} id={'fg-win-'+w.id} aria-hidden/>))}
+   <div style={panelStyle}>
+    <div className="fg-hero" style={{display:'grid',gridTemplateColumns:'repeat(12,1fr)',height:'100%',maxWidth:1440,margin:'0 auto'}}>
+     <div className="fg-herotext fg-wintext" style={{gridColumn:'1 / span 6',padding:'48px 48px 48px 64px',display:'flex',flexDirection:'column',justifyContent:'center',minWidth:0}}>
+      <p className="fg-eyebrow" style={{margin:0}}>Inside the app — {String(seg+1).padStart(2,'0')} / {String(N).padStart(2,'0')} · {win.k}</p>
+      <h2 className="fg-h2" style={{marginTop:20,maxWidth:680}}>{win.t}</h2>
+      <p className="fg-body" style={{marginTop:20,maxWidth:560}}>{win.d}</p>
+      <div className="fg-wintabs" role="tablist" aria-label="App windows">
+       {WINDOWS.map((w,i)=>(<button key={w.id} role="tab" aria-current={i===seg} onClick={()=>goTo(i)}>{w.k}</button>))}
+      </div>
+      <p style={{marginTop:28}}><a href={win.h} className="fg-btn">{win.cta}</a></p>
+      <div style={{marginTop:28,maxWidth:420}} aria-hidden>
+       <p style={{fontFamily:MONO,fontSize:12,letterSpacing:'.14em',textTransform:'uppercase',color:PURPLE,margin:'0 0 12px'}}>{seg<N-1?`Keep scrolling — next, ${WINDOWS[seg+1].k} ↓`:'Keep scrolling — more inside ↓'}</p>
+       <div style={{height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${prog*100}%`,background:GRAD,borderRadius:99}}/></div>
+      </div>
+     </div>
+     <div className="fg-feedstage" style={{gridColumn:'7 / span 6',display:'flex',alignItems:'stretch',justifyContent:'center',padding:0,minHeight:0,'--fg-feed-p':local}}>
+      <div className="fg-winphone" style={{'--fg-win-p':local}}>
+       {WINDOWS.map((w,i)=>{
+        const p=i===seg?local:(i<seg?1:0);
+        const q=w.start+(1-w.start)*p;
+        return(<img key={w.id} className="fg-winimg" src={w.img} alt={i===seg?w.alt:''} aria-hidden={i!==seg} loading={i===0?'eager':'lazy'}
+         style={{opacity:i===seg?1:0,transition:'opacity .45s ease',transform:`translateY(calc(-${w.crop}% - ${q} * (${100-w.crop}% - var(--fg-phone-h))))`,filter:`brightness(${i===seg?0.94+local*0.06:1})`}}/>);})}
+       <AppNav active={win.nav} go={go}/>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </section>);
+}
+
 function Benefits(){
  return(<section className="fg-frame fg-gridbg" style={{background:'#fff'}}>
   <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Inside the app</p>
@@ -410,7 +513,7 @@ function Footer(){
 export default function LandingRedesign(){
  return(<div className="fg" style={{minHeight:'100vh',background:'#fff',color:INK,fontFamily:'Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif',WebkitFontSmoothing:'antialiased'}}>
   <style>{CSS}</style><Nav/>
-  <main><Hero/><ExploreStart/><Benefits/><AppSections/><Pillars/><KnowledgeFlow/><Compare/><Audience/><Stats/><Faq/><FinalCta/></main>
+  <main><Hero/><AppWindows/><Benefits/><AppSections/><Pillars/><KnowledgeFlow/><Compare/><Audience/><Stats/><Faq/><FinalCta/></main>
   <Footer/>
  </div>);
 }
