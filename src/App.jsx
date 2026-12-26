@@ -108,7 +108,7 @@ function AppLayout({ children, hideNav = false, noPadding = false, profileLayout
       {/* Layouts that manage their own spacing pass noPadding=true */}
       <main style={{
         flex: 1,
-        marginLeft: hideNav ? 0 : 232,
+        marginLeft: hideNav ? 0 : 'var(--fg-sidebar-offset, 232px)',
         marginTop: hideNav ? 0 : 64,
         transition: 'margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
         display: 'flex',
