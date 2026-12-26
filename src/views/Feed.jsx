@@ -183,7 +183,7 @@ function SuggestedUserRow({ builder, currentUser, followPending, onToggleFollow 
 }
 
 // ─── Mobile Horizontal Rising Builders Card & Rail (Preserved Mobile UX) ─────
-function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onToggleFollow }) {
+function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onToggleFollow, fullWidth = false }) {
   const canFollow = currentUser && currentUser.username !== builder.username;
   const isFollowing = Boolean(builder.is_following);
   const isPending = Boolean(followPending);
@@ -197,13 +197,13 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
   return (
     <div
       style={{
-        minWidth: 196,
-        width: 196,
-        minHeight: 252,
+        minWidth: fullWidth ? 0 : 196,
+        width: fullWidth ? '100%' : 196,
+        minHeight: fullWidth ? 0 : 252,
         background: 'var(--surface, #151c24)',
         border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
         borderRadius: 24,
-        padding: '20px 16px 16px',
+        padding: fullWidth ? '16px 14px 14px' : '20px 16px 16px',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -473,39 +473,39 @@ function MaterialRailCard({ note }) {
   const cover = note.thumbnail_url || note.cover_url || note.cover_image_url || note.image_url;
   const author = note.uploader_name || note.uploader_username || 'FocusGram';
   return (
-    <Link to={`/notes/resource/${note.slug || note.id}`} style={{ textDecoration: 'none', color: 'inherit', flex: '0 0 min(320px, 82vw)', scrollSnapAlign: 'start' }}>
-      <article style={{ background: '#fff', border: '1px solid #E5EAF3', borderRadius: 20, overflow: 'hidden', height: '100%', boxSizing: 'border-box', boxShadow: '0 2px 10px rgba(11,8,48,0.05)' }}>
+    <Link to={`/notes/resource/${note.slug || note.id}`} style={{ textDecoration: 'none', color: 'inherit', flex: '0 0 min(260px, 76vw)', scrollSnapAlign: 'start' }}>
+      <article style={{ background: '#fff', border: '1px solid #E5EAF3', borderRadius: 16, overflow: 'hidden', height: '100%', boxSizing: 'border-box', boxShadow: '0 2px 10px rgba(11,8,48,0.05)' }}>
         {cover
-          ? <img src={cover} alt="" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', display: 'block' }} />
+          ? <img src={cover} alt="" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '21/9', objectFit: 'cover', display: 'block' }} />
           : (
-            <div style={{ width: '100%', aspectRatio: '16/9', background: 'linear-gradient(120deg,#EFF6FF 0%,#FFFFFF 55%,#FDF2F8 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-              <span style={{ fontSize: 15, fontWeight: 900, fontStyle: 'italic', letterSpacing: '0.04em', background: 'linear-gradient(90deg,#2563EB,#8B3DFF,#FF3DA6)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>NOTES ARENA</span>
-              <span style={{ fontSize: 26, fontWeight: 900, letterSpacing: '0.14em', color: '#0B0830' }}>NOTES</span>
-              <span style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '0.18em', color: '#8B3DFF' }}>ALL NOTES YOU NEED, ALL IN ONE PLACE</span>
+            <div style={{ width: '100%', aspectRatio: '21/9', background: 'linear-gradient(120deg,#EFF6FF 0%,#FFFFFF 55%,#FDF2F8 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+              <span style={{ fontSize: 12, fontWeight: 900, fontStyle: 'italic', letterSpacing: '0.04em', background: 'linear-gradient(90deg,#2563EB,#8B3DFF,#FF3DA6)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>NOTES ARENA</span>
+              <span style={{ fontSize: 19, fontWeight: 900, letterSpacing: '0.14em', color: '#0B0830' }}>NOTES</span>
+              <span style={{ fontSize: 7.5, fontWeight: 700, letterSpacing: '0.18em', color: '#8B3DFF' }}>ALL NOTES YOU NEED, ALL IN ONE PLACE</span>
             </div>
           )}
-        <div style={{ padding: '14px 16px 16px' }}>
-          <h4 style={{ ...clamp2, fontSize: 17, fontWeight: 800, lineHeight: 1.3, margin: '0 0 6px', color: '#0F172A' }}>{note.title}</h4>
+        <div style={{ padding: '10px 12px 12px' }}>
+          <h4 style={{ ...clamp2, fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, margin: '0 0 4px', color: '#0F172A' }}>{note.title}</h4>
           {(note.description || note.subject_name) && (
-            <p style={{ ...clamp2, fontSize: 13.5, lineHeight: 1.45, margin: '0 0 14px', color: '#64748B' }}>{note.description || note.subject_name}</p>
+            <p style={{ ...clamp2, fontSize: 12, lineHeight: 1.35, margin: '0 0 8px', WebkitLineClamp: 1, color: '#64748B' }}>{note.description || note.subject_name}</p>
           )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
             {note.uploader_avatar_url
-              ? <img src={note.uploader_avatar_url} alt="" loading="lazy" style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
-              : <span style={{ width: 40, height: 40, borderRadius: '50%', background: '#0891B2', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 16, flexShrink: 0 }}>{author.slice(0, 1).toUpperCase()}</span>}
+              ? <img src={note.uploader_avatar_url} alt="" loading="lazy" style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+              : <span style={{ width: 30, height: 30, borderRadius: '50%', background: '#0891B2', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, flexShrink: 0 }}>{author.slice(0, 1).toUpperCase()}</span>}
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{author}</span>
-              <span style={{ display: 'block', fontSize: 12.5, color: '#64748B' }}>
+              <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{author}</span>
+              <span style={{ display: 'block', fontSize: 11, color: '#64748B' }}>
                 {railTimeAgo(note.created_at)}{note.view_count !== undefined ? ` • ${fmtRailCount(note.view_count)} views` : ''}{note.download_count !== undefined ? ` • ${fmtRailCount(note.download_count)} dl` : ''}
               </span>
             </span>
-            <span style={{ display: 'flex', gap: 12, color: '#334155', fontSize: 13, fontWeight: 600, flexShrink: 0 }}>
+            <span style={{ display: 'flex', gap: 8, color: '#334155', fontSize: 11.5, fontWeight: 600, flexShrink: 0 }}>
               <span>👏 {fmtRailCount(note.clap_count ?? note.upvote_count ?? 0)}</span>
               <span>💬 {fmtRailCount(note.comments_count ?? 0)}</span>
               <span>↗ {fmtRailCount(note.shares_count ?? 0)}</span>
             </span>
           </div>
-          <span style={{ display: 'inline-block', marginTop: 14, fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', color: '#2563EB', background: '#DBEAFE', padding: '6px 14px', borderRadius: 10 }}>
+          <span style={{ display: 'inline-block', marginTop: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: '0.08em', color: '#2563EB', background: '#DBEAFE', padding: '4px 10px', borderRadius: 8 }}>
             {note.type === 'question_paper' ? 'PYQ' : 'NOTES'}
           </span>
         </div>
@@ -1086,7 +1086,7 @@ export default function Feed() {
           </section>
 
           {/* ── Desktop Right-Side Vertical Rectangle Sidebar (Exact Reference Match) ── */}
-          <aside className="feed-sidebar-desktop" style={{ position: 'sticky', top: 84 }}>
+          <aside className="feed-sidebar-desktop" style={{ position: 'sticky', top: 84, maxHeight: 'calc(100vh - 100px)', overflowY: 'auto', scrollbarWidth: 'none' }}>
             <div
               style={{
                 borderRadius: 16,
@@ -1098,8 +1098,9 @@ export default function Feed() {
             >
               {/* Header */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                <h2 style={{ margin: 0, color: 'var(--text, #f8fafc)', fontSize: 14.5, fontWeight: 700 }}>
+                <h2 style={{ margin: 0, color: 'var(--text, #f8fafc)', fontSize: 14.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
                   Suggested for you
+                  <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.08em', color: '#fff', background: 'linear-gradient(90deg,#22C3EE,#8B3DFF,#FF3DA6)', padding: '3px 8px', borderRadius: 999 }}>FOCUSGRAM</span>
                 </h2>
 
                 <Link
@@ -1116,7 +1117,7 @@ export default function Feed() {
                 </Link>
               </div>
 
-              {/* Vertical List of Suggested User Rows */}
+              {/* Suggested cards stacked vertically (same card as in-feed rail) */}
               {buildersLoading ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {Array.from({ length: 5 }).map((_, i) => (
@@ -1124,14 +1125,15 @@ export default function Feed() {
                   ))}
                 </div>
               ) : builderCards.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {builderCards.map(builder => (
-                    <SuggestedUserRow
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {builderCards.slice(0, 4).map(builder => (
+                    <MobileHorizontalBuilderCard
                       key={builder.username}
                       builder={builder}
                       currentUser={user}
                       followPending={Boolean(followPending[builder.username])}
                       onToggleFollow={toggleFollow}
+                      fullWidth
                     />
                   ))}
                 </div>

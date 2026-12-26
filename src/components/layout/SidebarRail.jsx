@@ -67,6 +67,19 @@ export default function SidebarRail() {
   const navigate = useNavigate();
   const location = useLocation();
   const { unreadNotifications, unreadMessages } = useNotifications();
+  // Collapsible for small monitors: icons-only rail gives content more room.
+  // Default collapsed on narrower screens; user's choice is remembered.
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      const saved = localStorage.getItem('fg-sidebar-collapsed');
+      if (saved !== null) return saved === '1';
+    } catch { /* ignore */ }
+    return typeof window !== 'undefined' && window.innerWidth < 1400;
+  });
+  useEffect(() => {
+    document.documentElement.style.setProperty('--fg-sidebar-offset', collapsed ? '92px' : '232px');
+    try { localStorage.setItem('fg-sidebar-collapsed', collapsed ? '1' : '0'); } catch { /* ignore */ }
+  }, [collapsed]);
 
   const navItems = [
     { id: 'home', path: '/feed', icon: 'home', label: 'Home' },
@@ -221,6 +234,43 @@ export default function SidebarRail() {
           opacity: 0;
         }
 
+        /* ── User-collapsed: icons only, any width ── */
+        .hub-sidebar--collapsed {
+          width: 68px;
+          padding: 14px 4px;
+          align-items: center;
+        }
+        .hub-sidebar--collapsed ytd-guide-entry-renderer { padding: 0 2px; }
+        .hub-sidebar--collapsed tp-yt-paper-item {
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          height: 54px;
+          padding: 8px 2px 6px;
+          gap: 0;
+          border-radius: 16px;
+        }
+        .hub-sidebar--collapsed yt-formatted-string.title { display: none; }
+        .hub-sidebar--collapsed .active-indicator {
+          left: 50%; top: auto; bottom: 4px; width: 16px; height: 3px;
+          transform: translateX(-50%);
+        }
+        .hub-sidebar-toggle {
+          margin-top: auto;
+          align-self: center;
+          width: 36px; height: 36px;
+          border-radius: 50%;
+          border: 1px solid rgba(127,127,127,0.25);
+          background: transparent;
+          color: var(--text);
+          cursor: pointer;
+          display: flex; align-items: center; justify-content: center;
+          font-size: 16px; line-height: 1;
+          flex-shrink: 0;
+        }
+        .hub-sidebar-toggle:hover { background: rgba(127,127,127,0.12); }
+        @media (max-width: 1199px) { .hub-sidebar-toggle { display: none; } }
+
         /* ── Collapsed / Mini Sidebar (< 1312px) ── */
         @media (max-width: 1199px) {
           .hub-sidebar {
@@ -263,7 +313,7 @@ export default function SidebarRail() {
       `}</style>
 
       <aside
-        className="hub-sidebar"
+        className={collapsed ? 'hub-sidebar hub-sidebar--collapsed' : 'hub-sidebar'}
         role="navigation"
         aria-label="Main navigation"
         style={{
@@ -352,6 +402,16 @@ export default function SidebarRail() {
             })}
           </div>
         </ytd-guide-section-renderer>
+        <button
+          type="button"
+          className="hub-sidebar-toggle"
+          onClick={() => setCollapsed(c => !c)}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          {collapsed ? '›' : '‹'}
+        </button>
       </aside>
     </>
   );
