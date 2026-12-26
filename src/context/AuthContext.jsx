@@ -235,9 +235,10 @@ export const AuthProvider = ({ children }) => {
         }
         revalidateOrRecoverSession().catch(() => {});
       } else if (event === 'SIGNED_OUT') {
-        setUser(null);
-        setAuthStatus('unauthenticated');
-        clearStoredAuthCredentials();
+        // Supabase sign-out must not clear the backend session: new users
+        // who never had a Supabase session were being logged out here.
+        // Revalidate the backend session; only that decides auth state.
+        revalidateOrRecoverSession().catch(() => {});
       }
     });
 

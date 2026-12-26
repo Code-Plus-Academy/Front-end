@@ -33,6 +33,13 @@ import StepProgressBar from '../../components/auth/registration/StepProgressBar'
 import ProfilePreviewCard from '../../components/auth/registration/ProfilePreviewCard';
 import InterestPicker from '../../components/auth/registration/InterestPicker';
 import api, { getErrorMessage } from '../../api/axios';
+const storeAccessToken = (data) => {
+  const token = data?.access_token;
+  if (!token || typeof window === 'undefined') return;
+  localStorage.setItem('cpa_access_token', token);
+  api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+};
+
 import {
   ACCOUNT_TYPES,
   PROFESSIONAL_TYPES,
@@ -303,6 +310,7 @@ export default function RegisterFlow() {
       setCompleteError('');
       try {
         const res = await api.post('/auth/register/complete');
+        storeAccessToken(res.data);
         if (cancelled) return;
         if (res.data?.summary) setSummary(res.data.summary);
         if (res.data?.profile_completion) setProfileCompletion(res.data.profile_completion);
@@ -467,6 +475,7 @@ export default function RegisterFlow() {
     try {
       const targetEmail = draft.email || summary?.email;
       const res = await api.post('/auth/verify-email-otp', { email: targetEmail, otp: code });
+      storeAccessToken(res.data);
       if (res.data?.verified) {
         setOtpSuccess('Email verified successfully! Moving to identity step...');
         await refreshUser();
@@ -725,6 +734,7 @@ export default function RegisterFlow() {
           date_of_birth: draft.date_of_birth,
           terms_privacy_consent: draft.terms_privacy_consent,
         });
+        storeAccessToken(res.data);
         void recordConsivaFormConsent({
           formType: 'signup',
           formLabel: 'Account Registration',
