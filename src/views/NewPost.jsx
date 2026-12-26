@@ -169,26 +169,26 @@ async function fetchYouTubeMeta(videoIdOrUrl) {
 
 // ─── Design Tokens ────────────────────────────────────────────────────────────
 const T = {
-  bg:         '#070a0e',
-  surface:    '#0e1218',
-  card:       '#151921',
-  elevated:   '#1e2430',
-  border:     'rgba(255, 255, 255, 0.1)',
-  borderDim:  'rgba(255, 255, 255, 0.05)',
-  accent:     '#7a00ff',
-  accentLight: '#d4bbff',
-  accentSoft: 'rgba(122,0,255,0.14)',
-  accentGlow: 'rgba(122,0,255,0.35)',
-  cyan:       '#00dbe9',
-  cyanSoft:   'rgba(0,219,233,0.12)',
-  cyanGlow:   'rgba(0,219,233,0.35)',
-  green:      '#34d399',
-  danger:     '#ef4444',
-  warning:    '#f59e0b',
-  text:       '#f0f2f8',
-  textSub:    '#d4cce3',
-  textMuted:  '#9a92a7',
-  textDim:    '#5c546b',
+  bg:         '#F6F7FB',
+  surface:    '#FFFFFF',
+  card:       '#FFFFFF',
+  elevated:   '#EEF0FF',
+  border:     'rgba(11, 8, 48, 0.12)',
+  borderDim:  'rgba(11, 8, 48, 0.06)',
+  accent:     '#7050E8',
+  accentLight: '#5B3DF0',
+  accentSoft: 'rgba(112,80,232,0.10)',
+  accentGlow: 'rgba(112,80,232,0.25)',
+  cyan:       '#0891B2',
+  cyanSoft:   'rgba(8,145,178,0.10)',
+  cyanGlow:   'rgba(8,145,178,0.25)',
+  green:      '#059669',
+  danger:     '#DC2626',
+  warning:    '#D97706',
+  text:       '#0B0830',
+  textSub:    '#34304D',
+  textMuted:  '#5B6478',
+  textDim:    '#8A90A6',
   fontHead:   '"Space Grotesk", sans-serif',
   fontBody:   '"Inter", sans-serif',
   fontMono:   '"JetBrains Mono", monospace',
@@ -198,12 +198,12 @@ const T = {
 const inputStyle = {
   boxSizing: 'border-box',
   width: '100%',
-  background: '#070a0e',
+  background: '#FFFFFF',
   border: `1px solid ${T.border}`,
-  borderRadius: 12,
+  borderRadius: 16,
   padding: '12px 14px',
   fontSize: 14,
-  color: '#f0f2f8',
+  color: '#0B0830',
   outline: 'none',
   fontFamily: T.fontBody,
   transition: 'all 0.2s ease',
@@ -211,12 +211,10 @@ const inputStyle = {
 
 const labelStyle = {
   display: 'block',
-  fontFamily: T.fontMono,
-  fontSize: 11,
+  fontFamily: T.fontBody,
+  fontSize: 13,
   fontWeight: 700,
-  color: T.accentLight,
-  letterSpacing: '0.08em',
-  textTransform: 'uppercase',
+  color: T.text,
   marginBottom: 8,
 };
 
@@ -229,6 +227,7 @@ export default function NewPost() {
   const isPersonal = !user || (user.account_type !== 'professional' && user.role !== 'admin');
 
   const [tab, setTab] = useState('social'); // 'social' | 'video'
+  const [createType, setCreateType] = useState('post'); // post | quick | deep | material | article
 
   // ── Social Post State ──
   const [socialFiles, setSocialFiles] = useState([]);
@@ -930,12 +929,12 @@ export default function NewPost() {
               width: 40,
               height: 40,
               borderRadius: 12,
-              background: 'var(--surface, #1e293b)',
-              border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
+              background: 'var(--surface, #FFFFFF)',
+              border: '1px solid var(--border, rgba(11, 8, 48, 0.12))',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'var(--text, #f8fafc)',
+              color: 'var(--text, #0B0830)',
               cursor: 'pointer',
               boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
             }}
@@ -945,72 +944,90 @@ export default function NewPost() {
           </button>
         </div>
 
-        {/* ── Page Header ── */}
-        <div className="np-header" style={{ textAlign: 'center', marginBottom: isMobile ? 18 : 24 }}>
+        {/* ── Page Header (upload redesign: light, mobile-first) ── */}
+        <div className="np-header" style={{ textAlign: isMobile ? 'left' : 'center', marginBottom: isMobile ? 14 : 24 }}>
           <h1 className="np-title" style={{
             fontFamily: T.fontHead,
-            fontSize: 'clamp(1.75rem, 5vw, 2.25rem)',
+            fontSize: isMobile ? 26 : 'clamp(1.75rem, 5vw, 2.25rem)',
             fontWeight: 800,
             margin: '0 0 6px',
-            color: 'var(--text, #f8fafc)',
+            color: T.text,
             letterSpacing: '-0.02em',
-            lineHeight: 1.2,
+            lineHeight: 1.15,
           }}>
-            Create <span style={{
-              background: 'linear-gradient(135deg, #6366f1, #3b82f6)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-            }}>Post</span>
+            Create
           </h1>
-          <p style={{ fontFamily: T.fontBody, fontSize: isMobile ? 13 : 14, color: 'var(--text-muted, #94a3b8)', margin: 0, fontWeight: 500 }}>
-            {isPersonal
-              ? 'Share high-impact code snippets, photos, and technical discussions.'
-              : 'Share high-impact code snippets, video tutorials, and technical shorts.'}
+          <p style={{ fontFamily: T.fontBody, fontSize: 14, color: T.textMuted, margin: 0, fontWeight: 500 }}>
+            Choose what you want to share. Publish once — uploading continues in the background.
           </p>
         </div>
 
-        {/* ── Tab Switcher (Only for Professional Creators) ── */}
-        {!isPersonal && (
-          <div className="np-tabs-wrapper" style={{ display: 'flex', justifyContent: 'center', marginBottom: isMobile ? 20 : 28 }}>
-            <div className="np-tabs-container" style={{ display: 'flex', background: T.surface, border: `1px solid ${T.border}`, borderRadius: 30, padding: 4, position: 'relative', width: '100%', maxWidth: 420 }}>
-              {[
-                { key: 'social', icon: FileImage, label: 'Media Post' },
-                { key: 'video',  icon: Film,      label: 'Video / Short' },
-              ].map(t => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setTab(t.key)}
-                  className="np-tab-btn"
-                  style={{
-                    position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flex: 1, padding: isMobile ? '8px 12px' : '10px 24px', borderRadius: 26, border: 'none', cursor: 'pointer', fontFamily: T.fontHead, fontSize: isMobile ? 13 : 14, fontWeight: 700, background: 'transparent', color: tab === t.key ? '#fff' : T.textMuted, transition: 'color 0.3s',
-                  }}
-                >
-                  <t.icon size={16} />
-                  {t.label}
-                </button>
-              ))}
-
-              <motion.div
-                layoutId="new-post-pill"
-                initial={false}
-                animate={{
-                  left: tab === 'social' ? 4 : '50%',
-                  width: 'calc(50% - 4px)',
+        {/* ── Content-type chooser (Mobile PR #181 designs, web) ── */}
+        <div role="tablist" aria-label="Content type" style={{
+          display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 6,
+          marginBottom: isMobile ? 14 : 22, WebkitOverflowScrolling: 'touch',
+          justifyContent: isMobile ? 'flex-start' : 'center',
+        }}>
+          {[
+            { key: 'post', icon: FileImage, label: 'Post', hint: 'Photos, video, code' },
+            { key: 'quick', icon: Film, label: 'Quick Bites', hint: 'Short vertical video' },
+            { key: 'deep', icon: Play, label: 'Deep Bites', hint: 'Long video, chapters' },
+            { key: 'material', icon: Layers, label: 'Material', hint: 'PDF & long material' },
+            { key: 'article', icon: Edit3, label: 'Article', hint: 'Opens Creator Studio' },
+          ].map(t => {
+            const active = createType === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  if (t.key === 'article') {
+                    window.open('https://studio.codeplusacademy.in', '_blank', 'noopener');
+                    return;
+                  }
+                  if (t.key === 'material') {
+                    toast('Material upload is coming to web soon. For now, upload Material from the app.');
+                    return;
+                  }
+                  setCreateType(t.key);
+                  if (t.key === 'post') setTab('social');
+                  if (t.key === 'quick') { setTab('video'); setV('content_type', 'short'); }
+                  if (t.key === 'deep') { setTab('video'); setV('content_type', 'long'); }
                 }}
-                transition={{ type: 'spring', bounce: 0.2, duration: 0.4 }}
                 style={{
-                  position: 'absolute', top: 4, bottom: 4,
-                  background: tab === 'social'
-                    ? 'linear-gradient(135deg, rgba(0,219,233,0.25), rgba(122,0,255,0.25))'
-                    : 'linear-gradient(135deg, rgba(122,0,255,0.25), rgba(0,219,233,0.25))',
-                  borderRadius: 26, zIndex: 0,
-                  border: `1px solid ${tab === 'social' ? 'rgba(0,219,233,0.4)' : 'rgba(122,0,255,0.4)'}`,
+                  flex: '0 0 auto', minWidth: isMobile ? 118 : 150, textAlign: 'left',
+                  padding: '14px 16px', borderRadius: 18, cursor: 'pointer',
+                  border: `1.5px solid ${active ? T.accent : T.border}`,
+                  background: active ? T.accentSoft : '#FFFFFF',
+                  color: T.text, fontFamily: T.fontBody,
+                  boxShadow: active ? `0 6px 18px ${T.accentGlow}` : '0 1px 4px rgba(11,8,48,0.06)',
                 }}
-              />
-            </div>
-          </div>
+              >
+                <t.icon size={20} color={active ? T.accent : T.textMuted} />
+                <div style={{ fontFamily: T.fontHead, fontSize: 15, fontWeight: 700, marginTop: 8 }}>{t.label}</div>
+                <div style={{ fontSize: 12, color: T.textMuted, marginTop: 2 }}>{t.hint}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        {isPersonal && tab === 'video' && (
+          <p style={{ fontSize: 13, color: T.textMuted, margin: '0 0 14px', fontFamily: T.fontBody }}>
+            Quick Bites and Deep Bites publishing needs a professional account. You can still prepare everything here.
+          </p>
         )}
+
+        {/* ── Steps ── */}
+        <div aria-hidden="true" style={{ display: 'flex', gap: 6, marginBottom: isMobile ? 16 : 22 }}>
+          {['Choose', 'Add media', 'Details', 'Publish'].map((step, i) => (
+            <div key={step} style={{ flex: 1 }}>
+              <div style={{ height: 4, borderRadius: 99, background: i === 0 ? `linear-gradient(90deg, ${T.accent}, ${T.cyan})` : T.elevated }} />
+              <div style={{ fontSize: 11, fontWeight: 700, color: i === 0 ? T.accentLight : T.textDim, marginTop: 6, fontFamily: T.fontBody }}>{step}</div>
+            </div>
+          ))}
+        </div>
 
         {/* ── Form & Preview Layout ── */}
         <form onSubmit={handleSubmit} style={{ width: '100%' }}>
@@ -1036,8 +1053,8 @@ export default function NewPost() {
               >
                 {/* ── Card 1: Import Via Post link (/p/) ── */}
                 <div style={{
-                  background: 'var(--surface, #1e293b)',
-                  border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
+                  background: 'var(--surface, #FFFFFF)',
+                  border: '1px solid var(--border, rgba(11, 8, 48, 0.12))',
                   borderRadius: 20,
                   padding: '16px 18px',
                   boxShadow: 'var(--shadow-card, 0 4px 20px rgba(0,0,0,0.2))',
@@ -1061,14 +1078,14 @@ export default function NewPost() {
                       <span style={{
                         fontSize: 14,
                         fontWeight: 700,
-                        color: 'var(--text, #f8fafc)',
+                        color: 'var(--text, #0B0830)',
                         letterSpacing: '-0.01em',
                       }}>
                         Import Via Post link (/p/)
                       </span>
                     </div>
                     <div
-                      style={{ color: 'var(--text-muted, #94a3b8)', cursor: 'help', display: 'flex' }}
+                      style={{ color: 'var(--text-muted, #5B6478)', cursor: 'help', display: 'flex' }}
                       title="Feed posts support carousel slides and video posts in 4:5, 1:1, or 3:4 aspect ratios"
                     >
                       <AlertCircle size={18} />
@@ -1077,7 +1094,7 @@ export default function NewPost() {
 
                   <div style={{
                     fontSize: 12,
-                    color: 'var(--text-muted, #94a3b8)',
+                    color: 'var(--text-muted, #5B6478)',
                     marginBottom: 12,
                     marginLeft: 42,
                   }}>
@@ -1095,7 +1112,7 @@ export default function NewPost() {
                         <div style={{
                           position: 'absolute',
                           left: 12,
-                          color: 'var(--text-muted, #94a3b8)',
+                          color: 'var(--text-muted, #5B6478)',
                           display: 'flex',
                           alignItems: 'center',
                           pointerEvents: 'none',
@@ -1126,12 +1143,12 @@ export default function NewPost() {
                           style={{
                             width: '100%',
                             boxSizing: 'border-box',
-                            background: 'var(--bg, #0f172a)',
+                            background: 'var(--bg, #F6F7FB)',
                             border: '1px solid var(--border, rgba(255, 255, 255, 0.1))',
                             borderRadius: 12,
                             padding: '10px 14px 10px 34px',
                             fontSize: 13,
-                            color: 'var(--text, #f8fafc)',
+                            color: 'var(--text, #0B0830)',
                             outline: 'none',
                             fontFamily: 'inherit',
                             transition: 'border-color 0.2s',
@@ -1143,7 +1160,7 @@ export default function NewPost() {
                         disabled={fetchingInstaFeed || !instaFeedUrl.trim()}
                         onClick={() => handleFetchInstagramFeed()}
                         style={{
-                          background: 'linear-gradient(135deg, #6366f1, #3b82f6)',
+                          background: 'linear-gradient(135deg, #22C3EE, #7050E8, #FF3DA6)',
                           color: '#ffffff',
                           border: 'none',
                           borderRadius: 12,
@@ -1191,7 +1208,7 @@ export default function NewPost() {
                           </span>
                           <span style={{
                             fontSize: 13,
-                            color: 'var(--text, #f8fafc)',
+                            color: 'var(--text, #0B0830)',
                             fontWeight: 600,
                             whiteSpace: 'nowrap',
                             overflow: 'hidden',
@@ -1271,8 +1288,8 @@ export default function NewPost() {
 
                 {/* ── Card 2: // MEDIA ATTACHMENTS ── */}
                 <div style={{
-                  background: 'var(--surface, #1e293b)',
-                  border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
+                  background: 'var(--surface, #FFFFFF)',
+                  border: '1px solid var(--border, rgba(11, 8, 48, 0.12))',
                   borderRadius: 20,
                   padding: '16px 18px',
                   boxShadow: 'var(--shadow-card, 0 4px 20px rgba(0,0,0,0.2))',
@@ -1292,7 +1309,7 @@ export default function NewPost() {
                       fontFamily: '"JetBrains Mono", monospace',
                       fontSize: 11,
                       fontWeight: 700,
-                      color: 'var(--text-muted, #94a3b8)',
+                      color: 'var(--text-muted, #5B6478)',
                     }}>
                       {socialFiles.length} / {MAX_FILES}
                     </span>
@@ -1333,14 +1350,14 @@ export default function NewPost() {
                     <span style={{
                       fontSize: 15,
                       fontWeight: 700,
-                      color: 'var(--text, #f8fafc)',
+                      color: 'var(--text, #0B0830)',
                       textAlign: 'center',
                     }}>
                       Drop photos or videos here
                     </span>
                     <span style={{
                       fontSize: 12,
-                      color: 'var(--text-muted, #94a3b8)',
+                      color: 'var(--text-muted, #5B6478)',
                       textAlign: 'center',
                     }}>
                       Up to {MAX_FILES} high-res files • Tap to <span style={{ color: '#818cf8', fontWeight: 700 }}>browse</span>
@@ -1353,17 +1370,17 @@ export default function NewPost() {
                       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                       flexWrap: 'wrap', gap: 10, marginTop: 14, marginBottom: 4,
                       padding: '10px 14px', borderRadius: 14,
-                      background: 'var(--bg, #0f172a)', border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
+                      background: 'var(--bg, #F6F7FB)', border: '1px solid var(--border, rgba(11, 8, 48, 0.12))',
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, fontWeight: 700, color: 'var(--text-muted, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                        <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, fontWeight: 700, color: 'var(--text-muted, #5B6478)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                           Feed Ratio:
                         </span>
                         <span style={{ fontSize: 12, fontWeight: 700, color: '#818cf8' }}>
                           {aspectRatio === '4:5' ? '4:5 Portrait (1080×1350)' : (aspectRatio === '3:4' ? '3:4 Tall (1080×1440)' : '1:1 Square (1080×1080)')}
                         </span>
                       </div>
-                      <div style={{ display: 'inline-flex', gap: 6, background: 'var(--surface, #1e293b)', padding: 3, borderRadius: 10, border: '1px solid var(--border, rgba(255, 255, 255, 0.08))' }}>
+                      <div style={{ display: 'inline-flex', gap: 6, background: 'var(--surface, #FFFFFF)', padding: 3, borderRadius: 10, border: '1px solid var(--border, rgba(11, 8, 48, 0.12))' }}>
                         {[
                           { key: '4:5', label: '4:5 Portrait' },
                           { key: '1:1', label: '1:1 Square' },
@@ -1381,7 +1398,7 @@ export default function NewPost() {
                               fontSize: 11,
                               fontWeight: 700,
                               background: aspectRatio === r.key ? '#6366f1' : 'transparent',
-                              color: aspectRatio === r.key ? '#ffffff' : 'var(--text-muted, #94a3b8)',
+                              color: aspectRatio === r.key ? '#ffffff' : 'var(--text-muted, #5B6478)',
                               transition: 'all 0.2s',
                             }}
                           >
@@ -1444,8 +1461,8 @@ export default function NewPost() {
 
                 {/* ── Card 3: // CAPTION ── */}
                 <div style={{
-                  background: 'var(--surface, #1e293b)',
-                  border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
+                  background: 'var(--surface, #FFFFFF)',
+                  border: '1px solid var(--border, rgba(11, 8, 48, 0.12))',
                   borderRadius: 20,
                   padding: '16px 18px',
                   boxShadow: 'var(--shadow-card, 0 4px 20px rgba(0,0,0,0.2))',
@@ -1464,7 +1481,7 @@ export default function NewPost() {
                   </span>
                   <div style={{
                     position: 'relative',
-                    background: 'var(--bg, #0f172a)',
+                    background: 'var(--bg, #F6F7FB)',
                     border: '1px solid var(--border, rgba(255, 255, 255, 0.1))',
                     borderRadius: 14,
                     overflow: 'hidden',
@@ -1481,7 +1498,7 @@ export default function NewPost() {
                         border: 'none',
                         padding: '14px 16px 36px',
                         fontSize: 14,
-                        color: 'var(--text, #f8fafc)',
+                        color: 'var(--text, #0B0830)',
                         outline: 'none',
                         fontFamily: 'inherit',
                         resize: 'none',
@@ -1507,7 +1524,7 @@ export default function NewPost() {
                         min 20 chars
                       </span>
                       <span style={{
-                        color: caption.length >= MAX_CAPTION_LENGTH ? '#ef4444' : 'var(--text-muted, #94a3b8)',
+                        color: caption.length >= MAX_CAPTION_LENGTH ? '#ef4444' : 'var(--text-muted, #5B6478)',
                         fontWeight: 600,
                       }}>
                         {caption.length} / {MAX_CAPTION_LENGTH}
@@ -1518,8 +1535,8 @@ export default function NewPost() {
 
                 {/* ── Card 4: Attach Code Snippet ── */}
                 <div style={{
-                  background: 'var(--surface, #1e293b)',
-                  border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
+                  background: 'var(--surface, #FFFFFF)',
+                  border: '1px solid var(--border, rgba(11, 8, 48, 0.12))',
                   borderRadius: 20,
                   padding: '16px 18px',
                   boxShadow: 'var(--shadow-card, 0 4px 20px rgba(0,0,0,0.2))',
@@ -1545,7 +1562,7 @@ export default function NewPost() {
                         <div style={{
                           fontSize: 14,
                           fontWeight: 700,
-                          color: 'var(--text, #f8fafc)',
+                          color: 'var(--text, #0B0830)',
                           display: 'flex',
                           alignItems: 'center',
                           gap: 8,
@@ -1566,7 +1583,7 @@ export default function NewPost() {
                             </span>
                           )}
                         </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted, #94a3b8)', marginTop: 2 }}>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted, #5B6478)', marginTop: 2 }}>
                           Add syntax-highlighted code directly inside your post card
                         </div>
                       </div>
@@ -1620,12 +1637,12 @@ export default function NewPost() {
                               style={{
                                 width: '100%',
                                 boxSizing: 'border-box',
-                                background: 'var(--bg, #0f172a)',
+                                background: 'var(--bg, #F6F7FB)',
                                 border: '1px solid var(--border, rgba(255, 255, 255, 0.1))',
                                 borderRadius: 10,
                                 padding: '9px 12px',
                                 fontSize: 13,
-                                color: 'var(--text, #f8fafc)',
+                                color: 'var(--text, #0B0830)',
                                 outline: 'none',
                               }}
                             >
@@ -1657,12 +1674,12 @@ export default function NewPost() {
                               style={{
                                 width: '100%',
                                 boxSizing: 'border-box',
-                                background: 'var(--bg, #0f172a)',
+                                background: 'var(--bg, #F6F7FB)',
                                 border: '1px solid var(--border, rgba(255, 255, 255, 0.1))',
                                 borderRadius: 10,
                                 padding: '9px 12px',
                                 fontSize: 13,
-                                color: 'var(--text, #f8fafc)',
+                                color: 'var(--text, #0B0830)',
                                 outline: 'none',
                               }}
                             />
@@ -1730,8 +1747,8 @@ export default function NewPost() {
 
                 {/* ── Card 5: // TAGS / TOPICS (PRESS ENTER TO ADD) ── */}
                 <div style={{
-                  background: 'var(--surface, #1e293b)',
-                  border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
+                  background: 'var(--surface, #FFFFFF)',
+                  border: '1px solid var(--border, rgba(11, 8, 48, 0.12))',
                   borderRadius: 20,
                   padding: '16px 18px',
                   boxShadow: 'var(--shadow-card, 0 4px 20px rgba(0,0,0,0.2))',
@@ -1750,7 +1767,7 @@ export default function NewPost() {
                   </span>
 
                   <div style={{
-                    background: 'var(--bg, #0f172a)',
+                    background: 'var(--bg, #F6F7FB)',
                     border: '1px solid var(--border, rgba(255, 255, 255, 0.1))',
                     borderRadius: 14,
                     display: 'flex',
@@ -1760,7 +1777,7 @@ export default function NewPost() {
                     padding: '8px 12px',
                     minHeight: 44,
                   }}>
-                    <div style={{ color: 'var(--text-muted, #94a3b8)', display: 'flex', alignItems: 'center' }}>
+                    <div style={{ color: 'var(--text-muted, #5B6478)', display: 'flex', alignItems: 'center' }}>
                       <Hash size={16} />
                     </div>
 
@@ -1815,7 +1832,7 @@ export default function NewPost() {
                         background: 'transparent',
                         border: 'none',
                         outline: 'none',
-                        color: 'var(--text, #f8fafc)',
+                        color: 'var(--text, #0B0830)',
                         fontSize: 13,
                         flex: 1,
                         minWidth: 120,
@@ -1838,9 +1855,9 @@ export default function NewPost() {
                     style={{
                       padding: '12px 20px',
                       borderRadius: 14,
-                      background: 'var(--surface, #1e293b)',
-                      border: '1px solid var(--border, rgba(255, 255, 255, 0.12))',
-                      color: 'var(--text, #f8fafc)',
+                      background: 'var(--surface, #FFFFFF)',
+                      border: '1px solid var(--border, rgba(11, 8, 48, 0.12))',
+                      color: 'var(--text, #0B0830)',
                       cursor: 'pointer',
                       fontWeight: 700,
                       fontFamily: 'inherit',
@@ -1859,8 +1876,8 @@ export default function NewPost() {
                       justifyContent: 'center',
                       gap: 8,
                       padding: '12px 28px',
-                      borderRadius: 14,
-                      background: 'linear-gradient(135deg, #6366f1, #3b82f6)',
+                      borderRadius: 99,
+                      background: 'linear-gradient(135deg, #22C3EE, #7050E8, #FF3DA6)',
                       color: '#ffffff',
                       fontSize: 14,
                       fontWeight: 700,
@@ -1874,7 +1891,7 @@ export default function NewPost() {
                     {loading ? (
                       <><Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} /> Publishing…</>
                     ) : (
-                      <>Share <Send size={16} /></>
+                      <>Publish <Send size={16} /></>
                     )}
                   </button>
                 </div>
@@ -1901,7 +1918,7 @@ export default function NewPost() {
                   
                   {/* Video Source Selector */}
                   <div>
-                    <span style={labelStyle}>// video source</span>
+                    <span style={labelStyle}>video source</span>
                     <div style={{ display: 'flex', gap: 10 }}>
                       {[
                         { key: 'upload', icon: UploadCloud, label: 'Upload File' },
@@ -2077,11 +2094,11 @@ export default function NewPost() {
 
                   {/* Content Type Toggle */}
                   <div>
-                    <span style={labelStyle}>// content type</span>
+                    <span style={labelStyle}>content type</span>
                     <div style={{ display: 'flex', gap: 10 }}>
                       {[
-                        { value: 'long',  label: '📺 Long Video' },
-                        { value: 'short', label: '⚡ Short / Reel' },
+                        { value: 'long',  label: 'Deep Bites' },
+                        { value: 'short', label: 'Quick Bites' },
                       ].map(ct => (
                         <button
                           key={ct.value}
@@ -2104,7 +2121,7 @@ export default function NewPost() {
 
                   {/* Title */}
                   <div>
-                    <span style={labelStyle}>// title *</span>
+                    <span style={labelStyle}>title *</span>
                     <input
                       value={videoForm.title}
                       onChange={e => setV('title', e.target.value.slice(0, 200))}
@@ -2117,7 +2134,7 @@ export default function NewPost() {
 
                   {/* Description */}
                   <div>
-                    <span style={labelStyle}>// description</span>
+                    <span style={labelStyle}>description</span>
                     <textarea
                       value={videoForm.description}
                       onChange={e => setV('description', e.target.value)}
@@ -2132,7 +2149,7 @@ export default function NewPost() {
                   {/* Category & Duration Row */}
                   <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 14 }}>
                     <div style={{ flex: 1 }}>
-                      <span style={labelStyle}>// category *</span>
+                      <span style={labelStyle}>category *</span>
                       <div style={{ position: 'relative' }}>
                         <select
                           value={videoForm.category}
@@ -2143,8 +2160,8 @@ export default function NewPost() {
                             color: videoForm.category ? '#f0f2f8' : T.textMuted,
                           }}
                         >
-                          <option value="" style={{ background: '#151921', color: '#8a8297' }}>Select category</option>
-                          {CATEGORIES.map(c => <option key={c} value={c} style={{ background: '#151921', color: '#f0f2f8' }}>{c}</option>)}
+                          <option value="" style={{ background: '#FFFFFF', color: '#5B6478' }}>Select category</option>
+                          {CATEGORIES.map(c => <option key={c} value={c} style={{ background: '#FFFFFF', color: '#0B0830' }}>{c}</option>)}
                         </select>
                         <ChevronDown size={16} color={T.textMuted} style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
                       </div>
@@ -2163,7 +2180,7 @@ export default function NewPost() {
                               value={customCategory}
                               onChange={e => setCustomCategory(e.target.value)}
                               placeholder="e.g. Web3, Game Dev, Competitive Programming…"
-                              style={{ ...inputStyle, borderColor: T.cyanGlow, background: '#0a0e14' }}
+                              style={{ ...inputStyle, borderColor: T.cyanGlow, background: '#FFFFFF' }}
                               onFocus={e => { e.target.style.borderColor = T.cyan; e.target.style.boxShadow = `0 0 0 3px ${T.cyanGlow}`; }}
                               onBlur={e => { e.target.style.borderColor = T.border; e.target.style.boxShadow = 'none'; }}
                             />
@@ -2174,7 +2191,7 @@ export default function NewPost() {
                     </div>
 
                     <div style={{ flex: 1 }}>
-                      <span style={labelStyle}>// duration</span>
+                      <span style={labelStyle}>duration</span>
                       <input
                         value={videoForm.duration_raw}
                         onChange={e => setV('duration_raw', e.target.value)}
@@ -2189,27 +2206,27 @@ export default function NewPost() {
                   {/* Difficulty & Language */}
                   <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 14 }}>
                     <div style={{ flex: 1 }}>
-                      <span style={labelStyle}>// difficulty</span>
+                      <span style={labelStyle}>difficulty</span>
                       <div style={{ position: 'relative' }}>
                         <select
                           value={videoForm.difficulty}
                           onChange={e => setV('difficulty', e.target.value)}
                           style={{ ...inputStyle, appearance: 'none', paddingRight: 36 }}
                         >
-                          {DIFFICULTIES.map(d => <option key={d} value={d} style={{ background: '#151921', color: '#f0f2f8' }}>{d.toUpperCase()}</option>)}
+                          {DIFFICULTIES.map(d => <option key={d} value={d} style={{ background: '#FFFFFF', color: '#0B0830' }}>{d.toUpperCase()}</option>)}
                         </select>
                         <ChevronDown size={16} color={T.textMuted} style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
                       </div>
                     </div>
                     <div style={{ flex: 1 }}>
-                      <span style={labelStyle}>// language</span>
+                      <span style={labelStyle}>language</span>
                       <div style={{ position: 'relative' }}>
                         <select
                           value={videoForm.language}
                           onChange={e => setV('language', e.target.value)}
                           style={{ ...inputStyle, appearance: 'none', paddingRight: 36 }}
                         >
-                          {LANGUAGES.map(l => <option key={l} value={l} style={{ background: '#151921', color: '#f0f2f8' }}>{l}</option>)}
+                          {LANGUAGES.map(l => <option key={l} value={l} style={{ background: '#FFFFFF', color: '#0B0830' }}>{l}</option>)}
                         </select>
                         <ChevronDown size={16} color={T.textMuted} style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
                       </div>
@@ -2218,7 +2235,7 @@ export default function NewPost() {
 
                   {/* Thumbnail URL */}
                   <div>
-                    <span style={labelStyle}>// thumbnail url</span>
+                    <span style={labelStyle}>thumbnail url</span>
                     <input
                       value={videoForm.thumbnail_url}
                       onChange={e => setV('thumbnail_url', e.target.value)}
@@ -2231,7 +2248,7 @@ export default function NewPost() {
 
                   {/* Tags */}
                   <div>
-                    <span style={labelStyle}>// tags ({videoForm.tags.length}/12)</span>
+                    <span style={labelStyle}>tags ({videoForm.tags.length}/12)</span>
                     <div style={{
                       display: 'flex', gap: 8, flexWrap: 'wrap',
                       padding: '10px 12px', background: T.bg,
@@ -2268,7 +2285,7 @@ export default function NewPost() {
 
                   {/* Visibility */}
                   <div>
-                    <span style={labelStyle}>// visibility</span>
+                    <span style={labelStyle}>visibility</span>
                     <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 10 }}>
                       {VISIBILITY_OPTIONS.map(v => (
                         <button
@@ -2346,7 +2363,7 @@ export default function NewPost() {
                       <span style={{ fontFamily: T.fontMono, fontSize: 11, fontWeight: 700, color: T.accentLight, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Live Card Preview</span>
                     </div>
                     <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: videoForm.content_type === 'short' ? `${T.cyan}22` : `${T.accent}22`, color: videoForm.content_type === 'short' ? T.cyan : T.accentLight, border: `1px solid ${videoForm.content_type === 'short' ? T.cyan : T.accent}44`, fontFamily: T.fontMono }}>
-                      {videoForm.content_type === 'short' ? '⚡ SHORT' : '🎬 LONG VIDEO'}
+                      {videoForm.content_type === 'short' ? 'QUICK BITES' : 'DEEP BITES'}
                     </span>
                   </div>
 
