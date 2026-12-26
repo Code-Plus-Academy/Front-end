@@ -86,7 +86,7 @@ export default function SidebarRail() {
           backdrop-filter: blur(30px);
           -webkit-backdrop-filter: blur(30px);
           border: 1px solid rgba(255, 255, 255, 0.12);
-          border-radius: 50px;
+          border-radius: 28px;
           box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25), 
                       inset 0 1px 0 rgba(255, 255, 255, 0.12);
           transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
@@ -94,8 +94,8 @@ export default function SidebarRail() {
                       background-color 0.2s ease,
                       padding 0.28s cubic-bezier(0.4, 0, 0.2, 1);
           overflow: hidden;
-          width: 240px; /* expanded by default */
-          padding: 20px 10px;
+          width: 208px; /* expanded by default, slim */
+          padding: 14px 8px;
           align-items: flex-start;
         }
         .hub-sidebar:hover {
@@ -152,11 +152,11 @@ export default function SidebarRail() {
           background: none;
           
           /* Expanded state defaults */
-          height: 44px;
-          padding: 0 12px 0 20px;
-          border-radius: 20px;
+          height: 42px;
+          padding: 0 12px 0 14px;
+          border-radius: 14px;
           flex-direction: row;
-          gap: 20px;
+          gap: 14px;
         }
         
         tp-yt-paper-item:hover {
@@ -180,8 +180,8 @@ export default function SidebarRail() {
         }
         
         yt-icon {
-          width: 24px;
-          height: 24px;
+          width: 22px;
+          height: 22px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -191,9 +191,9 @@ export default function SidebarRail() {
         }
         
         yt-formatted-string.title {
-          font-family: var(--font-display);
-          font-size: 14px;
-          font-weight: 500;
+          font-family: 'Manrope', system-ui, sans-serif;
+          font-size: 14.5px;
+          font-weight: 600;
           letter-spacing: 0.01em;
           white-space: nowrap;
           overflow: hidden;
@@ -222,10 +222,10 @@ export default function SidebarRail() {
         }
 
         /* ── Collapsed / Mini Sidebar (< 1312px) ── */
-        @media (max-width: 1311px) {
+        @media (max-width: 1199px) {
           .hub-sidebar {
-            width: 72px;
-            padding: 20px 4px;
+            width: 68px;
+            padding: 14px 4px;
             align-items: center;
           }
           ytd-guide-entry-renderer {
@@ -235,10 +235,10 @@ export default function SidebarRail() {
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            height: 74px;
-            padding: 10px 2px 8px;
-            gap: 6px;
-            border-radius: 20px;
+            height: 62px;
+            padding: 8px 2px 6px;
+            gap: 4px;
+            border-radius: 16px;
           }
           yt-formatted-string.title {
             font-size: 10px;
@@ -268,9 +268,9 @@ export default function SidebarRail() {
         aria-label="Main navigation"
         style={{
           position: 'fixed',
-          left: 20,
+          left: 16,
           top: 84,
-          borderRadius: '50px',
+          borderRadius: '28px',
           bottom: 20,
           display: 'flex',
           flexDirection: 'column',
