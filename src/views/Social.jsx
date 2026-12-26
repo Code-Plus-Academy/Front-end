@@ -3140,17 +3140,9 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
 
       {/* App header: Messages title + search + compose */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <h1 style={{
-          margin: 0,
-          fontFamily: FONT.display,
-          fontSize: 26,
-          fontWeight: 800,
-          letterSpacing: '-0.5px',
-          background: 'linear-gradient(90deg, #7C3AED 0%, #2563EB 55%, #06B6D4 100%)',
-          WebkitBackgroundClip: 'text',
-          backgroundClip: 'text',
-          color: 'transparent',
-        }}>Messages</h1>
+        <h1 aria-label="Network" style={{ margin: 0, display: 'flex', alignItems: 'center' }}>
+          <img src="/network-complete-rounded.svg" alt="Network" width={96} height={32} style={{ display: 'block', height: 32, width: 'auto' }} />
+        </h1>
         <div style={{ display: 'flex', gap: 10 }}>
           <button onClick={handleOpenSearch} aria-label="Search messages" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? '#1E1E2E' : '#F1F5F9', color: T.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <Search size={20} />
