@@ -224,18 +224,18 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
         }}
       >
         <div style={{
-          position: 'relative', marginBottom: 12, padding: 3, borderRadius: 27,
+          position: 'relative', marginBottom: 12, padding: 3, borderRadius: '50%',
           background: 'linear-gradient(135deg, #22C3EE 0%, #3B5BFF 35%, #8B3DFF 70%, #FF3DA6 100%)',
           boxShadow: '0 8px 20px rgba(139, 61, 255, 0.22)',
         }}>
           <img
             src={builder.avatar_url || '/default-profile.svg'}
             alt={builder.username}
-            width={76}
-            height={76}
+            width={88}
+            height={88}
             style={{
               display: 'block',
-              borderRadius: 24,
+              borderRadius: '50%',
               objectFit: 'cover',
               border: '2px solid var(--surface, #fff)',
               background: 'var(--s3, #1e293b)',
@@ -306,7 +306,7 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
               lineHeight: 1.45,
             }}
           >
-            Building with focus on FocusGram
+            Suggested for you
           </p>
         )}
       </Link>
@@ -378,14 +378,14 @@ function HorizontalRisingBuildersRail({ builders, loading, currentUser, followPe
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <Sparkles size={17} style={{ color: '#8B3DFF' }} />
           <h2 style={{ margin: 0, color: 'var(--text, #f8fafc)', fontSize: 16, fontWeight: 800 }}>
-            Rising Creators
+            Suggested for you
           </h2>
           <span style={{
             fontSize: 9, fontFamily: 'var(--font-mono, monospace)', color: '#fff',
             background: 'linear-gradient(90deg, #22C3EE 0%, #3B5BFF 35%, #8B3DFF 70%, #FF3DA6 100%)', border: 'none',
             padding: '3px 8px', borderRadius: 999, fontWeight: 800, letterSpacing: 0.4,
           }}>
-            ON FOCUSGRAM
+            FOCUSGRAM
           </span>
         </div>
 
