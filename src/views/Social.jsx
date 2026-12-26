@@ -3138,11 +3138,8 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
     <div style={{ padding: '8px 16px 110px', position: 'relative' }}>
       {children}
 
-      {/* App header: Messages title + search + compose */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <h1 aria-label="Network" style={{ margin: 0, display: 'flex', alignItems: 'center' }}>
-          <img src="/network-complete-rounded.svg" alt="Network" width={96} height={32} style={{ display: 'block', height: 32, width: 'auto' }} />
-        </h1>
+      {/* Network wordmark आता वरच्या mobile header मध्ये आहे (Navbar) — इथे फक्त search + compose */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: 12 }}>
         <div style={{ display: 'flex', gap: 10 }}>
           <button onClick={handleOpenSearch} aria-label="Search messages" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? '#1E1E2E' : '#F1F5F9', color: T.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <Search size={20} />
