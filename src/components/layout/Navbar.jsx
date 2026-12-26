@@ -34,6 +34,7 @@ export default function Navbar({ notifCount = 0 }) {
   const isSearchPage = location.pathname.includes('/explore=SEARCH') || (location.pathname === '/search' || location.pathname.includes('/explore/search'));
   const isExplorePage = location.pathname === '/explore';
   const isNotesPage = location.pathname.startsWith('/notes') || location.pathname.startsWith('/resources');
+  const isNetworkPage = location.pathname.startsWith('/network');
 
   // Mobile-only slide-out drawer for main app nav (Home/Explore/Notes Arena/etc),
   // since the desktop SidebarRail is hidden below 768px. Opened by tapping the
@@ -281,6 +282,7 @@ export default function Navbar({ notifCount = 0 }) {
           .signup-btn { padding: 9px 13px; }
           .signup-btn .signup-label { display: none; }
         }
+        .fg-network-wordmark { display: none; }
         .hub-icon-action { background: none; border: none; color: var(--sub); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 8px; border-radius: 8px; transition: all 0.2s; }
         .hub-icon-action:hover { color: var(--text); background: var(--border-bright); }
         .search-suggestion-item:hover { background: var(--border-bright) !important; }
@@ -301,6 +303,9 @@ export default function Navbar({ notifCount = 0 }) {
           /* Mobile header — app sarkha: clean white bar, floating pill nahi */
           .glass-nav-explore { padding: 0 8px 0 14px !important; margin: 0 !important; border-radius: 0 !important; height: 58px !important; background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
           .fg-header-logo { transform: scale(0.8); transform-origin: left center; margin-right: -36px; }
+          /* Chat section: FocusGram logo/name ऐवजी Network wordmark (mobile फक्त) */
+          .fg-brand-on-network { display: none !important; }
+          .fg-network-wordmark { display: block !important; }
           .fg-header-actions { gap: 0 !important; }
           .fg-header-actions .hub-icon-action { width: 42px; height: 42px; padding: 0; color: var(--text); border-radius: 50%; }
           .fg-header-actions .material-symbols-rounded { font-size: 25px !important; }
@@ -320,15 +325,22 @@ export default function Navbar({ notifCount = 0 }) {
           {/* Brand Logo — always goes home */}
           <div
             role="link"
-            aria-label="FocusGram home"
+            aria-label={isNetworkPage ? 'Network' : 'FocusGram home'}
             className="fg-header-logo"
             style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minWidth: 0, flexShrink: 1 }}
-            onClick={() => navigate(isNotesPage ? '/notes' : (user ? '/feed' : '/'))}
+            onClick={() => navigate(isNetworkPage && isMobileViewport ? '/network' : isNotesPage ? '/notes' : (user ? '/feed' : '/'))}
           >
             {isNotesPage ? (
               <NotesArenaBrand size={44} wordmarkHeight={35} showSubtitle={false} />
             ) : (
-              <FocusGramBrand size={46} showSubtitle={false} />
+              <>
+                {isNetworkPage && (
+                  <img className="fg-network-wordmark" src="/network-complete-rounded.svg" alt="Network" width={120} height={40} style={{ height: 40, width: 'auto' }} />
+                )}
+                <span className={isNetworkPage ? 'fg-brand-on-network' : undefined} style={{ display: 'flex', alignItems: 'center' }}>
+                  <FocusGramBrand size={46} showSubtitle={false} />
+                </span>
+              </>
             )}
           </div>
 
