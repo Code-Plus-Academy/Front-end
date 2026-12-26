@@ -128,7 +128,11 @@ function AppLayout({ children, hideNav = false, noPadding = false, profileLayout
       </main>
       <style>{`
         @media(max-width: 1199px) {
-          main { margin-left: ${hideNav ? 0 : 92}px !important; }
+          /* Follow the sidebar's own state: auto-collapsed rail is 92px,
+             but a manually pinned-expanded sidebar needs its full offset
+             even on narrow screens. Hover expansion is overlay-only and
+             never changes this offset, so content does not shift. */
+          main { margin-left: ${hideNav ? '0px' : 'var(--fg-sidebar-offset, 92px)'} !important; }
         }
         @media(max-width: 768px) {
           main { margin-left: 0 !important; }
