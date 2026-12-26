@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutGrid, Layers, FolderGit2, GraduationCap, CircleUserRound,
@@ -11,9 +11,12 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
-import ProfileSnippets from './ProfileSnippets';
-import PrivateProfileLock from './PrivateProfileLock';
-import SettingsDrawer from './SettingsDrawer';
+// Offloaded chunks: Snipit Highlights sit below the identity block and
+// the lock/drawer only render on demand, so none of them should block
+// first paint of the profile header (founder 2026-12-26).
+const ProfileSnippets = lazy(() => import('./ProfileSnippets'));
+const PrivateProfileLock = lazy(() => import('./PrivateProfileLock'));
+const SettingsDrawer = lazy(() => import('./SettingsDrawer'));
 
 // Unified responsive profile — mirrors the mobile app profile structure
 // (cover, avatar + stats cards, identity, link/skill chips, Snipit
@@ -212,7 +215,7 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
   const rowThumb = (p) => (
     <div style={{ position: 'relative', aspectRatio: '16/9', width: '100%', height: '100%', background: cw.key === 'notes' ? 'rgba(16,185,129,0.12)' : '#EEF2FF', overflow: 'hidden' }}>
       {p.thumbnail_url
-        ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {cw.key === 'notes' ? <FileText size={34} color="#10B981" />
               : cw.key === 'articles' ? <Newspaper size={34} color="#8B3DFF" />
@@ -318,7 +321,7 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
                 style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: cw.key === 'quick' ? 16 : 8, overflow: 'hidden', position: 'relative', textAlign: 'left', width: '100%', minWidth: 0 }}>
                 <div style={{ aspectRatio: cw.key === 'quick' ? '9/16' : '1/1', background: p.gradient || '#EEF2FF', overflow: 'hidden' }}>
                   {p.thumbnail_url
-                    ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     : <div style={{ padding: 12, fontWeight: 800, fontSize: 13, color: '#1E1B4B', lineHeight: 1.35, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical' }}>{p.title}</div>}
                 </div>
                 {cw.key === 'quick' && (
@@ -537,7 +540,7 @@ export default function ProfileRedesign({
   const thumb = (p, ratio, kind) => (
     <div style={{ position: 'relative', aspectRatio: ratio, background: p.gradient || (kind === 'notes' ? 'rgba(16,185,129,0.12)' : '#EEF2FF'), overflow: 'hidden', width: '100%', height: '100%' }}>
       {p.thumbnail_url
-        ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         : kind === 'notes'
           ? <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><FileText size={34} color="#10B981" /></div>
           : kind === 'articles'
@@ -601,7 +604,9 @@ export default function ProfileRedesign({
         .fg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;flex:1;min-width:0}
         .fg-stat{border-radius:16px;padding:10px 8px;text-align:center;min-width:0;overflow:hidden}
         .fg-actions{display:flex;gap:10px;min-width:0;justify-content:flex-end}
-        .fg-actions .fg-main{flex:0 1 auto;min-width:160px}
+        .fg-actions .fg-main{flex:0 1 auto;min-width:160px;min-height:42px}
+        .fg-actions .fg-icon-btn{flex:0 0 42px;width:42px;height:42px;min-height:42px;padding:0}
+        .fg-tab-content{content-visibility:auto;contain-intrinsic-size:auto 600px}
         .fg-tabs{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%;-webkit-overflow-scrolling:touch}
         .fg-tabs::-webkit-scrollbar{display:none}
         .fg-tab{flex:1 1 0;min-width:0}
@@ -612,9 +617,21 @@ export default function ProfileRedesign({
         .fg-about{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
         @media(min-width:900px){.fg-about{grid-template-columns:repeat(2,minmax(0,1fr))}.fg-grid{gap:6px}}
         @media(max-width:640px){
+          /* Mobile-only scale: desktop sizes above stay untouched.
+             The action row fills the width (no dead space on the left),
+             Edit/Follow flexes, icon buttons keep a 44px touch target. */
           .fg-profile{padding:0 12px calc(124px + env(safe-area-inset-bottom))}
           .fg-head{gap:10px}.fg-avatar{width:84px;height:84px;margin-top:-36px}
           .fg-stats{gap:8px}.fg-stat{padding:8px 4px;border-radius:14px}
+          .fg-stat-num{font-size:17px!important}.fg-stat-label{font-size:12px!important}
+          .fg-name{font-size:20px!important}.fg-username{font-size:13.5px!important}
+          .fg-meta{font-size:13px!important;gap:12px!important;margin-top:9px!important}
+          .fg-bio{font-size:14px!important;line-height:1.42!important}
+          .fg-link-chip{padding:6px 12px!important;font-size:12.5px!important}
+          .fg-actions{width:100%;gap:8px;justify-content:stretch}
+          .fg-actions .fg-main{flex:1 1 auto;min-width:0;min-height:44px;padding:0 16px!important;font-size:14px!important}
+          .fg-actions .fg-icon-btn{flex:0 0 44px;width:44px;height:44px;min-height:44px}
+          .fg-section-title{font-size:15px!important}
           .fg-quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
           .fg-projects{grid-template-columns:minmax(0,1fr)}
           .fg-list-thumb{flex-basis:42%!important}
@@ -631,7 +648,7 @@ export default function ProfileRedesign({
             background: GRADIENT, boxSizing: 'border-box',
           }}>
             {(user.avatar_url || user.avatar)
-              ? <img src={user.avatar_url || user.avatar} alt={user.name || user.username}
+              ? <img src={user.avatar_url || user.avatar} alt={user.name || user.username} fetchPriority="high" decoding="async"
                   style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block', border: `3px solid ${C.bg}`, boxSizing: 'border-box' }} />
               : <img src="/default-profile.svg" alt={user.name || user.username}
                   style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block', background: '#fff', border: `3px solid ${C.bg}`, boxSizing: 'border-box' }} />}
@@ -659,8 +676,8 @@ export default function ProfileRedesign({
             <button key={s.label} type="button" className="fg-stat"
               onClick={() => s.path && navigate(s.path)}
               style={{ ...card, cursor: s.path ? 'pointer' : 'default', fontFamily: 'inherit' }}>
-              <div style={{ fontSize: 20, fontWeight: 900, color: C.text, lineHeight: 1.1 }}>{fmtCount(s.value)}</div>
-              <div style={{ fontSize: 13, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.label}</div>
+              <div className="fg-stat-num" style={{ fontSize: 20, fontWeight: 900, color: C.text, lineHeight: 1.1 }}>{fmtCount(s.value)}</div>
+              <div className="fg-stat-label" style={{ fontSize: 13, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.label}</div>
             </button>
           ))}
         </div>
@@ -668,11 +685,11 @@ export default function ProfileRedesign({
 
       {/* ── Identity ── */}
       <div style={{ marginTop: 10 }}>
-        <h1 style={{ margin: 0, fontSize: 'clamp(20px, 5vw, 26px)', lineHeight: 1.15, fontWeight: 900, color: C.text, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', overflowWrap: 'anywhere', minWidth: 0 }}>
+        <h1 className="fg-name" style={{ margin: 0, fontSize: 'clamp(20px, 5vw, 26px)', lineHeight: 1.15, fontWeight: 900, color: C.text, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', overflowWrap: 'anywhere', minWidth: 0 }}>
           {formatDisplayName(user.name || user.username)}
           {isVerified && <BadgeCheck size={26} color="#3B5BFF" aria-label="Verified" />}
         </h1>
-        <div style={{ fontSize: 14.5, color: C.textMuted, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>@{user.username}</div>
+        <div className="fg-username" style={{ fontSize: 14.5, color: C.textMuted, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>@{user.username}</div>
         {user.account_type && (
           <div style={{ marginTop: 8 }}>
             <span style={{ ...chip, color: '#8B3DFF', fontWeight: 800, padding: '4px 12px' }}>
@@ -681,13 +698,13 @@ export default function ProfileRedesign({
           </div>
         )}
         {(user.location || joined) && (
-          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginTop: 12, fontSize: 14.5, color: C.textSec }}>
+          <div className="fg-meta" style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginTop: 12, fontSize: 14.5, color: C.textSec }}>
             {user.location && <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><MapPin size={16} /> {user.location}</span>}
             {joined && <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><CalendarDays size={16} /> Joined {joined}</span>}
           </div>
         )}
         {user.bio && (
-          <p style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.45, color: C.text, whiteSpace: 'pre-line', maxWidth: 720, overflowWrap: 'anywhere' }}>{user.bio}</p>
+          <p className="fg-bio" style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.45, color: C.text, whiteSpace: 'pre-line', maxWidth: 720, overflowWrap: 'anywhere' }}>{user.bio}</p>
         )}
 
         {links.length > 0 && (
@@ -697,7 +714,7 @@ export default function ProfileRedesign({
                 bottom sheet madhe, user ne attach kelelya saglya. */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {links.slice(0, 2).map(l => (
-                <a key={l.platform} href={l.url} target="_blank" rel="noreferrer" style={chip}>
+                <a key={l.platform} className="fg-link-chip" href={l.url} target="_blank" rel="noreferrer" style={chip}>
                   <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
                 </a>
               ))}
@@ -733,11 +750,11 @@ export default function ProfileRedesign({
                 Edit Profile
               </button>
               <button type="button" aria-label="Settings" onClick={() => setSettingsOpen(true)}
-                style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                className="fg-icon-btn" style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Settings size={19} />
               </button>
               <button type="button" aria-label="Share profile" onClick={shareProfile}
-                style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                className="fg-icon-btn" style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {copied ? <Check size={19} color="#22C55E" /> : <Share2 size={19} />}
               </button>
             </>
@@ -762,7 +779,7 @@ export default function ProfileRedesign({
                 Message
               </button>
               <button type="button" aria-label="Share profile" onClick={shareProfile}
-                style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                className="fg-icon-btn" style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {copied ? <Check size={19} color="#22C55E" /> : <Share2 size={19} />}
               </button>
             </>
@@ -772,15 +789,17 @@ export default function ProfileRedesign({
 
       {isPrivateLocked ? (
         <div style={{ marginTop: 28 }}>
-          <PrivateProfileLock user={user} isDark={isDark} hasRequested={hasRequested}
-            onFollowToggle={onFollowToggle} followLoading={followLoading} C={C} />
+          <Suspense fallback={null}>
+            <PrivateProfileLock user={user} isDark={isDark} hasRequested={hasRequested}
+              onFollowToggle={onFollowToggle} followLoading={followLoading} C={C} />
+          </Suspense>
         </div>
       ) : (
         <>
           {/* ── Snipit Highlights ── */}
           <div style={{ marginTop: 14 }}>
-            <h2 style={{ margin: '0 0 2px', fontSize: 16, fontWeight: 900, color: C.text }}>Snipit Highlights</h2>
-            <ProfileSnippets username={user.username} isOwnProfile={isOwnProfile} />
+            <h2 className="fg-section-title" style={{ margin: '0 0 2px', fontSize: 16, fontWeight: 900, color: C.text }}>Snipit Highlights</h2>
+            <Suspense fallback={<div style={{ height: 96 }} aria-hidden="true" />}><ProfileSnippets username={user.username} isOwnProfile={isOwnProfile} /></Suspense>
           </div>
 
           {/* ── Tabs ── */}
@@ -803,7 +822,7 @@ export default function ProfileRedesign({
             })}
           </div>
 
-          <div style={{ paddingTop: 10 }}>
+          <div className="fg-tab-content" style={{ paddingTop: 10 }}>
             {activeTab === 'Posts' && (
               feedPosts.length ? (
                 <>
@@ -1049,8 +1068,12 @@ export default function ProfileRedesign({
           </div>
         </>
       )}
-      <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)}
-        user={user} postsCount={feedPosts.length} isVerified={isVerified} navigate={navigate} />
+      {settingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)}
+            user={user} postsCount={feedPosts.length} isVerified={isVerified} navigate={navigate} />
+        </Suspense>
+      )}
       {cw && (
         <ContentWindow cw={cw} user={user} isOwnProfile={isOwnProfile} C={C} isDark={isDark}
           onClose={() => setCw(null)} navigate={navigate} />
