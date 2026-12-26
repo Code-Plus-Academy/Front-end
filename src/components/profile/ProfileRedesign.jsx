@@ -600,8 +600,8 @@ export default function ProfileRedesign({
         .fg-avatar{width:128px;height:128px;margin-top:-56px;flex:0 0 auto}
         .fg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;flex:1;min-width:0}
         .fg-stat{border-radius:16px;padding:10px 8px;text-align:center;min-width:0;overflow:hidden}
-        .fg-actions{display:flex;gap:10px;min-width:0}
-        .fg-actions .fg-main{flex:1;min-width:0}
+        .fg-actions{display:flex;gap:10px;min-width:0;justify-content:flex-end}
+        .fg-actions .fg-main{flex:0 1 auto;min-width:160px}
         .fg-tabs{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%;-webkit-overflow-scrolling:touch}
         .fg-tabs::-webkit-scrollbar{display:none}
         .fg-tab{flex:1 1 0;min-width:0}
@@ -610,7 +610,7 @@ export default function ProfileRedesign({
         .fg-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:12px}
         .fg-projects{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px;min-width:0}
         .fg-about{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-        @media(min-width:900px){.fg-about{grid-template-columns:repeat(2,minmax(0,1fr))}.fg-grid{gap:8px}}
+        @media(min-width:900px){.fg-about{grid-template-columns:repeat(2,minmax(0,1fr))}.fg-grid{gap:6px}}
         @media(max-width:640px){
           .fg-profile{padding:0 12px calc(124px + env(safe-area-inset-bottom))}
           .fg-head{gap:10px}.fg-avatar{width:84px;height:84px;margin-top:-36px}
@@ -667,12 +667,12 @@ export default function ProfileRedesign({
       </div>
 
       {/* ── Identity ── */}
-      <div style={{ marginTop: 18 }}>
-        <h1 style={{ margin: 0, fontSize: 'clamp(24px, 7vw, 30px)', fontWeight: 900, color: C.text, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', overflowWrap: 'anywhere', minWidth: 0 }}>
+      <div style={{ marginTop: 10 }}>
+        <h1 style={{ margin: 0, fontSize: 'clamp(20px, 5vw, 26px)', lineHeight: 1.15, fontWeight: 900, color: C.text, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', overflowWrap: 'anywhere', minWidth: 0 }}>
           {formatDisplayName(user.name || user.username)}
           {isVerified && <BadgeCheck size={26} color="#3B5BFF" aria-label="Verified" />}
         </h1>
-        <div style={{ fontSize: 16, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>@{user.username}</div>
+        <div style={{ fontSize: 14.5, color: C.textMuted, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>@{user.username}</div>
         {user.account_type && (
           <div style={{ marginTop: 8 }}>
             <span style={{ ...chip, color: '#8B3DFF', fontWeight: 800, padding: '4px 12px' }}>
@@ -687,11 +687,11 @@ export default function ProfileRedesign({
           </div>
         )}
         {user.bio && (
-          <p style={{ margin: '12px 0 0', fontSize: 15.5, lineHeight: 1.55, color: C.text, whiteSpace: 'pre-line', maxWidth: 720, overflowWrap: 'anywhere' }}>{user.bio}</p>
+          <p style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.45, color: C.text, whiteSpace: 'pre-line', maxWidth: 720, overflowWrap: 'anywhere' }}>{user.bio}</p>
         )}
 
         {links.length > 0 && (
-          <div style={{ marginTop: 14, maxWidth: 480 }}>
+          <div style={{ marginTop: 10, maxWidth: 480 }}>
             {/* Fakt 2 links aadhi — khup links mule space jau naye
                 (founder 2026-12-24). Bakichya saglya links More
                 bottom sheet madhe, user ne attach kelelya saglya. */}
@@ -713,7 +713,7 @@ export default function ProfileRedesign({
         )}
 
         {userSkills.length > 0 && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
             {userSkills.map((s, i) => (
               <span key={s.name + i} style={{
                 padding: '7px 16px', borderRadius: 999, fontSize: 13.5, fontWeight: 700, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -725,7 +725,7 @@ export default function ProfileRedesign({
         )}
 
         {/* ── Actions ── */}
-        <div className="fg-actions" style={{ marginTop: 16, maxWidth: 480 }}>
+        <div className="fg-actions" style={{ marginTop: 12 }}>
           {isOwnProfile ? (
             <>
               <button type="button" className="fg-main" onClick={() => navigate('/profile/edit')}
@@ -778,13 +778,13 @@ export default function ProfileRedesign({
       ) : (
         <>
           {/* ── Snipit Highlights ── */}
-          <div style={{ marginTop: 30 }}>
-            <h2 style={{ margin: '0 0 4px', fontSize: 19, fontWeight: 900, color: C.text }}>Snipit Highlights</h2>
+          <div style={{ marginTop: 14 }}>
+            <h2 style={{ margin: '0 0 2px', fontSize: 16, fontWeight: 900, color: C.text }}>Snipit Highlights</h2>
             <ProfileSnippets username={user.username} isOwnProfile={isOwnProfile} />
           </div>
 
           {/* ── Tabs ── */}
-          <div className="fg-tabs" role="tablist" style={{ borderBottom: `1px solid ${C.border}`, marginTop: 8 }}>
+          <div className="fg-tabs" role="tablist" style={{ borderBottom: `1px solid ${C.border}`, marginTop: 4 }}>
             {TABS.map(({ key, label, icon: Icon }) => {
               const active = activeTab === key;
               return (
@@ -792,7 +792,7 @@ export default function ProfileRedesign({
                   onClick={() => setActiveTab(key)}
                   style={{
                     background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-                    padding: '12px 4px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
+                    padding: '8px 4px 7px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
                     color: active ? C.text : C.textMuted, fontSize: 12.5, fontWeight: active ? 900 : 600,
                     borderBottom: active ? '3px solid #8B3DFF' : '3px solid transparent', marginBottom: -1,
                   }}>
@@ -803,12 +803,12 @@ export default function ProfileRedesign({
             })}
           </div>
 
-          <div style={{ paddingTop: 18 }}>
+          <div style={{ paddingTop: 10 }}>
             {activeTab === 'Posts' && (
               feedPosts.length ? (
                 <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-                    <h2 style={{ margin: 0, fontSize: 19, fontWeight: 900, color: C.text }}>Posts</h2>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
+                    <h2 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: C.text }}>Posts</h2>
                     {viewAllBtn('posts', feedPosts.length, 9, feedPosts)}
                   </div>
                   <div className="fg-grid">
