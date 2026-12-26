@@ -335,7 +335,7 @@ export default function Navbar({ notifCount = 0 }) {
             ) : (
               <>
                 {isNetworkPage && (
-                  <img className="fg-network-wordmark" src="/network-complete-rounded.svg" alt="Network" width={120} height={40} style={{ height: 40, width: 'auto' }} />
+                  <img className="fg-network-wordmark" src="/network-complete-rounded.svg" alt="Network" width={144} height={48} style={{ height: 48, width: 'auto' }} />
                 )}
                 <span className={isNetworkPage ? 'fg-brand-on-network' : undefined} style={{ display: 'flex', alignItems: 'center' }}>
                   <FocusGramBrand size={46} showSubtitle={false} />
@@ -636,8 +636,8 @@ export default function Navbar({ notifCount = 0 }) {
             </div>
           )}
 
-          {/* Mobile Search Icon */}
-          {(
+          {/* Mobile Search Icon — Network वर नाही: तिथे खालचा chat search icon friends search साठी आहे (duplicate नको) */}
+          {!isNetworkPage && (
             <Link to="/search" className="nav-show-mobile fg-header-search" aria-label="Search" style={{ display: 'none', position: 'relative' }}>
               <button className="hub-icon-action">
                 <span className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 0, 'wght' 400" }}>search</span>
