@@ -906,6 +906,14 @@ export default function PostDetail({ overrideId } = {}) {
     null;
 
   const carouselFiles = normalizedFiles;
+  // Post media (video/image) is shown in the player/carousel above, not as a
+  // downloadable attachment. Only non-media files (pdf, zip, docs...) belong here.
+  const downloadableFiles = (Array.isArray(post.files) ? post.files : []).filter((file) => {
+    const type = String(file?.media_type || file?.file_type || file?.mime_type || '').toLowerCase();
+    if (type.startsWith('video') || type.startsWith('image')) return false;
+    const name = String(file?.file_name || file?.storage_url || file?.url || '').toLowerCase().split('?')[0];
+    return !/\.(mp4|mov|webm|m4v|m3u8|jpg|jpeg|png|gif|webp|avif)$/.test(name);
+  });
   const singleImageSrc = !isVideoPost && !isMultiMedia
     ? (normalizedFiles[0]?.storage_url || post.thumbnail_url || null)
     : null;
@@ -1229,7 +1237,7 @@ export default function PostDetail({ overrideId } = {}) {
           {post.github_repo_url && <GitHubRepoCard url={post.github_repo_url} />}
 
           {/* Downloadable File Attachments */}
-          {post.files && post.files.length > 0 && (
+          {downloadableFiles.length > 0 && (
             <div style={{
               background: 'var(--card, #1e293b)',
               border: `1px solid ${T.border}`,
@@ -1245,11 +1253,11 @@ export default function PostDetail({ overrideId } = {}) {
                 borderBottom: `1px solid ${T.border}`,
               }}>
                 <span style={{ fontFamily: F.label, fontSize: 10, color: T.textMuted, textTransform: 'uppercase', letterSpacing: 1.5 }}>
-                  Attachments ({post.files.length})
+                  Attachments ({downloadableFiles.length})
                 </span>
                 <Terminal size={14} color={T.accent} />
               </div>
-              {post.files.map((file, i) => (
+              {downloadableFiles.map((file, i) => (
                 <div
                   key={file.id || i}
                   style={{
@@ -1257,7 +1265,7 @@ export default function PostDetail({ overrideId } = {}) {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '12px 16px',
-                    borderBottom: i < post.files.length - 1 ? `1px solid ${T.border}` : 'none',
+                    borderBottom: i < downloadableFiles.length - 1 ? `1px solid ${T.border}` : 'none',
                   }}
                 >
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 0 }}>
