@@ -27,6 +27,8 @@ export default function Login() {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resendBusy, setResendBusy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [showMfaModal, setShowMfaModal] = useState(false);
   const [mfaFactorId, setMfaFactorId] = useState(null);
@@ -161,6 +163,12 @@ export default function Login() {
       await completeLoginNavigation();
     } catch (err) {
       const status = err.response?.status || 500;
+      if (err.response?.data?.error === 'EMAIL_NOT_VERIFIED' || err.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
+        setNeedsVerification(true);
+        setError('Your email is not verified yet. Resend the code, enter the OTP, then finish registration.');
+        setLoading(false);
+        return;
+      }
       trackEvent(GA_EVENTS.LOGIN_FAILURE, {
         method: 'password',
         status_code: status,
@@ -182,6 +190,19 @@ export default function Login() {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!formData.email || resendBusy) return;
+    setResendBusy(true);
+    try {
+      await api.post('/auth/resend-verification', { email: formData.email.trim() });
+      setError('A new 6-digit verification code has been sent to your email. Go to registration to enter it and finish signing up.');
+    } catch {
+      setError('Failed to resend the code. Please try again.');
+    } finally {
+      setResendBusy(false);
     }
   };
 
@@ -371,7 +392,21 @@ export default function Login() {
 
         {/* Error */}
         {(error || oauthError) && (
+          <>
           <div className="auth-error" role="alert" aria-live="assertive">{error || oauthError}</div>
+          {needsVerification && (
+            <div role="group" aria-label="Verify your email" style={{ marginTop: '10px' }}>
+              <strong>Verify your email to continue</strong>
+              <p>We sent a 6-digit code to your email. Resend it if needed, then finish registration — your account is saved, you are not logged out.</p>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button type="button" onClick={handleResendVerification} disabled={resendBusy}>
+                {resendBusy ? 'Sending…' : 'Resend verification code'}
+              </button>
+              <Link to="/register">Finish registration</Link>
+              </div>
+            </div>
+          )}
+          </>
         )}
 
         {/* Submit */}
