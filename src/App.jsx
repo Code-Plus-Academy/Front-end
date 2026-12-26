@@ -108,7 +108,7 @@ function AppLayout({ children, hideNav = false, noPadding = false, profileLayout
       {/* Layouts that manage their own spacing pass noPadding=true */}
       <main style={{
         flex: 1,
-        marginLeft: hideNav ? 0 : 264,
+        marginLeft: hideNav ? 0 : 232,
         marginTop: hideNav ? 0 : 64,
         transition: 'margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
         display: 'flex',
@@ -127,8 +127,8 @@ function AppLayout({ children, hideNav = false, noPadding = false, profileLayout
         {showFooter && <Footer />}
       </main>
       <style>{`
-        @media(max-width: 1311px) {
-          main { margin-left: ${hideNav ? 0 : 96}px !important; }
+        @media(max-width: 1199px) {
+          main { margin-left: ${hideNav ? 0 : 92}px !important; }
         }
         @media(max-width: 768px) {
           main { margin-left: 0 !important; }
