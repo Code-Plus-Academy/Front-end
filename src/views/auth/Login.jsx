@@ -395,11 +395,15 @@ export default function Login() {
           <>
           <div className="auth-error" role="alert" aria-live="assertive">{error || oauthError}</div>
           {needsVerification && (
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '10px' }}>
+            <div role="group" aria-label="Verify your email" style={{ marginTop: '10px' }}>
+              <strong>Verify your email to continue</strong>
+              <p>We sent a 6-digit code to your email. Resend it if needed, then finish registration — your account is saved, you are not logged out.</p>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
               <button type="button" onClick={handleResendVerification} disabled={resendBusy}>
                 {resendBusy ? 'Sending…' : 'Resend verification code'}
               </button>
               <Link to="/register">Finish registration</Link>
+              </div>
             </div>
           )}
           </>
