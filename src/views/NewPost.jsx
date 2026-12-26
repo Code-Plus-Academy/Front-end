@@ -33,7 +33,7 @@ function useMediaQuery(query) {
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const MAX_FILES = 5;
+const MAX_FILES = 30;
 const MAX_CAPTION_LENGTH = 2200;
 
 const CATEGORIES = [
