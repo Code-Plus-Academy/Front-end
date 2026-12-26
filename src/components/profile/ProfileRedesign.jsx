@@ -7,7 +7,7 @@ import {
   MapPin, CalendarDays, BadgeCheck, Settings, Share2, Check, Play,
   Eye, Heart, FileText, Newspaper, ShieldCheck, ChevronRight, FolderOpen,
   Star, GitFork, ExternalLink, Briefcase, Search, SlidersHorizontal,
-  ArrowLeft, X, Download, Bookmark,
+  ArrowLeft, X, Download, Bookmark, Github, Link2, Code2, Sparkles, Plus,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
@@ -515,6 +515,56 @@ export default function ProfileRedesign({
   const articles = userPosts.filter(p => p.type === 'article' || p.type === 'tutorial');
   const projectPosts = userPosts.filter(p => p.type === 'project');
 
+  // Own-profile GitHub showcase (founder 2026-12-26): connect GitHub,
+  // add public repositories normally, they appear below as public
+  // projects for everyone. Backend: /api/github/showcase/* (flag ON).
+  const [ghConn, setGhConn] = useState(null); // null=loading
+  const [ghRepos, setGhRepos] = useState([]);
+  const [ghBusy, setGhBusy] = useState('');
+  const [ghMsg, setGhMsg] = useState('');
+  const [addedProjects, setAddedProjects] = useState([]);
+  const allProjects = [...addedProjects, ...projects.filter(pr => !addedProjects.some(a => a.repo_full_name === pr.repo_full_name))];
+  useEffect(() => {
+    if (!isOwnProfile || activeTab !== 'Projects') return;
+    let alive = true;
+    (async () => {
+      try {
+        // GitHub App install callback lands back here with installation_id.
+        const params = new URLSearchParams(window.location.search);
+        const instId = params.get('installation_id');
+        if (instId) {
+          await api.post('/github/showcase/connection', { installation_id: Number(instId) }).catch(() => {});
+          params.delete('installation_id'); params.delete('setup_action');
+          window.history.replaceState({}, '', `${window.location.pathname}?${params}`);
+        }
+        const res = await api.get('/github/showcase/connection');
+        if (!alive) return;
+        setGhConn(res.data || { connected: false });
+        if (res.data?.connected) {
+          const r = await api.get('/github/showcase/repos');
+          if (alive) setGhRepos(r.data?.repos || []);
+        }
+      } catch { if (alive) setGhConn({ connected: false, unavailable: true }); }
+    })();
+    return () => { alive = false; };
+  }, [isOwnProfile, activeTab]);
+  const addRepo = async (repo) => {
+    setGhBusy(repo.full_name); setGhMsg('');
+    try {
+      const res = await api.post('/github/showcase/projects', {
+        repo_full_name: repo.full_name, title: repo.name,
+        description: repo.description || undefined,
+        homepage_url: repo.homepage || undefined,
+      });
+      if (res.data?.project) setAddedProjects(prev => [res.data.project, ...prev]);
+      setGhMsg(`${repo.name} added — it is now a public project on your profile.`);
+    } catch (e) {
+      setGhMsg(e?.response?.data?.error === 'REPOSITORY_ALREADY_ADDED'
+        ? 'That repository is already on your profile.'
+        : 'Could not add that repository. Try again.');
+    } finally { setGhBusy(''); }
+  };
+
   const card = {
     background: C.surface, border: `1px solid ${C.border}`,
     borderRadius: 20, boxSizing: 'border-box',
@@ -895,12 +945,76 @@ export default function ProfileRedesign({
               </>
             )}
 
-            {activeTab === 'Projects' && (
-              projects.length ? (
+            {activeTab === 'Projects' && (<>
+              {isOwnProfile && ghConn && !ghConn.connected && (
+                <div style={{ ...card, padding: '22px 20px', marginBottom: 16, textAlign: 'center' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: 1, padding: '5px 12px', borderRadius: 999, background: '#EDE9FE', color: '#7C3AED' }}>● GITHUB</span>
+                    <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: 1, padding: '5px 12px', borderRadius: 999, background: '#EDE9FE', color: '#7C3AED' }}>NOT LINKED</span>
+                  </div>
+                  <div style={{ width: 92, height: 92, margin: '18px auto 6px', borderRadius: '50%', border: '2px solid #DDD6FE', background: '#F5F3FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Github size={46} color={C.text} />
+                  </div>
+                  <h3 style={{ margin: '10px 0 8px', fontSize: 24, fontWeight: 900, color: C.text }}>Connect Your GitHub Account</h3>
+                  <p style={{ margin: '0 auto', maxWidth: 460, fontSize: 14.5, lineHeight: 1.55, color: C.textSec }}>
+                    Bring your repositories to FocusGram. Import projects, preview documentation, and build a portfolio that shows the work behind your ideas.
+                  </p>
+                  {ghConn.app_slug ? (
+                    <a href={`https://github.com/apps/${ghConn.app_slug}/installations/new`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 18, padding: '14px 28px', borderRadius: 999, background: '#7C3AED', color: '#fff', fontWeight: 800, fontSize: 15, textDecoration: 'none' }}>
+                      <Link2 size={18} /> Connect GitHub App
+                    </a>
+                  ) : (
+                    <p style={{ marginTop: 16, fontSize: 13.5, color: C.textMuted }}>GitHub connection is not configured yet — public projects below still show for everyone.</p>
+                  )}
+                  <div style={{ textAlign: 'left', marginTop: 22 }}>
+                    <div style={{ fontWeight: 900, fontSize: 17, color: C.text, marginBottom: 10 }}>What you’ll get</div>
+                    {[
+                      [Code2, 'Import Repositories', 'Choose projects from your authorized GitHub account.'],
+                      [FileText, 'Preview READMEs', 'Let visitors explore your project documentation.'],
+                      [Sparkles, 'Showcase Your Work', 'Present project details, tools, and repository activity.'],
+                    ].map(([Icon, t, d]) => (
+                      <div key={t} style={{ display: 'flex', gap: 14, padding: '12px 0', borderTop: `1px solid ${C.border}` }}>
+                        <span style={{ width: 44, height: 44, flex: '0 0 auto', borderRadius: 14, background: '#EDE9FE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} color="#7C3AED" /></span>
+                        <span><span style={{ display: 'block', fontWeight: 800, fontSize: 15, color: C.text }}>{t}</span>
+                        <span style={{ display: 'block', fontSize: 13.5, color: C.textSec, marginTop: 2 }}>{d}</span></span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {isOwnProfile && ghConn?.connected && (
+                <div style={{ ...card, padding: 20, marginBottom: 16 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <h3 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: C.text }}>Add a public project</h3>
+                    <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: 1, padding: '5px 12px', borderRadius: 999, background: '#DCFCE7', color: '#15803D' }}>LINKED{ghConn.github_login ? ` · @${ghConn.github_login}` : ''}</span>
+                  </div>
+                  <p style={{ fontSize: 13.5, color: C.textSec, margin: '8px 0 0' }}>Pick a public repository — it appears below and on your public profile for everyone.</p>
+                  {ghMsg && <p style={{ fontSize: 13.5, fontWeight: 700, color: '#7C3AED', margin: '10px 0 0' }}>{ghMsg}</p>}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
+                    {ghRepos.filter(r => !r.private).map(r => {
+                      const already = allProjects.some(pr => pr.repo_full_name === r.full_name);
+                      return (
+                        <div key={r.id} style={{ display: 'flex', gap: 12, alignItems: 'center', minWidth: 0, padding: '12px 14px', border: `1px solid ${C.border}`, borderRadius: 16 }}>
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <span style={{ display: 'block', fontWeight: 800, fontSize: 14.5, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.full_name}</span>
+                            {r.description && <span style={{ display: 'block', fontSize: 13, color: C.textSec, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.description}</span>}
+                          </span>
+                          <button type="button" disabled={already || ghBusy === r.full_name} onClick={() => addRepo(r)}
+                            style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 16px', borderRadius: 999, border: 'none', cursor: already ? 'default' : 'pointer', fontFamily: 'inherit', fontWeight: 800, fontSize: 13.5, background: already ? '#E5E7EB' : '#7C3AED', color: already ? '#6B7280' : '#fff' }}>
+                            {already ? <><Check size={15} /> Added</> : ghBusy === r.full_name ? 'Adding…' : <><Plus size={15} /> Add</>}
+                          </button>
+                        </div>
+                      );
+                    })}
+                    {!ghRepos.some(r => !r.private) && <p style={{ fontSize: 13.5, color: C.textMuted, margin: 0 }}>No public repositories found on the linked GitHub account.</p>}
+                  </div>
+                </div>
+              )}
+              {allProjects.length ? (
                 <>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>{viewAllBtn('projects', projects.length, 4)}</div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>{viewAllBtn('projects', allProjects.length, 4)}</div>
                 <div className="fg-projects">
-                  {visible('projects', projects, 4).map(pr => (
+                  {visible('projects', allProjects, 4).map(pr => (
                     <div key={pr.short_id || pr.repo_full_name} style={{ ...card, overflow: 'hidden', minWidth: 0, maxWidth: '100%' }}>
                       {pr.cover_image_url && (
                         <img src={pr.cover_image_url} alt={pr.title || pr.repo_full_name} loading="lazy"
@@ -943,8 +1057,8 @@ export default function ProfileRedesign({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {visible('projects', projectPosts, 4).map(p => listRow(p, 'deep'))}
                 </div>
-              ) : empty('No public projects yet', 'Projects this creator chooses to share publicly will appear here.')
-            )}
+              ) : empty('No public projects yet', isOwnProfile ? 'Connect GitHub above and add a public repository — it will appear here for everyone.' : 'Projects this creator chooses to share publicly will appear here.')}
+            </>)}
 
             {activeTab === 'Education' && (
               <>
