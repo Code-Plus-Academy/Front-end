@@ -23,15 +23,21 @@ const TABS = [
 
 export default function MobileBottomNav() {
   const [mounted, setMounted] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
   const { chromeVisible } = useImmersiveChrome();
   const { unreadMessages } = useNotifications();
+  const avatarUrl = user?.avatar_url || user?.avatarUrl || user?.profile_picture || user?.profilePicture || null;
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [avatarUrl]);
 
   if (!mounted || !user) return null;
 
@@ -106,6 +112,8 @@ export default function MobileBottomNav() {
              return (
                <button
                  key={item.key}
+                 aria-label={item.label}
+                 aria-current={active ? 'page' : undefined}
                  onClick={() => navigate(route)}
                  style={{
                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
@@ -114,11 +122,27 @@ export default function MobileBottomNav() {
                    position: 'relative'
                  }}
                >
-                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                   <span className="material-symbols-rounded"
-                     style={{ fontSize: 24, fontVariationSettings: `'FILL' ${active ? 1 : 0}, 'wght' 400` }}>
-                     {item.icon}
-                   </span>
+                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', height: 26 }}>
+                   {item.key === 'profile' && avatarUrl && !avatarFailed ? (
+                     <img
+                       key={avatarUrl}
+                       src={avatarUrl}
+                       alt=""
+                       width={26}
+                       height={26}
+                       onError={() => setAvatarFailed(true)}
+                       style={{
+                         width: 26, height: 26, borderRadius: '50%', objectFit: 'cover', display: 'block',
+                         border: active ? `2px solid ${T.secondary}` : '2px solid var(--border)',
+                         boxSizing: 'border-box',
+                       }}
+                     />
+                   ) : (
+                     <span className="material-symbols-rounded"
+                       style={{ fontSize: 24, fontVariationSettings: `'FILL' ${active ? 1 : 0}, 'wght' 400` }}>
+                       {item.icon}
+                     </span>
+                   )}
                    {showBadge && (
                      <span className="badge-pop" style={{
                        position: 'absolute', top: -3, right: -4, minWidth: 14, height: 14,
