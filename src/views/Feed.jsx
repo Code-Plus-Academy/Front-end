@@ -152,10 +152,10 @@ function SuggestedUserRow({ builder, currentUser, followPending, onToggleFollow 
             disabled={isPending}
             style={{
               border: isFollowing ? '1px solid var(--border, rgba(255, 255, 255, 0.2))' : 'none',
-              background: isFollowing ? 'var(--s2, rgba(255, 255, 255, 0.06))' : 'transparent',
-              color: isFollowing ? 'var(--text, #dee3ea)' : '#3B82F6',
-              borderRadius: isFollowing ? 8 : 0,
-              padding: isFollowing ? '5px 12px' : '4px 6px',
+              background: isFollowing ? 'var(--s2, rgba(255, 255, 255, 0.06))' : 'linear-gradient(90deg, #22C3EE 0%, #3B5BFF 35%, #8B3DFF 70%, #FF3DA6 100%)',
+              color: isFollowing ? 'var(--text, #dee3ea)' : '#fff',
+              borderRadius: 999,
+              padding: '6px 16px',
               fontSize: isFollowing ? 12 : 12.5,
               fontWeight: 700,
               cursor: isPending ? 'not-allowed' : 'pointer',
@@ -197,13 +197,13 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
   return (
     <div
       style={{
-        minWidth: 156,
-        width: 156,
-        minHeight: 196,
+        minWidth: 196,
+        width: 196,
+        minHeight: 252,
         background: 'var(--surface, #151c24)',
         border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
-        borderRadius: 16,
-        padding: '16px 12px 14px',
+        borderRadius: 24,
+        padding: '20px 16px 16px',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -223,18 +223,22 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
           width: '100%',
         }}
       >
-        <div style={{ position: 'relative', marginBottom: 10 }}>
+        <div style={{
+          position: 'relative', marginBottom: 12, padding: 3, borderRadius: '50%',
+          background: 'linear-gradient(135deg, #22C3EE 0%, #3B5BFF 35%, #8B3DFF 70%, #FF3DA6 100%)',
+          boxShadow: '0 8px 20px rgba(139, 61, 255, 0.22)',
+        }}>
           <img
             src={builder.avatar_url || '/default-profile.svg'}
             alt={builder.username}
-            width={56}
-            height={56}
+            width={88}
+            height={88}
             style={{
-              borderRadius: 16,
+              display: 'block',
+              borderRadius: '50%',
               objectFit: 'cover',
-              border: '2px solid var(--border, rgba(255, 255, 255, 0.1))',
+              border: '2px solid var(--surface, #fff)',
               background: 'var(--s3, #1e293b)',
-              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',
             }}
             onError={(e) => {
               e.currentTarget.onerror = null;
@@ -248,9 +252,9 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
             style={{
               margin: 0,
               color: 'var(--text, #f8fafc)',
-              fontWeight: 700,
-              fontSize: 13,
-              maxWidth: 110,
+              fontWeight: 800,
+              fontSize: 15,
+              maxWidth: 140,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -263,9 +267,9 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
 
         <p
           style={{
-            margin: '2px 0 10px',
+            margin: '3px 0 6px',
             color: 'var(--dim, #8e8e8e)',
-            fontSize: 11,
+            fontSize: 12.5,
             fontFamily: 'var(--font-mono, monospace)',
             maxWidth: '100%',
             whiteSpace: 'nowrap',
@@ -275,6 +279,36 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
         >
           @{builder.username}
         </p>
+
+        {builder.bio ? (
+          <p
+            style={{
+              margin: '0 0 12px',
+              color: 'var(--sub, #64748b)',
+              fontSize: 12,
+              lineHeight: 1.45,
+              maxWidth: '100%',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {builder.bio}
+          </p>
+        ) : (
+          <p
+            style={{
+              margin: '0 0 12px',
+              color: 'var(--sub, #64748b)',
+              fontSize: 12,
+              lineHeight: 1.45,
+            }}
+          >
+            Suggested for you
+          </p>
+        )}
       </Link>
 
       <div style={{ marginTop: 'auto', width: '100%' }}>
@@ -289,12 +323,13 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
             disabled={isPending}
             style={{
               width: '100%',
-              padding: '6px 0',
-              borderRadius: 8,
+              padding: '10px 0',
+              borderRadius: 999,
               border: isFollowing ? '1px solid var(--border, rgba(255, 255, 255, 0.2))' : 'none',
-              background: isFollowing ? 'var(--s2, rgba(255, 255, 255, 0.06))' : 'var(--primary, #3B7CFF)',
+              background: isFollowing ? 'var(--s2, rgba(255, 255, 255, 0.06))' : 'linear-gradient(90deg, #22C3EE 0%, #3B5BFF 35%, #8B3DFF 70%, #FF3DA6 100%)',
+              boxShadow: isFollowing ? 'none' : '0 6px 16px rgba(139, 61, 255, 0.28)',
               color: isFollowing ? 'var(--text, #dee3ea)' : '#fff',
-              fontSize: 12,
+              fontSize: 13.5,
               fontWeight: 700,
               cursor: isPending ? 'not-allowed' : 'pointer',
               opacity: isPending ? 0.6 : 1,
@@ -309,12 +344,12 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
               <Loader2 size={12} className="animate-spin" />
             ) : isFollowing ? (
               <>
-                <Check size={13} />
+                <Check size={15} />
                 <span>Following</span>
               </>
             ) : (
               <>
-                <UserPlus size={13} />
+                <UserPlus size={15} />
                 <span>Follow</span>
               </>
             )}
@@ -341,16 +376,16 @@ function HorizontalRisingBuildersRail({ builders, loading, currentUser, followPe
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Sparkles size={15} style={{ color: 'var(--color-brand-teal, var(--primary, #3B7CFF))' }} />
-          <h2 style={{ margin: 0, color: 'var(--text, #f8fafc)', fontSize: 13.5, fontWeight: 800 }}>
-            Rising Builders
+          <Sparkles size={17} style={{ color: '#8B3DFF' }} />
+          <h2 style={{ margin: 0, color: 'var(--text, #f8fafc)', fontSize: 16, fontWeight: 800 }}>
+            Suggested for you
           </h2>
           <span style={{
-            fontSize: 9, fontFamily: 'var(--font-mono, monospace)', color: 'var(--primary, #3B7CFF)',
-            background: 'var(--blue-dim, rgba(59, 124, 255, 0.1))', border: '1px solid var(--border, rgba(255,255,255,0.1))',
-            padding: '1px 5px', borderRadius: 4, fontWeight: 700,
+            fontSize: 9, fontFamily: 'var(--font-mono, monospace)', color: '#fff',
+            background: 'linear-gradient(90deg, #22C3EE 0%, #3B5BFF 35%, #8B3DFF 70%, #FF3DA6 100%)', border: 'none',
+            padding: '3px 8px', borderRadius: 999, fontWeight: 800, letterSpacing: 0.4,
           }}>
-            SUGGESTED
+            FOCUSGRAM
           </span>
         </div>
 
@@ -381,10 +416,10 @@ function HorizontalRisingBuildersRail({ builders, loading, currentUser, followPe
             <div
               key={i}
               style={{
-                minWidth: 156,
-                width: 156,
-                height: 196,
-                borderRadius: 16,
+                minWidth: 196,
+                width: 196,
+                height: 252,
+                borderRadius: 24,
                 background: 'var(--s2, rgba(255, 255, 255, 0.04))',
                 border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
                 opacity: 0.6,
