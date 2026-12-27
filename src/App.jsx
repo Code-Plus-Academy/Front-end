@@ -99,6 +99,9 @@ function AppLayout({ children, hideNav = false, noPadding = false, profileLayout
     return privatePatterns.some(pattern => pattern.test(pathname));
   };
   const showFooter = showFooterProp !== undefined ? showFooterProp : !isPrivate(location.pathname);
+  // Discovery grids (Explore/Videos/Shorts) fill wide/zoomed-out viewports;
+  // other pages keep the 1400px reading column.
+  const isWideGridRoute = /^\/(explore|videos|shorts)(\/.*)?$/i.test(location.pathname);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)' }}>
@@ -119,7 +122,7 @@ function AppLayout({ children, hideNav = false, noPadding = false, profileLayout
           ...(noPadding ? {} : (profileLayout ? { padding: 0 } : { padding: '16px 32px' })),
         }}>
           {noPadding ? children : (
-            <div style={{ maxWidth: 1400, margin: '0 auto', width: '100%' }}>
+            <div style={{ maxWidth: isWideGridRoute ? 'none' : 1400, margin: '0 auto', width: '100%' }}>
               {children}
             </div>
           )}
