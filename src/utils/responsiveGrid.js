@@ -16,13 +16,13 @@ export function columnsFor(width, kind = 'wide') {
     if (w < 2200) return 8;   // 1920+
     return 10;                // ultrawide
   }
-  // Founder 50% zoom comparison (2026-12-27): YouTube keeps 4 large
-  // columns even on very wide screens; 5-6 columns made Deep Bites
-  // cards tiny/dense. Cap wide cards at 4, thumbnail stays dominant.
-  if (w < 600) return 1;      // mobile: 1
+  if (w < 600) return 1;      // mobile: 1 (unchanged)
   if (w < 900) return 2;      // tablet
-  if (w < 1600) return 3;     // laptop / small desktop
-  return 4;                   // desktop, ultrawide, zoomed-out
+  if (w < 1280) return 3;     // small desktop / large tablet
+  if (w < 1440) return 3;     // ~1280
+  if (w < 1800) return 4;     // 1440-1600+
+  if (w < 2200) return 5;     // 1920+
+  return 6;                   // ultrawide
 }
 
 // Items to request per API call / page: full rows only, so the grid never
@@ -35,7 +35,7 @@ export function gridStyle(width, kind = 'wide') {
   return {
     display: 'grid',
     gridTemplateColumns: `repeat(${columnsFor(width, kind)}, minmax(0, 1fr))`,
-    columnGap: kind === 'short' ? 16 : 20,
-    rowGap: kind === 'short' ? 20 : 40,
+    columnGap: 16,
+    rowGap: kind === 'short' ? 20 : 32,
   };
 }
