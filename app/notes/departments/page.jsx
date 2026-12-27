@@ -1,7 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { fetchApi } from '../../../src/utils/notesApi';
-import { queryTable } from '../../../src/lib/supabaseContent';
+import { queryTable, countTable } from '../../../src/lib/supabaseContent';
+import { NotesEmptyState, NotesDualPath } from '../../../src/components/notes/NotesSections';
 
 export const metadata = {
   title: 'Departments & Fields Directory | Notes Arena',
@@ -19,20 +20,15 @@ async function getFields() {
   try {
     const fields = await queryTable('notes_fields', '*', { order: 'name.asc' }).catch(() => []);
     if (fields && fields.length > 0) {
-      const allTopics = await queryTable('field_topics', 'id,field_id').catch(() => []);
-      const allNotes = await queryTable('notes', 'id,field_id').catch(() => []);
-
-      return fields.map(f => {
-        const topicsCount = allTopics.filter(t => t.field_id === f.id).length;
-        const notesCount = allNotes.filter(n => n.field_id === f.id).length;
-        return {
-          ...f,
-          stats: {
-            topics: topicsCount,
-            notes: notesCount,
-          }
-        };
-      });
+      // Exact per-field counts via Content-Range. Fetching every topic/note
+      // row and counting locally silently caps at PostgREST max-rows.
+      return Promise.all(fields.map(async (f) => {
+        const [topics, notes] = await Promise.all([
+          countTable('field_topics', { field_id: `eq.${f.id}` }).catch(() => null),
+          countTable('notes', { field_id: `eq.${f.id}` }).catch(() => null),
+        ]);
+        return { ...f, stats: { topics: topics ?? 0, notes: notes ?? 0 } };
+      }));
     }
   } catch (err) {
     console.error('Supabase getFields failed:', err);
@@ -80,7 +76,7 @@ export default async function DepartmentsPage() {
         .depts-card {
           background: var(--surface);
           border: 1px solid var(--border);
-          border-radius: var(--r-md);
+          border-radius: 20px;
           padding: 24px;
           height: 160px;
           display: flex;
@@ -101,20 +97,25 @@ export default async function DepartmentsPage() {
       `}</style>
 
       <header className="depts-header">
-        <h1 className="depts-title">Departments Directory</h1>
-        <p className="depts-subtitle">Browse academic study resources, notes, and previous year papers categorized by field and department.</p>
+        <p style={{fontSize:11,fontWeight:800,letterSpacing:"0.12em",textTransform:"uppercase",color:"var(--green,#0e9f6e)",margin:"0 0 8px"}}>Notes Arena departments</p>
+        <h1 className="depts-title">Browse by department</h1>
+        <p className="depts-subtitle">Pick a field, then a topic — material is organised department-first so you can reach the right notes and PYQs without knowing their exact titles.</p>
       </header>
 
+      {fields.length === 0 ? (
+        <NotesEmptyState title="No departments yet" body="Departments will appear here once fields are added to the library." href="/notes/upload" cta="Upload material" />
+      ) : (
       <div className="depts-grid">
-        {fields.map((f) => {
+        {fields.map((f, i) => {
           const stats = f.stats || { topics: 0, notes: 0 };
           return (
             <Link key={f.id} href={`/notes/departments/${f.slug}`} style={{ textDecoration: 'none' }}>
               <div className="depts-card">
                 <div>
+                  <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', color: 'var(--green,#0e9f6e)', marginBottom: 8 }}>{String(i + 1).padStart(2, '0')}</div>
                   <h3 className="card-dept-name">{f.name}</h3>
                   <div style={{ fontSize: 12, color: 'var(--sub)', marginTop: 6, fontWeight: 500 }}>
-                    {stats.topics} Core Topics • {stats.notes} Active Notes
+                    {stats.topics} topics • {stats.notes} material
                   </div>
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--sub)', fontWeight: 600, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -126,6 +127,8 @@ export default async function DepartmentsPage() {
           );
         })}
       </div>
+      )}
+      <div style={{ marginTop: 40 }}><NotesDualPath /></div>
     </>
   );
 }
