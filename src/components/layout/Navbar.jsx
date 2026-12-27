@@ -327,7 +327,8 @@ export default function Navbar({ notifCount = 0 }) {
             role="link"
             aria-label={isNetworkPage ? 'Network' : 'FocusGram home'}
             className="fg-header-logo"
-            style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minWidth: 0, flexShrink: 1 }}
+            /* flexShrink 0: logo kadhich compress/overlap hou naye (50% zoom var tutat hota) */
+            style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flexShrink: 0 }}
             onClick={() => navigate(isNetworkPage && isMobileViewport ? '/network' : isNotesPage ? '/notes' : (user ? '/feed' : '/'))}
           >
             {isNotesPage ? (
@@ -338,7 +339,7 @@ export default function Navbar({ notifCount = 0 }) {
                   <img className="fg-network-wordmark" src="/network-complete-rounded.svg" alt="Network" width={144} height={48} style={{ height: 48, width: 'auto' }} />
                 )}
                 <span className={isNetworkPage ? 'fg-brand-on-network' : undefined} style={{ display: 'flex', alignItems: 'center' }}>
-                  <FocusGramBrand size={46} showSubtitle={false} />
+                  <FocusGramBrand size={34} iconSize={40} wordmarkHeight={26} showSubtitle={false} />
                 </span>
               </>
             )}

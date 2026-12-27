@@ -141,154 +141,77 @@ export default function VideoCard({ video, horizontal = false }) {
     );
   }
 
-  // ── Redesigned Vertical Video Card (Matching User Spec) ───────────────────
+  // ── YouTube-pattern vertical card (founder comparison 2026-12-27) ──────
+  // Thumbnail dominant 16:9 on top, then avatar + title (2 lines),
+  // channel name, plays • time, and a light actions row below.
+  // No boxed border: metadata sits clean under the thumbnail.
   return (
-    <section 
-      className="bg-white dark:bg-slate-900 rounded-[18px] border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col w-full text-left"
-      data-purpose="feed-card-preview"
-    >
-      {/* Creator Profile Header */}
-      <div className="px-3.5 pt-3.5 pb-2.5 flex items-center justify-between gap-2">
-        <div 
-          className="flex items-center space-x-2.5 cursor-pointer group/creator"
-          onClick={(e) => {
-            e.stopPropagation();
-            if (creatorUsername) navigate(`/profile/${creatorUsername}`);
-          }}
-        >
-          <div className="relative shrink-0">
-            <div className="w-11 h-11 rounded-full bg-gradient-to-tr from-amber-500 via-indigo-600 to-purple-600 p-[2px]">
-              <div className="w-full h-full rounded-full bg-slate-900 flex items-center justify-center text-white text-xs font-bold overflow-hidden">
-                {creatorAvatar ? (
-                  <img 
-                    src={creatorAvatar} 
-                    alt={creatorName} 
-                    className="w-full h-full object-cover" 
-                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                  />
-                ) : (
-                  <img src="/default-profile.svg" alt={creatorName} className="w-full h-full object-cover" style={{ background: "#fff" }} />
-                )}
-              </div>
-            </div>
-            {isCreatorVerified && (
-              <span className="absolute -bottom-0.5 -right-0.5 bg-blue-500 text-white rounded-full p-0.5 text-[10px] leading-none flex items-center justify-center shadow-xs">
-                <Check className="w-2.5 h-2.5 stroke-[3]" />
-              </span>
-            )}
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center space-x-1">
-              <span className="text-[14.5px] font-bold text-slate-900 dark:text-white leading-tight group-hover/creator:text-indigo-600 dark:group-hover/creator:text-indigo-400 transition-colors truncate">
-                {creatorName}
-              </span>
-            </div>
-            {creatorUsername && <p className="text-xs text-slate-500 dark:text-slate-400 leading-tight truncate">@{creatorUsername}</p>}
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-1.5 shrink-0" onClick={e => e.stopPropagation()}>
-          <button 
-            onClick={handleToggleFollow}
-            className={`px-4 py-1.5 text-[13px] font-semibold rounded-full whitespace-nowrap transition cursor-pointer ${
-              isFollowing
-                ? 'bg-white dark:bg-transparent text-slate-500 border border-slate-200 dark:border-slate-700'
-                : 'bg-violet-600 hover:bg-violet-700 text-white border border-violet-600'
-            }`}
-          >
-            {isFollowing ? 'Following' : 'Follow'}
-          </button>
-          <ContentActionMenu
-            contentId={video.id}
-            contentType={video.content_type === 'short' || video.is_short ? 'short' : 'video'}
-            contentAuthorId={video.user_id || video.creator_id}
-            creatorUsername={video.creator_username}
-            contentUrl={typeof window !== 'undefined' ? `${window.location.origin}/videos/${video.id}` : undefined}
-            triggerSize={16}
-            sourceSurface="video_feed"
-          />
-        </div>
-      </div>
-
-      {/* 16:9 Video Canvas Container */}
-      <div 
-        className="relative mx-3.5 w-[calc(100%-28px)] aspect-video bg-slate-950 rounded-[14px] overflow-hidden flex items-center justify-center group cursor-pointer" 
+    <section className="flex flex-col w-full text-left bg-transparent" data-purpose="feed-card-preview">
+      <div
+        className="relative w-full aspect-video bg-slate-950 rounded-xl overflow-hidden group cursor-pointer"
         data-purpose="video-thumbnail-container"
         onClick={() => navigate(`/videos/${video.id}`)}
       >
-        {/* Real Thumbnail or Graphic Representation */}
         {video.thumbnail_url ? (
-          <img 
-            src={video.thumbnail_url} 
-            alt={rawTitle} 
-            className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
-          />
+          <img src={video.thumbnail_url} alt={rawTitle} loading="lazy"
+            className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500" />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex flex-col justify-between p-4">
-            {/* Background Diagram Graphics */}
-            <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#818cf8_1px,transparent_1px)] [background-size:12px_12px]" />
-            
-            {/* Graphic Diagram Mock in Thumbnail */}
-            <div className="relative z-10 text-center my-auto px-2">
-              <span className="text-[9px] font-mono tracking-widest text-indigo-300 uppercase block mb-0.5">
-                {video.category ? `${video.category} Architecture` : 'High-Level Scalable Systems'}
-              </span>
-              <p className="text-sm font-black text-white tracking-tight uppercase leading-snug drop-shadow-md line-clamp-2">
-                {rawTitle}
-              </p>
-              <p className="text-[9px] text-slate-300 line-clamp-1 max-w-[240px] mx-auto mt-0.5">
-                {topicsLine}
-              </p>
-            </div>
+          <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex items-center justify-center p-4">
+            <p className="text-base font-black text-white tracking-tight uppercase leading-snug text-center line-clamp-2">{rawTitle}</p>
           </div>
         )}
-
-        {/* Center play button (app) */}
-        <span className="absolute z-10 w-14 h-14 rounded-full bg-black/35 backdrop-blur-[2px] flex items-center justify-center pointer-events-none">
-          <span className="text-white text-lg ml-1">▶</span>
+        <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+          <span className="w-14 h-14 rounded-full bg-black/45 backdrop-blur-[2px] flex items-center justify-center text-white text-lg pl-1">▶</span>
         </span>
-        {/* Top Badges (Source Badge & Duration Pill) */}
-        <div className="absolute top-3 left-3 right-3 z-10 flex justify-between items-start pointer-events-none">
-          {/* Source Badge */}
-{sourceLabel && (
-          <span className="inline-flex items-center justify-center w-9 h-7 rounded-lg bg-red-600 text-white shadow-sm">
-            <span className="text-[11px] ml-0.5">▶</span>
-          </span>)}
-          {/* Content Format & Duration Pill */}
-          {duration && (
-            <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-md bg-black/75 backdrop-blur-md text-white text-[10px] font-semibold border border-white/10">
-              <Clock className="w-3 h-3 text-emerald-400" />
-              <span>{duration}</span>
-            </span>
-          )}
-        </div>
+        {sourceLabel && (
+          <span className="absolute top-2 left-2 inline-flex items-center justify-center w-9 h-7 rounded-lg bg-red-600 text-white shadow-sm text-[11px] pl-0.5">▶</span>
+        )}
+        {duration && (
+          <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/80 text-white text-[11px] font-semibold font-mono">{duration}</span>
+        )}
       </div>
 
-      {/* Video Card Body (app: title, plays • time, actions) */}
-      <div className="px-3.5 pt-3 pb-3.5">
-        <h2 onClick={() => navigate(`/videos/${video.id}`)}
-          className="text-base font-bold text-slate-900 dark:text-white leading-[1.28] tracking-tight line-clamp-2 cursor-pointer">
-          {rawTitle}
-        </h2>
-        <p suppressHydrationWarning className="text-[12.5px] text-slate-500 dark:text-slate-400 mt-1.5">
-          ▷ {fmtCount(video.views_count ?? video.views ?? 0)} plays{time ? ` • ${time}` : ''}
-        </p>
-        <div className="flex items-center gap-6 mt-3 text-[13px] text-slate-600 dark:text-slate-300">
-          <span className="flex items-center gap-1.5">👏 {fmtCount(video.clap_count ?? video.likes_count ?? 0)}</span>
-          <span className="flex items-center gap-1.5">💬 {fmtCount(video.comments_count ?? video.comment_count ?? 0)}</span>
-          <button onClick={(e) => { e.stopPropagation(); if (!user) { toast.error('Please sign in to save'); return; } toast.success('Saved'); }}
-            className="flex items-center gap-1.5 cursor-pointer bg-transparent border-none text-inherit p-0">🔖 Save</button>
-          <button onClick={(e) => { e.stopPropagation(); const url = `${window.location.origin}/videos/${video.id}`; if (navigator.share) navigator.share({ title: rawTitle, url }).catch(() => {}); else { navigator.clipboard?.writeText(url); toast.success('Link copied'); } }}
-            className="flex items-center gap-1.5 cursor-pointer bg-transparent border-none text-inherit p-0">↗ Share</button>
-          <span className="ml-auto" onClick={e => e.stopPropagation()}>
-            <ContentActionMenu contentId={video.id} contentType="video" contentAuthorId={video.user_id || video.creator_id}
-              creatorUsername={video.creator_username}
-              contentUrl={typeof window !== 'undefined' ? `${window.location.origin}/videos/${video.id}` : undefined}
-              triggerSize={18} sourceSurface="video_feed" />
-          </span>
+      <div className="flex gap-3 pt-3">
+        <div className="shrink-0 cursor-pointer" onClick={(e) => { e.stopPropagation(); if (creatorUsername) navigate(`/profile/${creatorUsername}`); }}>
+          <div className="w-10 h-10 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-800">
+            <img src={creatorAvatar || '/default-profile.svg'} alt={creatorName} className="w-full h-full object-cover"
+              onError={(e) => { e.currentTarget.src = '/default-profile.svg'; }} />
+          </div>
+        </div>
+        <div className="flex-1 min-w-0">
+          <h2 onClick={() => navigate(`/videos/${video.id}`)}
+            className="text-[15px] font-semibold text-slate-900 dark:text-white leading-snug line-clamp-2 cursor-pointer">
+            {rawTitle}
+          </h2>
+          <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1 truncate">
+            <span className="hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+              onClick={(e) => { e.stopPropagation(); if (creatorUsername) navigate(`/profile/${creatorUsername}`); }}>
+              {creatorName}{isCreatorVerified ? ' ✓' : ''}
+            </span>
+          </p>
+          <p suppressHydrationWarning className="text-[13px] text-slate-500 dark:text-slate-400">
+            {fmtCount(video.views_count ?? video.views ?? 0)} plays{time ? ` • ${time}` : ''}
+          </p>
+          <div className="flex items-center gap-5 mt-2 text-[13px] text-slate-500 dark:text-slate-400">
+            <span className="flex items-center gap-1.5">👏 {fmtCount(video.clap_count ?? video.likes_count ?? 0)}</span>
+            <span className="flex items-center gap-1.5">💬 {fmtCount(video.comments_count ?? video.comment_count ?? 0)}</span>
+            <button onClick={(e) => { e.stopPropagation(); if (!user) { toast.error('Please sign in to save'); return; } toast.success('Saved'); }}
+              className="cursor-pointer bg-transparent border-none text-inherit p-0 hover:text-violet-600">🔖 Save</button>
+            <button onClick={(e) => { e.stopPropagation(); const url = `${window.location.origin}/videos/${video.id}`; if (navigator.share) navigator.share({ title: rawTitle, url }).catch(() => {}); else { navigator.clipboard?.writeText(url); toast.success('Link copied'); } }}
+              className="cursor-pointer bg-transparent border-none text-inherit p-0 hover:text-violet-600">↗ Share</button>
+            <button onClick={handleToggleFollow}
+              className={`ml-auto text-[12.5px] font-semibold cursor-pointer bg-transparent border-none p-0 ${isFollowing ? 'text-slate-400' : 'text-violet-600 hover:text-violet-700'}`}>
+              {isFollowing ? 'Following' : 'Follow'}
+            </button>
+          </div>
+        </div>
+        <div className="shrink-0" onClick={e => e.stopPropagation()}>
+          <ContentActionMenu contentId={video.id} contentType="video" contentAuthorId={video.user_id || video.creator_id}
+            creatorUsername={video.creator_username}
+            contentUrl={typeof window !== 'undefined' ? `${window.location.origin}/videos/${video.id}` : undefined}
+            triggerSize={18} sourceSurface="video_feed" />
         </div>
       </div>
     </section>
   );
 }
-
