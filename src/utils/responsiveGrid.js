@@ -14,7 +14,9 @@ export function columnsFor(width, kind = 'wide') {
     if (w < 1440) return 6;   // ~1280
     if (w < 1800) return 7;   // 1440-1600+
     if (w < 2200) return 8;   // 1920+
-    return 10;                // ultrawide
+    if (w < 2800) return 10;  // 50% zoom-out / 2560
+    if (w < 3400) return 12;
+    return 14;                // extreme zoom-out
   }
   if (w < 600) return 1;      // mobile: 1 (unchanged)
   if (w < 900) return 2;      // tablet
@@ -22,7 +24,10 @@ export function columnsFor(width, kind = 'wide') {
   if (w < 1440) return 3;     // ~1280
   if (w < 1800) return 4;     // 1440-1600+
   if (w < 2200) return 5;     // 1920+
-  return 6;                   // ultrawide
+  if (w < 2800) return 7;     // 50% zoom-out / 2560
+  if (w < 3400) return 8;
+  if (w < 4000) return 10;
+  return 12;                  // extreme zoom-out
 }
 
 // Items to request per API call / page: full rows only, so the grid never
