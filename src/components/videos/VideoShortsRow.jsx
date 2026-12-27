@@ -3,7 +3,7 @@
 // Swipe up/down or arrow buttons to navigate between shorts.
 // Long videos remain in the 16:9 grid below.
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import { DARK as D, LIGHT as L } from '../../styles/tokens';
@@ -133,6 +133,12 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
   const [shorts, setShorts]           = useState([]);
   const [longs, setLongs]             = useState([]);
   const [loading, setLoading]         = useState(true);
+  // Infinite scroll (founder 2026-12-27): cursor pagination, dedupe by id
+  const [cursor, setCursor]           = useState(null);
+  const [hasMore, setHasMore]         = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadingMoreRef = useRef(false);
+  const sentinelRef = useRef(null);
   const [fetchError, setFetchError]   = useState(false);
   const [winW, setWinW] = useState(() => (typeof window !== 'undefined' ? window.innerWidth : 1024));
   useEffect(() => {
@@ -153,7 +159,7 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
     if (variant === 'all' || variant === 'short') {
       promises.push(
         getGraphQLShorts({ first: limit })
-          .then(res => ({ type: 'short', data: res.videos || [] }))
+          .then(res => ({ type: 'short', data: res.videos || [], cursor: res.cursor || null, hasMore: !!res.hasMore }))
           .catch(err => {
             console.warn('[VideoShortsRow GraphQL] Shorts falling back to REST:', err?.message);
             return api.get('/videos/shorts', { params: { limit, offset: 0 } })
@@ -165,7 +171,7 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
     if (variant === 'all' || variant === 'long') {
       promises.push(
         getGraphQLVideos({ filter: { contentType: 'long' }, first: limit })
-          .then(res => ({ type: 'long', data: res.videos || [] }))
+          .then(res => ({ type: 'long', data: res.videos || [], cursor: res.cursor || null, hasMore: !!res.hasMore }))
           .catch(err => {
             console.warn('[VideoShortsRow GraphQL] Longs falling back to REST:', err?.message);
             return api.get('/videos', { params: { limit, offset: 0, content_type: 'long' } })
@@ -180,6 +186,9 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
         results.forEach(res => {
           if (res.type === 'short') setShorts(res.data || []);
           if (res.type === 'long') setLongs(res.data || []);
+          if ((variant === 'long' && res.type === 'long') || (variant === 'short' && res.type === 'short')) {
+            setCursor(res.cursor || null); setHasMore(!!res.hasMore);
+          }
         });
         // Only fall back to mock if BOTH calls errored (if all), or the specific one errored
         if (variant === 'all') setFetchError(shortsErr && longsErr);
@@ -192,6 +201,29 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
 
     return () => { cancelled = true; };
   }, [limit, variant]);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMoreRef.current || !hasMore || !cursor) return;
+    if (variant !== 'long' && variant !== 'short') return;
+    loadingMoreRef.current = true; setLoadingMore(true);
+    try {
+      const res = variant === 'long'
+        ? await getGraphQLVideos({ filter: { contentType: 'long' }, first: limit, after: cursor })
+        : await getGraphQLShorts({ first: limit, after: cursor });
+      const next = res.videos || [];
+      const append = prev => { const seen = new Set(prev.map(v => String(v.id))); return [...prev, ...next.filter(v => !seen.has(String(v.id)))]; };
+      if (variant === 'long') setLongs(append); else setShorts(append);
+      setCursor(res.cursor || null); setHasMore(!!res.hasMore && next.length > 0);
+    } catch { setHasMore(false); }
+    finally { loadingMoreRef.current = false; setLoadingMore(false); }
+  }, [cursor, hasMore, limit, variant]);
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !hasMore) return;
+    const obs = new IntersectionObserver(e => { if (e[0].isIntersecting) loadMore(); }, { rootMargin: '600px' });
+    obs.observe(el); return () => obs.disconnect();
+  }, [loadMore, hasMore]);
 
   const finalShorts = shorts;
   const finalLongs  = longs;
@@ -260,9 +292,14 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
               {Array.from({ length: columnsFor(winW, 'wide') * 2 }).map((_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '16/9', borderRadius: 12 }} />)}
             </div>
           ) : (
+            <>
             <div style={gridStyle(winW, 'wide')}>
               {finalLongs.map(v => <VideoCard key={v.id} video={v} />)}
+              {loadingMore && Array.from({ length: columnsFor(winW, 'wide') }).map((_, i) => <div key={'sk'+i} className="skeleton" style={{ aspectRatio: '16/9', borderRadius: 12 }} />)}
             </div>
+            {hasMore && <div ref={sentinelRef} style={{ height: 40 }} />}
+            {!hasMore && finalLongs.length > 0 && <div style={{ padding: '20px 0', textAlign: 'center', color: t.muted, fontSize: 13 }}>सगळे Deep Bites पाहिले</div>}
+            </>
           )}
         </div>
       )}
