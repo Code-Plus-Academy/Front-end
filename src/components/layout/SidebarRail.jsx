@@ -406,7 +406,7 @@ export default function SidebarRail() {
                     aria-current={isActive ? 'page' : undefined}
                     onClick={(e) => {
                       e.preventDefault();
-                      navigate(item.path);
+                      if(item.id==='notifications' && window.innerWidth>=900){window.dispatchEvent(new Event('fg:toggle-notifications'));}else navigate(item.path);
                     }}
                     href={item.path}
                   >
