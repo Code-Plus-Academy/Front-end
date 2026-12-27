@@ -109,14 +109,25 @@ export default function SidebarRail() {
     setPinned(collapsed ? 'expanded' : 'collapsed');
   };
 
-  const navItems = [
-    { id: 'home', path: '/feed', icon: 'home', label: 'Home' },
-    { id: 'explore', path: '/explore', icon: 'pageview', label: 'Explore' },
-    { id: 'create', path: '/posts/new', icon: 'create', label: 'Create' },
-    { id: 'notes', path: '/notes', icon: 'notes', label: 'Notes Arena' },
-    { id: 'messages', path: '/network', icon: 'chat_bubble', label: 'Messages' },
-    { id: 'saved', path: '/saved', icon: 'bookmark', label: 'Saved' },
-    { id: 'notifications', path: '/notifications', icon: 'notifications', label: 'Notifs' },
+  // Grouped like a guide sidebar: primary destinations first, then the
+  // personal "You" group, then utility links pinned at the bottom.
+  // Only real FocusGram routes; no placeholder entries.
+  const navSections = [
+    { id: 'primary', heading: null, items: [
+      { id: 'home', path: '/feed', icon: 'home', label: 'Home', short: 'Home' },
+      { id: 'explore', path: '/explore', icon: 'pageview', label: 'Explore', short: 'Explore' },
+      { id: 'create', path: '/posts/new', icon: 'create', label: 'Create', short: 'Create' },
+    ]},
+    { id: 'you', heading: 'You', items: [
+      { id: 'notes', path: '/notes', icon: 'notes', label: 'Material', short: 'Material' },
+      { id: 'messages', path: '/network', icon: 'chat_bubble', label: 'Messages', short: 'Messages' },
+      { id: 'saved', path: '/saved', icon: 'bookmark', label: 'Saved', short: 'Saved' },
+      { id: 'notifications', path: '/notifications', icon: 'notifications', label: 'Notifications', short: 'Alerts' },
+    ]},
+  ];
+  const footerItems = [
+    { id: 'settings', path: '/settings', label: 'Settings' },
+    { id: 'support', path: '/support', label: 'Help & Support' },
   ];
 
   return (
@@ -319,6 +330,29 @@ export default function SidebarRail() {
            hover expands the collapsed rail as overlay). No forced
            mini-sidebar media query: it fought the pinned/hover states. */
 
+        /* Grouped sections: hairline divider + quiet heading (expanded) */
+        .hub-sidebar-scroll { overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; width: 100%; scrollbar-width: thin; }
+        .hub-sidebar-divider { height: 1px; margin: 10px 12px; background: rgba(127,127,127,0.22); border: none; }
+        .hub-sidebar-heading { padding: 2px 16px 6px; font-family: 'Manrope', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: var(--text); opacity: 0.85; white-space: nowrap; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-heading { display: none; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-divider { margin: 8px 14px; }
+        /* Mini-rail: short stacked label under the icon */
+        .hub-rail-short { display: none; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-rail-short {
+          display: block; margin-top: 3px; font-family: 'Manrope', system-ui, sans-serif;
+          font-size: 9px; font-weight: 600; line-height: 1; white-space: nowrap;
+          overflow: hidden; text-overflow: ellipsis; max-width: 56px;
+        }
+        .hub-sidebar-footer { width: 100%; padding: 8px 12px 2px; display: flex; flex-direction: column; gap: 2px; }
+        .hub-sidebar-footer a { font-family: 'Manrope', system-ui, sans-serif; font-size: 12px; font-weight: 600; color: var(--text); opacity: 0.55; text-decoration: none; padding: 4px 4px; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hub-sidebar-footer a:hover { opacity: 1; background: rgba(127,127,127,0.12); }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer { display: none; }
+        a.yt-simple-endpoint:focus-visible, .hub-sidebar-footer a:focus-visible, .hub-sidebar-toggle:focus-visible {
+          outline: 2px solid var(--color-brand-teal, #8a2bff); outline-offset: 2px; border-radius: 14px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .hub-sidebar, tp-yt-paper-item { transition: none !important; }
+        }
         @media(max-width: 768px) {
           .hub-sidebar { display: none !important; }
         }
@@ -347,9 +381,13 @@ export default function SidebarRail() {
           zIndex: 105,
         }}
       >
-        <ytd-guide-section-renderer className="style-scope ytd-guide-renderer" guide-persistent-and-visible="">
+        <div className="hub-sidebar-scroll">
+        {navSections.map((section, sectionIndex) => (
+        <ytd-guide-section-renderer key={section.id} className="style-scope ytd-guide-renderer" guide-persistent-and-visible="">
+          {sectionIndex > 0 && <hr className="hub-sidebar-divider" aria-hidden="true" />}
+          {section.heading && <div className="hub-sidebar-heading">{section.heading}</div>}
           <div id="items" className="style-scope ytd-guide-section-renderer">
-            {navItems.map(item => {
+            {section.items.map(item => {
               const isActive = location.pathname === item.path
                 || (item.path !== '/' && location.pathname.startsWith(item.path));
               return (
@@ -364,6 +402,8 @@ export default function SidebarRail() {
                     id="endpoint"
                     className="yt-simple-endpoint style-scope ytd-guide-entry-renderer"
                     title={item.label}
+                    aria-label={item.label}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={(e) => {
                       e.preventDefault();
                       navigate(item.path);
@@ -382,7 +422,6 @@ export default function SidebarRail() {
                         <span className="yt-icon-shape style-scope yt-icon ytSpecIconShapeHost">
                           <div style={{ width: '100%', height: '100%', display: 'block', fill: 'currentColor', position: 'relative' }}>
                             {ICONS[item.icon] ? ICONS[item.icon](isActive) : null}
-                            
                             {item.id === 'messages' && unreadMessages > 0 && (
                               <span className="badge-pop" style={{
                                 position: 'absolute', top: -4, right: -4, minWidth: 14, height: 14,
@@ -411,17 +450,23 @@ export default function SidebarRail() {
                       <yt-formatted-string className="title style-scope ytd-guide-entry-renderer">
                         {item.label}
                       </yt-formatted-string>
+                      <span className="hub-rail-short" aria-hidden="true">{item.short}</span>
                     </tp-yt-paper-item>
                   </a>
-                  <yt-interaction className="style-scope ytd-guide-entry-renderer">
-                    <div className="stroke style-scope yt-interaction"></div>
-                    <div className="fill style-scope yt-interaction"></div>
-                  </yt-interaction>
                 </ytd-guide-entry-renderer>
               );
             })}
           </div>
         </ytd-guide-section-renderer>
+        ))}
+        </div>
+        <div className="hub-sidebar-footer">
+          <hr className="hub-sidebar-divider" aria-hidden="true" style={{ margin: '0 0 6px' }} />
+          {footerItems.map(item => (
+            <a key={item.id} href={item.path} aria-current={location.pathname.startsWith(item.path) ? 'page' : undefined}
+              onClick={(e) => { e.preventDefault(); navigate(item.path); }}>{item.label}</a>
+          ))}
+        </div>
         <button
           type="button"
           className="hub-sidebar-toggle"
