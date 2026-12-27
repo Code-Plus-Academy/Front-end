@@ -57,7 +57,7 @@ export default async function CollegesPage() {
           border: 1px solid var(--border);
           border-radius: var(--r-md);
           padding: 24px;
-          height: 160px;
+          min-height: 168px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
@@ -68,6 +68,9 @@ export default async function CollegesPage() {
           transform: translateY(-2px);
           box-shadow: 0 10px 24px rgba(0, 180, 216, 0.08);
         }
+        .inst-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+        .inst-chip{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--s2,#eef6ff);color:var(--sub);border:1px solid var(--border);text-transform:capitalize}
+        .inst-chip.type{background:linear-gradient(135deg,#22c3ee,#8b3dff);color:#fff;border:none}
         .card-college-name {
           font-size: 16px;
           font-weight: 700;
@@ -81,12 +84,12 @@ export default async function CollegesPage() {
       `}</style>
 
       <header className="colleges-header">
-        <h1 className="colleges-title">Colleges Directory</h1>
+        <h1 className="colleges-title">College / University Directory</h1>
         <p className="colleges-subtitle">Select your college or university to access curriculum-aligned previous papers and study materials.</p>
         <div style={{ marginTop: 16, display: 'flex', justifyContent: 'flex-start' }}>
           <Link href="/notes/colleges/add" className="btn-secondary" style={{ padding: '8px 16px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}>
             <span className="material-symbols-rounded" style={{ fontSize: 18 }}>add</span>
-            Can't find your college? Request Addition
+            Can't find your college / university? Request Addition
           </Link>
         </div>
       </header>
@@ -96,21 +99,21 @@ export default async function CollegesPage() {
           <Link key={c.id} href={`/notes/colleges/${c.slug}`} style={{ textDecoration: 'none' }}>
             <div className="directory-card">
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                  <span style={{ fontSize: 11, color: 'var(--sub)', fontWeight: 600 }}>{c.location || 'India'}</span>
-                  {c.verified && (
-                    <span className="material-symbols-rounded" style={{ fontSize: 16, color: 'var(--green)' }} title="Verified College">
-                      verified
-                    </span>
-                  )}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <InstitutionLogo name={c.name} logo_url={c.logo_url} size={44} radius={12} />
-                  <h3 className="card-college-name">{c.name}</h3>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+                  <InstitutionLogo name={c.name} logo_url={c.logo_url} size={56} radius={14} />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <h3 className="card-college-name">{c.name}</h3>
+                    <div className="inst-meta">
+                      <span className="inst-chip type">{c.institution_type || 'College / University'}</span>
+                      {(c.district || c.state || c.location) && <span className="inst-chip">{[c.district, c.state].filter(Boolean).join(', ') || c.location}</span>}
+                      {c.verified && <span className="inst-chip">✓ Verified</span>}
+                      {c.offered_count > 0 && <span className="inst-chip">{c.offered_count} courses</span>}
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--sub)', fontWeight: 500, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>{c.university || 'Affiliated'}</span>
+              <div style={{ fontSize: 12, color: 'var(--sub)', fontWeight: 500, display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 14 }}>
+                <span>{c.university && c.university !== c.name ? c.university : 'View material'}</span>
                 <span className="material-symbols-rounded" style={{ fontSize: 18, color: 'var(--green)' }}>arrow_right_alt</span>
               </div>
             </div>

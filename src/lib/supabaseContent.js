@@ -102,7 +102,7 @@ export async function searchCollegesPage({ q = '', limit = 20, offset = 0, insti
       q, limit, offset, institutionType: withType ? type : 'all',
     });
     const select = withType
-      ? 'id,name,slug,university,location,state,verified,logo_url,institution_type'
+      ? 'id,name,slug,university,location,state,district,verified,logo_url,institution_type,offered_count'
       : 'id,name,slug,university,location,verified,logo_url';
     const params = new URLSearchParams({ select, ...filters });
     const res = await fetch(`${SUPABASE_URL}/rest/v1/colleges?${params}`, {
