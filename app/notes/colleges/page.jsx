@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { searchColleges } from '../../../src/lib/supabaseContent';
+import InstitutionLogo from '../../../src/components/notes/InstitutionLogo';
 
 export const metadata = {
   title: 'Colleges & Universities Directory | Notes Arena',
@@ -103,7 +104,10 @@ export default async function CollegesPage() {
                     </span>
                   )}
                 </div>
-                <h3 className="card-college-name">{c.name}</h3>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <InstitutionLogo name={c.name} logo_url={c.logo_url} size={44} radius={12} />
+                  <h3 className="card-college-name">{c.name}</h3>
+                </div>
               </div>
               <div style={{ fontSize: 12, color: 'var(--sub)', fontWeight: 500, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>{c.university || 'Affiliated'}</span>

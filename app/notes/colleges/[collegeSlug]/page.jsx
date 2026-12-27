@@ -97,7 +97,14 @@ export default async function CollegeProfilePage({ params, searchParams }) {
       }
     }
 
-    notes = await enrichNotesWithSocialUploaders(combinedNotes);
+    const withInstitution = combinedNotes.map((n) => ({
+      ...n,
+      college_name: college.name,
+      college_logo_url: college.logo_url || null,
+      university_name: university?.name || college.university || null,
+      university_logo_url: university?.logo_url || null,
+    }));
+    notes = await enrichNotesWithSocialUploaders(withInstitution);
     courses = coursesRes && coursesRes.length > 0 ? coursesRes : courses;
   } catch (err) {
     console.error('[CollegeProfilePage] data load error:', err.message);

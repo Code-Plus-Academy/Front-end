@@ -315,11 +315,18 @@ export const getCollegeBySlug = cache(async (rawSlug) => {
   if (!rawSlug) return null;
   const decodedSlug = decodeURIComponent(rawSlug).trim();
 
-  // 1. Try exact case-insensitive match on slug
-  let rows = await queryTable('colleges', 'id,name,slug,university,location,verified,logo_url', {
+  // 1. Try exact case-insensitive match on slug. university_id lets the
+  // college page load the parent university (incl. its logo_url); retry
+  // without it if that column has not landed yet.
+  let rows = await queryTable('colleges', 'id,name,slug,university,university_id,location,verified,logo_url', {
     slug: `ilike.${decodedSlug}`,
     limit: '1',
-  }, { next: { revalidate: 86400 } }).catch(() => []);
+  }, { next: { revalidate: 86400 } }).catch(() =>
+    queryTable('colleges', 'id,name,slug,university,location,verified,logo_url', {
+      slug: `ilike.${decodedSlug}`,
+      limit: '1',
+    }, { next: { revalidate: 86400 } }).catch(() => [])
+  );
 
   // 2. Fallback search via searchColleges if exact slug string differs slightly
   if (!rows || rows.length === 0) {

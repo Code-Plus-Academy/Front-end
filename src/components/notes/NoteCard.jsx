@@ -3,6 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { CheckCircle2, FileText, BookOpen, Download, Eye, HelpCircle, Layers } from 'lucide-react';
+import InstitutionLogo from './InstitutionLogo';
+import { resolveNoteInstitution } from '../../lib/institutionLogo';
 
 function formatDate(dateString) {
   if (!dateString) return 'recently';
@@ -145,7 +147,9 @@ export default function NoteCard({ note, resource }) {
   // Title, Subject & Description
   const displayTitle = item.title || item.name || item.subject_name || 'Academic Study Material';
   const subjectTag = item.subject_name || item.course_name || item.custom_course_name || item.field_name || '';
-  const collegeTag = item.college_name || item.university_name || '';
+  // Respective university/college for this material (name+logo kept paired;
+  // null when the API row carries no institution fields).
+  const institution = resolveNoteInstitution(item);
   const displayDescription = (typeof item.description === 'string' ? item.description.trim() : '') ||
     (typeof item.summary === 'string' ? item.summary.trim() : '') || (
       item.type === 'question_paper' 
@@ -325,19 +329,23 @@ export default function NoteCard({ note, resource }) {
               {displayTitle}
             </h3>
 
-            {collegeTag && (
+            {institution && (
               <p
                 style={{
                   margin: '4px 0 0',
                   fontSize: '11px',
                   color: 'var(--sub, #9ca3af)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  minWidth: 0,
                 }}
-                title={collegeTag}
+                title={institution.name}
               >
-                {collegeTag}
+                <InstitutionLogo name={institution.name} logoUrl={institution.logoUrl} size={16} radius={4} fontSize={8} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {institution.name}
+                </span>
               </p>
             )}
           </div>
@@ -533,6 +541,26 @@ export default function NoteCard({ note, resource }) {
             }}
           >
             {displayDescription}
+          </p>
+        )}
+
+        {institution && (
+          <p
+            style={{
+              margin: '2px 0 0',
+              fontSize: '11.5px',
+              color: 'var(--sub, #9ca3af)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              minWidth: 0,
+            }}
+            title={institution.name}
+          >
+            <InstitutionLogo name={institution.name} logoUrl={institution.logoUrl} size={18} radius={5} fontSize={9} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {institution.name}
+            </span>
           </p>
         )}
 

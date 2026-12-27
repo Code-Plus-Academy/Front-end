@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import InstitutionLogo from '../../../../src/components/notes/InstitutionLogo';
 
 const COLLEGE_CATEGORIES = ['All', 'Engineering', 'Science', 'Commerce', 'Arts'];
 
@@ -1207,11 +1208,12 @@ export default function UniversityHubClient({
 
         <div className="yt-mob-content">
           <div className="yt-mob-avatar-row">
-            <div className="yt-mob-avatar">
-              <span className="material-symbols-rounded" style={{ fontSize: 36, color: '#38bdf8' }}>
-                domain
-              </span>
-            </div>
+            <InstitutionLogo
+              name={university.name}
+              logo_url={university.logo_url}
+              fontSize={28}
+              className="yt-mob-avatar"
+            />
           </div>
 
           <div className="yt-mob-info">
@@ -1299,11 +1301,14 @@ export default function UniversityHubClient({
 
         <div className="yt-desk-content">
           <div className="yt-desk-avatar-container">
-            <div className="yt-desk-avatar">
-              <span className="material-symbols-rounded" style={{ fontSize: 64, color: '#38bdf8' }}>
-                domain
-              </span>
-            </div>
+            <InstitutionLogo
+              name={university.name}
+              logo_url={university.logo_url}
+              size={128}
+              radius="50%"
+              fontSize={48}
+              className="yt-desk-avatar"
+            />
           </div>
 
           <div className="yt-desk-headline-info">
@@ -1549,9 +1554,7 @@ export default function UniversityHubClient({
                   className="uni-college-item"
                 >
                   <div className="uni-col-left">
-                    <div className="uni-col-icon">
-                      <span className="material-symbols-rounded">domain</span>
-                    </div>
+                    <InstitutionLogo name={col.name} logo_url={col.logo_url} className="uni-col-icon" />
                     <div className="uni-col-info">
                       <h3 className="uni-col-title">{col.name}</h3>
                       <div className="uni-col-loc">
@@ -1886,6 +1889,31 @@ export default function UniversityHubClient({
                     >
                       {n.title}
                     </h4>
+                    {(n.university_name || university.name) && (
+                      <p
+                        style={{
+                          margin: '6px 0 0',
+                          fontSize: 11,
+                          color: 'var(--sub)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          minWidth: 0,
+                        }}
+                        title={n.university_name || university.name}
+                      >
+                        <InstitutionLogo
+                          name={n.university_name || university.name}
+                          logo_url={n.university_logo_url || university.logo_url}
+                          size={16}
+                          radius={4}
+                          fontSize={8}
+                        />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {n.university_name || university.name}
+                        </span>
+                      </p>
+                    )}
                   </div>
 
                   <div
