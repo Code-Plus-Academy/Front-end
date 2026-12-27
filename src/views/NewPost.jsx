@@ -17,6 +17,12 @@ import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { classifyMediaUrl } from '../utils/mediaClassifier';
+import {
+  pickVideoSourceUrl,
+  getOrCreateClientOperationId,
+  clearClientOperationId,
+  publishStageLabel,
+} from '../utils/uploadPipeline';
 
 // ─── Custom Responsive Hook ───────────────────────────────────────────────────
 function useMediaQuery(query) {
@@ -275,6 +281,9 @@ export default function NewPost() {
 
   // ── Common State ──
   const [loading, setLoading] = useState(false);
+  // Uploading -> Verifying -> Processing -> Published / Failed (honest stages,
+  // no fabricated encoding/thumbnail timers).
+  const [publishStage, setPublishStage] = useState('idle');
 
   const fileInputRef = useRef(null);
 
@@ -355,31 +364,25 @@ export default function NewPost() {
       });
 
       setUploadProgress(95);
-      setUploadStep('encoding');
+      setUploadStep('verifying');
       const data = res.data;
 
       const mediaUrl = data.url;
       const thumbUrl = data.thumbnail_url || data.poster_url || '';
       const dur = data.duration ? String(Math.round(data.duration)) : '';
 
-      setTimeout(() => {
-        setUploadStep('thumbnail');
-        setTimeout(() => {
-          setV('video_url', mediaUrl);
-          if (thumbUrl) setV('thumbnail_url', thumbUrl);
-          if (dur) setV('duration_raw', dur);
-          setV('source_platform', 'upload');
-          setV('source_url', mediaUrl);
-
-          if (data.duration && data.duration <= 60) {
-            setV('content_type', 'short');
-          }
-
-          setUploadProgress(100);
-          setUploadStep('ready');
-          toast.success('Video processed successfully!');
-        }, 500);
-      }, 500);
+      if (!mediaUrl) throw new Error('Upload finished without a video URL. Please retry.');
+      setV('video_url', mediaUrl);
+      if (thumbUrl) setV('thumbnail_url', thumbUrl);
+      if (dur) setV('duration_raw', dur);
+      setV('source_platform', 'upload');
+      setV('source_url', mediaUrl);
+      if (data.duration && data.duration <= 60) {
+        setV('content_type', 'short');
+      }
+      setUploadProgress(100);
+      setUploadStep('ready');
+      toast.success('Video uploaded!');
     } catch (err) {
       setUploadStep('idle');
       setUploadProgress(0);
@@ -631,6 +634,9 @@ export default function NewPost() {
       // ── If importing a feed image / carousel / video post ──
       if (instagramImport) {
         setLoading(true);
+        setPublishStage('uploading');
+        // Persisted idempotency key: retry/reload replays, never duplicates.
+        const clientOperationId = getOrCreateClientOperationId(sessionStorage, 'social-import');
         try {
           const isCarousel = (instagramImport.media_items?.length || 0) > 1;
           const hasExplicitVideoItem = instagramImport.media_items?.some(m => m.type === 'video' || /\.(mp4|mov|webm|mkv)/i.test(m.url || ''));
@@ -657,6 +663,7 @@ export default function NewPost() {
             original_creator_name: instagramImport.original_creator_name,
             media_items: instagramImport.media_items,
             visibility: 'public',
+            clientOperationId,
           };
 
           let res;
@@ -678,7 +685,8 @@ export default function NewPost() {
               source_platform: instagramImport.source_platform || (/instagram\.com/i.test(instagramImport.url) ? 'instagram' : 'direct'),
               original_creator_handle: instagramImport.original_creator_handle,
               original_creator_name: instagramImport.original_creator_name,
-              thumbnail_url: instagramImport.media_items?.[0]?.url || null,
+              // Thumbnail only from an image item — never a video URL.
+              thumbnail_url: instagramImport.media_items?.find(m => m.type === 'image' && !/\.(mp4|mov|webm|mkv)/i.test(m.url || ''))?.url || null,
               media: (instagramImport.media_items || []).map((m, idx) => ({
                 media_url: m.url,
                 media_type: m.type || (/\.(mp4|mov|webm|mkv)/i.test(m.url || '') ? 'video' : 'image'),
@@ -687,6 +695,7 @@ export default function NewPost() {
               })),
               media_items: instagramImport.media_items,
               visibility: 'public',
+              clientOperationId,
             };
             res = await api.post('/posts', standardPayload);
           }
@@ -694,36 +703,41 @@ export default function NewPost() {
           const createdPost = res.data?.post || res.data;
 
           if (hasVideoItem && instagramImport.url && createdPost?.id) {
+            setPublishStage('processing');
             try {
               const jobRes = await api.post('/videos/studio/publish', {
                 source_url: instagramImport.url,
                 video_id: createdPost.id,
                 destination: 'feed',
+                clientOperationId,
                 feed_post_data: {
                   post_id: createdPost.id,
                   aspect_ratio: instagramImport.aspect_ratio || aspectRatio,
                 },
               });
               const jobId = jobRes.data?.jobId;
-              if (jobId) {
-                toast.success('Feed video processing pipeline initiated!');
-                navigate(`/posts/publish?job_id=${jobId}&video_id=${createdPost.id}&destination=feed`);
-                return;
-              }
+              if (!jobId) throw new Error('Processing pipeline did not return a job id');
+              setPublishStage('published');
+              clearClientOperationId(sessionStorage, 'social-import');
+              toast.success('Feed video processing pipeline initiated!');
+              navigate(`/posts/publish?job_id=${jobId}&video_id=${createdPost.id}&destination=feed`);
+              return;
             } catch (jobErr) {
+              // Publish failure: stay on this page with the same
+              // clientOperationId so retry resumes instead of duplicating.
               console.error('Background transcoding error:', jobErr);
-              if (instagramImport.media_items?.length > 0) {
-                toast.success('Post published to Community Feed with imported media!');
-                navigate(`/posts/${createdPost.id}?ref=new`);
-                return;
-              }
-              toast.error(jobErr.response?.data?.message || 'Failed to initialize video processing pipeline');
+              setPublishStage('failed');
+              toast.error(jobErr.response?.data?.message || 'Failed to initialize video processing pipeline. Tap Publish to retry.');
+              return;
             }
           }
 
+          setPublishStage('published');
+          clearClientOperationId(sessionStorage, 'social-import');
           toast.success('Post published to Community Feed!');
           navigate(`/posts/${createdPost.id}?ref=new`);
         } catch (err) {
+          setPublishStage('failed');
           toast.error(err.response?.data?.message || 'Failed to publish post');
         } finally {
           setLoading(false);
@@ -742,9 +756,12 @@ export default function NewPost() {
       }
 
       setLoading(true);
+      setPublishStage('uploading');
+      const clientOperationId = getOrCreateClientOperationId(sessionStorage, 'social');
       try {
         const fd = new FormData();
         fd.append('type', 'post');
+        fd.append('clientOperationId', clientOperationId);
 
         let finalDescription = caption.trim();
         if (hasCode) {
@@ -766,42 +783,57 @@ export default function NewPost() {
         socialFiles.forEach(f => fd.append('files', f));
         fd.append('aspect_ratio', aspectRatio);
 
-        const res = await api.post('/posts', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+        const res = await api.post('/posts', fd, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          onUploadProgress: (evt) => { if (evt.total && evt.loaded >= evt.total) setPublishStage('verifying'); },
+        });
         const createdPost = res.data?.post;
+        if (!createdPost?.id) throw new Error('Post creation did not return a post id');
 
         const hasVideoFile = socialFiles.some(f => f.type?.startsWith('video/') || /\.(mp4|mov|webm|mkv)$/i.test(f.name || ''));
         if (hasVideoFile && createdPost?.id) {
-          const videoFileUrl = createdPost.media?.find(m => m.media_type === 'video')?.media_url ||
-                               createdPost.files?.find(f => f.file_type?.startsWith('video/'))?.storage_url ||
-                               createdPost.files?.[0]?.storage_url ||
-                               createdPost.thumbnail_url;
-          if (videoFileUrl) {
+          // Only a real video media/file URL — never thumbnail_url/files[0].
+          const videoFileUrl = pickVideoSourceUrl(createdPost);
+          if (!videoFileUrl) {
+            setPublishStage('failed');
+            toast.error('Video uploaded but no playable video source was returned. Tap Publish to retry.');
+            return;
+          }
+          {
+            setPublishStage('processing');
             try {
               const jobRes = await api.post('/videos/studio/publish', {
                 source_url: videoFileUrl,
                 video_id: createdPost.id,
                 destination: 'feed',
+                clientOperationId,
                 feed_post_data: {
                   post_id: createdPost.id,
                   aspect_ratio: aspectRatio,
                 },
               });
               const jobId = jobRes.data?.jobId;
-              if (jobId) {
-                toast.success('Feed video processing pipeline initiated!');
-                navigate(`/posts/publish?job_id=${jobId}&video_id=${createdPost.id}&destination=feed`);
-                return;
-              }
+              if (!jobId) throw new Error('Processing pipeline did not return a job id');
+              setPublishStage('published');
+              clearClientOperationId(sessionStorage, 'social');
+              toast.success('Feed video processing pipeline initiated!');
+              navigate(`/posts/publish?job_id=${jobId}&video_id=${createdPost.id}&destination=feed`);
+              return;
             } catch (jobErr) {
               console.error('Background transcoding error:', jobErr);
-              toast.error(jobErr.response?.data?.message || 'Failed to initialize video processing pipeline');
+              setPublishStage('failed');
+              toast.error(jobErr.response?.data?.message || 'Failed to initialize video processing pipeline. Tap Publish to retry.');
+              return;
             }
           }
         }
 
+        setPublishStage('published');
+        clearClientOperationId(sessionStorage, 'social');
         toast.success('Post published!');
         navigate(`/posts/${createdPost.id}?ref=new`);
       } catch (err) {
+        setPublishStage('failed');
         toast.error(err.response?.data?.message || 'Failed to create post');
       } finally {
         setLoading(false);
@@ -817,8 +849,11 @@ export default function NewPost() {
       if (!finalCategory) { toast.error('Please select or specify a category'); return; }
 
       setLoading(true);
+      setPublishStage('uploading');
+      const clientOperationId = getOrCreateClientOperationId(sessionStorage, 'video');
       try {
         const payload = {
+          clientOperationId,
           title: videoForm.title.trim(),
           description: videoForm.description.trim(),
           video_url: videoForm.video_url,
@@ -837,33 +872,45 @@ export default function NewPost() {
           original_creator_url: videoForm.original_creator_url || undefined,
         };
 
+        setPublishStage('verifying');
         const res = await api.post('/videos', payload);
-        const videoId = res.data.video.id;
+        const videoId = res.data?.video?.id;
+        if (!videoId) throw new Error('Video creation did not return a video id');
 
         if (videoForm.source_platform === 'instagram' && videoForm.source_url) {
           const canonicalUrl = videoForm.source_url.replace(/instagram\.com\/reels\//i, 'instagram.com/reel/');
+          setPublishStage('processing');
           try {
             const jobRes = await api.post('/videos/studio/publish', {
               source_url: canonicalUrl,
               video_id: videoId,
+              clientOperationId,
             });
-            const jobId = jobRes.data.jobId;
+            const jobId = jobRes.data?.jobId;
+            if (!jobId) throw new Error('Processing pipeline did not return a job id');
             setPublishingJobId(jobId);
             setPublishingVideoId(videoId);
+            setPublishStage('published');
+            clearClientOperationId(sessionStorage, 'video');
             toast.success('Video processing pipeline initiated!');
             navigate(`/posts/publish?job_id=${jobId}&video_id=${videoId}`);
             return;
           } catch (jobErr) {
-            toast.error('Failed to initialize video processing pipeline');
+            setPublishStage('failed');
+            toast.error(jobErr.response?.data?.message || 'Failed to initialize video processing pipeline. Tap Publish to retry.');
+            return;
           }
         }
 
+        setPublishStage('published');
+        clearClientOperationId(sessionStorage, 'video');
         toast.success('Video published!');
         const targetUrl = videoForm.content_type === 'short'
           ? `/shorts/${videoId}`
           : `/videos/${videoId}`;
         navigate(targetUrl);
       } catch (err) {
+        setPublishStage('failed');
         toast.error(err.response?.data?.message || 'Failed to publish video');
       } finally {
         setLoading(false);
@@ -905,8 +952,7 @@ export default function NewPost() {
   const stepLabels = {
     idle: '',
     uploading: 'Uploading video…',
-    encoding: 'Processing video…',
-    thumbnail: 'Generating thumbnail…',
+    verifying: 'Verifying upload…',
     ready: 'Upload complete!',
   };
 
@@ -1031,6 +1077,11 @@ export default function NewPost() {
 
         {/* ── Form & Preview Layout ── */}
         <form onSubmit={handleSubmit} style={{ width: '100%' }}>
+          {publishStage !== 'idle' && (
+            <div role="status" aria-live="polite" style={{ marginBottom: 12, fontFamily: T.fontMono, fontSize: 12, fontWeight: 700, color: publishStage === 'failed' ? T.danger : T.textMuted }}>
+              {publishStageLabel(publishStage)}
+            </div>
+          )}
           <AnimatePresence mode="wait">
 
             {tab === 'social' ? (
