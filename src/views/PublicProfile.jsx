@@ -101,8 +101,9 @@ function timeAgo(dateStr) {
   return `${Math.floor(d / 30)}mo ago`;
 }
 
-const TABS = ["Posts", "Videos", "Projects", "Education", "About"];
-const LEGACY_TABS = { Activity: "Posts", Home: "Posts", Content: "Videos", Certifications: "Education" };
+const TABS = ["Posts", "Content", "Projects", "Education", "About"];
+// Junya links (?tab=Videos / Deep Bites) Content tab var yetat.
+const LEGACY_TABS = { Activity: "Posts", Home: "Posts", Videos: "Content", "Deep Bites": "Content", Certifications: "Education" };
 
 // ── HELPERS ───────────────────────────────────────────────────────────────────
 
@@ -187,7 +188,7 @@ export default function PublicProfile({ customUsername } = {}) {
     setActiveTab(tab);
     const params = new URLSearchParams(window.location.search);
     params.set('tab', tab);
-    if (tab !== 'Videos') {
+    if (tab !== 'Content') {
       params.delete('filter');
     }
     window.history.pushState(null, '', `?${params.toString()}`);
@@ -196,7 +197,7 @@ export default function PublicProfile({ customUsername } = {}) {
   const handleFilterChange = (filter) => {
     setContentFilter(filter);
     const params = new URLSearchParams(window.location.search);
-    params.set('tab', 'Videos');
+    params.set('tab', 'Content');
     params.set('filter', filter);
     window.history.pushState(null, '', `?${params.toString()}`);
   };
