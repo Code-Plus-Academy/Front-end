@@ -198,6 +198,49 @@ const CSS=`
 .fg-trydemo{padding:72px 64px;position:relative;overflow:hidden}.fg-tryskip{position:absolute;top:20px;right:20px;z-index:5}.fg-trygrid{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%}.fg-trygrid>*{min-width:0}
 @keyframes fgTryFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-12px) scale(1.04)}}
 @media(max-width:1023px){.fg-trydemo{padding:56px 0}.fg-trygrid{grid-template-columns:minmax(0,1fr)}.fg-trygrid>div:first-child{padding:0 20px}}
+/* Wide screens (founder 2026-12-27): above 1440 the frame, hero ring,
+   bento cards and every landing section scale with the viewport instead
+   of sitting small in the middle with empty sides. */
+@media(min-width:1441px){
+.fg-frame{max-width:none}
+.fg-heropanel{max-width:none}
+.fg-firstcopy{max-width:min(1640px,94vw)}
+.fg-firstcopy .fg-h1{font-size:clamp(72px,5.35vw,116px)}
+.fg-firstcopy .fg-eyebrow{font-size:19px}
+.fg-firstcopy .fg-body{font-size:19px;max-width:640px}
+.fg-firstcopy .fg-btn,.fg-firstcopy .fg-btn2{height:56px;padding:0 32px;font-size:16.5px}
+.fg-firstlines{width:min(30%,660px)}
+.fg-firstbg{width:min(250px,15vw)}
+.fg-firsttype{font-size:12px;padding:9px 16px}
+.fg-firstcat{font-size:12px;padding:7px 14px}
+.fg-herobanner{padding:44px clamp(48px,5vw,110px) 32px}
+.fg-herocopy{max-width:1240px}
+.fg-herocopy .fg-h1{font-size:clamp(72px,4.7vw,106px)}
+.fg-herocopy .fg-body{font-size:20px;max-width:840px}
+.fg-introcards{width:min(1780px,100%);gap:20px;margin-top:36px}
+.fg-introcard{padding:34px 38px;border-radius:24px}
+.fg-introcard b{font-size:clamp(30px,2.2vw,42px)}
+.fg-intro-0 b{font-size:clamp(38px,2.9vw,54px)}
+.fg-introcard span{font-size:17px;max-width:34ch}
+.fg-explore-txt>b{font-size:clamp(30px,2vw,38px)}
+.fg-introcard .fg-bitepanel b{font-size:clamp(21px,1.45vw,27px)}
+.fg-introcard .fg-bitepanel span{font-size:15.5px}
+.fg-h2{font-size:clamp(64px,4vw,86px)}
+.fg-body{font-size:20px}
+.fg-eyebrow{font-size:13px}
+.fg-sechead,.fg-cards,.fg-mpad{max-width:1780px!important;padding-left:clamp(64px,6vw,120px)!important;padding-right:clamp(64px,6vw,120px)!important}
+.fg-trydemo{padding:96px clamp(64px,6vw,120px)}
+.fg-btn,.fg-btn2{height:60px;padding:0 36px;font-size:17px}
+}
+@media(min-width:2100px){
+.fg-firstcopy{max-width:min(1960px,94vw)}
+.fg-firstcopy .fg-h1{font-size:clamp(116px,5.35vw,140px)}
+.fg-herocopy{max-width:1480px}
+.fg-herocopy .fg-h1{font-size:clamp(106px,4.7vw,128px)}
+.fg-introcards{width:min(2160px,100%)}
+.fg-sechead,.fg-cards,.fg-mpad{max-width:2160px!important}
+.fg-h2{font-size:clamp(86px,4vw,104px)}
+}
 /* Full-screen loading popup (founder 2026-12-25): covers the whole screen
    until the site has fully loaded, then fades out. */
 .fg-loader{position:fixed;inset:0;width:100vw;height:100dvh;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center;padding:24px;background:radial-gradient(80% 60% at 50% 38%,#fff,#F7F3FF 58%,#FFFBF4);opacity:1;transition:opacity .45s ease}
