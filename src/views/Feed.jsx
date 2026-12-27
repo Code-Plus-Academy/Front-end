@@ -578,6 +578,7 @@ export default function Feed() {
   const [hasMore, setHasMore] = useState(true);
   const [initialError, setInitialError] = useState('');
   const [loadMoreError, setLoadMoreError] = useState('');
+  const chipRowRef = useRef(null);
   const [filters, setFilters] = useState({ type: 'all', difficulty: 'all', language: 'all' });
 
   const [builders, setBuilders] = useState([]);
@@ -912,9 +913,44 @@ export default function Feed() {
         @media (max-width: 640px) {
           .feed-page { padding: 8px 8px 90px !important; }
         }
+        /* Sticky category chip strip under the header (guide-shell pattern):
+           one row, horizontal scroll, active pill, chevron scrolls further. */
+        .feed-chip-strip { position: sticky; top: 88px; z-index: 60; display: flex; align-items: center; gap: 8px; padding: 8px 2px; margin-bottom: 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+        .feed-chip-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+        .feed-chip-row::-webkit-scrollbar { display: none; }
+        .feed-chip { flex-shrink: 0; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
+        .feed-chip:hover { border-color: var(--color-brand-teal, #8a2bff); }
+        .feed-chip[aria-current="page"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+        .feed-chip:focus-visible, .feed-chip-chevron:focus-visible { outline: 2px solid var(--color-brand-teal, #8a2bff); outline-offset: 2px; }
+        .feed-chip-chevron { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; }
+        @media (max-width: 768px) { .feed-chip-strip { top: 66px; } }
+        @media (prefers-reduced-motion: reduce) { .feed-chip { transition: none; } }
       `}</style>
 
       <div className="feed-page" style={{ padding: '16px 16px 90px', maxWidth: 1240, margin: '0 auto' }}>
+        {/* Category chip strip — real FocusGram destinations only */}
+        <nav className="feed-chip-strip" aria-label="Feed categories">
+          <div className="feed-chip-row" ref={chipRowRef}>
+            {[
+              { label: 'All', to: '/feed', active: true },
+              { label: 'Explore', to: '/explore' },
+              { label: 'Deep Bites', to: '/videos' },
+              { label: 'Quick Bites', to: '/shorts' },
+              { label: 'Material', to: '/notes' },
+              { label: 'Career', to: '/career' },
+              { label: 'Saved', to: '/saved' },
+            ].map(chip => (
+              <Link key={chip.to} to={chip.to} className="feed-chip"
+                style={{ textDecoration: 'none' }}
+                aria-current={chip.active ? 'page' : undefined}>
+                {chip.label}
+              </Link>
+            ))}
+          </div>
+          <button type="button" className="feed-chip-chevron" aria-label="Scroll categories"
+            onClick={() => chipRowRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}>›</button>
+        </nav>
+
         {/* Top Stories */}
         <section style={{ marginBottom: 14 }}>
           <StoryBar />
