@@ -508,6 +508,10 @@ export default function ProfileRedesign({
     ? new Date(user.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
     : '';
 
+  // Total content (posts + bites + articles + material + projects) from
+  // the API when available; fall back to everything loaded for the profile
+  // (all types, not just feed posts) until the backend field ships.
+  const contentCount = user.content_count ?? user.contentCount ?? userPosts.length;
   const feedPosts = userPosts.filter(p => !['video', 'short', 'article', 'tutorial', 'resource', 'notes', 'project'].includes(p.type));
   const quickBites = userPosts.filter(p => p.type === 'short' || p.item_kind === 'short');
   const deepBites = userPosts.filter(p => (p.type === 'video' || p.item_kind === 'studio_video') && p.type !== 'short');
@@ -719,7 +723,7 @@ export default function ProfileRedesign({
 
         <div className="fg-stats">
           {[
-            { label: 'Posts', value: feedPosts.length, path: null },
+            { label: 'Content', value: contentCount, path: null },
             { label: 'Followers', value: user.followers_count || 0, path: `/u/${user.username}/followers` },
             { label: 'Following', value: user.following_count || 0, path: `/u/${user.username}/following` },
           ].map(s => (
@@ -1185,7 +1189,7 @@ export default function ProfileRedesign({
       {settingsOpen && (
         <Suspense fallback={null}>
           <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)}
-            user={user} postsCount={feedPosts.length} isVerified={isVerified} navigate={navigate} />
+            user={user} contentCount={contentCount} isVerified={isVerified} navigate={navigate} />
         </Suspense>
       )}
       {cw && (

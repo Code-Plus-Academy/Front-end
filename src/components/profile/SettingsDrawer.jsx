@@ -36,7 +36,7 @@ function fmt(n) {
   return v >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v);
 }
 
-export default function SettingsDrawer({ open, onClose, user, postsCount = 0, isVerified = false, navigate }) {
+export default function SettingsDrawer({ open, onClose, user, contentCount, postsCount = 0, isVerified = false, navigate }) {
   const [installPopup, setInstallPopup] = useState(null); // {title, text}
   const [mounted, setMounted] = useState(false);
 
@@ -182,7 +182,7 @@ export default function SettingsDrawer({ open, onClose, user, postsCount = 0, is
               {[
                 { label: 'Followers', value: fmt(user?.followers_count), color: T.onSurface, path: `/u/${user?.username}/followers` },
                 { label: 'Following', value: fmt(user?.following_count), color: T.onSurface, path: `/u/${user?.username}/following` },
-                { label: 'Posts', value: fmt(postsCount), color: T.tertiary, path: null },
+                { label: 'Content', value: fmt(contentCount ?? user?.content_count ?? user?.contentCount ?? postsCount), color: T.tertiary, path: null },
               ].map((s, i) => (
                 <button key={s.label} type="button" onClick={() => s.path && go(s.path)}
                   style={{ flex: 1, background: 'none', border: 'none', borderLeft: i ? '1px solid rgba(199,196,215,0.2)' : 'none', cursor: s.path ? 'pointer' : 'default', fontFamily: 'inherit', padding: 0 }}>
