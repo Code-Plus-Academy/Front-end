@@ -12,6 +12,7 @@ import RelatedNotes, { BottomRelatedNotesGrid } from '../../../../src/components
 import RemovedContentPage from '../../../../src/components/ui/RemovedContentPage';
 import CommentLauncher from '../../../../src/components/ui/CommentLauncher';
 import PdfViewer from '../../../../src/components/notes/PdfViewer';
+import InstitutionLogo from '../../../../src/components/notes/InstitutionLogo';
 import { BookOpen, School, Layers, CheckCircle2, Download, Eye, FileText, ChevronRight } from 'lucide-react';
 
 // Incremental Static Regeneration (1-hour edge cache with on-demand revalidation)
@@ -202,7 +203,7 @@ export const getNoteData = cache(async (slug) => {
 
       // Concurrent parallel enrichment across tables
       const [colleges, subjects, fields, uploaderMap] = await Promise.all([
-        n.college_id ? queryTable('colleges', 'id,name,slug,university', { id: `eq.${n.college_id}` }).catch(() => []) : Promise.resolve([]),
+        n.college_id ? queryTable('colleges', 'id,name,slug,university,logo_url', { id: `eq.${n.college_id}` }).catch(() => []) : Promise.resolve([]),
         n.subject_id ? queryTable('course_subjects', 'id,name,slug,subject_code', { id: `eq.${n.subject_id}` }).catch(() => []) : Promise.resolve([]),
         n.field_id ? queryTable('notes_fields', 'id,name,slug', { id: `eq.${n.field_id}` }).catch(() => []) : Promise.resolve([]),
         n.uploader_id ? getSocialUsers([n.uploader_id]).catch(() => ({})) : Promise.resolve({}),
@@ -227,11 +228,12 @@ export const getNoteData = cache(async (slug) => {
         ...n,
         college_name: collegeObj?.name || n.college_name,
         college_slug: collegeObj?.slug || null,
-        college_university: collegeObj?.university || n.college_university || 'Savitribai Phule Pune University',
+        college_university: collegeObj?.university || n.college_university || null,
+        college_logo_url: collegeObj?.logo_url || n.college_logo_url || null,
         subject_name: subjectObj?.name || n.subject_name,
         subject_slug: subjectObj?.slug || null,
-        field_name: fieldObj?.name || n.field_name || 'Computer Science',
-        field_slug: fieldObj?.slug || 'computer-science',
+        field_name: fieldObj?.name || n.field_name || null,
+        field_slug: fieldObj?.slug || null,
         uploader: uploaderObj,
       };
     }
@@ -246,35 +248,6 @@ export const getNoteData = cache(async (slug) => {
       return await res.json();
     }
   } catch (err) {}
-
-  // 3. Fallback mock record for legacy static slugs
-  if (decodedSlug === 'sppu-comp-sem-5-os-pyqs' || decodedSlug.includes('os-pyqs')) {
-    return {
-      id: 'n4',
-      title: 'Operating Systems Previous Year Papers (SPPU Comp Sem 5)',
-      slug: 'sppu-comp-sem-5-os-pyqs',
-      type: 'question_paper',
-      subject_name: 'Operating Systems',
-      subject_slug: 'operating-systems',
-      college_name: 'Savitribai Phule Pune University',
-      college_slug: 'sppu',
-      college_university: 'SPPU',
-      field_name: 'Computer Science',
-      field_slug: 'computer-science',
-      semester: 5,
-      upvote_count: 19,
-      download_count: 75,
-      created_at: new Date().toISOString(),
-      uploader: {
-        id: '11111111-1111-1111-1111-111111111111',
-        username: 'amitp',
-        name: 'Amit Patel',
-        avatar_url: 'https://res.cloudinary.com/dw5aqjqur/image/upload/v1779995620/cpa/avatars/hyonbsm8ojekkds5fk9l.png',
-        verified: true,
-      },
-      description: 'Download Operating Systems Previous Year Question Papers (PYQs) for SPPU Computer Science Semester 5.',
-    };
-  }
 
   return null;
 });
@@ -541,14 +514,16 @@ export default async function ResourceDetailPage({ params }) {
                 <li>/</li>
               </>
             ) : (
+              note.field_slug ? (
               <>
                 <li>
-                  <Link href={`/notes/departments/${note.field_slug || 'computer-science'}`}>
-                    {note.field_name || 'Computer Science'}
+                  <Link href={`/notes/departments/${note.field_slug}`}>
+                    {note.field_name || 'Department'}
                   </Link>
                 </li>
                 <li>/</li>
               </>
+              ) : null
             )}
             <li style={{ color: 'var(--green, #10b981)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 280 }} aria-current="page">
               {note.title}
@@ -565,6 +540,17 @@ export default async function ResourceDetailPage({ params }) {
             <p style={{ fontSize: '13px', color: 'var(--sub, #94a3b8)', marginTop: 6 }}>
               Uploaded by <span style={{ color: 'var(--text, #fff)', fontWeight: 600 }}>{note.uploader?.name || note.uploader?.username}</span> • {formattedDate}
             </p>
+            {note.college_name ? (
+              <Link href={note.college_slug ? `/notes/colleges/${note.college_slug}` : '/notes/colleges'} style={{ display: 'inline-flex', alignItems: 'center', gap: 10, marginTop: 14, padding: '8px 14px 8px 8px', border: '1px solid var(--border)', borderRadius: 999, background: 'var(--surface)', textDecoration: 'none' }}>
+                <InstitutionLogo name={note.college_name} logo_url={note.college_logo_url} size={34} radius={999} fontSize={12} />
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 13.5, fontWeight: 750, color: 'var(--text)', lineHeight: 1.3 }}>{note.college_name}</span>
+                  {note.college_university && note.college_university !== note.college_name ? (
+                    <span style={{ display: 'block', fontSize: 11.5, color: 'var(--sub)' }}>{note.college_university}</span>
+                  ) : null}
+                </span>
+              </Link>
+            ) : null}
           </div>
           <div style={{ flexShrink: 0 }}>
             <ContentActionMenu
@@ -613,8 +599,8 @@ export default async function ResourceDetailPage({ params }) {
                 <span>Academic Resource Overview & Study Details</span>
               </h2>
               <p style={{ fontSize: '13.5px', color: 'var(--sub, #94a3b8)', lineHeight: 1.6, margin: '0 0 16px' }}>
-                This {typeLabel.toLowerCase()} is prepared for undergraduate and postgraduate university students enrolled in {note.field_name || 'Computer Science'}. 
-                {note.college_name ? ` Originating from ${note.college_name} under ${note.college_university}.` : ''} 
+                This {typeLabel.toLowerCase()}{note.field_name ? ` is organised under ${note.field_name}` : ' is shared in Notes Arena'}. 
+                {note.college_name ? ` It is listed under ${note.college_name}${note.college_university ? ` (${note.college_university})` : ''}.` : ''} 
                 Use this material to revise curriculum concepts, practice previous year examination patterns, and prepare for internal and university assessments.
               </p>
 

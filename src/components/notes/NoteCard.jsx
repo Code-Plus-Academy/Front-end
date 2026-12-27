@@ -160,7 +160,8 @@ export default function NoteCard({ note, resource }) {
   // Date & Counts
   const dateFormatted = formatDate(item.created_at || item.published_at);
   const downloadsCount = typeof item.download_count === 'number' ? item.download_count : (typeof item.downloads === 'number' ? item.downloads : 0);
-  const viewsCount = typeof item.views_count === 'number' ? item.views_count : (typeof item.views === 'number' ? item.views : (downloadsCount > 0 ? downloadsCount * 3 + 12 : 0));
+  // Real views only — never derive a views number from downloads.
+  const viewsCount = typeof item.views_count === 'number' ? item.views_count : (typeof item.views === 'number' ? item.views : 0);
 
   const resourceUrl = item.slug ? `/notes/resource/${item.slug}` : (item.id ? `/notes/resource/${item.id}` : '#');
   const gradients = getTypeGradients(item.type);
@@ -405,10 +406,12 @@ export default function NoteCard({ note, resource }) {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--sub, #9ca3af)' }}>
+              {viewsCount > 0 ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
                 <Eye size={12} opacity={0.7} />
                 <span>{viewsCount > 999 ? `${(viewsCount/1000).toFixed(1)}k` : viewsCount}</span>
               </div>
+              ) : <span />}
               <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
                 <Download size={12} opacity={0.7} />
                 <span>{downloadsCount > 999 ? `${(downloadsCount/1000).toFixed(1)}k` : downloadsCount} dl</span>

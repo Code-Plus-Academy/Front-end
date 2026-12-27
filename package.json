@@ -16,7 +16,8 @@
     "test:auth-redirects": "node --test tests/authRedirects.test.js",
     "test:comments": "node --test tests/commentsApi.test.js",
     "test:college-search": "node --test tests/collegeSearch.test.js",
-    "test:institution-logo": "node --test tests/institutionLogo.test.js"
+    "test:institution-logo": "node --test tests/institutionLogo.test.js",
+    "test:notes-structure": "node --test tests/notesStructure.test.js"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.4",
