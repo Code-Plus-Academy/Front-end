@@ -7,6 +7,7 @@ import useAnalytics from '../../hooks/useAnalytics';
 import api from '../../api/axios';
 import { isCanonicalSurfaceEnabled, uploadViaCanonicalLifecycle } from '../../lib/mediaAssetClient';
 import { resolveUploadMimeType } from './uploadMime';
+import CollegeAutocomplete from './CollegeAutocomplete';
 
 export default function UploadForm({ action, initialNote }) {
   const router = useRouter();
@@ -36,7 +37,11 @@ export default function UploadForm({ action, initialNote }) {
   const [customTopicName, setCustomTopicName] = useState('');
 
   // Dropdown lists
-  const [colleges, setColleges] = useState([]);
+  const [selectedCollege, setSelectedCollege] = useState(
+    initialNote?.college_id
+      ? { id: initialNote.college_id, name: initialNote.college_name || 'Selected College', slug: initialNote.college_slug }
+      : null
+  );
   const [courses, setCourses] = useState([]);
   const [subjects, setSubjects] = useState([]);
   const [fields, setFields] = useState([]);
@@ -57,16 +62,10 @@ export default function UploadForm({ action, initialNote }) {
   useEffect(() => {
     const fetchInitialData = async () => {
       try {
-        const [colRes, fieldRes] = await Promise.all([
-          fetch('/api/notes/autosuggest/college').then(r => r.json()),
-          fetch('/api/notes/autosuggest/field').then(r => r.json()).catch(() => ({ fields: [] })),
-        ]);
-        
-        let initialColleges = colRes.colleges || [];
-        if (initialNote?.college_id && !initialColleges.some(c => c.id === initialNote.college_id)) {
-          initialColleges = [{ id: initialNote.college_id, name: initialNote.college_name || 'Selected College' }, ...initialColleges];
-        }
-        setColleges(initialColleges);
+        // Colleges are searched server-side by CollegeAutocomplete
+        // (q/limit/offset/type) — do not preload all ~1305 institutions here.
+        const fieldRes = await fetch('/api/notes/autosuggest/field')
+          .then(r => r.json()).catch(() => ({ fields: [] }));
 
         let initialFields = fieldRes.fields || [];
         if (initialNote?.field_id && !initialFields.some(f => f.id === initialNote.field_id)) {
@@ -390,7 +389,7 @@ title: title.trim(),
         if (subjectId === 'other') {
           formData.append('customSubjectName', customSubjectName.trim());
         }
-        const selectedCol = colleges.find(c => c.id === collegeId);
+        const selectedCol = selectedCollege && String(selectedCollege.id) === String(collegeId) ? selectedCollege : null;
         if (selectedCol) formData.append('collegeSlug', selectedCol.slug);
       }
       if (pathType !== 'college') {
@@ -651,11 +650,25 @@ title: title.trim(),
           {pathType === 'college' && (
             <>
               <div className="upload-input-group">
-                <label className="upload-label">Select College <span style={{ color: 'var(--red)' }}>*</span></label>
-                <select value={collegeId} onChange={(e) => setCollegeId(e.target.value)}>
-                  <option value="">-- Select College --</option>
-                  {colleges.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                <label id="select-college-label" className="upload-label">Select College <span style={{ color: 'var(--red)' }}>*</span></label>
+                <CollegeAutocomplete
+                  labelId="select-college-label"
+                  value={collegeId}
+                  selectedCollege={selectedCollege}
+                  onSelect={(college) => {
+                    const nextId = college?.id || '';
+                    if (String(nextId) !== String(collegeId)) {
+                      // Downstream classification belongs to the old college.
+                      setCourseId('');
+                      setSemester('');
+                      setSubjectId('');
+                      setCourses([]);
+                      setSubjects([]);
+                    }
+                    setSelectedCollege(college);
+                    setCollegeId(nextId);
+                  }}
+                />
               </div>
 
               <div className="upload-input-group">

@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import NoteCard from '../../src/components/notes/NoteCard';
 import SearchBar from '../../src/components/notes/SearchBar';
-import { queryTable, enrichNotesWithSocialUploaders } from '../../src/lib/supabaseContent';
+import { queryTable, countTable, enrichNotesWithSocialUploaders } from '../../src/lib/supabaseContent';
+import { resolveStatCount } from '../../src/lib/notesStats';
 
 // Incremental Static Regeneration (1-hour edge cache with on-demand revalidation)
 export const revalidate = 3600;
@@ -169,32 +170,30 @@ async function getHomeData() {
       colleges = collegesList.slice(0, 4);
     }
 
-    // Calculate real stats directly from database
-    const allNotesForStats = await queryTable(
-      'notes',
-      'id,created_at,uploader_id'
-    ).catch(() => []);
+    // Real stats from exact server counts. Counting a fetched array's length
+    // is wrong here: PostgREST caps responses at max-rows (1000), so
+    // stats.colleges saturated at 1000 for a 1307-row colleges table.
+    // countTable reads the exact total from Content-Range instead.
+    const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const [notesCount, collegesCount, weeklyCount, allNotesForStats] = await Promise.all([
+      countTable('notes').catch(() => null),
+      countTable('colleges').catch(() => null),
+      countTable('notes', { created_at: `gte.${sevenDaysAgoIso}` }).catch(() => null),
+      // Only for the distinct-contributor estimate; no exact distinct count
+      // is available over REST without an RPC, so this stays a lower bound
+      // once notes exceed the PostgREST row cap.
+      queryTable('notes', 'uploader_id').catch(() => []),
+    ]);
 
-    const allCollegesForStats = await queryTable(
-      'colleges',
-      'id'
-    ).catch(() => []);
-
-    const totalNotes = Array.isArray(allNotesForStats) && allNotesForStats.length > 0 ? allNotesForStats.length : 51;
-    const totalColleges = Array.isArray(allCollegesForStats) && allCollegesForStats.length > 0 ? allCollegesForStats.length : 4;
+    const totalNotes = resolveStatCount(notesCount, 51);
+    const totalColleges = resolveStatCount(collegesCount, 4);
 
     const uniqueUploaders = new Set(
       (allNotesForStats || []).map(n => n.uploader_id).filter(Boolean)
     );
     const totalContributors = uniqueUploaders.size || 2;
 
-    const now = new Date();
-    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-
-    const weeklyNotesCount = (allNotesForStats || []).filter(n => {
-      if (!n.created_at) return false;
-      return new Date(n.created_at) >= sevenDaysAgo;
-    }).length;
+    const weeklyNotesCount = resolveStatCount(weeklyCount, 0);
 
     const stats = {
       notes: totalNotes,
