@@ -317,6 +317,16 @@ export default function Navbar({ notifCount = 0 }) {
         }
         @media (min-width: 769px) {
           .fg-bell-notes { display: none !important; }
+          /* Desktop header — mobile header pattern adapt (founder 2026-12-27):
+             clean flat bar, floating pill nahi, Network wordmark, circular actions */
+          .glass-nav-explore { padding: 0 16px 0 20px !important; margin: 0 !important; border-radius: 0 !important; background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
+          .fg-brand-on-network { display: none !important; }
+          .fg-network-wordmark { display: block !important; }
+          .fg-header-actions { gap: 4px !important; }
+          .fg-header-actions .hub-icon-action { width: 42px; height: 42px; padding: 0; color: var(--text); border-radius: 50%; }
+          .fg-header-actions .material-symbols-rounded { font-size: 25px !important; }
+          .fg-notif-badge { top: 1px !important; right: 0 !important; min-width: 18px !important; height: 16px !important; border-radius: 999px !important; font-size: 9.5px !important; padding: 0 4px !important; }
+          .fg-header-avatar { border-radius: 50% !important; }
         }
       `}</style>
 
@@ -683,9 +693,10 @@ export default function Navbar({ notifCount = 0 }) {
                   cursor: 'pointer', transition: 'all 0.2s',
                 }}>
                   <img
+                    className="fg-header-avatar"
                     src={user.avatar_url || '/default-profile.svg'}
                     alt={user.name}
-                    style={{ width: 32, height: 32, borderRadius: 8, objectFit: 'cover', border: '1px solid rgba(208,188,255,0.2)' }}
+                    style={{ width: 34, height: 34, borderRadius: 8, objectFit: 'cover', border: '1px solid rgba(208,188,255,0.2)' }}
                   />
                 </button>
 
