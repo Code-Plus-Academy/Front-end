@@ -23,6 +23,23 @@ import {
   clearClientOperationId,
   publishStageLabel,
 } from '../utils/uploadPipeline';
+import {
+  isDirectVideoChunkingEnabled,
+  isVideoFile,
+  uploadVideoDirect,
+  uploadViaCanonicalLifecycle,
+  cancelDirectUpload,
+  listPersistedDirectUploads,
+  isUploadCancelled,
+} from '../lib/mediaAssetClient';
+
+// Direct-to-S3 chunked video upload (Post / Quick Bites / Deep Bites).
+// Flag OFF by default: every legacy path below runs unchanged. When ON,
+// video bytes go browser -> S3 (multipart when the backend session says so)
+// with persisted resume, progress, cancel and retry. Publish still sends
+// asset ids the backend must learn to accept before this flag is enabled
+// in production (see PR notes).
+const DIRECT_VIDEO_UPLOAD = isDirectVideoChunkingEnabled();
 
 // ─── Custom Responsive Hook ───────────────────────────────────────────────────
 function useMediaQuery(query) {
@@ -284,6 +301,30 @@ export default function NewPost() {
   // Uploading -> Verifying -> Processing -> Published / Failed (honest stages,
   // no fabricated encoding/thumbnail timers).
   const [publishStage, setPublishStage] = useState('idle');
+  // Direct-upload (flag-gated) state: retained file enables Retry/resume,
+  // the controller enables Cancel, asset id is sent at publish time.
+  const [directAssetId, setDirectAssetId] = useState(null);
+  const [directUploadPct, setDirectUploadPct] = useState(null);
+  const [resumeHint, setResumeHint] = useState(null);
+  const directFileRef = useRef(null);
+  const directControllerRef = useRef(null);
+  const directSessionRef = useRef(null); // { uploadId, fingerprint }
+
+  useEffect(() => {
+    if (!DIRECT_VIDEO_UPLOAD) return;
+    const pending = listPersistedDirectUploads(
+      typeof localStorage !== 'undefined' ? localStorage : null,
+    );
+    if (pending.length > 0) {
+      const first = pending[0];
+      const done = first.completedParts?.length || 0;
+      setResumeHint(
+        `Unfinished upload: ${first.filename || 'video'}`
+        + (first.partCount ? ` (${done}/${first.partCount} parts saved)` : '')
+        + ' — re-select the same file to resume.',
+      );
+    }
+  }, []);
 
   const fileInputRef = useRef(null);
 
@@ -339,8 +380,67 @@ export default function NewPost() {
   }, []);
 
   // ── Video Upload Handler ──
+  const cancelDirectVideoUpload = async () => {
+    directControllerRef.current?.abort();
+    const session = directSessionRef.current;
+    if (session?.uploadId) {
+      try {
+        await cancelDirectUpload({
+          apiClient: api, uploadId: session.uploadId, fingerprint: session.fingerprint,
+        });
+      } catch (_) { /* session may already be verified/closed */ }
+    }
+    directSessionRef.current = null;
+    setUploadStep('idle');
+    setUploadProgress(0);
+    setDirectUploadPct(null);
+    toast('Upload cancelled');
+  };
+
   const startFileUpload = async (file) => {
     if (!file) return;
+    if (DIRECT_VIDEO_UPLOAD) {
+      // Backend video_source cap is 200 MiB (mp4/quicktime/webm only).
+      if (file.size > 200 * 1024 * 1024) {
+        toast.error('Video file size exceeds 200 MB direct-upload limit');
+        return;
+      }
+      directFileRef.current = file;
+      const controller = new AbortController();
+      directControllerRef.current = controller;
+      setUploadStep('uploading');
+      setUploadProgress(0);
+      setDirectUploadPct(0);
+      try {
+        const surface = videoForm.content_type === 'short' ? 'quick' : 'deep';
+        const result = await uploadVideoDirect({
+          apiClient: api,
+          file,
+          surface,
+          signal: controller.signal,
+          onProgress: (pct) => { setUploadProgress(pct); setDirectUploadPct(pct); },
+        });
+        directSessionRef.current = { uploadId: result.uploadId, fingerprint: result.fingerprint };
+        setDirectAssetId(result.assetId);
+        // Private asset: authorized delivery path, never a public CDN URL.
+        // Backend publish-by-assetId must resolve this before flag-on prod.
+        setV('video_url', result.deliveryPath);
+        setV('source_platform', 'direct-upload');
+        setV('source_url', result.deliveryPath);
+        setUploadProgress(100);
+        setDirectUploadPct(100);
+        setUploadStep('ready');
+        setResumeHint(null);
+        toast.success(result.resumed ? 'Video upload resumed and complete!' : 'Video uploaded!');
+      } catch (err) {
+        if (isUploadCancelled(err)) return; // cancel handler owns the UI state
+        // Persisted parts survive: Retry re-selects the retained file and
+        // resumes the same backend session, skipping completed parts.
+        setUploadStep('failed');
+        toast.error(err.response?.data?.message || err.message || 'Video upload failed — tap Retry to resume');
+      }
+      return;
+    }
     if (file.size > 500 * 1024 * 1024) {
       toast.error('Video file size exceeds 500 MB limit');
       return;
@@ -759,6 +859,64 @@ export default function NewPost() {
       setPublishStage('uploading');
       const clientOperationId = getOrCreateClientOperationId(sessionStorage, 'social');
       try {
+        // Flag ON + any video in the post: every file goes direct to S3
+        // (post_media), then the post is created by asset id — no file
+        // bytes through the API, no 30-file multer memory spike. Retry
+        // after failure resumes persisted multipart parts per file.
+        if (DIRECT_VIDEO_UPLOAD && socialFiles.some(f => isVideoFile(f))) {
+          const controller = new AbortController();
+          directControllerRef.current = controller;
+          const totalBytes = socialFiles.reduce((sum, f) => sum + f.size, 0) || 1;
+          let doneBytes = 0;
+          const media = [];
+          for (let i = 0; i < socialFiles.length; i += 1) {
+            const f = socialFiles[i];
+            const upload = isVideoFile(f)
+              ? uploadVideoDirect({ apiClient: api, file: f, surface: 'post', signal: controller.signal,
+                  onProgress: (pct, detail) => setDirectUploadPct(Math.min(100, Math.round(((doneBytes + (detail?.uploadedBytes || 0)) * 100) / totalBytes))) })
+              : uploadViaCanonicalLifecycle({ apiClient: api, file: f, purpose: 'post_media', signal: controller.signal,
+                  onProgress: (pct, detail) => setDirectUploadPct(Math.min(100, Math.round(((doneBytes + (detail?.uploadedBytes || 0)) * 100) / totalBytes))) });
+            const result = await upload;
+            directSessionRef.current = { uploadId: result.uploadId, fingerprint: result.fingerprint };
+            doneBytes += f.size;
+            setDirectUploadPct(Math.round((doneBytes * 100) / totalBytes));
+            media.push({
+              media_url: result.deliveryPath,
+              media_type: isVideoFile(f) ? 'video' : 'image',
+              asset_id: result.assetId,
+              aspect_ratio: aspectRatio,
+              sort_order: i,
+            });
+          }
+          setPublishStage('verifying');
+          let finalDescription = caption.trim();
+          if (hasCode) {
+            const finalLang = (codeLanguage === 'auto' || !codeLanguage)
+              ? detectLanguage(codeSnippet) : codeLanguage;
+            finalDescription = finalDescription
+              ? `${finalDescription}\n\n\`\`\`${finalLang}\n${codeSnippet.trim()}\n\`\`\``
+              : `\`\`\`${finalLang}\n${codeSnippet.trim()}\n\`\`\``;
+          }
+          const res = await api.post('/posts', {
+            type: 'post',
+            description: finalDescription,
+            tags: socialTags,
+            aspect_ratio: aspectRatio,
+            visibility: 'public',
+            clientOperationId,
+            media,
+            media_asset_ids: media.map(m => m.asset_id),
+          });
+          const createdPost = res.data?.post;
+          if (!createdPost?.id) throw new Error('Post creation did not return a post id');
+          setPublishStage('published');
+          setDirectUploadPct(null);
+          clearClientOperationId(sessionStorage, 'social');
+          toast.success('Post published!');
+          navigate(`/posts/${createdPost.id}?ref=new`);
+          return;
+        }
+
         const fd = new FormData();
         fd.append('type', 'post');
         fd.append('clientOperationId', clientOperationId);
@@ -833,8 +991,9 @@ export default function NewPost() {
         toast.success('Post published!');
         navigate(`/posts/${createdPost.id}?ref=new`);
       } catch (err) {
+        if (isUploadCancelled(err)) { setPublishStage('idle'); setDirectUploadPct(null); return; }
         setPublishStage('failed');
-        toast.error(err.response?.data?.message || 'Failed to create post');
+        toast.error(err.response?.data?.message || err.message || 'Failed to create post — tap Publish to retry/resume');
       } finally {
         setLoading(false);
       }
@@ -870,6 +1029,7 @@ export default function NewPost() {
           original_creator_name: videoForm.original_creator_name || undefined,
           original_creator_handle: videoForm.original_creator_handle || undefined,
           original_creator_url: videoForm.original_creator_url || undefined,
+          ...(directAssetId ? { video_asset_id: directAssetId, asset_id: directAssetId } : {}),
         };
 
         setPublishStage('verifying');
@@ -954,6 +1114,7 @@ export default function NewPost() {
     uploading: 'Uploading video…',
     verifying: 'Verifying upload…',
     ready: 'Upload complete!',
+    failed: 'Upload failed — Retry resumes completed parts',
   };
 
   const displayCategory = videoForm.category === 'Other'
@@ -1078,8 +1239,26 @@ export default function NewPost() {
         {/* ── Form & Preview Layout ── */}
         <form onSubmit={handleSubmit} style={{ width: '100%' }}>
           {publishStage !== 'idle' && (
-            <div role="status" aria-live="polite" style={{ marginBottom: 12, fontFamily: T.fontMono, fontSize: 12, fontWeight: 700, color: publishStage === 'failed' ? T.danger : T.textMuted }}>
-              {publishStageLabel(publishStage)}
+            <div role="status" aria-live="polite" style={{ marginBottom: 12, fontFamily: T.fontMono, fontSize: 12, fontWeight: 700, color: publishStage === 'failed' ? T.danger : T.textMuted, display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span>
+                {publishStageLabel(publishStage)}
+                {DIRECT_VIDEO_UPLOAD && directUploadPct !== null && publishStage === 'uploading'
+                  ? ` ${directUploadPct}%` : ''}
+              </span>
+              {DIRECT_VIDEO_UPLOAD && publishStage === 'uploading' && (
+                <button type="button" onClick={cancelDirectVideoUpload}
+                  style={{ fontFamily: T.fontMono, fontSize: 12, fontWeight: 700, cursor: 'pointer', background: 'transparent', border: `1px solid ${T.border}`, borderRadius: 8, padding: '2px 10px', color: T.text }}>
+                  Cancel upload
+                </button>
+              )}
+              {DIRECT_VIDEO_UPLOAD && publishStage === 'failed' && (
+                <span>Tap Publish to retry — completed parts resume, not restart.</span>
+              )}
+            </div>
+          )}
+          {DIRECT_VIDEO_UPLOAD && resumeHint && (
+            <div role="status" style={{ marginBottom: 12, fontFamily: T.fontMono, fontSize: 12, color: T.textMuted }}>
+              {resumeHint}
             </div>
           )}
           <AnimatePresence mode="wait">
@@ -2077,6 +2256,20 @@ export default function NewPost() {
                           }}>
                             {uploadProgress}%
                           </span>
+                          {DIRECT_VIDEO_UPLOAD && uploadStep !== 'ready' && (
+                            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                              {uploadStep === 'failed' && directFileRef.current && (
+                                <button type="button" onClick={() => startFileUpload(directFileRef.current)}
+                                  style={{ fontFamily: T.fontBody, fontSize: 12, fontWeight: 700, cursor: 'pointer', background: T.accent, color: '#fff', border: 'none', borderRadius: 8, padding: '6px 14px' }}>
+                                  Retry (resume)
+                                </button>
+                              )}
+                              <button type="button" onClick={cancelDirectVideoUpload}
+                                style={{ fontFamily: T.fontBody, fontSize: 12, fontWeight: 700, cursor: 'pointer', background: 'transparent', color: T.text, border: `1px solid ${T.border}`, borderRadius: 8, padding: '6px 14px' }}>
+                                Cancel upload
+                              </button>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
