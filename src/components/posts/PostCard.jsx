@@ -33,6 +33,7 @@ import CodeSnippetCard, { extractCodeBlock } from './CodeSnippetCard';
 import { toYouTubeEmbed } from '../../utils/videoEmbed';
 import ClapIcon from '../icons/ClapIcon';
 import { resolveCdnUrl } from '../../utils/mediaUtils';
+import { resolveProcessingState, nextPollDelayMs, POLL_MAX_ATTEMPTS } from '../../utils/uploadPipeline';
 import telemetry from '../../services/telemetry/telemetryClient';
 import usePostTelemetry from '../../services/telemetry/usePostTelemetry';
 import useVideoTelemetry from '../../services/telemetry/useVideoTelemetry';
@@ -933,6 +934,13 @@ export function FeedVideoPlayer({ post, onDoubleTap, position = null, source = '
   const containerRef = useRef(null);
   const hlsRef = useRef(null);
   const tapTimerRef = useRef(null);
+  // Processing poll state (Phase 3 PR2): refreshed post fields, attempt
+  // count for backoff/timeout, and a nonce so Retry restarts polling.
+  const [polledPost, setPolledPost] = useState(null);
+  const [pollAttempts, setPollAttempts] = useState(0);
+  const [pollNonce, setPollNonce] = useState(0);
+  const [forcePolling, setForcePolling] = useState(false);
+  const effectivePost = polledPost ? { ...post, ...polledPost } : post;
 
   // Behavioral Telemetry Hook for Video Milestones, Natural Watch & Loop Tracking
   useVideoTelemetry({
@@ -943,12 +951,13 @@ export function FeedVideoPlayer({ post, onDoubleTap, position = null, source = '
     source,
   });
 
-  const rawVideoUrl = post.video_url ||
-    post.media?.find(m => m.media_type === 'video' || m.file_type?.startsWith('video/') || /\.(mp4|mov|webm|mkv|m3u8)(\?|$)/i.test(m.media_url || m.storage_url || m.url))?.media_url ||
-    post.media?.find(m => m.media_type === 'video' || m.file_type?.startsWith('video/') || /\.(mp4|mov|webm|mkv|m3u8)(\?|$)/i.test(m.media_url || m.storage_url || m.url))?.storage_url ||
-    post.files?.find(f => f.file_type?.startsWith('video/') || /\.(mp4|mov|webm|mkv|m3u8)(\?|$)/i.test(f.url || f.storage_url))?.storage_url ||
-    post.files?.find(f => f.file_type?.startsWith('video/') || /\.(mp4|mov|webm|mkv|m3u8)(\?|$)/i.test(f.url || f.storage_url))?.url ||
-    (post.thumbnail_url && /\.(mp4|mov|webm|mkv|m3u8)(\?|$)/i.test(post.thumbnail_url) ? post.thumbnail_url : null);
+  // Never thumbnail_url as a video source (audit 2026-12-27).
+  const rawVideoUrl = effectivePost.video_url ||
+    effectivePost.media?.find(m => m.media_type === 'video' || m.file_type?.startsWith('video/') || /\.(mp4|mov|webm|mkv|m3u8)(\?|$)/i.test(m.media_url || m.storage_url || m.url))?.media_url ||
+    effectivePost.media?.find(m => m.media_type === 'video' || m.file_type?.startsWith('video/') || /\.(mp4|mov|webm|mkv|m3u8)(\?|$)/i.test(m.media_url || m.storage_url || m.url))?.storage_url ||
+    effectivePost.files?.find(f => f.file_type?.startsWith('video/') || /\.(mp4|mov|webm|mkv|m3u8)(\?|$)/i.test(f.url || f.storage_url))?.storage_url ||
+    effectivePost.files?.find(f => f.file_type?.startsWith('video/') || /\.(mp4|mov|webm|mkv|m3u8)(\?|$)/i.test(f.url || f.storage_url))?.url ||
+    null;
   const videoUrl = resolveCdnUrl(rawVideoUrl);
 
   const isYouTube = Boolean(videoUrl && /youtu\.be|youtube\.com/i.test(videoUrl));
@@ -1134,10 +1143,45 @@ export function FeedVideoPlayer({ post, onDoubleTap, position = null, source = '
     }
   };
 
-  const status = (post?.status || post?.job_status || post?.moderation_status || '').toLowerCase();
-  const isPending = status === 'pending' || status === 'chunking' || status === 'downloading' || status === 'processing' || status === 'queued' || (!videoUrl && !isYouTube);
+  const status = (effectivePost?.status || effectivePost?.job_status || effectivePost?.moderation_status || '').toLowerCase();
+  const resolvedState = resolveProcessingState({ status, videoUrl, isYouTube, pollAttempts });
+  // Retry from failed/timeout re-enters polling for one bounded budget.
+  const processingState = (forcePolling && resolvedState.kind === 'failed' && pollAttempts < POLL_MAX_ATTEMPTS)
+    ? { kind: 'processing', label: 'Checking again', retryable: false, reason: 'retry' }
+    : resolvedState;
+  const isPending = processingState.kind === 'processing';
+  const isFailed = processingState.kind === 'failed';
 
-  if (isPending) {
+  // Poll while processing, exponential backoff, bounded attempts; transient
+  // errors count as attempts so the card reaches failed/retry, never spins
+  // forever. Retry (pollNonce) resets the budget.
+  useEffect(() => {
+    if (!isPending || !post?.id) return undefined;
+    let cancelled = false;
+    let timer = null;
+    const attempt = pollAttempts;
+    timer = setTimeout(async () => {
+      try {
+        const res = await api.get(`/posts/${encodeURIComponent(post.id)}`);
+        const fresh = res.data?.post || res.data;
+        if (!cancelled && fresh && typeof fresh === 'object') setPolledPost(fresh);
+      } catch {
+        // Transient poll error: backoff continues via attempt count below.
+      }
+      if (!cancelled) setPollAttempts((n) => Math.min(n + 1, POLL_MAX_ATTEMPTS));
+    }, nextPollDelayMs(attempt));
+    return () => { cancelled = true; if (timer) clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPending, post?.id, pollAttempts, pollNonce]);
+
+  const retryProcessingPoll = (e) => {
+    e?.stopPropagation?.();
+    setPollAttempts(0);
+    setForcePolling(true);
+    setPollNonce((n) => n + 1);
+  };
+
+  if (isPending || isFailed) {
     return (
       <div style={{
         position: 'relative',
@@ -1165,6 +1209,7 @@ export function FeedVideoPlayer({ post, onDoubleTap, position = null, source = '
           />
         )}
         <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+          {!isFailed && (
           <div style={{
             width: 44,
             height: 44,
@@ -1173,6 +1218,7 @@ export function FeedVideoPlayer({ post, onDoubleTap, position = null, source = '
             borderTopColor: '#f59e0b',
             animation: 'spin 1s linear infinite',
           }} />
+          )}
           <div style={{
             background: 'rgba(245, 158, 11, 0.15)',
             border: '1px solid rgba(245, 158, 11, 0.35)',
@@ -1188,7 +1234,7 @@ export function FeedVideoPlayer({ post, onDoubleTap, position = null, source = '
             gap: 6,
           }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#f59e0b' }} />
-            PROCESSING VIDEO
+            {isFailed ? processingState.label.toUpperCase() : 'PROCESSING VIDEO'}
           </div>
           <p style={{
             margin: 0,
@@ -1198,8 +1244,30 @@ export function FeedVideoPlayer({ post, onDoubleTap, position = null, source = '
             maxWidth: 320,
             lineHeight: 1.4,
           }}>
-            Video is currently processing in the background pipeline.
+            {isFailed
+              ? 'This video could not be processed yet. Check again in a moment.'
+              : `Video is currently processing in the background pipeline. (${processingState.label})`}
           </p>
+          {isFailed && (
+            <button
+              type="button"
+              onClick={retryProcessingPoll}
+              style={{
+                background: 'rgba(245, 158, 11, 0.15)',
+                border: '1px solid rgba(245, 158, 11, 0.35)',
+                color: '#f59e0b',
+                padding: '6px 16px',
+                borderRadius: 8,
+                fontFamily: 'var(--font-mono, monospace)',
+                fontSize: 12,
+                fontWeight: 800,
+                letterSpacing: '0.06em',
+                cursor: 'pointer',
+              }}
+            >
+              RETRY
+            </button>
+          )}
         </div>
       </div>
     );
