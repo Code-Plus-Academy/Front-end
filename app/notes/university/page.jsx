@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { queryTable } from '../../../src/lib/supabaseContent';
+import InstitutionLogo from '../../../src/components/notes/InstitutionLogo';
 
 // Incremental Static Regeneration (1-hour edge cache with on-demand revalidation)
 export const revalidate = 3600;
@@ -35,10 +36,18 @@ function slugify(name = '') {
 
 async function getUniversitiesWithColleges() {
   try {
+    // logo_url is optional on universities/colleges: if either column has
+    // not landed yet, retry with the previous select instead of failing.
     const universities = await queryTable(
       'universities',
-      'id,name,slug,colleges(id,name,slug,location,verified)',
+      'id,name,slug,logo_url,colleges(id,name,slug,location,verified,logo_url)',
       { order: 'name.asc', limit: '100' }
+    ).catch(() =>
+      queryTable(
+        'universities',
+        'id,name,slug,colleges(id,name,slug,location,verified)',
+        { order: 'name.asc', limit: '100' }
+      )
     );
 
     if (universities && universities.length > 0) {
@@ -50,7 +59,7 @@ async function getUniversitiesWithColleges() {
 
     const colleges = await queryTable(
       'colleges',
-      'id,name,slug,university,location,verified',
+      'id,name,slug,university,location,verified,logo_url',
       { order: 'university.asc', limit: '200' }
     );
 
@@ -220,6 +229,8 @@ export default async function UniversityPage() {
           gap: 8px;
         }
         .college-card-name {
+          flex: 1;
+          min-width: 0;
           font-size: 13px;
           font-weight: 700;
           color: var(--text);
@@ -310,7 +321,7 @@ export default async function UniversityPage() {
         universities.map((uni) => (
           <section key={uni.name} className="uni-section">
             <div className="uni-section-header">
-              <span className="material-symbols-rounded uni-section-icon">account_balance</span>
+              <InstitutionLogo name={uni.name} logo_url={uni.logo_url} size={36} radius={10} />
               <h2 className="uni-section-name">
                 <Link href={`/notes/university/${uni.slug}`}>{uni.name}</Link>
               </h2>
@@ -330,6 +341,7 @@ export default async function UniversityPage() {
                   className="college-card"
                 >
                   <div className="college-card-top">
+                    <InstitutionLogo name={college.name} logo_url={college.logo_url} size={36} radius={10} />
                     <div className="college-card-name">{college.name}</div>
                     {college.verified && (
                       <span

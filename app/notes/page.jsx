@@ -14,6 +14,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import NoteCard from '../../src/components/notes/NoteCard';
+import InstitutionLogo from '../../src/components/notes/InstitutionLogo';
 import SearchBar from '../../src/components/notes/SearchBar';
 import { queryTable, countTable, enrichNotesWithSocialUploaders } from '../../src/lib/supabaseContent';
 import { resolveStatCount } from '../../src/lib/notesStats';
@@ -129,7 +130,7 @@ async function getHomeData() {
       ).catch(() => []),
       queryTable(
         'colleges',
-        'id,name,slug,university,location,verified',
+        'id,name,slug,university,location,verified,logo_url',
         { order: 'verified.desc,name.asc', limit: '50' }
       ).catch(() => []),
       queryTable(
@@ -160,6 +161,8 @@ async function getHomeData() {
       const formatted = supaNotes.map(n => ({
         ...n,
         college_name: collegeMap[n.college_id]?.name || n.college_name || 'Notes Arena',
+        college_logo_url: collegeMap[n.college_id]?.logo_url || n.college_logo_url || null,
+        university_name: collegeMap[n.college_id]?.university || n.university_name || null,
         subject_name: subjectMap[n.subject_id]?.name || n.subject_name || 'Study Material',
       }));
       recentNotes = await enrichNotesWithSocialUploaders(formatted);
@@ -213,26 +216,6 @@ async function getHomeData() {
     return { recentNotes: MOCK_NOTES, fields: MOCK_FIELDS, colleges: MOCK_COLLEGES, stats: INITIAL_STATS };
   }
 }
-
-const getInitials = (name) => {
-  if (!name || typeof name !== 'string') return 'C';
-  try {
-    const parts = name
-      .trim()
-      .split(/\s+/)
-      .filter(w => w && !['of', 'and', 'in', 'the', '&'].includes(w.toLowerCase()));
-    if (parts.length === 0) return 'C';
-    const initials = parts
-      .map(w => (w && w[0] ? w[0] : ''))
-      .filter(Boolean)
-      .join('')
-      .slice(0, 2)
-      .toUpperCase();
-    return initials || 'C';
-  } catch {
-    return 'C';
-  }
-};
 
 export default async function NotesHomePage() {
   const data = await getHomeData();
@@ -956,9 +939,14 @@ export default async function NotesHomePage() {
                     )}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', marginTop: 12 }}>
-                    <div className="college-badge">
-                      {getInitials(c.name)}
-                    </div>
+                    <InstitutionLogo
+                      name={c.name}
+                      logo_url={c.logo_url}
+                      size={42}
+                      radius={12}
+                      fontSize={15}
+                      style={{ marginRight: 14 }}
+                    />
                     <h4 style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: 0, lineHeight: 1.35 }}>
                       {c.name}
                     </h4>

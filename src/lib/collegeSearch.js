@@ -5,7 +5,7 @@
 //   (`institution_type` is accepted as an alias for `type` server-side, and the
 //    client sends both so a parallel backend that expects either name works.)
 // Response:
-//   { colleges: [{id,name,slug,university,location,state,verified,institution_type}],
+//   { colleges: [{id,name,slug,university,location,state,verified,logo_url,institution_type}],
 //     total, limit, offset, has_more, next_offset, institution_type }
 // `total`/`has_more` come from the server (exact count), never from the length
 // of a page — a page length is capped and must not be treated as a total.

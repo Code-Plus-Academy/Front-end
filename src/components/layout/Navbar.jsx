@@ -342,7 +342,7 @@ export default function Navbar({ notifCount = 0 }) {
             onClick={() => navigate(isNetworkPage && isMobileViewport ? '/network' : isNotesPage ? '/notes' : (user ? '/feed' : '/'))}
           >
             {isNotesPage ? (
-              <NotesArenaBrand size={44} wordmarkHeight={35} showSubtitle={false} />
+              <NotesArenaBrand size={52} wordmarkHeight={44} showIcon={false} showSubtitle={false} />
             ) : (
               <>
                 {isNetworkPage && (

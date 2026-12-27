@@ -52,7 +52,7 @@ async function getUniversityData(uniSlug) {
     // Fetch colleges linked by university_id
     let colleges = [];
     if (uniId) {
-      colleges = await queryTable('colleges', 'id,name,slug,location,verified,university,university_id', {
+      colleges = await queryTable('colleges', 'id,name,slug,location,verified,university,university_id,logo_url', {
         university_id: `eq.${uniId}`,
         order: 'name.asc',
         limit: '200',
@@ -61,7 +61,7 @@ async function getUniversityData(uniSlug) {
 
     // Fallback: If no colleges found by uniId, query all colleges and match by university text/tokens
     if (!colleges || colleges.length === 0) {
-      const allCols = await queryTable('colleges', 'id,name,slug,location,verified,university,university_id', {
+      const allCols = await queryTable('colleges', 'id,name,slug,location,verified,university,university_id,logo_url', {
         order: 'name.asc',
         limit: '200',
       }).catch(() => []);
@@ -128,6 +128,10 @@ async function getUniversityData(uniSlug) {
       ...n,
       _collegeName: collegeMap[n.college_id]?.name || '',
       _collegeSlug: collegeMap[n.college_id]?.slug || '',
+      college_name: collegeMap[n.college_id]?.name || n.college_name || '',
+      college_logo_url: collegeMap[n.college_id]?.logo_url || n.college_logo_url || null,
+      university_name: university?.name || n.university_name || null,
+      university_logo_url: university?.logo_url || n.university_logo_url || null,
     }));
 
     return {

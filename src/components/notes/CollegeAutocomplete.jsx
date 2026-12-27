@@ -6,6 +6,7 @@ import {
   buildCollegeSearchUrl,
   normalizeCollegeSearchResponse,
 } from '../../lib/collegeSearch';
+import InstitutionLogo from './InstitutionLogo';
 
 const TYPE_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -228,11 +229,14 @@ export default function CollegeAutocomplete({ value, selectedCollege, onSelect, 
                 onMouseEnter={() => setActiveIndex(index)}
                 onPointerDown={(event) => { event.preventDefault(); choose(college); }}
               >
-                <span className="college-option-name">{college.name}</span>
-                <span className="college-option-meta">
-                  {[college.institution_type, college.location || college.state, college.university]
-                    .filter(Boolean)
-                    .join(' · ')}
+                <InstitutionLogo name={college.name} logo_url={college.logo_url} size={36} radius={9} />
+                <span className="college-option-text">
+                  <span className="college-option-name">{college.name}</span>
+                  <span className="college-option-meta">
+                    {[college.institution_type, college.location || college.state, college.university]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
                 </span>
               </li>
             ))}
@@ -288,11 +292,12 @@ export default function CollegeAutocomplete({ value, selectedCollege, onSelect, 
           max-height: min(320px, 50vh); -webkit-overflow-scrolling: touch;
         }
         .college-option {
-          display: flex; flex-direction: column; justify-content: center; gap: 2px;
+          display: flex; flex-direction: row; align-items: center; gap: 10px;
           min-height: 48px; padding: 8px 10px; border-radius: 8px; cursor: pointer;
           color: var(--text);
         }
         .college-option.active { background: var(--s2); }
+        .college-option-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .college-option-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
         .college-option-meta { font-size: 12px; color: var(--sub); text-transform: capitalize; }
         .college-empty { padding: 14px 10px; font-size: 13px; color: var(--sub); }

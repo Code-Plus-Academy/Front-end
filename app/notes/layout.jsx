@@ -70,7 +70,7 @@ export default function NotesArenaLayout({ children }) {
         </a>
         <a href="/notes/colleges" className="mobile-link">
           <span className="material-symbols-rounded">school</span>
-          <span>Colleges</span>
+          <span>College / Univ.</span>
         </a>
         <a href="/notes/departments" className="mobile-link">
           <span className="material-symbols-rounded">domain</span>
