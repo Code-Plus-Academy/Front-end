@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { searchCollegesPage } from '../../../src/lib/supabaseContent';
-import { normalizeInstitutionType } from '../../../src/lib/collegeSearch';
+import { INDIAN_STATES, normalizeInstitutionType, normalizeState } from '../../../src/lib/collegeSearch';
 import InstitutionLogo from '../../../src/components/notes/InstitutionLogo';
 import { NotesEmptyState } from '../../../src/components/notes/NotesSections';
 
@@ -19,10 +19,11 @@ const TYPES = [
   ['institute', 'Institutes'],
 ];
 
-function pageHref({ q, type, page }) {
+function pageHref({ q, type, state, page }) {
   const params = new URLSearchParams();
   if (q) params.set('q', q);
   if (type && type !== 'all') params.set('type', type);
+  if (state) params.set('state', state);
   if (page > 1) params.set('page', String(page));
   const qs = params.toString();
   return qs ? `/notes/colleges?${qs}` : '/notes/colleges';
@@ -32,12 +33,13 @@ export default async function CollegesPage({ searchParams }) {
   const sp = (await searchParams) || {};
   const q = String(sp.q || '').trim().slice(0, 100);
   const type = normalizeInstitutionType(sp.type);
+  const state = normalizeState(sp.state);
   const page = Math.max(1, Number.parseInt(sp.page, 10) || 1);
   const offset = (page - 1) * PAGE_SIZE;
 
   let result = { colleges: [], total: null, has_more: false };
   try {
-    result = await searchCollegesPage({ q, limit: PAGE_SIZE, offset, institutionType: type });
+    result = await searchCollegesPage({ q, limit: PAGE_SIZE, offset, institutionType: type, state });
   } catch (err) {
     console.error('Failed fetching colleges page:', err.message);
   }
@@ -58,8 +60,9 @@ export default async function CollegesPage({ searchParams }) {
         .colleges-title{font-family:var(--font-display);font-size:clamp(26px,5vw,34px);font-weight:800;color:var(--text);margin:0 0 8px;line-height:1.15}
         .colleges-subtitle{color:var(--sub);font-size:15px;line-height:1.6;margin:0;max-width:640px}
         .directory-tools{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:16px;margin-bottom:20px}
-        .directory-search{display:flex;gap:10px}
-        .directory-search input{flex:1;min-width:0;padding:13px 16px;border:1px solid var(--border);border-radius:14px;background:var(--s2,#f6faf8);color:var(--text);font-size:15px}
+        .directory-search{display:flex;flex-wrap:wrap;gap:10px}
+        .directory-search input{flex:1 1 220px;min-width:0;padding:13px 16px;border:1px solid var(--border);border-radius:14px;background:var(--s2,#f6faf8);color:var(--text);font-size:15px}
+        .directory-search select{flex:0 1 210px;min-width:0;padding:13px 14px;border:1px solid var(--border);border-radius:14px;background:var(--s2,#f6faf8);color:var(--text);font-size:15px}
         .directory-search button{padding:13px 20px;border:none;border-radius:14px;background:var(--green,#0e9f6e);color:#fff;font-weight:800;font-size:14px;cursor:pointer}
         .type-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
         .type-chip{padding:7px 14px;border-radius:999px;border:1px solid var(--border);color:var(--sub);font-size:13px;font-weight:700;text-decoration:none;background:var(--surface)}
@@ -89,11 +92,17 @@ export default async function CollegesPage({ searchParams }) {
         <form className="directory-search" method="get" action="/notes/colleges" role="search">
           <input type="search" name="q" defaultValue={q} placeholder="Search by college, university or place…" aria-label="Search colleges and universities" />
           {type !== 'all' ? <input type="hidden" name="type" value={type} /> : null}
+          <select name="state" defaultValue={state} aria-label="Filter by state">
+            <option value="">All states</option>
+            {INDIAN_STATES.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
           <button type="submit">Search</button>
         </form>
         <nav className="type-chips" aria-label="Filter by institution type">
           {TYPES.map(([value, label]) => (
-            <Link key={value} href={pageHref({ q, type: value, page: 1 })} className={`type-chip${type === value ? ' is-active' : ''}`} aria-current={type === value ? 'page' : undefined}>
+            <Link key={value} href={pageHref({ q, type: value, state, page: 1 })} className={`type-chip${type === value ? ' is-active' : ''}`} aria-current={type === value ? 'page' : undefined}>
               {label}
             </Link>
           ))}
@@ -102,14 +111,14 @@ export default async function CollegesPage({ searchParams }) {
 
       <p className="directory-count" aria-live="polite">
         {total != null
-          ? `${total.toLocaleString()} institution${total === 1 ? '' : 's'}${q ? ` matching “${q}”` : ''}${totalPages > 1 ? ` · page ${page} of ${totalPages}` : ''}`
-          : `${colleges.length} institution${colleges.length === 1 ? '' : 's'} on this page`}
+          ? `${total.toLocaleString()} institution${total === 1 ? '' : 's'}${q ? ` matching “${q}”` : ''}${state ? ` in ${state}` : ''}${totalPages > 1 ? ` · page ${page} of ${totalPages}` : ''}`
+          : `${colleges.length} institution${colleges.length === 1 ? '' : 's'} on this page${state ? ` in ${state}` : ''}`}
       </p>
 
       {colleges.length === 0 ? (
         <NotesEmptyState
-          title={q ? `No institution matches “${q}”` : 'No institutions listed yet'}
-          body="Try a shorter search, clear the type filter, or request that your college or university be added to the directory."
+          title={q ? `No institution matches “${q}”${state ? ` in ${state}` : ''}` : state ? `No institutions listed in ${state} yet` : 'No institutions listed yet'}
+          body="Try a shorter search, clear the type or state filter, or request that your college or university be added to the directory."
           href="/notes/colleges/add"
           cta="Request addition"
         />
@@ -143,7 +152,7 @@ export default async function CollegesPage({ searchParams }) {
       {(page > 1 || result.has_more) && (
         <nav className="directory-pagination" aria-label="Directory pages">
           {page > 1 ? (
-            <Link href={pageHref({ q, type, page: page - 1 })}>← Previous</Link>
+            <Link href={pageHref({ q, type, state, page: page - 1 })}>← Previous</Link>
           ) : (
             <span className="is-disabled">← Previous</span>
           )}
@@ -153,12 +162,12 @@ export default async function CollegesPage({ searchParams }) {
               {p === page ? (
                 <span className="is-current" aria-current="page">{p}</span>
               ) : (
-                <Link href={pageHref({ q, type, page: p })}>{p}</Link>
+                <Link href={pageHref({ q, type, state, page: p })}>{p}</Link>
               )}
             </React.Fragment>
           ))}
           {result.has_more ? (
-            <Link href={pageHref({ q, type, page: page + 1 })}>Next →</Link>
+            <Link href={pageHref({ q, type, state, page: page + 1 })}>Next →</Link>
           ) : (
             <span className="is-disabled">Next →</span>
           )}

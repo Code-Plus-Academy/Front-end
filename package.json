@@ -17,7 +17,8 @@
     "test:comments": "node --test tests/commentsApi.test.js",
     "test:college-search": "node --test tests/collegeSearch.test.js",
     "test:institution-logo": "node --test tests/institutionLogo.test.js",
-    "test:notes-structure": "node --test tests/notesStructure.test.js"
+    "test:notes-structure": "node --test tests/notesStructure.test.js",
+    "test:college-search-state": "node --test tests/collegeSearchState.test.js"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.4",

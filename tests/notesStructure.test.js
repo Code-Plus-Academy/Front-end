@@ -28,10 +28,15 @@ test('home: benefit trio, numbered journey, contrast, dual path wired', () => {
   for (const label of ['Upload', 'Classify', 'Discover', 'Reuse']) assert.match(sections, new RegExp(label));
 });
 
-test('directory: search + type filter + pagination via searchCollegesPage', () => {
-  assert.match(directory, /searchCollegesPage\(\{ q, limit: PAGE_SIZE, offset, institutionType: type \}\)/);
+test('directory: search + type/state filters + pagination via searchCollegesPage', () => {
+  assert.match(directory, /searchCollegesPage\(\{ q, limit: PAGE_SIZE, offset, institutionType: type, state \}\)/);
   assert.match(directory, /name="q"/);
   assert.match(directory, /normalizeInstitutionType\(sp\.type\)/);
+  assert.match(directory, /normalizeState\(sp\.state\)/);
+  assert.match(directory, /<select name="state" defaultValue=\{state\}/);
+  assert.match(directory, /INDIAN_STATES\.map/);
+  assert.match(directory, /pageHref\(\{ q, type: value, state, page: 1 \}\)/);
+  assert.match(directory, /pageHref\(\{ q, type, state, page: page \+ 1 \}\)/);
   assert.match(directory, /directory-pagination/);
   assert.match(directory, /InstitutionLogo/);
   assert.doesNotMatch(directory, /searchColleges\(''\)/);

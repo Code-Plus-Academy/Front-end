@@ -1,5 +1,10 @@
 import { cache } from 'react';
-import { buildCollegeRestFilters, normalizeInstitutionType } from './collegeSearch';
+import {
+  buildCollegeRestFilters,
+  normalizeCollegeSearchResponse,
+  normalizeInstitutionType,
+  normalizeState,
+} from './collegeSearch';
 import { parseContentRangeTotal } from './notesStats';
 
 /**
@@ -89,17 +94,82 @@ export async function countTable(table, filters = {}, options = {}) {
 
 /**
  * One page of college search with an exact total.
- * Contract: { q, limit, offset, institutionType: all|university|college|institute }
- *   -> { colleges, total, limit, offset, has_more, next_offset, institution_type }
- * If the backend `institution_type` column has not landed yet, a typed query
- * retries once without the column/filter and reports
- * `institution_type_applied: false` instead of failing the whole search.
+ * Contract: { q, limit, offset, institutionType: all|university|college|institute,
+ *             state: canonical Indian state/UT name or '' for all }
+ *   -> { colleges, total, limit, offset, has_more, next_offset,
+ *        institution_type, state }
+ *
+ * The ranked, typo-tolerant `search_colleges_page` RPC is tried first
+ * ({ p_q, p_type, p_state, p_limit, p_offset }; p_type is 'all' when no type
+ * filter is set and p_state is null when no state filter is set). If the RPC
+ * has not landed yet or errors, this falls back to the REST query below. If
+ * the backend `institution_type`/`state` columns have not landed either, the
+ * typed REST query retries once without them and reports
+ * `institution_type_applied`/`state_applied: false` instead of failing.
  */
-export async function searchCollegesPage({ q = '', limit = 20, offset = 0, institutionType = 'all' } = {}) {
+export async function searchCollegesPage({ q = '', limit = 20, offset = 0, institutionType = 'all', state = '' } = {}) {
   const type = normalizeInstitutionType(institutionType);
+  const normalizedState = normalizeState(state);
+  const pageLimit = Math.min(50, Math.max(1, Number.parseInt(limit, 10) || 20));
+  const pageOffset = Math.min(100000, Math.max(0, Number.parseInt(offset, 10) || 0));
+
+  try {
+    const payload = await rpc('search_colleges_page', {
+      p_q: String(q || '').trim(),
+      p_type: type,
+      p_state: normalizedState || null,
+      p_limit: pageLimit,
+      p_offset: pageOffset,
+    }, { next: { revalidate: 300 } });
+    // Accept either a rows array (exact total on each row as total/total_count)
+    // or a { colleges, total, ... } page object.
+    const rows = Array.isArray(payload) ? payload : null;
+    const rowTotal = rows?.length
+      ? Number(rows[0]?.total ?? rows[0]?.total_count)
+      : NaN;
+    const page = normalizeCollegeSearchResponse(
+      rows
+        ? {
+            colleges: rows,
+            total: Number.isFinite(rowTotal)
+              ? rowTotal
+              : rows.length < pageLimit && (rows.length > 0 || pageOffset === 0)
+                ? pageOffset + rows.length
+                : null,
+            limit: pageLimit,
+            offset: pageOffset,
+          }
+        : payload,
+      { limit: pageLimit, offset: pageOffset },
+    );
+    if (!rows && !Array.isArray(payload?.colleges) && !Array.isArray(payload?.results)) {
+      throw new Error('search_colleges_page returned an unexpected shape');
+    }
+    return {
+      colleges: page.colleges,
+      total: page.total,
+      limit: page.limit,
+      offset: page.offset,
+      has_more: page.hasMore,
+      next_offset: page.nextOffset,
+      institution_type: type,
+      institution_type_applied: type !== 'all',
+      state: normalizedState,
+      state_applied: Boolean(normalizedState),
+      source: 'rpc',
+    };
+  } catch (err) {
+    console.error('[searchCollegesPage] RPC failed, falling back to REST:', err.message);
+  }
+
   const run = async (withType) => {
     const filters = buildCollegeRestFilters({
-      q, limit, offset, institutionType: withType ? type : 'all',
+      q,
+      limit: pageLimit,
+      offset: pageOffset,
+      institutionType: withType ? type : 'all',
+      state: withType ? normalizedState : '',
+      includeGeoColumns: withType,
     });
     const select = withType
       ? 'id,name,slug,university,location,state,district,verified,logo_url,institution_type,offered_count'
@@ -116,23 +186,26 @@ export async function searchCollegesPage({ q = '', limit = 20, offset = 0, insti
     const colleges = await res.json();
     const total = parseContentRangeTotal(res.headers.get('content-range'));
     const rows = Array.isArray(colleges) ? colleges : [];
-    const hasMore = total != null ? offset + rows.length < total : rows.length === Number(filters.limit);
+    const hasMore = total != null ? pageOffset + rows.length < total : rows.length === Number(filters.limit);
     return {
       colleges: rows,
       total,
       limit: Number(filters.limit),
       offset: Number(filters.offset),
       has_more: hasMore,
-      next_offset: hasMore ? offset + rows.length : null,
+      next_offset: hasMore ? pageOffset + rows.length : null,
       institution_type: type,
       institution_type_applied: withType && type !== 'all',
+      state: normalizedState,
+      state_applied: withType && Boolean(normalizedState),
+      source: 'rest',
     };
   };
   try {
     return await run(true);
   } catch (err) {
-    // Pre-migration the institution_type column may not exist yet; the
-    // untyped retry keeps search working and flags the filter as unapplied.
+    // Pre-migration the institution_type/state columns may not exist yet; the
+    // untyped retry keeps search working and flags the filters as unapplied.
     console.error('[searchCollegesPage] typed query failed, retrying untyped:', err.message);
     return run(false);
   }
