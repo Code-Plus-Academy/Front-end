@@ -101,9 +101,8 @@ function timeAgo(dateStr) {
   return `${Math.floor(d / 30)}mo ago`;
 }
 
-const TABS = ["Posts", "Content", "Projects", "Education", "About"];
-// Junya links (?tab=Videos / Deep Bites) Content tab var yetat.
-const LEGACY_TABS = { Activity: "Posts", Home: "Posts", Videos: "Content", "Deep Bites": "Content", Certifications: "Education" };
+const TABS = ["Posts", "Videos", "Projects", "Education", "About"];
+const LEGACY_TABS = { Activity: "Posts", Home: "Posts", Content: "Videos", Certifications: "Education" };
 
 // ── HELPERS ───────────────────────────────────────────────────────────────────
 
@@ -188,7 +187,7 @@ export default function PublicProfile({ customUsername } = {}) {
     setActiveTab(tab);
     const params = new URLSearchParams(window.location.search);
     params.set('tab', tab);
-    if (tab !== 'Content') {
+    if (tab !== 'Videos') {
       params.delete('filter');
     }
     window.history.pushState(null, '', `?${params.toString()}`);
@@ -197,7 +196,7 @@ export default function PublicProfile({ customUsername } = {}) {
   const handleFilterChange = (filter) => {
     setContentFilter(filter);
     const params = new URLSearchParams(window.location.search);
-    params.set('tab', 'Content');
+    params.set('tab', 'Videos');
     params.set('filter', filter);
     window.history.pushState(null, '', `?${params.toString()}`);
   };
@@ -254,8 +253,15 @@ export default function PublicProfile({ customUsername } = {}) {
         setHasRequested(!!data.has_requested);
         
         try {
-          const postsRes = await api.get(`/users/${username}/posts`);
-          let allPosts = postsRes.data.posts || [];
+          let allPosts = [];
+          let offset = 0;
+          for (let page = 0; page < 40; page += 1) {
+            const postsRes = await api.get(`/users/${username}/posts`, { params: { limit: 50, offset } });
+            allPosts.push(...(postsRes.data.posts || []));
+            const pagination = postsRes.data.pagination;
+            if (!pagination?.has_more || pagination.next_offset == null) break;
+            offset = pagination.next_offset;
+          }
           
           // Fetch articles separately as fallback
           try {
@@ -353,7 +359,7 @@ export default function PublicProfile({ customUsername } = {}) {
           setHasRequested(false);
           setUser(prev => prev ? { ...prev, followers_count: (prev.followers_count || 0) + 1 } : prev);
           try {
-            const postsRes = await api.get(`/users/${username}/posts`);
+            const postsRes = await api.get(`/users/${username}/posts`, { params: { limit: 50, offset: 0 } });
             if (postsRes.data?.posts) setPosts(postsRes.data.posts);
           } catch {}
         }
@@ -526,7 +532,6 @@ export default function PublicProfile({ customUsername } = {}) {
         .content-card { transition: all 0.25s cubic-bezier(0.4,0,0.2,1); cursor: pointer; }
         .content-card:hover { transform: translateX(4px); }
 
-        @media (max-width: 640px){.fg-banner{width:calc(100% - 24px)!important;border-radius:0 0 16px 16px!important}}
         .profile-layout-grid {
           display: grid;
           grid-template-columns: 1fr;
@@ -611,14 +616,11 @@ export default function PublicProfile({ customUsername } = {}) {
       </>}
 
 
-      {/* ── HERO COVER ── 4:1 finalized ratio, width = profile content
-          width (1080) so desktop banner does not eat viewport height */}
-      <div className="fg-banner" style={{
+      {/* ── HERO COVER ─────────────────────────────────────────────────────── */}
+      <div style={{
         position: "relative",
         aspectRatio: "4 / 1",
-        width: "min(1080px, calc(100% - 32px))",
-        margin: "0 auto",
-        borderRadius: "0 0 20px 20px",
+        width: "100%",
         overflow: "hidden",
         background: isDark
           ? "linear-gradient(135deg, #0D0020 0%, #080D1A 50%, #0B0F14 100%)"
