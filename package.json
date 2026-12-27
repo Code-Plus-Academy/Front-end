@@ -14,7 +14,8 @@
     "start": "next start",
     "test:share-metadata": "node --test tests/shareMetadata.test.js",
     "test:auth-redirects": "node --test tests/authRedirects.test.js",
-    "test:comments": "node --test tests/commentsApi.test.js"
+    "test:comments": "node --test tests/commentsApi.test.js",
+    "test:college-search": "node --test tests/collegeSearch.test.js"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.4",
