@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertTriangle, ArrowDownToLine, CalendarDays, Check, ChevronDown, Copy,
+  AlertTriangle, ArrowDownToLine, CalendarDays, ChevronDown, Copy,
   Download, ExternalLink, FileText, History, Loader2, Moon, RefreshCw,
   ShieldCheck, Smartphone, Sun, TerminalSquare,
 } from 'lucide-react';
