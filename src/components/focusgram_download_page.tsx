@@ -17,12 +17,12 @@ import {
 
 const PAGE_SIZE = 20;
 
-function ReleaseBadge({ status, latest = false }) {
+function ReleaseBadge({ status, latest = false }: { status?: string; latest?: boolean }) {
   const label = latest ? 'Latest' : String(status || 'Published').toLowerCase() === 'deprecated' ? 'Deprecated' : 'Published';
   return <span className={latest ? 'fg-release-badge fg-release-badge-latest' : 'fg-release-badge'}>{label}</span>;
 }
 
-function ReleaseSkeleton() {
+function ReleaseSkeleton(): React.ReactElement {
   return (
     <div className="fg-release-skeleton" aria-label="Loading latest FocusGram release">
       <div className="fg-skeleton-line fg-skeleton-wide" />
@@ -33,7 +33,7 @@ function ReleaseSkeleton() {
   );
 }
 
-function Changelog({ items, compact = false }) {
+function Changelog({ items, compact = false }: { items?: unknown[]; compact?: boolean }) {
   if (!Array.isArray(items) || !items.length) return <p className="fg-muted">No changelog was provided for this release.</p>;
   return (
     <ul className={compact ? 'fg-changelog fg-changelog-compact' : 'fg-changelog'}>
@@ -42,19 +42,19 @@ function Changelog({ items, compact = false }) {
   );
 }
 
-function downloadVersion(versionCode) {
+function downloadVersion(versionCode: number | string): void {
   const url = buildDownloadEndpoint(baseApiUrl, versionCode);
   window.location.assign(url);
 }
 
-export default function FocusGramDownloadPage() {
+export default function FocusGramDownloadPage(): React.ReactElement {
   const { resolvedTheme, toggleTheme } = useTheme();
-  const [latest, setLatest] = useState(null);
-  const [history, setHistory] = useState([]);
+  const [latest, setLatest] = useState<any>(null);
+  const [history, setHistory] = useState<any[]>([]);
   const [historyOffset, setHistoryOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
-  const [channels, setChannels] = useState([]);
-  const [expandedVersion, setExpandedVersion] = useState(null);
+  const [channels, setChannels] = useState<any[]>([]);
+  const [expandedVersion, setExpandedVersion] = useState<number | string | null>(null);
   const [loading, setLoading] = useState(true);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [error, setError] = useState('');
@@ -91,7 +91,7 @@ export default function FocusGramDownloadPage() {
     }
   }, []);
 
-  const loadHistory = useCallback(async (offset = 0, append = false) => {
+  const loadHistory = useCallback(async (offset: number = 0, append: boolean = false) => {
     setHistoryLoading(true);
     setHistoryError('');
     try {
@@ -130,7 +130,7 @@ export default function FocusGramDownloadPage() {
 
   const minimumAndroid = latest?.min_sdk != null ? androidRequirement(latest.min_sdk) : 'Android version requirement unavailable';
 
-  async function copyChecksum(checksum) {
+  async function copyChecksum(checksum: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(String(checksum));
       setCopiedChecksum(true);
@@ -141,7 +141,7 @@ export default function FocusGramDownloadPage() {
     }
   }
 
-  function beginDownload(versionCode) {
+  function beginDownload(versionCode: number | string): void {
     try {
       downloadVersion(versionCode);
     } catch (_) {
