@@ -100,7 +100,7 @@ export default function FocusGramDownloadPage() {
         headers: { 'Cache-Control': 'no-cache' },
       });
       const payload = response.data;
-      const items = Array.isArray(payload?.history) ? payload.history : [];
+      const items = Array.isArray(payload?.releases) ? payload.releases : (Array.isArray(payload?.history) ? payload.history : []);
       setHistory((current) => append ? [...current, ...items] : items);
       setHistoryOffset(offset + items.length);
       setHasMore(Boolean(payload?.pagination?.has_more));
