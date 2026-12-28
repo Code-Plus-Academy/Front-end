@@ -13,6 +13,7 @@
     "cf:check": "vinext check",
     "start": "next start",
     "test:share-metadata": "node --test tests/shareMetadata.test.js",
+    "test:app-release-download": "node --test tests/appReleaseDownload.test.js",
     "test:auth-redirects": "node --test tests/authRedirects.test.js",
     "test:comments": "node --test tests/commentsApi.test.js",
     "test:college-search": "node --test tests/collegeSearch.test.js",
