@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle, ArrowDownToLine, CalendarDays, Check, ChevronDown, Copy,
   Download, ExternalLink, FileText, History, Loader2, Moon, RefreshCw,
@@ -9,10 +9,10 @@ import {
 import { motion } from 'framer-motion';
 import api, { baseApiUrl } from '../api/axios';
 import { useTheme } from '../context/ThemeContext';
-import FocusGramBrand from './brand/FocusGramBrand';
+import FocusGramBrand, { FocusGramIcon } from './brand/FocusGramBrand';
 import {
   androidRequirement, buildDownloadEndpoint, formatFileSize,
-  formatPublishedDate, isSafeDownloadUrl,
+  formatPublishedDate,
 } from '../utils/appReleaseDownload';
 
 const PAGE_SIZE = 20;
@@ -128,7 +128,6 @@ export default function FocusGramDownloadPage() {
     refresh();
   }, [refresh]);
 
-  const stableChannel = useMemo(() => channels.find((item) => item.channel === 'stable'), [channels]);
   const minimumAndroid = latest?.min_sdk != null ? androidRequirement(latest.min_sdk) : 'Android version requirement unavailable';
 
   async function copyChecksum(checksum) {
@@ -154,7 +153,7 @@ export default function FocusGramDownloadPage() {
     <main className="fg-download-page">
       <div className="fg-download-background" aria-hidden="true" />
       <header className="fg-download-header">
-        <a href="/" className="fg-download-brand" aria-label="FocusGram home"><FocusGramBrand size="sm" /></a>
+        <a href="/" className="fg-download-brand" aria-label="FocusGram home"><FocusGramBrand size={36} /></a>
         <div className="fg-header-actions">
           <span className="fg-stable-indicator"><span /> Official Android release</span>
           <button className="fg-theme-toggle" onClick={toggleTheme} aria-label={resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
@@ -176,7 +175,7 @@ export default function FocusGramDownloadPage() {
         </motion.div>
 
         <motion.div className="fg-latest-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5, delay: .08 }}>
-          <div className="fg-latest-card-top"><div className="fg-app-icon"><FocusGramBrand size="icon" /></div><div><span className="fg-card-kicker">LATEST STABLE RELEASE</span><h2>FocusGram Android</h2></div><ReleaseBadge latest /></div>
+          <div className="fg-latest-card-top"><div className="fg-app-icon"><FocusGramIcon size={42} /></div><div><span className="fg-card-kicker">LATEST STABLE RELEASE</span><h2>FocusGram Android</h2></div><ReleaseBadge latest /></div>
           {loading ? <ReleaseSkeleton /> : empty ? (
             <div className="fg-release-empty">
               <div className="fg-empty-icon"><Smartphone size={23} /></div>
