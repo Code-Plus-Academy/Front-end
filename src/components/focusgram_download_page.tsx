@@ -261,7 +261,7 @@ export default function FocusGramDownloadPage(): React.ReactElement {
       </section>
 
       <footer className="fg-download-footer">
-        <FocusGramBrand size="sm" />
+        <FocusGramBrand size={32} />
         <p>Built by Code Plus Academy</p>
         <a href="https://codeplusacademy.in" target="_blank" rel="noopener noreferrer">Code Plus Academy <ExternalLink size={12} /></a>
       </footer>
