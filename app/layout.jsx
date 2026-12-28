@@ -98,24 +98,11 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
-        {/* Consiva SDK */}
-        <script
-          src="https://api.consiva.ai/sdk.js"
-          data-domain-id="fda61c8f-5530-4bbe-bf8f-fc274dab6d15"
-          data-api-url="https://api.consiva.ai"
-        />
-        {/* End Consiva SDK */}
-        {/* Google Tag Manager */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-548KL4JC');`,
-          }}
-        />
-        {/* End Google Tag Manager */}
+        {/* GTM, GA4 and Consiva are NOT loaded here. They are injected by
+            ConsentProvider (src/components/providers/ConsentGate.jsx) only
+            after explicit consent and adult-age confirmation (audit R6).
+            Previously they loaded in <head> for every visitor, before the
+            Consent Mode default below had even run. */}
         <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
         <link rel="icon" type="image/svg+xml" href="/favicon-light.svg" media="(prefers-color-scheme: light)" />
         <link rel="icon" type="image/png" href="/favicon-light.png" media="(prefers-color-scheme: light)" />
@@ -146,17 +133,13 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         />
       </head>
       <body suppressHydrationWarning>
-        {/* Google Tag Manager (noscript) */}
-        <noscript>
-          <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-548KL4JC"
-            height="0"
-            width="0"
-            style={{ display: 'none', visibility: 'hidden' }}
-          />
-        </noscript>
-        {/* End Google Tag Manager (noscript) */}
-        {/* CPA Google Consent Mode v2 Early Initializer */}
+        {/* No GTM <noscript> iframe: it would load GTM with no consent or
+            age check possible. */}
+        {/* Google Consent Mode v2 default: everything denied.
+            ConsentProvider pushes a consent 'update' only after the visitor
+            grants consent AND the account is confirmed adult. The stored
+            choice is deliberately not read here: stored consent from a
+            minor or signed-out visitor must never grant anything. */}
         <Script
           id="cpa-consent-mode-init"
           strategy="beforeInteractive"
@@ -164,28 +147,14 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             __html: `
               window.dataLayer = window.dataLayer || [];
               function gtag(){window.dataLayer.push(arguments);}
-              (function() {
-                try {
-                  var saved = JSON.parse(localStorage.getItem('cpa_cookie_consent_v2') || '{}');
-                  gtag('consent', 'default', {
-                    'ad_storage': saved.advertising ? 'granted' : 'denied',
-                    'analytics_storage': saved.analytics ? 'granted' : 'denied',
-                    'ad_user_data': saved.advertising ? 'granted' : 'denied',
-                    'ad_personalization': saved.advertising ? 'granted' : 'denied',
-                    'personalization_storage': saved.functional !== false ? 'granted' : 'denied',
-                    'wait_for_update': 500
-                  });
-                } catch(e) {
-                  gtag('consent', 'default', {
-                    'ad_storage': 'denied',
-                    'analytics_storage': 'denied',
-                    'ad_user_data': 'denied',
-                    'ad_personalization': 'denied',
-                    'personalization_storage': 'granted',
-                    'wait_for_update': 500
-                  });
-                }
-              })();
+              gtag('consent', 'default', {
+                'ad_storage': 'denied',
+                'analytics_storage': 'denied',
+                'ad_user_data': 'denied',
+                'ad_personalization': 'denied',
+                'personalization_storage': 'denied',
+                'wait_for_update': 500
+              });
             `,
           }}
         />

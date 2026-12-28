@@ -1,6 +1,6 @@
 import React, { cache } from 'react';
 import Link from 'next/link';
-import Script from 'next/script';
+import MonetagTag from '../../../../src/components/ads/MonetagTag';
 import { notFound } from 'next/navigation';
 import { fetchApi, getCurrentUser } from '../../../../src/utils/notesApi';
 import { queryTable, getSocialUsers } from '../../../../src/lib/supabaseContent';
@@ -355,14 +355,10 @@ export default async function ResourceDetailPage({ params }) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
 
-      {/* Monetag Multitag (Zone 290172) - Only available on Notes Detail Page */}
-      <Script
-        id="monetag-tag-notes-detail"
-        src="https://quge5.com/88/tag.min.js"
-        data-zone="290172"
-        strategy="afterInteractive"
-        data-cfasync="false"
-      />
+      {/* Monetag Multitag - notes detail page only, and only after
+          advertising consent + adult-age confirmation (audit R6).
+          Previously loaded unconditionally for every visitor. */}
+      <MonetagTag />
 
       <style>{`
         .resource-page-wrapper {
