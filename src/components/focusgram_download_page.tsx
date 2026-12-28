@@ -203,6 +203,7 @@ export default function FocusGramDownloadPage() {
                 <ArrowDownToLine size={18} /> Download APK <span>{formatFileSize(latest.file_size)}</span>
               </button>
               <p className="fg-download-caption">Official FocusGram release · Secure CloudFront delivery</p>
+              {channels.length ? <div className="fg-public-channels">Public channels: {channels.map((channel) => channel.channel).join(' · ')}</div> : null}
               {latest.sha256 ? <div className="fg-checksum">
                 <div className="fg-checksum-head"><span>SHA-256 CHECKSUM</span><button onClick={() => copyChecksum(latest.sha256)} aria-label="Copy SHA-256 checksum"><Copy size={14} /> {copiedChecksum ? 'Copied' : 'Copy'}</button></div>
                 <code>{latest.sha256}</code>
@@ -227,12 +228,13 @@ export default function FocusGramDownloadPage() {
             {history.map((item, index) => {
               const expanded = expandedVersion === item.version_code;
               const isLatest = latest?.version_code === item.version_code;
+              const canDownload = ['published', 'deprecated'].includes(String(item.status || 'published').toLowerCase());
               return <article className="fg-history-item" key={item.version_code || index}>
                 <div className="fg-history-main">
                   <div className="fg-history-version"><div className="fg-history-icon"><Smartphone size={17} /></div><div><strong>v{item.version_name}</strong><small>Build {item.version_code} · {formatPublishedDate(item.published_at)}</small></div></div>
                   <div className="fg-history-info"><span>{formatFileSize(item.file_size)}</span><ReleaseBadge status={item.status} latest={isLatest} /></div>
                   <div className="fg-history-actions">
-                    <button className="fg-history-download" onClick={() => beginDownload(item.version_code)} aria-label={'Download version ' + item.version_name}><Download size={15} /> Download</button>
+                    <button className="fg-history-download" disabled={!canDownload} onClick={() => beginDownload(item.version_code)} aria-label={'Download version ' + item.version_name}><Download size={15} /> Download</button>
                     <button className="fg-history-expand" onClick={() => setExpandedVersion(expanded ? null : item.version_code)} aria-expanded={expanded} aria-label={'Show details for version ' + item.version_name}><ChevronDown size={17} className={expanded ? 'fg-chevron-open' : ''} /></button>
                   </div>
                 </div>
