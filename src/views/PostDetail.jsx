@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import {
   ArrowLeft,
@@ -744,7 +744,7 @@ export default function PostDetail({ overrideId } = {}) {
   const params = useParams();
   const id = overrideId || params.id;
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useNavigate(); const [searchParams]=useSearchParams(); const deepCommentId=searchParams.get('comment'); const deepParentId=searchParams.get('parent'); const deepReply=searchParams.get('reply')==='1';
   const { openSaveToContainer } = useSaveToContainer();
 
   const [post, setPost] = useState(null);
@@ -753,7 +753,7 @@ export default function PostDetail({ overrideId } = {}) {
   const [clapCount, setClapCount] = useState(0);
   const [saved, setSaved] = useState(false);
   const [commentCount, setCommentCount] = useState(null);
-  const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  const [isCommentsOpen, setIsCommentsOpen] = useState(Boolean(deepCommentId)); const [postError,setPostError]=useState(null);
   const [shareOpen, setShareOpen] = useState(false);
 
   const isMobile = useMediaQuery('(max-width: 899px)');
@@ -790,7 +790,7 @@ export default function PostDetail({ overrideId } = {}) {
           setSaved(p.is_saved || false);
         });
       })
-      .catch(() => setPost(null))
+      .catch((e)=>{setPost(null);setPostError(e?.response?.status||404)})
       .finally(() => setLoading(false));
   }, [id, navigate]);
 
@@ -871,19 +871,8 @@ export default function PostDetail({ overrideId } = {}) {
   }
 
   /* ─── REMOVED OR NOT FOUND ─── */
-  if (
-    !post ||
-    ['removed', 'temporarily_removed', 'taken_down', 'suspended'].includes((post.moderation_status || '').toLowerCase()) ||
-    post.status === 'archived'
-  ) {
-    return (
-      <RemovedContentPage
-        title="Post Removed"
-        message="This post was removed or taken down for violating community guidelines."
-        backUrl="/feed"
-      />
-    );
-  }
+  if (!post) return <RemovedContentPage title={postError===403?'Private post':'Post not found'} message={postError===403?'This post is private or followers-only.':'This post could not be found. It may have been deleted or the link may be incorrect.'} backUrl="/feed" />;
+  if (['removed','temporarily_removed','taken_down','suspended'].includes((post.moderation_status||'').toLowerCase()) || post.status==='archived') return <RemovedContentPage title="Post Removed" message="This post was removed or taken down for violating community guidelines." backUrl="/feed" />;
 
   // Extract and normalize all media items (handles post.media, post.media_items, post.files, post.thumbnail_url, post.media_urls, JSON)
   const normalizedFiles = extractAllPostMedia(post);
@@ -1367,7 +1356,7 @@ export default function PostDetail({ overrideId } = {}) {
         onClose={() => setIsCommentsOpen(false)}
         entityId={post.id}
         entityType="post"
-        user={user}
+        user={user} highlightCommentId={deepCommentId} parentCommentId={deepParentId} autoReply={deepReply}
       />
 
       <ShareSheet

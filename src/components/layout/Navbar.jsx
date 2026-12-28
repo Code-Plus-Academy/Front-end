@@ -14,6 +14,7 @@ const logoLight = '/cpa-logo-name-light.png';
 const cpaIconDark = '/cpa-icon-dark.png';
 const cpaIconLight = '/cpa-icon-light.png';
 import api from '../../api/axios';
+import NotificationsPanel from '../notifications/NotificationsPanel';
 import { getGraphQLSearchSuggestions } from '../../api/graphql';
 
 export default function Navbar({ notifCount = 0 }) {
@@ -28,6 +29,9 @@ export default function Navbar({ notifCount = 0 }) {
 
   const isDark = resolvedTheme === 'dark';
   const [dropOpen, setDropOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifAnchorRef = useRef(null);
+  useEffect(()=>{const h=()=>setNotifOpen(v=>!v);window.addEventListener('fg:toggle-notifications',h);return()=>window.removeEventListener('fg:toggle-notifications',h)},[]);
   const dropRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -662,8 +666,8 @@ export default function Navbar({ notifCount = 0 }) {
           ) : user ? (
             <>
               {/* Notifications - Hidden on Notes Arena navbar */}
-              {(
-                <Link to="/notifications" aria-label="Notifications" className={`fg-header-bell${isNotesPage ? ' fg-bell-notes' : ''}`} style={{ position: 'relative' }}>
+              {(<>
+                <Link ref={notifAnchorRef} to="/notifications" aria-label="Notifications" aria-expanded={notifOpen} onClick={(e)=>{if(window.innerWidth>=900 && !e.metaKey && !e.ctrlKey){e.preventDefault();setNotifOpen(v=>!v)}}} className={`fg-header-bell${isNotesPage ? ' fg-bell-notes' : ''}`} style={{ position: 'relative' }}>
                   <button className="hub-icon-action" style={{ position: 'relative' }}>
                     <span className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 0, 'wght' 400" }}>notifications</span>
                     {unreadNotifications > 0 && (
@@ -678,8 +682,7 @@ export default function Navbar({ notifCount = 0 }) {
                       </span>
                     )}
                   </button>
-                </Link>
-              )}
+                </Link><NotificationsPanel open={notifOpen} onClose={()=>setNotifOpen(false)} anchorRef={notifAnchorRef}/></>)}
 
               {/* Avatar dropdown — hidden on mobile only on the Explore page, where the
                   search icon already takes up the space; visible on mobile everywhere else. */}

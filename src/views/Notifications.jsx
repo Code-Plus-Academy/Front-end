@@ -23,6 +23,8 @@ import MobileBottomNav from '../components/layout/MobileBottomNav';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
+import { notificationTarget } from '../utils/notificationTarget';
+import { useNotifications } from '../context/NotificationContext';
 import { respondGraphQLMessageRequest } from '../api/graphql';
 
 // ─── Tab definitions ──────────────────────────────────────────────────────────
@@ -133,7 +135,7 @@ function normalizeNotif(raw) {
     action:       TYPE_ACTION[type] || null,
     thumb:        ['article', 'article_published', 'course', 'save', 'video_published'].includes(type),
     // Raw passthrough for navigation
-    reference_id: raw.reference_id,
+    reference_id: raw.reference_id, entity_type: raw.entity_type||raw.content_type||raw.data?.content_type, entity_id: raw.entity_id||raw.content_id||raw.post_id||raw.data?.content_id, comment_id: raw.comment_id||raw.data?.comment_id, parent_id: raw.parent_id||raw.data?.parent_id, data: raw.data||raw.metadata,
     from_username: raw.from_username,
     is_following: raw.is_following,
   };
@@ -323,7 +325,7 @@ function NotifCard({ n, i, swipedId, setSwipedId, markRead, dismiss, dm, onFollo
 // ─── Main page ────────────────────────────────────────────────────────────────
 export default function Notifications() {
   const { resolvedTheme, toggleTheme } = useTheme();          // ✅ fixed: was setDarkMode
-  const { user } = useAuth();
+  const { user } = useAuth(); const { refresh: refreshBadges } = useNotifications();
   const dm = resolvedTheme === 'dark';
 
   const [activeTab,      setActiveTab]      = useState('All');
@@ -420,7 +422,7 @@ export default function Notifications() {
     // Optimistic update
     setNotifications(prev => prev.map(n => ({ ...n, unread: false, is_read: true })));
     try {
-      await api.post('/notifications/read-all');
+      await api.post('/notifications/read-all'); refreshBadges?.();
     } catch {
       // Revert on failure
       await fetchNotifications(true);
@@ -434,7 +436,7 @@ export default function Notifications() {
       prev.map(n => n.id === id ? { ...n, unread: false, is_read: true } : n)
     );
     try {
-      await api.post(`/notifications/${id}/read`);
+      await api.post(`/notifications/${id}/read`); refreshBadges?.();
     } catch {
       await fetchNotifications(true);
     }
@@ -549,23 +551,7 @@ export default function Notifications() {
     if (n.unread) {
       await markRead(n.id);
     }
-    const refId = n.reference_id;
-    const type = (n.type || '').toLowerCase();
-
-    if (type === 'video_published' && refId) {
-      navigate(`/videos/${refId}`);
-    } else if (['article', 'article_published'].includes(type)) {
-      if (refId) navigate(`/articles/${refId}`);
-      else navigate('/explore');
-    } else if (['follow', 'follow_suggestion', 'new_follower', 'follow_request', 'follow_request_accepted'].includes(type) && n.from_username) {
-      navigate(`/u/${n.from_username}`);
-    } else if (['message', 'dm', 'message_request'].includes(type)) {
-      navigate('/network');
-    } else if (['notes', 'note'].includes(type)) {
-      navigate(refId ? `/notes/resource/${refId}` : '/notes');
-    } else if (refId) {
-      navigate(`/posts/${refId}`);
-    }
+    const href = notificationTarget(n); if (href) navigate(href);
   }, [markRead, navigate]);
 
   // ── CSS ─────────────────────────────────────────────────────────────────────

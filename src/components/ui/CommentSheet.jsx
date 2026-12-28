@@ -10,6 +10,7 @@
  *   - Skeleton loaders, empty state, unauthenticated prompt
  */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   clearPendingCommentUlid,
   createComment,
@@ -87,7 +88,7 @@ function CommentAttachments({ attachments = [] }) {
 // ─── Comment Dropdown Menu ───────────────────────────────────────────────────
 
 function CommentMenu({ comment, currentUser, entityType, entityId, parentId = null, onDelete, onEdit, onReply }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoOpen); useEffect(()=>{if(autoOpen){setOpen(true); if(replies.length===0) loadReplies();}},[autoOpen]); useEffect(()=>{const r=replies.find(x=>String(x.id)===String(highlightCommentId));if(r)window.dispatchEvent(new CustomEvent('fg:anchored-reply',{detail:{reply:r,root:comment}}))},[replies,highlightCommentId]);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState('');
   const menuRef = useRef(null);
@@ -215,13 +216,13 @@ function MenuItem({ icon, label, onClick, danger }) {
 
 // ─── Reply Thread ─────────────────────────────────────────────────────────────
 
-function RepliesSection({ comment, entityType, entityId, currentUser, onReplyToReply, onDelete, onEdit }) {
+function RepliesSection({ comment, entityType, entityId, currentUser, onReplyToReply, onDelete, onEdit, autoOpen=false, highlightCommentId=null }) {
   const [replies, setReplies] = useState(comment.replies || []);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [nextCursor, setNextCursor] = useState(null);
   const [hasMore, setHasMore] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(autoOpen); useEffect(()=>{if(autoOpen){setOpen(true); if(replies.length===0) loadReplies();}},[autoOpen]); useEffect(()=>{const r=replies.find(x=>String(x.id)===String(highlightCommentId));if(r)window.dispatchEvent(new CustomEvent('fg:anchored-reply',{detail:{reply:r,root:comment}}))},[replies,highlightCommentId]);
   const replyCount = comment.reply_count || (comment.replies ? comment.replies.length : 0);
 
   useEffect(() => {
@@ -339,7 +340,7 @@ function RepliesSection({ comment, entityType, entityId, currentUser, onReplyToR
         const rIsUnderReview = rStatus === 'under_review';
         const rIsRemoved = rStatus === 'removed';
         return (
-          <div key={r.id} className="group flex gap-2 items-start mb-2">
+          <div key={r.id} id={`comment-${r.id}`} tabIndex={-1} className="group flex gap-2 items-start mb-2" style={String(r.id)===String(highlightCommentId)?{background:'var(--green-dim)',borderLeft:'3px solid var(--green)',borderRadius:8,padding:6}:undefined}>
             <img
               src={rAuthor.avatar_url || '/default-profile.svg'}
               alt=""
@@ -386,7 +387,7 @@ function RepliesSection({ comment, entityType, entityId, currentUser, onReplyToR
 
 // ─── Comment Row ─────────────────────────────────────────────────────────────
 
-function CommentRow({ comment, currentUser, entityType, entityId, onDelete, onEdit, onReply }) {
+function CommentRow({ comment, currentUser, entityType, entityId, onDelete, onEdit, onReply, highlightCommentId=null, parentCommentId=null }) {
   const author = normalizeAuthor(comment);
   const color = colorForName(author.username);
   const statusLower = (comment.moderation_status || comment.status || '').toLowerCase();
@@ -394,7 +395,7 @@ function CommentRow({ comment, currentUser, entityType, entityId, onDelete, onEd
   const isRemoved = statusLower === 'removed';
 
   return (
-    <div className="group" style={{ padding: '8px 16px' }}>
+    <div id={`comment-${comment.id}`} tabIndex={-1} className="group" style={{ padding: '8px 16px', ...(String(comment.id)===String(highlightCommentId)?{background:'var(--green-dim)',borderLeft:'3px solid var(--green)'}:{}) }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <img
           src={author.avatar_url || '/default-profile.svg'}
@@ -466,7 +467,7 @@ function CommentRow({ comment, currentUser, entityType, entityId, onDelete, onEd
         currentUser={currentUser}
         onReplyToReply={(r) => onReply?.(r, comment)}
         onDelete={onDelete}
-        onEdit={onEdit}
+        onEdit={onEdit} autoOpen={String(comment.id)===String(parentCommentId)} highlightCommentId={highlightCommentId}
       />
     </div>
   );
@@ -474,7 +475,7 @@ function CommentRow({ comment, currentUser, entityType, entityId, onDelete, onEd
 
 // ─── Main CommentSheet ────────────────────────────────────────────────────────
 
-export default function CommentSheet({ isOpen, onClose, entityId, entityType = 'post', user }) {
+export default function CommentSheet({ isOpen, onClose, entityId, entityType = 'post', user, highlightCommentId=null, parentCommentId=null, autoReply=false }) {
   const [comments, setComments] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
   const [hasMore, setHasMore] = useState(false);
@@ -620,9 +621,14 @@ export default function CommentSheet({ isOpen, onClose, entityId, entityType = '
     return () => window.removeEventListener('keydown', h);
   }, [isOpen, onClose]);
 
+  const [isDesktop,setIsDesktop]=useState(()=>typeof window!=='undefined'&&window.innerWidth>=900);
+  useEffect(()=>{const h=()=>setIsDesktop(window.innerWidth>=900);window.addEventListener('resize',h);return()=>window.removeEventListener('resize',h)},[]);
+  useEffect(()=>{if(!isOpen)return undefined;const prev=document.body.style.overflow;const prevPad=document.body.style.paddingRight;const sw=window.innerWidth-document.documentElement.clientWidth;document.body.style.overflow='hidden';if(sw>0)document.body.style.paddingRight=`${sw}px`;return()=>{document.body.style.overflow=prev;document.body.style.paddingRight=prevPad}},[isOpen]);
+  const anchoredRef=useRef(false); useEffect(()=>{if(!autoReply)return undefined;const h=(e)=>handleReply(e.detail.reply,e.detail.root);window.addEventListener('fg:anchored-reply',h);return()=>window.removeEventListener('fg:anchored-reply',h)},[autoReply]);
+  useEffect(()=>{if(!isOpen||loading||!highlightCommentId||anchoredRef.current)return;const root=comments.find(c=>String(c.id)===String(parentCommentId||highlightCommentId));const target=root&&String(root.id)===String(highlightCommentId)?root:null;const t=setTimeout(()=>{const el=document.getElementById(`comment-${highlightCommentId}`);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.focus?.({preventScroll:true});anchoredRef.current=true;if(autoReply&&target)handleReply(target);else if(autoReply&&root){/* reply target is inside thread; focus composer after expand */ setTimeout(()=>textareaRef.current?.focus(),350);}}},parentCommentId?500:80);return()=>clearTimeout(t)},[isOpen,loading,comments,highlightCommentId,parentCommentId,autoReply]);
   // ── focus textarea when opened ──
   useEffect(() => {
-    if (isOpen && shouldRender) {
+    if (isOpen && shouldRender && !highlightCommentId) {
       setTimeout(() => textareaRef.current?.focus(), 80);
     }
   }, [isOpen, shouldRender]);
@@ -762,8 +768,9 @@ export default function CommentSheet({ isOpen, onClose, entityId, entityType = '
 
   if (!shouldRender) return null;
 
-  return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', pointerEvents: 'none' }}>
+  if (typeof document==='undefined') return null;
+  return createPortal(
+    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, overscrollBehavior:'none', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', pointerEvents: 'none' }}>
       {/* Backdrop */}
       <div
         onClick={onClose}
@@ -793,28 +800,12 @@ export default function CommentSheet({ isOpen, onClose, entityId, entityType = '
           zIndex: 9999,
           display: 'flex',
           flexDirection: 'column',
-          // Mobile: bottom sheet
-          bottom: 0, left: 0, right: 0,
-          height: '72vh',
-          borderRadius: '20px 20px 0 0',
-          borderTop: '1px solid var(--border)',
-          transform: animate ? 'translateY(0)' : 'translateY(100%)',
+          ...(isDesktop?{top:64,bottom:0,right:0,left:'auto',width:'min(420px,92vw)',height:'auto',borderRadius:0,borderLeft:'1px solid var(--border)',transform:animate?'translateX(0)':'translateX(100%)'}:{bottom:0,left:0,right:0,height:'72vh',borderRadius:'20px 20px 0 0',borderTop:'1px solid var(--border)',transform:animate?'translateY(0)':'translateY(100%)'}),
           transition: 'transform 320ms cubic-bezier(0.16,1,0.3,1)',
         }}
-        className="md:!top-0 md:!right-0 md:!left-auto md:!bottom-0 md:!w-[400px] md:!h-full md:!rounded-none md:!border-l md:!border-t-0"
-        data-desktop-transform={animate ? 'translateX(0)' : 'translateX(100%)'}
+        
       >
         <style>{`
-          @media (min-width: 768px) {
-            [data-comment-sheet] {
-              transform: translateX(var(--sheet-x)) !important;
-              top: 0 !important; bottom: 0 !important;
-              right: 0 !important; left: auto !important;
-              width: 400px !important; height: 100% !important;
-              border-radius: 0 !important;
-              border-left: 1px solid var(--border) !important;
-              border-top: none !important;
-            }
           }
           @keyframes fadeUp {
             from { opacity:0; transform:translateY(6px); }
@@ -861,7 +852,7 @@ export default function CommentSheet({ isOpen, onClose, entityId, entityType = '
 
         {/* ── Comment list ── */}
         <div style={{
-          flex: 1, overflowY: 'auto',
+          flex: 1, minHeight:0, overflowY: 'auto', overscrollBehavior:'contain',
           scrollbarWidth: 'thin', scrollbarColor: 'var(--border) transparent',
           paddingTop: 4, paddingBottom: 8,
         }}>
@@ -899,7 +890,7 @@ export default function CommentSheet({ isOpen, onClose, entityId, entityType = '
                 entityId={entityId}
                 onDelete={handleDeleteComment}
                 onEdit={handleEdit}
-                onReply={handleReply}
+                onReply={handleReply} highlightCommentId={highlightCommentId} parentCommentId={parentCommentId}
               />
             ))
           )}
@@ -1030,6 +1021,5 @@ export default function CommentSheet({ isOpen, onClose, entityId, entityType = '
           )}
         </div>
       </div>
-    </div>
-  );
+    </div>, document.body);
 }
