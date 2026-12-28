@@ -1,696 +1,269 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowUpRight,
-  BookOpen,
-  Check,
-  Clapperboard,
-  FileText,
-  Github,
-  ChevronDown,
-  Code2,
-  Compass,
-  Download,
-  ExternalLink,
-  GraduationCap,
-  Layers3,
-  MessageCircle,
-  MessageSquare,
-  Moon,
-  PenLine,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
-  Sun,
-  Users,
-  Video,
+  AlertTriangle, ArrowDownToLine, CalendarDays, Check, ChevronDown, Copy,
+  Download, ExternalLink, FileText, History, Loader2, Moon, RefreshCw,
+  ShieldCheck, Smartphone, Sun, TerminalSquare,
 } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { FocusGramBrand, FocusGramIcon } from './brand/FocusGramBrand';
+import { motion } from 'framer-motion';
+import api, { baseApiUrl } from '../api/axios';
 import { useTheme } from '../context/ThemeContext';
-import { PHONEPE_APPSTORE_URL } from '../config/appDistribution';
+import FocusGramBrand from './brand/FocusGramBrand';
+import {
+  androidRequirement, buildDownloadEndpoint, formatFileSize,
+  formatPublishedDate, isSafeDownloadUrl,
+} from '../utils/appReleaseDownload';
 
-const features = [
-  {
-    id: 'community',
-    label: 'Community',
-    eyebrow: 'Stay in the conversation',
-    title: 'Learn with your study circle.',
-    description:
-      'Share what you are learning, ask questions and stay in conversation with people working towards similar goals.',
-    points: ['Posts and discussions','Messages with your circle','People with shared goals'],
-    icon: Users,
-    accent: 'cyan',
-    visualItems: [
-      { icon: MessageCircle, label: 'Study conversations' },
-      { icon: Code2, label: 'Questions and answers' },
-      { icon: Users, label: 'Study circle' },
-    ],
-  },
-  {
-    id: 'notes',
-    label: 'Notes',
-    eyebrow: 'Make learning easier to find',
-    title: 'Study material that stays connected to your journey.',
-    description:
-      'Explore academic notes, previous-year papers, lab manuals, reference material and other resources organised for learning.',
-    points: ['Academic notes and study resources', 'Previous-year papers and solutions', 'College and subject-oriented discovery'],
-    icon: BookOpen,
-    accent: 'indigo',
-    visualItems: [
-      { icon: GraduationCap, label: 'Academic resources' },
-      { icon: BookOpen, label: 'Notes and revision' },
-      { icon: Layers3, label: 'Organised by subject' },
-    ],
-  },
-  {
-    id: 'discover',
-    label: 'Explore',
-    eyebrow: 'Find something worth learning',
-    title: 'Find the next thing worth learning.',
-    description:
-      'Browse articles, Quick Bites and Deep Bites from creators and students.',
-    points: ['Articles that explain','Quick Bites and Deep Bites','Topics for your goal'],
-    icon: Compass,
-    accent: 'violet',
-    visualItems: [
-      { icon: PenLine, label: 'Articles' },
-      { icon: Video, label: 'Video learning' },
-      { icon: Sparkles, label: 'Fresh discoveries' },
-    ],
-  },
-  {
-    id: 'studio',
-    label: 'Creator Studio',
-    eyebrow: 'Turn knowledge into something useful',
-    title: 'Create, publish and share what you know.',
-    description:
-      'Creator Studio is early and basic: upload articles, videos and notes, and manage what you publish.',
-    points: ['Publish articles','Upload videos','Share notes'],
-    icon: PenLine,
-    accent: 'fuchsia',
-    visualItems: [
-      { icon: PenLine, label: 'Article publishing' },
-      { icon: Video, label: 'Video management' },
-      { icon: Layers3, label: 'Resource contributions' },
-    ],
-  },
-];
+const PAGE_SIZE = 20;
 
+function ReleaseBadge({ status, latest = false }) {
+  const label = latest ? 'Latest' : String(status || 'Published').toLowerCase() === 'deprecated' ? 'Deprecated' : 'Published';
+  return <span className={latest ? 'fg-release-badge fg-release-badge-latest' : 'fg-release-badge'}>{label}</span>;
+}
 
-const connectedItems = [
-  { label: 'Community', icon: Users, accent: 'cyan', position: 'left-0 top-0' },
-  { label: 'Notes', icon: BookOpen, accent: 'indigo', position: 'right-0 top-6' },
-  { label: 'Posts', icon: MessageSquare, accent: 'blue', position: 'left-0 top-[28%]' },
-  { label: 'Quick Bites', icon: Clapperboard, accent: 'rose', position: 'right-0 top-[28%]' },
-  { label: 'Explore', icon: Compass, accent: 'violet', position: 'left-0 bottom-[27%]' },
-  { label: 'Studio', icon: PenLine, accent: 'fuchsia', position: 'right-0 bottom-[27%]' },
-  { label: 'Articles', icon: FileText, accent: 'amber', position: 'left-0 bottom-0' },
-  { label: 'Messages', icon: Github, accent: 'slate', position: 'left-1/2 bottom-0 -translate-x-1/2' },
-  { label: 'Deep Bites', icon: Video, accent: 'emerald', position: 'right-0 bottom-0' },
-] as const;
+function ReleaseSkeleton() {
+  return (
+    <div className="fg-release-skeleton" aria-label="Loading latest FocusGram release">
+      <div className="fg-skeleton-line fg-skeleton-wide" />
+      <div className="fg-skeleton-line fg-skeleton-medium" />
+      <div className="fg-skeleton-line fg-skeleton-short" />
+      <div className="fg-skeleton-button" />
+    </div>
+  );
+}
 
-const connectedItemAccents = {
-  cyan: 'border-cyan-100 dark:border-cyan-900/70',
-  indigo: 'border-indigo-100 dark:border-indigo-900/70',
-  blue: 'border-blue-100 dark:border-blue-900/70',
-  rose: 'border-rose-100 dark:border-rose-900/70',
-  violet: 'border-violet-100 dark:border-violet-900/70',
-  fuchsia: 'border-fuchsia-100 dark:border-fuchsia-900/70',
-  amber: 'border-amber-100 dark:border-amber-900/70',
-  slate: 'border-slate-200 dark:border-slate-700',
-  emerald: 'border-emerald-100 dark:border-emerald-900/70',
-};
+function Changelog({ items, compact = false }) {
+  if (!Array.isArray(items) || !items.length) return <p className="fg-muted">No changelog was provided for this release.</p>;
+  return (
+    <ul className={compact ? 'fg-changelog fg-changelog-compact' : 'fg-changelog'}>
+      {items.map((item, index) => <li key={index}>{String(item)}</li>)}
+    </ul>
+  );
+}
 
-const connectedIconAccents = {
-  cyan: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300',
-  indigo: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
-  blue: 'bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300',
-  rose: 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300',
-  violet: 'bg-violet-50 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300',
-  fuchsia: 'bg-fuchsia-50 text-fuchsia-700 dark:bg-fuchsia-950/70 dark:text-fuchsia-300',
-  amber: 'bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300',
-  slate: 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100',
-  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
-};
-
-const installSteps = [
-  {
-    number: '01',
-    title: 'Open the PhonePe Appstore listing',
-    description: 'Tap the install button to open the FocusGram listing in PhonePe Appstore.',
-    icon: ExternalLink,
-  },
-  {
-    number: '02',
-    title: 'Install FocusGram',
-    description: 'Continue with the install or update option shown on your Android device.',
-    icon: Download,
-  },
-  {
-    number: '03',
-    title: 'Sign in and get started',
-    description: 'Open FocusGram and sign in to join the community and explore its features.',
-    icon: Smartphone,
-  },
-];
-
-const faqs = [
-  {
-    question: 'Where can I install FocusGram today?',
-    answer:
-      'The current Android install destination is the PhonePe Appstore listing linked on this page. Open it on your Android device to install or update the app.',
-  },
-  {
-    question: 'Can I download the APK directly from this website?',
-    answer:
-      'Not today. Please install FocusGram from the PhonePe Appstore listing linked on this page.',
-  },
-  {
-    question: 'Do I need an account on this website before installing?',
-    answer:
-      'No. You can open the PhonePe Appstore listing without signing in to this website. You can sign in to FocusGram after installing the Android app.',
-  },
-  {
-    question: 'How do I get app updates?',
-    answer:
-      'For the current store channel, open the FocusGram listing in PhonePe Appstore and use the update option when one is available.',
-  },
-];
-
-const reveal = {
-  hidden: { opacity: 0, y: 24 },
-  visible: { opacity: 1, y: 0 },
-};
-
-const accentClasses = {
-  cyan: {
-    icon: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/70 dark:text-cyan-300',
-    border: 'border-cyan-200 dark:border-cyan-900/70',
-    pill: 'bg-cyan-50 text-cyan-800 dark:bg-cyan-950/70 dark:text-cyan-200',
-    glow: 'from-cyan-400/20 to-cyan-500/5',
-  },
-  indigo: {
-    icon: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300',
-    border: 'border-indigo-200 dark:border-indigo-900/70',
-    pill: 'bg-indigo-50 text-indigo-800 dark:bg-indigo-950/70 dark:text-indigo-200',
-    glow: 'from-indigo-400/20 to-indigo-500/5',
-  },
-  violet: {
-    icon: 'bg-violet-50 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300',
-    border: 'border-violet-200 dark:border-violet-900/70',
-    pill: 'bg-violet-50 text-violet-800 dark:bg-violet-950/70 dark:text-violet-200',
-    glow: 'from-violet-400/20 to-violet-500/5',
-  },
-  fuchsia: {
-    icon: 'bg-fuchsia-50 text-fuchsia-700 dark:bg-fuchsia-950/70 dark:text-fuchsia-300',
-    border: 'border-fuchsia-200 dark:border-fuchsia-900/70',
-    pill: 'bg-fuchsia-50 text-fuchsia-800 dark:bg-fuchsia-950/70 dark:text-fuchsia-200',
-    glow: 'from-fuchsia-400/20 to-fuchsia-500/5',
-  },
-};
+function downloadVersion(versionCode) {
+  const url = buildDownloadEndpoint(baseApiUrl, versionCode);
+  window.location.assign(url);
+}
 
 export default function FocusGramDownloadPage() {
   const { resolvedTheme, toggleTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  const [activeFeatureId, setActiveFeatureId] = useState('community');
-  const reduceMotion = useReducedMotion();
-  const motionEnabled = !reduceMotion;
-  const activeFeature = features.find((feature) => feature.id === activeFeatureId) || features[0];
-  const ActiveFeatureIcon = activeFeature.icon;
-  const activeAccent = accentClasses[activeFeature.accent];
+  const [latest, setLatest] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [historyOffset, setHistoryOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [channels, setChannels] = useState([]);
+  const [expandedVersion, setExpandedVersion] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [historyError, setHistoryError] = useState('');
+  const [empty, setEmpty] = useState(false);
+  const [copiedChecksum, setCopiedChecksum] = useState(false);
+  const [copyAnnouncement, setCopyAnnouncement] = useState('');
 
-  useEffect(() => {
-    setMounted(true);
+  const loadLatest = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    setEmpty(false);
+    try {
+      const response = await api.get('/v1/app-releases/android/latest', {
+        params: { channel: 'stable' },
+        headers: { 'Cache-Control': 'no-cache' },
+      });
+      const payload = response.data;
+      if (!payload?.release || payload?.channel !== 'stable') {
+        setLatest(null);
+        setEmpty(true);
+      } else {
+        setLatest(payload.release);
+      }
+    } catch (err) {
+      if (err?.response?.status === 404) {
+        setLatest(null);
+        setEmpty(true);
+      } else {
+        setError('FocusGram release information is temporarily unavailable. Please try again.');
+      }
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  return (
-    <div className="min-h-screen overflow-hidden bg-[#f7f9fd] pb-24 text-slate-900 transition-colors duration-300 dark:bg-[#080d18] dark:text-slate-100 sm:pb-0">
-      <header className="sticky top-0 z-40 border-b border-slate-200/75 bg-white/85 backdrop-blur-xl transition-colors dark:border-slate-800/80 dark:bg-[#080d18]/85">
-        <div className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <a href="/" aria-label="FocusGram home" className="inline-flex min-w-0 items-center">
-            <FocusGramBrand size={34} showSubtitle={true} />
-          </a>
+  const loadHistory = useCallback(async (offset = 0, append = false) => {
+    setHistoryLoading(true);
+    setHistoryError('');
+    try {
+      const response = await api.get('/v1/app-releases/android/history', {
+        params: { channel: 'stable', limit: PAGE_SIZE, offset },
+        headers: { 'Cache-Control': 'no-cache' },
+      });
+      const payload = response.data;
+      const items = Array.isArray(payload?.history) ? payload.history : [];
+      setHistory((current) => append ? [...current, ...items] : items);
+      setHistoryOffset(offset + items.length);
+      setHasMore(Boolean(payload?.pagination?.has_more));
+    } catch (_) {
+      setHistoryError('Version history could not be loaded. Please retry.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <a
-              href="/"
-              className="hidden items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white sm:inline-flex"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back to website
-            </a>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={mounted ? (resolvedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode') : 'Toggle theme'}
-              title={mounted ? (resolvedTheme === 'dark' ? 'Light mode' : 'Dark mode') : 'Toggle theme'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm transition-all hover:border-cyan-300 hover:bg-cyan-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-cyan-700 dark:hover:bg-slate-800"
-            >
-              {mounted && resolvedTheme === 'dark' ? (
-                <Sun className="h-4 w-4 text-amber-400" />
-              ) : (
-                <Moon className="h-4 w-4 text-indigo-600 dark:text-indigo-300" />
-              )}
-            </button>
-          </div>
+  const loadChannels = useCallback(async () => {
+    try {
+      const response = await api.get('/v1/app-releases/android/channels');
+      setChannels(Array.isArray(response.data?.channels) ? response.data.channels.filter((item) => item.access_policy === 'public') : []);
+    } catch (_) {
+      setChannels([]);
+    }
+  }, []);
+
+  const refresh = useCallback(async () => {
+    await Promise.all([loadLatest(), loadHistory(0, false), loadChannels()]);
+  }, [loadLatest, loadHistory, loadChannels]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const stableChannel = useMemo(() => channels.find((item) => item.channel === 'stable'), [channels]);
+  const minimumAndroid = latest?.min_sdk != null ? androidRequirement(latest.min_sdk) : 'Android version requirement unavailable';
+
+  async function copyChecksum(checksum) {
+    try {
+      await navigator.clipboard.writeText(String(checksum));
+      setCopiedChecksum(true);
+      setCopyAnnouncement('SHA-256 checksum copied to clipboard.');
+      window.setTimeout(() => setCopiedChecksum(false), 2200);
+    } catch (_) {
+      setCopyAnnouncement('Clipboard access is unavailable. Select and copy the checksum manually.');
+    }
+  }
+
+  function beginDownload(versionCode) {
+    try {
+      downloadVersion(versionCode);
+    } catch (_) {
+      setError('This download link is not available securely. Refresh the page and try again.');
+    }
+  }
+
+  return (
+    <main className="fg-download-page">
+      <div className="fg-download-background" aria-hidden="true" />
+      <header className="fg-download-header">
+        <a href="/" className="fg-download-brand" aria-label="FocusGram home"><FocusGramBrand size="sm" /></a>
+        <div className="fg-header-actions">
+          <span className="fg-stable-indicator"><span /> Official Android release</span>
+          <button className="fg-theme-toggle" onClick={toggleTheme} aria-label={resolvedTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
+            {resolvedTheme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
         </div>
       </header>
 
-      <main>
-        <section className="relative isolate overflow-hidden">
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-            <div className="absolute -left-48 top-0 h-[34rem] w-[34rem] rounded-full bg-cyan-400/15 blur-[125px] dark:bg-cyan-500/10" />
-            <div className="absolute -right-48 top-20 h-[36rem] w-[36rem] rounded-full bg-indigo-400/15 blur-[135px] dark:bg-indigo-500/10" />
-            <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(148,163,184,0.055)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.055)_1px,transparent_1px)] bg-[size:56px_56px] dark:opacity-35" />
+      <section className="fg-download-hero">
+        <motion.div className="fg-download-hero-copy" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .45 }}>
+          <div className="fg-eyebrow"><span className="fg-eyebrow-dot" /> FOCUSGRAM FOR ANDROID</div>
+          <h1>Your Focus.<br /><span>Your Gram.</span></h1>
+          <p className="fg-hero-description">Get the official FocusGram Android app. Download verified releases directly from Code Plus Academy.</p>
+          <div className="fg-trust-points">
+            <span><ShieldCheck size={15} /> Verified APK</span>
+            <span><Download size={15} /> Direct download</span>
+            <span><Smartphone size={15} /> Android</span>
           </div>
+        </motion.div>
 
-          <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 pb-20 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:pb-28 lg:pt-24">
-            <motion.div
-              variants={reveal}
-              initial={motionEnabled ? 'hidden' : false}
-              animate="visible"
-              transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-200/90 bg-white/80 px-3.5 py-2 text-xs font-semibold text-cyan-900 shadow-sm dark:border-cyan-900/80 dark:bg-slate-900/80 dark:text-cyan-200">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-45" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-500" />
-                </span>
-                FOCUSGRAM FOR ANDROID
-                <span className="h-1 w-1 rounded-full bg-current opacity-40" />
-                Available on PhonePe Appstore
+        <motion.div className="fg-latest-card" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5, delay: .08 }}>
+          <div className="fg-latest-card-top"><div className="fg-app-icon"><FocusGramBrand size="icon" /></div><div><span className="fg-card-kicker">LATEST STABLE RELEASE</span><h2>FocusGram Android</h2></div><ReleaseBadge latest /></div>
+          {loading ? <ReleaseSkeleton /> : empty ? (
+            <div className="fg-release-empty">
+              <div className="fg-empty-icon"><Smartphone size={23} /></div>
+              <strong>First release is on its way</strong>
+              <p>There is no stable Android release available yet. Check back soon.</p>
+              <button className="fg-download-button fg-download-button-muted" onClick={refresh}><RefreshCw size={16} /> Check again</button>
+            </div>
+          ) : error ? (
+            <div className="fg-release-empty">
+              <AlertTriangle size={24} />
+              <strong>Could not load the latest release</strong>
+              <p>{error}</p>
+              <button className="fg-download-button fg-download-button-muted" onClick={refresh}><RefreshCw size={16} /> Retry</button>
+            </div>
+          ) : latest ? (
+            <>
+              <div className="fg-version-line"><strong>v{latest.version_name}</strong><span>Build {latest.version_code}</span></div>
+              <div className="fg-release-meta">
+                <span><FileText size={14} /> {formatFileSize(latest.file_size)}</span>
+                <span><CalendarDays size={14} /> {formatPublishedDate(latest.published_at)}</span>
+                <span><Smartphone size={14} /> {minimumAndroid}</span>
               </div>
+              {latest.mandatory_update ? <div className="fg-mandatory-banner"><AlertTriangle size={16} /><span>This release is marked as a mandatory update. Install it to stay on a supported version.</span></div> : null}
+              <button className="fg-download-button" onClick={() => beginDownload(latest.version_code)} aria-label={'Download FocusGram Android version ' + latest.version_name}>
+                <ArrowDownToLine size={18} /> Download APK <span>{formatFileSize(latest.file_size)}</span>
+              </button>
+              <p className="fg-download-caption">Official FocusGram release · Secure CloudFront delivery</p>
+              {latest.sha256 ? <div className="fg-checksum">
+                <div className="fg-checksum-head"><span>SHA-256 CHECKSUM</span><button onClick={() => copyChecksum(latest.sha256)} aria-label="Copy SHA-256 checksum"><Copy size={14} /> {copiedChecksum ? 'Copied' : 'Copy'}</button></div>
+                <code>{latest.sha256}</code>
+                <p>Use this checksum to confirm the APK you downloaded matches the verified release.</p>
+                <span className="fg-sr-only" aria-live="polite">{copyAnnouncement}</span>
+              </div> : null}
+            </>
+          ) : null}
+        </motion.div>
+      </section>
 
-              <h1 className="mt-7 max-w-3xl text-[2.7rem] font-bold leading-[1.04] tracking-[-0.055em] text-slate-950 dark:text-white sm:text-6xl lg:text-[4.35rem]">
-                Find your people.                 <span className="mt-1 block bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-600 bg-clip-text pb-1 text-transparent dark:from-cyan-300 dark:via-blue-300 dark:to-indigo-300">
-                  Keep learning.
-                </span>
-              </h1>
+      {latest?.changelog?.length ? <section className="fg-download-section fg-changelog-section">
+        <div className="fg-section-heading"><div><span>WHAT'S NEW</span><h2>Latest release notes</h2></div><span className="fg-section-version">v{latest.version_name}</span></div>
+        <Changelog items={latest.changelog} />
+      </section> : null}
 
-              <p className="mt-6 max-w-xl text-base leading-8 text-slate-600 dark:text-slate-400 sm:text-lg">
-                Join a study community where you can learn from notes, videos and articles — and share what you know.
-              </p>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <a
-                  href={PHONEPE_APPSTORE_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-6 py-4 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-600/25 active:translate-y-0"
-                >
-                  <Download className="h-5 w-5" />
-                  Get FocusGram on PhonePe
-                  <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                </a>
-                <a
-                  href="#inside-focusgram"
-                  className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-slate-300 bg-white/80 px-6 py-4 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-cyan-300 hover:bg-cyan-50 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-cyan-800 dark:hover:bg-slate-800"
-                >
-                  Explore the app
-                  <ArrowDown className="h-4 w-4" />
-                </a>
-              </div>
-
-              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-emerald-500" />
-                  Store listing install
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Smartphone className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
-                  Android
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Check className="h-4 w-4 text-indigo-500" />
-                  No website sign-in needed
-                </span>
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={motionEnabled ? { opacity: 0, y: 20, scale: 0.97 } : false}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.72, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-              className="relative mx-auto w-full max-w-[34rem]"
-            >
-              <div aria-hidden="true" className="pointer-events-none absolute inset-10 rounded-full bg-gradient-to-br from-cyan-400/20 via-blue-500/10 to-indigo-500/20 blur-3xl" />
-              <motion.div
-                whileHover={motionEnabled ? { y: -4, rotate: -0.4 } : undefined}
-                transition={{ duration: 0.25, ease: 'easeOut' }}
-                className="relative overflow-hidden rounded-[2rem] border border-white/90 bg-white/90 p-6 shadow-[0_32px_100px_-42px_rgba(15,23,42,0.38)] backdrop-blur-2xl dark:border-slate-700/80 dark:bg-slate-900/90 dark:shadow-black/40 sm:p-8"
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.19em] text-slate-400">One connected space</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Android app
-                  </span>
-                </div>
-
-                <div
-                  role="img"
-                  aria-label="One connected space: Community, Notes, Posts, Quick Bites, Explore, Creator Studio, Articles, Messages, and Deep Bites."
-                  className="relative mx-auto mt-7 flex min-h-[29rem] w-full max-w-[28rem] items-center justify-center"
-                >
-                  <div aria-hidden="true" className="absolute h-[18rem] w-[18rem] rounded-full border border-dashed border-cyan-300/70 dark:border-cyan-900/80" />
-                  <div aria-hidden="true" className="absolute h-[14rem] w-[14rem] rounded-full border border-indigo-200/80 dark:border-indigo-900/80" />
-                  <div className="relative z-10 flex h-24 w-24 items-center justify-center rounded-[1.9rem] border border-white bg-white shadow-[0_18px_55px_-18px_rgba(37,99,235,0.35)] dark:border-slate-700 dark:bg-slate-950 sm:h-28 sm:w-28">
-                    <FocusGramIcon size={88} className="rounded-[1.5rem] sm:hidden" />
-                    <span className="hidden sm:block">
-                      <FocusGramIcon size={100} className="rounded-[1.5rem]" />
-                    </span>
+      <section className="fg-download-section fg-history-section">
+        <div className="fg-section-heading"><div><span>RELEASE ARCHIVE</span><h2>Version history</h2><p>Previously published FocusGram Android releases.</p></div><History size={23} /></div>
+        {historyError ? <div className="fg-inline-error" role="alert">{historyError}<button onClick={() => loadHistory(0, false)}>Retry</button></div> : null}
+        {history.length ? (
+          <div className="fg-history-list">
+            {history.map((item, index) => {
+              const expanded = expandedVersion === item.version_code;
+              const isLatest = latest?.version_code === item.version_code;
+              return <article className="fg-history-item" key={item.version_code || index}>
+                <div className="fg-history-main">
+                  <div className="fg-history-version"><div className="fg-history-icon"><Smartphone size={17} /></div><div><strong>v{item.version_name}</strong><small>Build {item.version_code} · {formatPublishedDate(item.published_at)}</small></div></div>
+                  <div className="fg-history-info"><span>{formatFileSize(item.file_size)}</span><ReleaseBadge status={item.status} latest={isLatest} /></div>
+                  <div className="fg-history-actions">
+                    <button className="fg-history-download" onClick={() => beginDownload(item.version_code)} aria-label={'Download version ' + item.version_name}><Download size={15} /> Download</button>
+                    <button className="fg-history-expand" onClick={() => setExpandedVersion(expanded ? null : item.version_code)} aria-expanded={expanded} aria-label={'Show details for version ' + item.version_name}><ChevronDown size={17} className={expanded ? 'fg-chevron-open' : ''} /></button>
                   </div>
-
-                  {connectedItems.map((item, index) => {
-                    const Icon = item.icon;
-                    return (
-                      <motion.div
-                        key={item.label}
-                        initial={motionEnabled ? { opacity: 0, y: 8 } : false}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.4, delay: 0.24 + index * 0.055 }}
-                        className={`absolute ${item.position} z-20 inline-flex items-center gap-1.5 rounded-xl border bg-white px-2.5 py-2 shadow-lg shadow-slate-950/5 dark:bg-slate-950 sm:gap-2 sm:rounded-2xl sm:px-3 sm:py-2.5 ${connectedItemAccents[item.accent]}`}
-                      >
-                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg sm:h-8 sm:w-8 sm:rounded-xl ${connectedIconAccents[item.accent]}`}>
-                          <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                        </span>
-                        <span className="whitespace-nowrap text-[10px] font-bold text-slate-800 dark:text-slate-100 sm:text-xs">
-                          {item.label}
-                        </span>
-                      </motion.div>
-                    );
-                  })}
                 </div>
-
-                <div className="mt-5 border-t border-slate-200 pt-5 dark:border-slate-800">
-                  <p className="text-center text-sm font-semibold text-slate-900 dark:text-white">A community for the way you learn.</p>
-                  <p className="mt-1 text-center text-xs leading-5 text-slate-500 dark:text-slate-400">Connect ideas, learning and publishing in one app.</p>
-                </div>
-              </motion.div>
-              <p className="mt-4 text-center text-[11px] text-slate-400 dark:text-slate-500">Feed, Quick Bites, Deep Bites, Notes, Articles and Messages — in one app.</p>
-            </motion.div>
+                {expanded ? <div className="fg-history-expanded">
+                  <Changelog items={item.changelog} compact />
+                  {item.sha256 ? <div className="fg-history-checksum"><span>SHA-256</span><code>{item.sha256}</code><button onClick={() => copyChecksum(item.sha256)} aria-label={'Copy checksum for version ' + item.version_name}><Copy size={13} /> Copy</button></div> : null}
+                </div> : null}
+              </article>;
+            })}
           </div>
-        </section>
+        ) : historyLoading ? <div className="fg-history-loading"><Loader2 className="fg-spin" size={20} /> Loading version history…</div> : <div className="fg-history-empty">No published version history is available yet.</div>}
+        {hasMore ? <button className="fg-load-more" disabled={historyLoading} onClick={() => loadHistory(historyOffset, true)}>{historyLoading ? <Loader2 className="fg-spin" size={16} /> : <ChevronDown size={16} />} Load more versions</button> : null}
+      </section>
 
-        <section id="inside-focusgram" className="scroll-mt-24 border-y border-slate-200/80 bg-white/65 py-16 dark:border-slate-800/80 dark:bg-slate-950/40 sm:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <motion.div
-              variants={reveal}
-              initial={motionEnabled ? 'hidden' : false}
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.5 }}
-              className="mx-auto mb-11 max-w-3xl text-center"
-            >
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-700 dark:text-cyan-300">Inside FocusGram</p>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
-                More room for what you do.
-              </h2>
-              <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-400 sm:text-base">
-                Move between the conversations, resources and creative tools that support your work and learning.
-              </p>
-            </motion.div>
-
-            <div className="grid gap-6 lg:grid-cols-[0.82fr_1.18fr] lg:gap-10">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-1 lg:gap-3" role="group" aria-label="Choose a FocusGram feature">
-                {features.map((feature) => {
-                  const Icon = feature.icon;
-                  const isActive = feature.id === activeFeatureId;
-                  const accent = accentClasses[feature.accent];
-                  return (
-                    <button
-                      key={feature.id}
-                      id={`feature-tab-${feature.id}`}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => setActiveFeatureId(feature.id)}
-                      className={`group flex min-h-[4.6rem] items-center gap-3 rounded-2xl border px-3 py-3 text-left transition-all duration-200 sm:px-4 lg:min-h-[5.1rem] ${
-                        isActive
-                          ? `border-cyan-300 bg-white shadow-md shadow-cyan-950/5 dark:border-cyan-800 dark:bg-slate-900 dark:shadow-black/20`
-                          : 'border-slate-200 bg-white/60 hover:border-slate-300 hover:bg-white dark:border-slate-800 dark:bg-slate-900/45 dark:hover:border-slate-700 dark:hover:bg-slate-900'
-                      }`}
-                    >
-                      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${accent.icon}`}>
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className={`block text-xs font-bold sm:text-sm ${isActive ? 'text-slate-950 dark:text-white' : 'text-slate-700 dark:text-slate-300'}`}>{feature.label}</span>
-                        <span className="mt-0.5 hidden text-[11px] text-slate-500 dark:text-slate-400 sm:block">{feature.eyebrow}</span>
-                      </span>
-                      <span className={`ml-auto hidden h-2 w-2 rounded-full lg:block ${isActive ? 'bg-cyan-500' : 'bg-transparent'}`} />
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div
-                id="feature-panel"
-                className="relative min-h-[24rem] overflow-hidden rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 sm:p-8"
-              >
-                <div aria-hidden="true" className={`pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-gradient-to-br blur-3xl ${activeAccent.glow}`} />
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div
-                    key={activeFeature.id}
-                    initial={motionEnabled ? { opacity: 0, y: 12 } : false}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={motionEnabled ? { opacity: 0, y: -8 } : undefined}
-                    transition={{ duration: 0.24, ease: 'easeOut' }}
-                    className="relative"
-                  >
-                    <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.13em] ${activeAccent.pill}`}>
-                      <ActiveFeatureIcon className="h-3.5 w-3.5" />
-                      {activeFeature.eyebrow}
-                    </span>
-
-                    <h3 className="mt-5 max-w-2xl text-2xl font-bold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-3xl">
-                      {activeFeature.title}
-                    </h3>
-                    <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600 dark:text-slate-400 sm:text-base">
-                      {activeFeature.description}
-                    </p>
-
-                    <div className="mt-7 grid gap-3 sm:grid-cols-3">
-                      {activeFeature.visualItems.map((item) => {
-                        const Icon = item.icon;
-                        return (
-                          <div key={item.label} className="rounded-2xl border border-slate-200 bg-slate-50/85 p-4 dark:border-slate-800 dark:bg-slate-950/65">
-                            <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${activeAccent.icon}`}>
-                              <Icon className="h-4 w-4" />
-                            </span>
-                            <p className="mt-3 text-xs font-semibold leading-5 text-slate-800 dark:text-slate-200">{item.label}</p>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    <ul className="mt-6 grid gap-2 sm:grid-cols-2">
-                      {activeFeature.points.map((point) => (
-                        <li key={point} className="flex items-start gap-2 text-xs leading-5 text-slate-600 dark:text-slate-300">
-                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                          {point}
-                        </li>
-                      ))}
-                    </ul>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="py-16 sm:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <motion.div
-              variants={reveal}
-              initial={motionEnabled ? 'hidden' : false}
-              whileInView="visible"
-              viewport={{ once: true, amount: 0.25 }}
-              transition={{ duration: 0.5 }}
-              className="mx-auto max-w-3xl text-center"
-            >
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600 dark:text-indigo-300">Made for curious minds</p>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
-                Whether you study, teach or create.
-              </h2>
-              <p className="mt-4 text-sm leading-7 text-slate-600 dark:text-slate-400 sm:text-base">
-                FocusGram brings people with different goals into the same learning and creator community.
-              </p>
-            </motion.div>
-
-            <div className="mt-10 grid gap-4 md:grid-cols-3">
-              {[
-                {
-                  title: 'Students',
-                  description: 'Share your progress, discuss implementation ideas and discover how other people approach problems.',
-                  icon: Code2,
-                  tone: 'cyan',
-                },
-                {
-                  title: 'Students and learners',
-                  description: 'Explore notes, previous-year papers and learning resources with your study community.',
-                  icon: GraduationCap,
-                  tone: 'indigo',
-                },
-                {
-                  title: 'Creators',
-                  description: 'Publish articles, videos and useful resources to share what you have learned.',
-                  icon: PenLine,
-                  tone: 'violet',
-                },
-              ].map((item, index) => {
-                const Icon = item.icon;
-                const accent = accentClasses[item.tone];
-                return (
-                  <motion.article
-                    key={item.title}
-                    variants={reveal}
-                    initial={motionEnabled ? 'hidden' : false}
-                    whileInView="visible"
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{ duration: 0.42, delay: index * 0.07 }}
-                    className="group rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-cyan-300 hover:shadow-xl hover:shadow-slate-950/5 dark:border-slate-800 dark:bg-slate-900/75 dark:hover:border-cyan-800 dark:hover:shadow-black/20 sm:p-7"
-                  >
-                    <span className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105 ${accent.icon}`}>
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <h3 className="mt-5 text-lg font-bold text-slate-950 dark:text-white">{item.title}</h3>
-                    <p className="mt-2 text-sm leading-7 text-slate-600 dark:text-slate-400">{item.description}</p>
-                  </motion.article>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <section id="install-guide" className="border-y border-slate-200/80 bg-white/65 py-16 dark:border-slate-800/80 dark:bg-slate-950/40 sm:py-24">
-          <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-700 dark:text-cyan-300">Get started</p>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-4xl">
-                Ready when you are.
-              </h2>
-              <p className="mt-4 max-w-md text-sm leading-7 text-slate-600 dark:text-slate-400 sm:text-base">
-                Install the current Android version from the PhonePe Appstore listing. You do not need to create an account on this website first.
-              </p>
-              <a
-                href={PHONEPE_APPSTORE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-7 inline-flex min-h-12 items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-600/15 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0"
-              >
-                Install from PhonePe Appstore
-                <ArrowUpRight className="h-4 w-4" />
-              </a>
-            </div>
-
-            <div className="space-y-3">
-              {installSteps.map((step, index) => {
-                const Icon = step.icon;
-                return (
-                  <motion.div
-                    key={step.number}
-                    initial={motionEnabled ? { opacity: 0, x: 14 } : false}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true, amount: 0.3 }}
-                    transition={{ duration: 0.38, delay: index * 0.07 }}
-                    className="flex gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900/75 sm:gap-5 sm:p-6"
-                  >
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-bold tracking-[0.16em] text-slate-400">{step.number}</p>
-                      <h3 className="mt-1 text-base font-bold text-slate-950 dark:text-white">{step.title}</h3>
-                      <p className="mt-1.5 text-sm leading-6 text-slate-600 dark:text-slate-400">{step.description}</p>
-                    </div>
-                    <Check className="mt-1 h-4 w-4 shrink-0 text-emerald-500" />
-                  </motion.div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        
-
-        <section className="border-t border-slate-200/80 bg-white/65 py-16 dark:border-slate-800/80 dark:bg-slate-950/40 sm:py-20">
-          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-8 text-center">
-              <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">
-                <Sparkles className="h-5 w-5" />
-              </span>
-              <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-950 dark:text-white sm:text-3xl">A few things you might want to know.</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-400">Quick answers before you install.</p>
-            </div>
-
-            <div className="space-y-3">
-              {faqs.map((faq) => (
-                <details key={faq.question} className="group rounded-2xl border border-slate-200 bg-white p-5 transition-colors open:border-cyan-300 dark:border-slate-800 dark:bg-slate-900/75 dark:open:border-cyan-800">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-slate-900 marker:hidden dark:text-slate-100">
-                    {faq.question}
-                    <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 group-open:rotate-180" />
-                  </summary>
-                  <p className="mt-3 pr-8 text-sm leading-7 text-slate-600 dark:text-slate-400">{faq.answer}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-gradient-to-r from-cyan-600 via-blue-600 to-indigo-700 px-6 py-10 text-center shadow-xl shadow-indigo-950/15 sm:px-10 sm:py-14">
-            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full border border-white/10" />
-            <div aria-hidden="true" className="pointer-events-none absolute -bottom-36 -left-16 h-80 w-80 rounded-full border border-white/10" />
-            <div className="relative mx-auto max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-100">Your next idea starts somewhere</p>
-              <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">Bring your learning together.</h2>
-              <p className="mt-3 text-sm leading-7 text-blue-50 sm:text-base">
-                Install FocusGram on Android and find your study circle.
-              </p>
-              <a
-                href={PHONEPE_APPSTORE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-7 inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-indigo-800 shadow-lg transition duration-200 hover:-translate-y-0.5 hover:bg-cyan-50 active:translate-y-0"
-              >
-                Get FocusGram
-                <ArrowUpRight className="h-4 w-4" />
-              </a>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="border-t border-slate-200 bg-white py-8 dark:border-slate-800 dark:bg-[#080d18]">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 text-center sm:flex-row sm:text-left sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
-            <FocusGramBrand size={27} showSubtitle={false} />
-            <span className="text-xs text-slate-500 dark:text-slate-400">© 2026 FocusGram</span>
-          </div>
-          <div className="flex items-center gap-5 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <a href="/privacy" className="transition-colors hover:text-cyan-700 dark:hover:text-cyan-300">Privacy</a>
-            <a href="/terms" className="transition-colors hover:text-cyan-700 dark:hover:text-cyan-300">Terms</a>
-            <a href="/" className="transition-colors hover:text-cyan-700 dark:hover:text-cyan-300">Website</a>
-          </div>
+      <section className="fg-download-section fg-install-section">
+        <div className="fg-section-heading"><div><span>QUICK SETUP</span><h2>Install FocusGram</h2><p>Install the official APK on your Android device.</p></div><TerminalSquare size={23} /></div>
+        <div className="fg-install-steps">
+          <div><span>01</span><div><strong>Download the APK</strong><p>Tap the Download APK button and wait for the file to finish downloading.</p></div></div>
+          <div><span>02</span><div><strong>Allow this browser to install apps</strong><p>If Android asks, open Settings and allow your browser to install unknown apps. The exact setting name can vary by device.</p></div></div>
+          <div><span>03</span><div><strong>Open and install</strong><p>Open the downloaded APK and follow Android's installation prompts. If updating, install over your existing FocusGram app.</p></div></div>
+          <div><span>04</span><div><strong>Verify the release</strong><p>Compare the APK's SHA-256 checksum with the value shown above before installing if you need an integrity check.</p></div></div>
         </div>
-      </footer>
+        <div className="fg-install-note"><ShieldCheck size={17} /><p>Only install APKs downloaded from the official FocusGram distribution page. Android may show a security prompt for apps installed outside Google Play.</p></div>
+      </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/92 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_-15px_rgba(15,23,42,0.25)] backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-950/92 sm:hidden">
-        <a
-          href={PHONEPE_APPSTORE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 active:scale-[0.99]"
-        >
-          <Download className="h-4 w-4" />
-          Get FocusGram on PhonePe
-          <ArrowUpRight className="h-4 w-4" />
-        </a>
-      </div>
-    </div>
+      <footer className="fg-download-footer">
+        <FocusGramBrand size="sm" />
+        <p>Built by Code Plus Academy</p>
+        <a href="https://codeplusacademy.in" target="_blank" rel="noopener noreferrer">Code Plus Academy <ExternalLink size={12} /></a>
+      </footer>
+    </main>
   );
 }
