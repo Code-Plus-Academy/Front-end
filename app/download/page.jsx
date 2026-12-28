@@ -1,3 +1,4 @@
+import '@/src/components/focusgram_download_page.css';
 import FocusGramDownloadPage from '@/src/components/focusgram_download_page';
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.codeplusacademy.in';
