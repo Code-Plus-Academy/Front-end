@@ -10,7 +10,6 @@ import { motion } from 'framer-motion';
 import api, { baseApiUrl } from '../api/axios';
 import { useTheme } from '../context/ThemeContext';
 import FocusGramBrand, { FocusGramIcon } from './brand/FocusGramBrand';
-import './focusgram_download_page.css';
 import {
   androidRequirement, buildDownloadEndpoint, formatFileSize,
   formatPublishedDate,
