@@ -1,6 +1,6 @@
 import React from "react";
 import { CookiePolicy } from "../../src/views/Static";
-import { AppLayout } from "../../src/components/layout/RouteWrappers";
+import { DocPage } from "../../src/components/help/HelpLegal";
 
 export const metadata = {
   title: "Cookie Policy | FocusGram",
@@ -17,8 +17,6 @@ export const metadata = {
 
 export default function Page() {
   return (
-    <AppLayout>
-      <CookiePolicy />
-    </AppLayout>
+    <DocPage eyebrow="Legal & Privacy" title="Cookie Policy" summary="Cookies we use, what each category does, and how you control non-essential ones — in full below." updated="December 22, 2026" active="/cookie-policy" numbered><CookiePolicy /></DocPage>
   );
 }

@@ -1,6 +1,6 @@
 import React from "react";
 import { GrievanceOfficer } from "../../../src/views/Static";
-import { AppLayout } from "../../../src/components/layout/RouteWrappers";
+import { DocPage } from "../../../src/components/help/HelpLegal";
 
 export const metadata = {
   title: "Grievance Officer & Timelines | FocusGram",
@@ -17,8 +17,6 @@ export const metadata = {
 
 export default function Page() {
   return (
-    <AppLayout>
-      <GrievanceOfficer />
-    </AppLayout>
+    <DocPage eyebrow="Legal & Privacy" title="Grievance Officer" summary="Grievance contact, copyright reporting and legal timelines — in full below." updated="July 15, 2026" active="/legal/grievance-officer"><GrievanceOfficer /></DocPage>
   );
 }

@@ -1,6 +1,6 @@
 import React from "react";
 import { GrievanceOfficer } from "../../src/views/Static";
-import { AppLayout } from "../../src/components/layout/RouteWrappers";
+import { DocPage } from "../../src/components/help/HelpLegal";
 
 export const metadata = {
   title: "Copyright & Notice-and-Takedown Policy | FocusGram",
@@ -17,8 +17,6 @@ export const metadata = {
 
 export default function Page() {
   return (
-    <AppLayout>
-      <GrievanceOfficer />
-    </AppLayout>
+    <DocPage eyebrow="Legal & Privacy" title="Copyright Policy" summary="How to report infringing content, our response timelines, and how to appeal — in full below." updated="July 15, 2026" active="/copyright-policy"><GrievanceOfficer /></DocPage>
   );
 }

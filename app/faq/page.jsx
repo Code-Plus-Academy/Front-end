@@ -1,6 +1,5 @@
 import React from 'react';
-import { FAQ } from '../../src/views/Static';
-import { AppLayout } from '../../src/components/layout/RouteWrappers';
+import { FaqPageB } from '../../src/components/static/StaticGroupB';
 
 export const metadata = {
   title: 'Frequently Asked Questions | FocusGram',
@@ -16,9 +15,5 @@ export const metadata = {
 };
 
 export default function Page() {
-  return (
-    <AppLayout>
-      <FAQ />
-    </AppLayout>
-  );
+  return <FaqPageB />;
 }
