@@ -33,6 +33,7 @@ jobs:
       - name: Run unit, auth, media, and compatibility tests
         run: |
           npm run test:auth-redirects
+          npm run test:security-headers
           npm run test:notes-auth-boundary
           npm run test:share-metadata
           node --test --test-force-exit tests/commentsApi.test.js
