@@ -12,6 +12,51 @@
 
 export const REGISTERED_SSO_CLIENT_ID = 'simulation_arena';
 const SSO_TX_STORAGE_KEY = 'cpa_sso_tx';
+const LEGACY_AUTH_QUERY_KEYS = Object.freeze([
+  'access_token',
+  'accessToken',
+  'refresh_token',
+  'refreshToken',
+  'token',
+  'cpa_access_token',
+  'cpa_refresh_token',
+  'cpa_token',
+  'focusgram_token',
+]);
+
+const PRESERVED_TOKEN_QUERY_PATHS = ['/reset-password', '/recovery'];
+
+/**
+ * Return a clean relative URL when legacy auth credentials appear in the
+ * current page query string. Reset/recovery links retain their purpose-bound
+ * `token` parameter, which is consumed by those flows and never stored here.
+ *
+ * The caller must replace the current history entry with the returned URL;
+ * this helper never reads or writes browser storage.
+ */
+export function stripLegacyAuthTokensFromLocation(locationLike) {
+  if (!locationLike || typeof locationLike.pathname !== 'string') return null;
+
+  const pathname = locationLike.pathname;
+  if (PRESERVED_TOKEN_QUERY_PATHS.some((path) =>
+    pathname === path || pathname.startsWith(path + '/')
+  )) {
+    return null;
+  }
+
+  const params = new URLSearchParams(String(locationLike.search || ''));
+  const hasLegacyCredential = LEGACY_AUTH_QUERY_KEYS.some((key) => params.has(key));
+  if (!hasLegacyCredential) return null;
+
+  for (const key of LEGACY_AUTH_QUERY_KEYS) {
+    params.delete(key);
+  }
+
+  const query = params.toString();
+  const hash = typeof locationLike.hash === 'string' ? locationLike.hash : '';
+  return pathname + (query ? '?' + query : '') + hash;
+}
+
 
 const SENSITIVE_QUERY_KEYS = [
   'token',

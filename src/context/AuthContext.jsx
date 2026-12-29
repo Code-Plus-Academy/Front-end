@@ -16,6 +16,7 @@ import {
   clearStoredRedirect,
   stripAuthCredentialsFromRedirect,
 } from '../utils/navigation';
+import { stripLegacyAuthTokensFromLocation } from '../utils/authRedirects';
 
 const AuthContext = createContext(null);
 
@@ -144,35 +145,26 @@ export const AuthProvider = ({ children }) => {
   }, [revalidateOrRecoverSession]);
 
   useEffect(() => {
-    // 1. Check URL parameters for OAuth or magic link tokens
+    // 1. Remove legacy credentials from browser URLs. Web OAuth now completes
+    // through the backend's HttpOnly session cookie; query-string credentials
+    // are never promoted into persistent browser storage.
     if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const urlAccessToken = params.get('access_token');
-      const urlRefreshToken = params.get('token');
-      const isResetPasswordRoute = window.location.pathname.startsWith('/reset-password');
-
-      if (!isResetPasswordRoute && (urlAccessToken || urlRefreshToken)) {
-        if (urlAccessToken) {
-          localStorage.setItem('cpa_access_token', urlAccessToken);
-          api.defaults.headers.common['Authorization'] = `Bearer ${urlAccessToken}`;
-        }
-        if (urlRefreshToken) {
-          localStorage.setItem('cpa_refresh_token', urlRefreshToken);
-        }
-
-        // Authorize and resolve URL-based redirect target (from query params or pre-OAuth session)
+      const cleanUrl = stripLegacyAuthTokensFromLocation(window.location);
+      if (cleanUrl) {
         const redirectTarget = getRedirectTarget(window.location.search) || getStoredRedirect();
         clearStoredRedirect();
-
-        const cleanUrl = window.location.pathname;
         window.history.replaceState({}, document.title, cleanUrl);
 
         if (redirectTarget) {
           if (redirectTarget.startsWith('http://') || redirectTarget.startsWith('https://')) {
-            // Never copy bearer credentials or user payloads into external URLs.
             window.location.href = stripAuthCredentialsFromRedirect(redirectTarget);
             return;
-          } else if (window.location.pathname !== redirectTarget || window.location.pathname === '/login' || window.location.pathname === '/') {
+          }
+          if (
+            window.location.pathname !== redirectTarget ||
+            window.location.pathname === '/login' ||
+            window.location.pathname === '/'
+          ) {
             window.location.href = redirectTarget;
             return;
           }
