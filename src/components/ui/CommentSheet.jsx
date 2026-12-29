@@ -569,7 +569,8 @@ export default function CommentSheet({ isOpen, onClose, entityId, entityType = '
           setHasMore(page.hasMore);
           if (typeof page.count === 'number') {
             setTotalCount(page.count);
-          } else if (!isCommentsV2Enabled()) {
+          } else if (!page.hasMore) {
+            // Loaded list is complete: resolve count (0 for empty) instead of '—'
             setTotalCount(page.comments.length);
           }
         }
@@ -832,7 +833,7 @@ export default function CommentSheet({ isOpen, onClose, entityId, entityType = '
           <h3 style={{ fontWeight: 800, fontSize: 16, color: 'var(--text)', margin: 0, fontFamily: 'var(--font-display)' }}>
             Comments
             <span style={{ fontWeight: 400, fontSize: 13, color: 'var(--sub)', marginLeft: 6 }}>
-              ({typeof totalCount === 'number' ? totalCount : (isCommentsV2Enabled() ? '—' : comments.length)})
+              ({typeof totalCount === 'number' ? totalCount : (loading ? '…' : comments.length)})
             </span>
           </h3>
           <button
