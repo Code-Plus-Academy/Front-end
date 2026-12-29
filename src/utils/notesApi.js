@@ -70,6 +70,8 @@ export async function fetchApi(endpoint, options = {}) {
   return res;
 }
 
+// Server-side identity is trusted only after the Back-end verifies the cookie-backed session.
+// Never infer identity or roles by decoding a JWT payload in this frontend process.
 export async function getCurrentUser() {
   try {
     const res = await fetchApi('/auth/me');
