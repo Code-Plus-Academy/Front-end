@@ -637,16 +637,17 @@ const [skills, setSkills] = useState(() => {
 });
 const [newSkill, setNewSkill] = useState('');
 const [usernameOk, setUsernameOk] = useState(true);
-const isProfessional = user?.account_type === 'professional';
+const isProfessional = (user?.account_type || user?.accountType) === 'professional';
 const [visibility, setVisibility] = useState(isProfessional ? true : !user?.is_private);
 const [saving, setSaving] = useState(false);
 const [uChecking, setUChecking] = useState(false);
 
 useEffect(() => {
   if (user) {
-    setVisibility(user.account_type === 'professional' ? true : !user.is_private);
+    const isPro = (user.account_type || user.accountType) === 'professional';
+    setVisibility(isPro ? true : !user.is_private);
   }
-}, [user?.is_private, user?.account_type]);
+}, [user?.is_private, user?.account_type, user?.accountType]);
 
 const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url || null);
 const [bannerUrl, setBannerUrl] = useState(user?.banner_url || null);
@@ -1731,13 +1732,19 @@ const Insights = ({ t }) => {
 
 // 5. PROFESSIONAL ACCOUNT
 const Professional = ({ t, showToast }) => {
-  const { user, refreshUser } = useAuth();
-  const toLabel = (type) => type === "professional" ? "Professional" : "Personal";
-  const [mode, setMode] = useState(toLabel(user?.account_type));
+  const { user, updateUser, refreshUser } = useAuth();
+  const toLabel = (type) => String(type || '').toLowerCase() === "professional" ? "Professional" : "Personal";
+  const currentAccountType = user?.account_type || user?.accountType;
+  const [mode, setMode] = useState(toLabel(currentAccountType));
   const [saving, setSaving] = useState(false);
   const [hoveredMode, setHoveredMode] = useState(null);
 
-  useEffect(() => { if (user?.account_type) setMode(toLabel(user.account_type)); }, [user?.id]);
+  useEffect(() => {
+    const raw = user?.account_type || user?.accountType;
+    if (raw) {
+      setMode(toLabel(raw));
+    }
+  }, [user?.account_type, user?.accountType]);
 
   const options = [
     {
@@ -1754,14 +1761,46 @@ const Professional = ({ t, showToast }) => {
     },
   ];
 
+  // Privacy implication shown beneath the selector
+  const isCurrentlyPro = String(currentAccountType || '').toLowerCase() === 'professional';
+  const selectedPro = mode === 'Professional';
+  const noChange = toLabel(currentAccountType) === mode;
+
+  const privacyNote = selectedPro
+    ? "Professional accounts are always public. Your profile and posts will be visible to everyone — this cannot be set to private."
+    : isCurrentlyPro
+      ? "Switching to Personal preserves your current public setting. You can make your profile private anytime from Edit Profile."
+      : "Personal accounts can be public or private. Manage visibility in Edit Profile → Public Profile toggle.";
+
   const handleSave = async () => {
+    if (noChange) {
+      showToast("Account type is already set to " + mode, "info");
+      return;
+    }
     setSaving(true);
     try {
-      await api.patch("/account/type", { account_type: mode.toLowerCase() });
+      const res = await api.patch("/account/type", { account_type: mode.toLowerCase() });
+      if (res.data?.access_token && typeof window !== 'undefined') {
+        localStorage.setItem('cpa_access_token', res.data.access_token);
+      }
+      if (res.data?.user) {
+        updateUser({
+          account_type: res.data.user.account_type,
+          accountType: res.data.user.account_type,
+          is_private: res.data.user.is_private,
+          isPrivate: res.data.user.is_private,
+        });
+      } else {
+        updateUser({
+          account_type: mode.toLowerCase(),
+          accountType: mode.toLowerCase(),
+        });
+      }
       await refreshUser();
       showToast(`Account type updated to ${mode}`, "success");
     } catch (e) {
-      showToast(e?.response?.data?.error || "Failed to update account type", "error");
+      const errMsg = e?.response?.data?.message || e?.response?.data?.error || "Failed to update account type";
+      showToast(errMsg, "error");
     } finally { setSaving(false); }
   };
 
@@ -1890,6 +1929,35 @@ const Professional = ({ t, showToast }) => {
               </div>
             );
           })}
+        </div>
+
+        {/* Privacy implication notice */}
+        <div style={{
+          marginTop: 16,
+          padding: "11px 14px",
+          borderRadius: 10,
+          background: selectedPro
+            ? t.isDark ? "rgba(0,194,255,0.07)" : "rgba(0,150,255,0.06)"
+            : t.isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)",
+          border: `1px solid ${selectedPro
+            ? t.isDark ? "rgba(0,194,255,0.2)" : "rgba(0,150,255,0.18)"
+            : t.isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.08)"}`,
+          display: "flex", alignItems: "flex-start", gap: 10,
+          transition: "all .22s",
+        }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+            stroke={selectedPro ? (t.isDark ? "#00C2FF" : "#007bbf") : t.text2}
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+            style={{ flexShrink: 0, marginTop: 1 }}>
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          <p style={{
+            fontSize: 12,
+            color: selectedPro ? (t.isDark ? "#00C2FF" : "#007bbf") : t.text2,
+            lineHeight: 1.55, margin: 0,
+          }}>
+            {privacyNote}
+          </p>
         </div>
 
         {/* Divider */}
@@ -2765,7 +2833,7 @@ export default function Settings() {
   const displayName = user?.name || user?.username || "Account";
   const displayHandle = user?.username ? `@${user.username}` : "";
   const avatarInitial = displayName.charAt(0).toUpperCase();
-  const accountType = user?.account_type === "professional" ? "PRO" : "PERSONAL";
+  const accountType = (user?.account_type || user?.accountType) === "professional" ? "PRO" : "PERSONAL";
 
   const showToast = useCallback((message, type = "success") => {
     const id = Date.now();

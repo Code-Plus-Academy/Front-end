@@ -243,7 +243,7 @@ export default function NewPost() {
   const navigate = useNavigate();
   const isMobile = useMediaQuery('(max-width: 900px)');
 
-  const isPersonal = !user || user.account_type !== 'professional';
+  const isPersonal = !user || (user.account_type !== 'professional' && user.accountType !== 'professional');
 
   const [tab, setTab] = useState('social'); // 'social' | 'video'
 
