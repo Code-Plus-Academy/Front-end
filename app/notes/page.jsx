@@ -12,6 +12,7 @@ import {
   GraduationCap,
   Trophy,
   ChevronRight,
+  ArrowUpRight,
 } from 'lucide-react';
 import NoteCard from '../../src/components/notes/NoteCard';
 import InstitutionLogo from '../../src/components/notes/InstitutionLogo';
@@ -163,770 +164,220 @@ export default async function NotesHomePage() {
   ];
 
   return (
-    <>
+    <div className="nt">
       <style>{`
-        /* --- Modern Hero Banner --- */
-        .notes-hero-card {
-          position: relative;
-          background: linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%), var(--surface);
-          border: 1px solid var(--border);
-          border-radius: 32px;
-          padding: 48px 36px 36px;
-          text-align: center;
-          margin-bottom: 36px;
-          box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.08), 0 20px 40px -15px rgba(0, 0, 0, 0.04);
-          overflow: hidden;
-          transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        /* Tron-reference environment, customised to FocusGram:
+           off-white field, hairline rules, huge left-aligned type,
+           live-stats ticker, numbered ecosystem tiles. Brand gradient
+           (cyan->purple->pink) replaces Tron red; corners softened. */
+        .nt{--nt-ink:#0b0830;--nt-grad:linear-gradient(92deg,#22c3ee,#3b5bff 38%,#8b3dff 68%,#ff3da6)}
+        .nt-ticker{display:flex;flex-wrap:wrap;gap:8px 28px;padding:12px 2px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:12px;letter-spacing:.04em;color:var(--sub);text-transform:uppercase;font-weight:600;margin-bottom:0}
+        .nt-ticker b{color:var(--text);font-size:14px;letter-spacing:0}
+        .nt-ticker .dot{width:7px;height:7px;border-radius:50%;background:var(--nt-grad);display:inline-block;margin-right:8px;vertical-align:1px}
+        .nt-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:40px;padding:56px 2px 44px;border-bottom:1px solid var(--border);position:relative;overflow:hidden}
+        .nt-eyebrow{font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--sub);margin:0 0 18px}
+        .nt-eyebrow i{display:inline-block;width:26px;height:3px;background:var(--nt-grad);vertical-align:middle;margin-right:10px;border-radius:99px}
+        .nt-title{font-family:var(--font-display,inherit);font-size:clamp(3rem,7.2vw,6.2rem);font-weight:900;line-height:.98;letter-spacing:-.035em;text-transform:uppercase;color:var(--text);margin:0 0 22px}
+        .nt-title .accent{background:var(--nt-grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+        .nt-sub{font-size:clamp(1rem,1.6vw,1.15rem);line-height:1.65;color:var(--sub);max-width:560px;margin:0 0 30px}
+        .nt-search{max-width:640px;margin-bottom:18px}
+        .nt-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+        .nt-tags span{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);margin-right:4px}
+        .nt-tag{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--border);border-radius:999px;font-size:12.5px;font-weight:600;color:var(--text);text-decoration:none;background:var(--surface);transition:border-color .2s,transform .2s}
+        .nt-tag:hover{border-color:#8b3dff;transform:translateY(-1px)}
+        .nt-network{position:relative;min-height:340px;border:1px solid var(--border);border-radius:18px;background:radial-gradient(circle at 70% 20%,rgba(139,61,255,.14),transparent 55%),radial-gradient(circle at 20% 85%,rgba(34,195,238,.14),transparent 55%),var(--surface);overflow:hidden}
+        .nt-network:before{content:'';position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:44px 44px;opacity:.35}
+        .nt-node{position:absolute;transform:translate(-50%,-50%);text-align:center;z-index:1}
+        .nt-node i{display:block;margin:0 auto 6px;border-radius:50%;background:var(--nt-grad);box-shadow:0 0 0 6px rgba(139,61,255,.12)}
+        .nt-node b{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+        .nt-node small{font-size:11px;color:var(--sub)}
+        .nt-line{position:absolute;height:1px;background:linear-gradient(90deg,transparent,#8b3dff,transparent);opacity:.55;transform-origin:left center;z-index:0}
+        .nt-eco{display:grid;grid-template-columns:repeat(3,1fr);border-left:1px solid var(--border);margin-bottom:8px}
+        .nt-eco a{padding:28px 24px 24px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);text-decoration:none;color:var(--text);transition:background .2s;position:relative}
+        .nt-eco a:hover{background:var(--s2)}
+        .nt-eco .num{font-size:12px;font-weight:800;letter-spacing:.16em;color:var(--sub)}
+        .nt-eco h3{font-family:var(--font-display,inherit);font-size:24px;font-weight:850;letter-spacing:-.02em;margin:36px 0 8px;display:flex;justify-content:space-between;align-items:center}
+        .nt-eco p{color:var(--sub);font-size:14px;line-height:1.6;margin:0}
+        .nt-stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border);margin-bottom:56px}
+        .nt-stat{padding:30px 20px 26px;border-right:1px solid var(--border)}
+        .nt-stat:first-child{padding-left:2px}.nt-stat:last-child{border-right:0}
+        .nt-stat b{display:block;font-family:var(--font-display,inherit);font-size:clamp(2rem,4vw,3.2rem);font-weight:900;letter-spacing:-.03em;line-height:1;color:var(--text)}
+        .nt-stat b.accent{background:var(--nt-grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+        .nt-stat span{display:block;margin-top:10px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sub)}
+        .nt-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:0 0 24px}
+        .nt-head h2{font-family:var(--font-display,inherit);font-size:clamp(1.7rem,3.6vw,2.6rem);font-weight:900;letter-spacing:-.03em;line-height:1.05;text-transform:uppercase;color:var(--text);margin:0}
+        .nt-head .k{font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--sub);margin:0 0 10px}
+        .nt-all{font-size:13px;font-weight:800;color:var(--text);text-decoration:none;white-space:nowrap;border-bottom:2px solid #8b3dff;padding-bottom:2px}
+        .nt-chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:56px}
+        .nt-chip{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:13.5px;font-weight:650;text-decoration:none;transition:border-color .2s,transform .2s}
+        .nt-chip:hover{border-color:#8b3dff;transform:translateY(-2px)}
+        .nt-colleges{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0;border-top:1px solid var(--border);border-left:1px solid var(--border);margin-bottom:56px}
+        .nt-college{padding:22px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface);height:100%;box-sizing:border-box;transition:background .2s}
+        .nt-college:hover{background:var(--s2)}
+        .notes-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;width:100%;box-sizing:border-box}
+        @media(max-width:1680px){.notes-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+        @media(max-width:1360px){.notes-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+        @media(max-width:1024px){.nt-hero{grid-template-columns:1fr;gap:28px;padding-top:40px}.nt-network{min-height:260px}.notes-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+        @media(max-width:768px){
+          .nt-title{font-size:clamp(2.6rem,13vw,3.6rem)}
+          .nt-hero{padding:34px 0 30px}.nt-network{min-height:220px}
+          .nt-eco{grid-template-columns:1fr;border-left:0}.nt-eco a{border-right:0;padding:22px 2px}.nt-eco h3{margin-top:18px}
+          .nt-stats{grid-template-columns:repeat(2,1fr)}.nt-stat{padding:22px 14px 18px}.nt-stat:nth-child(2){border-right:0}.nt-stat:nth-child(odd){padding-left:2px}
+          .nt-colleges{grid-template-columns:1fr;border-left:0}.nt-college{border-right:0}
+          .notes-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+          .nt-head{align-items:flex-start;flex-direction:column;gap:10px}
         }
-        .notes-hero-card::before {
-          content: '';
-          position: absolute;
-          top: -120px;
-          right: -100px;
-          width: 340px;
-          height: 340px;
-          background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, rgba(99, 102, 241, 0) 70%);
-          border-radius: 50%;
-          pointer-events: none;
-          z-index: 0;
-        }
-        .notes-hero-card::after {
-          content: '';
-          position: absolute;
-          bottom: -100px;
-          left: -80px;
-          width: 320px;
-          height: 320px;
-          background: radial-gradient(circle, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0) 70%);
-          border-radius: 50%;
-          pointer-events: none;
-          z-index: 0;
-        }
-        .notes-hero-card:hover {
-          border-color: rgba(99, 102, 241, 0.3);
-          box-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.12);
-        }
+        @media(max-width:480px){.notes-grid{grid-template-columns:1fr}}
+        @media(prefers-reduced-motion:reduce){.nt-tag,.nt-chip,.nt-eco a{transition:none}}
+`}</style>
 
-        .hero-inner-content {
-          position: relative;
-          z-index: 1;
-          max-width: 820px;
-          margin: 0 auto;
-        }
+      {/* Live-stats ticker (Tron pattern, real counts only) */}
+      <div className="nt-ticker" aria-label="Notes Arena live statistics">
+        <span><i className="dot" />Notes Arena</span>
+        <span>Resources <b>{stats.notes}</b></span>
+        <span>Colleges indexed <b>{stats.colleges}</b></span>
+        <span>Contributors <b>{stats.contributors}</b></span>
+        <span>Added this week <b>+{stats.weeklyNotes}</b></span>
+      </div>
 
-        .hero-badge-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 6px 16px;
-          border-radius: 9999px;
-          background: rgba(99, 102, 241, 0.08);
-          border: 1px solid rgba(99, 102, 241, 0.24);
-          color: #6366f1;
-          font-size: 11.5px;
-          font-weight: 700;
-          letter-spacing: 0.05em;
-          text-transform: uppercase;
-          margin-bottom: 20px;
-          backdrop-filter: blur(8px);
-        }
-
-        .notes-hero-title {
-          font-family: var(--font-display, inherit);
-          font-size: clamp(2.1rem, 4.5vw, 3.4rem);
-          font-weight: 900;
-          line-height: 1.15;
-          margin: 0 0 14px 0;
-          color: var(--text);
-          letter-spacing: -0.03em;
-        }
-        .notes-hero-title span.accent {
-          background: linear-gradient(135deg, #3b82f6 0%, #6366f1 50%, #8b5cf6 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-        }
-
-        .notes-hero-subtitle {
-          font-size: clamp(0.95rem, 1.6vw, 1.08rem);
-          color: var(--sub);
-          margin: 0 auto 28px;
-          line-height: 1.6;
-          max-width: 580px;
-          font-weight: 400;
-        }
-
-        .hero-search-wrapper {
-          display: flex;
-          justify-content: center;
-          width: 100%;
-          margin: 0 auto 24px;
-        }
-
-        .popular-container {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          width: 100%;
-          margin-bottom: 24px;
-        }
-
-        .popular-heading {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 13px;
-          font-weight: 700;
-          color: var(--text);
-          margin-bottom: 12px;
-        }
-
-        .quick-tag-strip {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-wrap: wrap;
-          gap: 8px 10px;
-        }
-
-        .quick-tag-item {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 6px 14px;
-          border-radius: 9999px;
-          background: var(--s2);
-          border: 1px solid var(--border);
-          color: var(--text);
-          font-size: 12px;
-          font-weight: 600;
-          text-decoration: none;
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .quick-tag-item:hover {
-          color: #6366f1;
-          border-color: rgba(99, 102, 241, 0.4);
-          background: rgba(99, 102, 241, 0.08);
-          transform: translateY(-1px);
-        }
-
-        .hero-divider {
-          width: 100%;
-          height: 1px;
-          background: var(--border);
-          opacity: 0.6;
-          margin: 28px 0;
-        }
-
-        .hero-action-cards {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 14px;
-          width: 100%;
-        }
-
-        .hero-action-card {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 14px 16px;
-          border-radius: 18px;
-          background: var(--s2);
-          border: 1px solid var(--border);
-          text-decoration: none;
-          transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-          cursor: pointer;
-        }
-        .hero-action-card:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.08);
-        }
-        .card-upload:hover {
-          border-color: rgba(16, 185, 129, 0.4);
-        }
-        .card-colleges:hover {
-          border-color: rgba(168, 85, 247, 0.4);
-        }
-        .card-contributors:hover {
-          border-color: rgba(245, 158, 11, 0.4);
-        }
-
-        .action-card-main {
-          display: flex;
-          align-items: center;
-          gap: 12px;
-          min-width: 0;
-        }
-
-        .action-icon-pill {
-          width: 44px;
-          height: 44px;
-          border-radius: 14px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-        }
-        .icon-upload {
-          background: rgba(16, 185, 129, 0.1);
-          border: 1px solid rgba(16, 185, 129, 0.25);
-        }
-        .icon-colleges {
-          background: rgba(168, 85, 247, 0.1);
-          border: 1px solid rgba(168, 85, 247, 0.25);
-        }
-        .icon-contributors {
-          background: rgba(245, 158, 11, 0.1);
-          border: 1px solid rgba(245, 158, 11, 0.25);
-        }
-
-        .action-card-text {
-          display: flex;
-          flex-direction: column;
-          text-align: left;
-          min-width: 0;
-        }
-        .action-card-title {
-          font-size: 13.5px;
-          font-weight: 700;
-          color: var(--text);
-          line-height: 1.2;
-        }
-        .action-card-sub {
-          font-size: 11.5px;
-          color: var(--sub);
-          margin-top: 2px;
-        }
-
-        .action-arrow-circle {
-          width: 28px;
-          height: 28px;
-          border-radius: 9999px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-          transition: transform 0.2s ease;
-        }
-        .arrow-upload {
-          background: rgba(16, 185, 129, 0.1);
-        }
-        .arrow-colleges {
-          background: rgba(168, 85, 247, 0.1);
-        }
-        .arrow-contributors {
-          background: rgba(245, 158, 11, 0.1);
-        }
-
-        /* --- Dynamic Stats Grid --- */
-        .stats-grid {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 16px;
-          margin-bottom: 44px;
-        }
-        .stat-widget {
-          background: var(--surface);
-          border: 1px solid var(--border);
-          border-radius: 16px;
-          padding: 22px 18px;
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-          position: relative;
-          overflow: hidden;
-        }
-        .stat-widget:hover {
-          border-color: var(--green);
-          transform: translateY(-3px);
-          box-shadow: 0 12px 30px rgba(0, 180, 216, 0.12);
-        }
-        .stat-icon-wrap {
-          width: 46px;
-          height: 46px;
-          border-radius: 12px;
-          background: var(--green-dim);
-          color: var(--green);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-        }
-        .stat-content {
-          display: flex;
-          flex-direction: column;
-          min-width: 0;
-        }
-        .stat-value {
-          font-family: var(--font-display);
-          font-size: 26px;
-          font-weight: 800;
-          color: var(--text);
-          line-height: 1.1;
-          letter-spacing: -0.02em;
-        }
-        .stat-value.accent {
-          color: var(--green);
-        }
-        .stat-label {
-          font-size: 11.5px;
-          color: var(--sub);
-          font-weight: 600;
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          margin-top: 4px;
-        }
-
-        /* --- Section Headers --- */
-        .section-header-row {
-          display: flex;
-          justify-content: space-between;
-          align-items: flex-end;
-          margin-bottom: 22px;
-        }
-        .section-title {
-          font-family: var(--font-display);
-          font-size: 22px;
-          font-weight: 700;
-          color: var(--text);
-          letter-spacing: -0.02em;
-          margin: 0;
-          display: flex;
-          align-items: center;
-          gap: 10px;
-        }
-        .section-title-line {
-          width: 24px;
-          height: 3px;
-          background: var(--green);
-          border-radius: 99px;
-          display: inline-block;
-        }
-        .section-view-all {
-          font-size: 13.5px;
-          color: var(--green);
-          font-weight: 600;
-          text-decoration: none;
-          display: inline-flex;
-          align-items: center;
-          gap: 4px;
-          transition: gap 0.2s ease, opacity 0.2s ease;
-        }
-        .section-view-all:hover {
-          gap: 7px;
-          opacity: 0.85;
-        }
-
-        /* --- Refined Department Chips --- */
-        .chips-container {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 12px;
-          margin-bottom: 44px;
-        }
-        .field-chip {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 10px 20px;
-          background: var(--surface);
-          border: 1px solid var(--border);
-          border-radius: 9999px;
-          font-size: 13.5px;
-          font-weight: 600;
-          color: var(--text);
-          text-decoration: none;
-          transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-          cursor: pointer;
-        }
-        .field-chip .chip-icon {
-          font-size: 18px;
-          color: var(--sub);
-          transition: color 0.2s ease;
-        }
-        .field-chip:hover {
-          border-color: var(--green);
-          color: var(--green);
-          background: var(--green-dim);
-          transform: translateY(-2px);
-          box-shadow: 0 6px 16px rgba(0, 180, 216, 0.12);
-        }
-        .field-chip:hover .chip-icon {
-          color: var(--green);
-        }
-
-        /* --- Popular Colleges Grid --- */
-        .college-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-          gap: 20px;
-          margin-bottom: 48px;
-        }
-        .college-card {
-          background: var(--surface);
-          border: 1px solid var(--border);
-          border-radius: 16px;
-          padding: 20px;
-          transition: all 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          height: 165px;
-          position: relative;
-          box-sizing: border-box;
-        }
-        .college-card:hover {
-          border-color: var(--green);
-          transform: translateY(-4px);
-          box-shadow: 0 14px 34px rgba(0, 180, 216, 0.14);
-        }
-        .college-badge {
-          width: 42px;
-          height: 42px;
-          border-radius: 12px;
-          background: var(--green-dim);
-          color: var(--green);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-family: var(--font-display);
-          font-weight: 800;
-          font-size: 15px;
-          margin-right: 14px;
-          flex-shrink: 0;
-          border: 1px solid rgba(0, 180, 216, 0.2);
-        }
-
-        /* --- Notes Grid / Feed --- */
-        .notes-grid {
-          display: grid;
-          grid-template-columns: repeat(6, minmax(0, 1fr));
-          gap: 16px;
-          width: 100%;
-          box-sizing: border-box;
-        }
-
-        @media (max-width: 1680px) {
-          .notes-grid {
-            grid-template-columns: repeat(5, minmax(0, 1fr));
-            gap: 16px;
-          }
-        }
-        @media (max-width: 1360px) {
-          .notes-grid {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 14px;
-          }
-        }
-        @media (max-width: 1024px) {
-          .stats-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 14px;
-          }
-          .notes-grid {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 14px;
-          }
-        }
-        @media (max-width: 768px) {
-          .notes-hero-card {
-            padding: 32px 18px 24px;
-            margin-bottom: 24px;
-            border-radius: 24px;
-          }
-          .hero-action-cards {
-            grid-template-columns: 1fr;
-            gap: 10px;
-          }
-          .stats-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-bottom: 32px;
-          }
-          .stat-widget {
-            padding: 14px 12px;
-            gap: 12px;
-          }
-          .stat-icon-wrap {
-            width: 38px;
-            height: 38px;
-          }
-          .stat-value {
-            font-size: 22px;
-          }
-          .college-grid {
-            grid-template-columns: 1fr;
-            gap: 14px;
-          }
-          .notes-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
-          }
-        }
-        @media (max-width: 480px) {
-          .notes-grid {
-            grid-template-columns: 1fr;
-            gap: 10px;
-          }
-        }
-      `}</style>
-
-      {/* Modern High-End Hero Banner matching mockup */}
-      <header className="notes-hero-card">
-        <div className="hero-inner-content">
-          {/* Top Pill Badge */}
-          <div className="hero-badge-pill">
-            <Sparkles size={14} className="text-indigo-500" />
-            <span>Notes Arena · Material library</span>
-          </div>
-
-          {/* Main Title */}
-          <h1 className="notes-hero-title">
-            Find the material. <span className="accent">Share what helped.</span>
-          </h1>
-
-          {/* Subtitle */}
-          <p className="notes-hero-subtitle">
-            Notes Arena is FocusGram's library of lecture notes, previous year question papers (PYQs), cheatsheets and lab manuals — organised by college, university and department.
+      <header className="nt-hero">
+        <div>
+          <p className="nt-eyebrow"><i />Notes Arena · Material library</p>
+          <h1 className="nt-title">Material,<br /><span className="accent">open to</span><br />everyone.</h1>
+          <p className="nt-sub">
+            Lecture notes, previous year question papers (PYQs), cheatsheets and lab manuals —
+            organised by college, university and department, shared by the people who studied from them.
           </p>
-
-          {/* Interactive Hero Search Bar */}
-          <div className="hero-search-wrapper">
+          <div className="nt-search">
             <SearchBar variant="hero" placeholder="Search notes, PYQs, courses, colleges..." />
           </div>
-
-          {/* Quick Filter Popular Tags */}
-          <div className="popular-container">
-            <div className="popular-heading">
-              <span>🔥</span>
-              <span>Popular:</span>
-            </div>
-            <div className="quick-tag-strip">
-              {quickTags.map((tag, idx) => {
-                const TagIcon = tag.icon;
-                return (
-                  <Link
-                    key={idx}
-                    href={`/notes/search?q=${encodeURIComponent(tag.query)}`}
-                    className="quick-tag-item group"
-                  >
-                    <TagIcon size={14} className={`${tag.colorClass} group-hover:scale-110 transition-transform`} />
-                    <span>{tag.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
+          <div className="nt-tags">
+            <span>Popular</span>
+            {quickTags.map((tag) => {
+              const TagIcon = tag.icon;
+              return (
+                <Link key={tag.label} href={`/notes/search?q=${encodeURIComponent(tag.query)}`} className="nt-tag">
+                  <TagIcon size={14} className={tag.colorClass} />
+                  {tag.label}
+                </Link>
+              );
+            })}
           </div>
-
-          {/* Subtle Divider Line */}
-          <div className="hero-divider" />
-
-          {/* 3 Bottom Action Cards */}
-          <div className="hero-action-cards">
-            {/* Card 1: Upload Resource */}
-            <Link href="/notes/upload" className="hero-action-card card-upload group">
-              <div className="action-card-main">
-                <div className="action-icon-pill icon-upload">
-                  <CloudUpload size={22} className="text-emerald-500 dark:text-emerald-400" />
-                </div>
-                <div className="action-card-text">
-                  <span className="action-card-title">Upload Resource</span>
-                  <span className="action-card-sub">Share notes</span>
-                </div>
-              </div>
-              <div className="action-arrow-circle arrow-upload">
-                <ChevronRight size={16} className="text-emerald-500 dark:text-emerald-400 group-hover:translate-x-0.5 transition-transform" />
-              </div>
-            </Link>
-
-            {/* Card 2: Browse Colleges */}
-            <Link href="/notes/colleges" className="hero-action-card card-colleges group">
-              <div className="action-card-main">
-                <div className="action-icon-pill icon-colleges">
-                  <GraduationCap size={22} className="text-purple-500 dark:text-purple-400" />
-                </div>
-                <div className="action-card-text">
-                  <span className="action-card-title">Browse Colleges</span>
-                  <span className="action-card-sub">Explore resources</span>
-                </div>
-              </div>
-              <div className="action-arrow-circle arrow-colleges">
-                <ChevronRight size={16} className="text-purple-500 dark:text-purple-400 group-hover:translate-x-0.5 transition-transform" />
-              </div>
-            </Link>
-
-            {/* Card 3: Contributors */}
-            <Link href="/contributors" className="hero-action-card card-contributors group">
-              <div className="action-card-main">
-                <div className="action-icon-pill icon-contributors">
-                  <Trophy size={22} className="text-amber-500 dark:text-amber-400" />
-                </div>
-                <div className="action-card-text">
-                  <span className="action-card-title">Contributors</span>
-                  <span className="action-card-sub">Top contributors</span>
-                </div>
-              </div>
-              <div className="action-arrow-circle arrow-contributors">
-                <ChevronRight size={16} className="text-amber-500 dark:text-amber-400 group-hover:translate-x-0.5 transition-transform" />
-              </div>
-            </Link>
-          </div>
+        </div>
+        <div className="nt-network" aria-hidden="true">
+          <span className="nt-line" style={{ left: '22%', top: '30%', width: '56%', transform: 'rotate(18deg)' }} />
+          <span className="nt-line" style={{ left: '24%', top: '72%', width: '52%', transform: 'rotate(-24deg)' }} />
+          <span className="nt-line" style={{ left: '50%', top: '18%', width: '34%', transform: 'rotate(64deg)' }} />
+          <span className="nt-node" style={{ left: '50%', top: '46%' }}><i style={{ width: 22, height: 22 }} /><b>Material</b><small>notes · PYQs · manuals</small></span>
+          <span className="nt-node" style={{ left: '20%', top: '26%' }}><i style={{ width: 13, height: 13 }} /><b>Colleges</b><small>{stats.colleges} indexed</small></span>
+          <span className="nt-node" style={{ left: '80%', top: '24%' }}><i style={{ width: 13, height: 13 }} /><b>Departments</b><small>by field &amp; subject</small></span>
+          <span className="nt-node" style={{ left: '22%', top: '76%' }}><i style={{ width: 13, height: 13 }} /><b>Contributors</b><small>{stats.contributors} sharing</small></span>
+          <span className="nt-node" style={{ left: '79%', top: '74%' }}><i style={{ width: 13, height: 13 }} /><b>Resources</b><small>{stats.notes} in the library</small></span>
         </div>
       </header>
 
-      {/* Dynamic Animated Statistics Widgets */}
-      <section className="stats-grid">
-        <div className="stat-widget">
-          <div className="stat-icon-wrap">
-            <span className="material-symbols-rounded" style={{ fontSize: 24 }}>description</span>
-          </div>
-          <div className="stat-content">
-            <div className="stat-value">{stats.notes}</div>
-            <div className="stat-label">Total Resources</div>
-          </div>
-        </div>
+      {/* Ecosystem tiles */}
+      <nav className="nt-eco" aria-label="Notes Arena sections">
+        <Link href="/notes/upload">
+          <span className="num">01 — Share</span>
+          <h3>Upload resource <ArrowUpRight size={22} /></h3>
+          <p>Add notes, a PYQ or a cheatsheet and classify it so others from your college can find it.</p>
+        </Link>
+        <Link href="/notes/colleges">
+          <span className="num">02 — Browse</span>
+          <h3>Browse colleges <ArrowUpRight size={22} /></h3>
+          <p>Start from your college or university directory and open the material filed under it.</p>
+        </Link>
+        <Link href="/contributors">
+          <span className="num">03 — People</span>
+          <h3>Contributors <ArrowUpRight size={22} /></h3>
+          <p>The people keeping the library alive — see who shared what helped them.</p>
+        </Link>
+      </nav>
 
-        <div className="stat-widget">
-          <div className="stat-icon-wrap" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#34d399' }}>
-            <span className="material-symbols-rounded" style={{ fontSize: 24 }}>trending_up</span>
-          </div>
-          <div className="stat-content">
-            <div className="stat-value accent">+{stats.weeklyNotes}</div>
-            <div className="stat-label">Added This Week</div>
-          </div>
-        </div>
-
-        <div className="stat-widget">
-          <div className="stat-icon-wrap" style={{ background: 'rgba(168, 85, 247, 0.15)', color: '#c084fc' }}>
-            <span className="material-symbols-rounded" style={{ fontSize: 24 }}>account_balance</span>
-          </div>
-          <div className="stat-content">
-            <div className="stat-value">{stats.colleges}</div>
-            <div className="stat-label">Colleges Indexed</div>
-          </div>
-        </div>
-
-        <div className="stat-widget">
-          <div className="stat-icon-wrap" style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#fbbf24' }}>
-            <span className="material-symbols-rounded" style={{ fontSize: 24 }}>group</span>
-          </div>
-          <div className="stat-content">
-            <div className="stat-value">{stats.contributors}</div>
-            <div className="stat-label">Active Contributors</div>
-          </div>
-        </div>
+      <section className="nt-stats" aria-label="Library statistics">
+        <div className="nt-stat"><b>{stats.notes}</b><span>Total resources</span></div>
+        <div className="nt-stat"><b className="accent">+{stats.weeklyNotes}</b><span>Added this week</span></div>
+        <div className="nt-stat"><b>{stats.colleges}</b><span>Colleges indexed</span></div>
+        <div className="nt-stat"><b>{stats.contributors}</b><span>Active contributors</span></div>
       </section>
 
       <NotesBenefitTrio />
 
-      {/* Browse by Department */}
-      <section style={{ marginBottom: 44 }}>
-        <div className="section-header-row">
-          <h2 className="section-title">
-            <span className="section-title-line" />
-            <span>Browse by Department</span>
-          </h2>
-          <Link href="/notes/departments" className="section-view-all">
-            <span>All Departments</span>
-            <span className="material-symbols-rounded" style={{ fontSize: 16 }}>arrow_forward</span>
-          </Link>
+      <section style={{ marginBottom: 8 }}>
+        <div className="nt-head">
+          <div><p className="k">Directory</p><h2>Browse by<br />department</h2></div>
+          <Link href="/notes/departments" className="nt-all">All departments →</Link>
         </div>
         {fields.length === 0 ? (
           <NotesEmptyState title="No departments yet" body="Departments will appear here once fields are added to the library." href="/notes/upload" cta="Upload material" />
         ) : (
-        <div className="chips-container">
-          {fields.map((f) => (
-            <Link key={f.id} href={`/notes/departments/${f.slug}`} className="field-chip">
-              <span className="material-symbols-rounded chip-icon">{f.icon || 'folder'}</span>
-              <span>{f.name}</span>
-            </Link>
-          ))}
-        </div>
+          <div className="nt-chips">
+            {fields.map((f) => (
+              <Link key={f.id} href={`/notes/departments/${f.slug}`} className="nt-chip">
+                <span className="material-symbols-rounded" style={{ fontSize: 18, color: 'var(--sub)' }}>{f.icon || 'folder'}</span>
+                {f.name}
+              </Link>
+            ))}
+          </div>
         )}
       </section>
 
-      {/* Popular Colleges */}
-      <section style={{ marginBottom: 48 }}>
-        <div className="section-header-row">
-          <h2 className="section-title">
-            <span className="section-title-line" />
-            <span>Popular Colleges</span>
-          </h2>
-          <Link href="/notes/colleges" className="section-view-all">
-            <span>View All</span>
-            <span className="material-symbols-rounded" style={{ fontSize: 16 }}>arrow_forward</span>
-          </Link>
+      <section>
+        <div className="nt-head">
+          <div><p className="k">Institutions</p><h2>Popular<br />colleges</h2></div>
+          <Link href="/notes/colleges" className="nt-all">View all →</Link>
         </div>
         {colleges.length === 0 ? (
           <NotesEmptyState title="No colleges listed yet" body="Colleges will appear here as they are added to the directory." href="/notes/colleges" cta="Open the directory" />
         ) : (
-        <div className="college-grid">
-          {colleges.map((c) => (
-            <Link key={c.id} href={`/notes/colleges/${c.slug}`} style={{ textDecoration: 'none' }}>
-              <div className="college-card">
-                <div>
+          <div className="nt-colleges">
+            {colleges.map((c) => (
+              <Link key={c.id} href={`/notes/colleges/${c.slug}`} style={{ textDecoration: 'none' }}>
+                <div className="nt-college">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <span style={{ fontSize: 11.5, color: 'var(--sub)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
                       <span className="material-symbols-rounded" style={{ fontSize: 13, color: 'var(--dim)' }}>location_on</span>
-                      <span>{c.location}</span>
+                      {c.location}
                     </span>
                     {c.verified && (
-                      <span className="material-symbols-rounded" style={{ fontSize: 17, color: 'var(--green)' }} title="Verified College">
-                        verified
-                      </span>
+                      <span className="material-symbols-rounded" style={{ fontSize: 17, color: 'var(--green)' }} title="Verified College">verified</span>
                     )}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', marginTop: 12 }}>
-                    <InstitutionLogo
-                      name={c.name}
-                      logo_url={c.logo_url}
-                      size={42}
-                      radius={12}
-                      fontSize={15}
-                      style={{ marginRight: 14 }}
-                    />
-                    <h4 style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: 0, lineHeight: 1.35 }}>
-                      {c.name}
-                    </h4>
+                  <div style={{ display: 'flex', alignItems: 'center', marginTop: 14 }}>
+                    <InstitutionLogo name={c.name} logo_url={c.logo_url} size={42} radius={10} fontSize={15} style={{ marginRight: 14 }} />
+                    <h4 style={{ fontSize: 15, fontWeight: 750, color: 'var(--text)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: 0, lineHeight: 1.35 }}>{c.name}</h4>
+                  </div>
+                  <div style={{ fontSize: 11.5, color: 'var(--sub)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, borderTop: '1px solid var(--border)', paddingTop: 10, marginTop: 14 }}>
+                    <span className="material-symbols-rounded" style={{ fontSize: 14, color: 'var(--dim)' }}>account_balance</span>
+                    {c.university || 'Autonomous / Affiliated'}
                   </div>
                 </div>
-                <div style={{ fontSize: 11.5, color: 'var(--sub)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, borderTop: '1px solid var(--border)', paddingTop: 10, marginTop: 10 }}>
-                  <span className="material-symbols-rounded" style={{ fontSize: 14, color: 'var(--dim)' }}>account_balance</span>
-                  <span>{c.university || 'Autonomous / Affiliated'}</span>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
+              </Link>
+            ))}
+          </div>
         )}
       </section>
 
-      {/* Recently Added Resources */}
       <section style={{ marginBottom: 64 }}>
-        <div className="section-header-row">
-          <h2 className="section-title">
-            <span className="section-title-line" />
-            <span>Recently Added Resources</span>
-          </h2>
-          <Link href="/notes/search" className="section-view-all">
-            <span>Explore All</span>
-            <span className="material-symbols-rounded" style={{ fontSize: 16 }}>arrow_forward</span>
-          </Link>
+        <div className="nt-head">
+          <div><p className="k">Latest in the library</p><h2>Recently<br />added</h2></div>
+          <Link href="/notes/search" className="nt-all">Explore all →</Link>
         </div>
         {recentNotes.length === 0 ? (
           <NotesEmptyState title="No material yet" body="Nothing has been uploaded to Notes Arena yet. Be the first to share notes or a PYQ from your college." href="/notes/upload" cta="Upload material" />
         ) : (
-        <div className="notes-grid">
-          {recentNotes.map((n) => (
-            <NoteCard key={n.id} note={n} />
-          ))}
-        </div>
+          <div className="notes-grid">
+            {recentNotes.map((n) => (
+              <NoteCard key={n.id} note={n} />
+            ))}
+          </div>
         )}
       </section>
 
       <NotesJourney />
       <NotesContrast />
       <NotesDualPath />
-    </>
+    </div>
   );
 }
