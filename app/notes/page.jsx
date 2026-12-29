@@ -268,26 +268,26 @@ export default async function NotesHomePage() {
         .nt-node small{font-size:11px;color:var(--sub)}
         .nt-line{position:absolute;height:1px;background:linear-gradient(90deg,transparent,#8b3dff,transparent);opacity:.55;transform-origin:left center;z-index:0}
         .nt-eco{display:grid;grid-template-columns:repeat(3,1fr);border-left:1px solid var(--border);margin-bottom:8px}
-        .nt-eco a{padding:28px 24px 24px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);text-decoration:none;color:var(--text);transition:background .2s;position:relative}
+        .nt-eco a{padding:16px 20px 15px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);text-decoration:none;color:var(--text);transition:background .2s;position:relative}
         .nt-eco a:hover{background:var(--s2)}
         .nt-eco .num{font-size:12px;font-weight:800;letter-spacing:.16em;color:var(--sub)}
-        .nt-eco h3{font-family:var(--font-display,inherit);font-size:24px;font-weight:850;letter-spacing:-.02em;margin:36px 0 8px;display:flex;justify-content:space-between;align-items:center}
-        .nt-eco p{color:var(--sub);font-size:14px;line-height:1.6;margin:0}
-        .nt-stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border);margin-bottom:56px}
-        .nt-stat{padding:30px 20px 26px;border-right:1px solid var(--border)}
+        .nt-eco h3{font-family:var(--font-display,inherit);font-size:19px;font-weight:850;letter-spacing:-.02em;margin:10px 0 5px;display:flex;justify-content:space-between;align-items:center}
+        .nt-eco p{color:var(--sub);font-size:13px;line-height:1.45;margin:0}
+        .nt-stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border);margin-bottom:26px}
+        .nt-stat{padding:16px 18px 14px;border-right:1px solid var(--border)}
         .nt-stat:first-child{padding-left:2px}.nt-stat:last-child{border-right:0}
-        .nt-stat b{display:block;font-family:var(--font-display,inherit);font-size:clamp(2rem,4vw,3.2rem);font-weight:900;letter-spacing:-.03em;line-height:1;color:var(--text)}
+        .nt-stat b{display:block;font-family:var(--font-display,inherit);font-size:clamp(1.6rem,3vw,2.3rem);font-weight:900;letter-spacing:-.03em;line-height:1;color:var(--text)}
         .nt-stat b.accent{background:var(--nt-grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
-        .nt-stat span{display:block;margin-top:10px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sub)}
-        .nt-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:0 0 24px}
+        .nt-stat span{display:block;margin-top:6px;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sub)}
+        .nt-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin:26px 0 14px}
         .nt-head h2{font-family:var(--font-display,inherit);font-size:clamp(1.7rem,3.6vw,2.6rem);font-weight:900;letter-spacing:-.03em;line-height:1.05;text-transform:uppercase;color:var(--text);margin:0}
         .nt-head .k{font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--sub);margin:0 0 10px}
         .nt-all{font-size:13px;font-weight:800;color:var(--text);text-decoration:none;white-space:nowrap;border-bottom:2px solid #8b3dff;padding-bottom:2px}
-        .nt-chips{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:56px}
-        .nt-chip{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:13.5px;font-weight:650;text-decoration:none;transition:border-color .2s,transform .2s}
+        .nt-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
+        .nt-chip{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:13.5px;font-weight:650;text-decoration:none;transition:border-color .2s,transform .2s}
         .nt-chip:hover{border-color:#8b3dff;transform:translateY(-2px)}
-        .nt-colleges{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0;border-top:1px solid var(--border);border-left:1px solid var(--border);margin-bottom:56px}
-        .nt-college{padding:22px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface);height:100%;box-sizing:border-box;transition:background .2s}
+        .nt-colleges{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0;border-top:1px solid var(--border);border-left:1px solid var(--border);margin-bottom:28px}
+        .nt-college{padding:14px 16px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface);height:100%;box-sizing:border-box;transition:background .2s}
         .nt-college:hover{background:var(--s2)}
         .notes-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;width:100%;box-sizing:border-box}
         @media(max-width:1680px){.notes-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
@@ -301,22 +301,31 @@ export default async function NotesHomePage() {
           /* Zigzag tiles (1 left, 2 right, 3 left): narrower cards
              alternate sides and overlap slightly, so the section takes
              noticeably less vertical space than full-width stacking. */
-          .nt-eco{display:flex;flex-direction:column;border-left:0;padding:16px 0 20px;margin-bottom:0}
-          .nt-eco a{width:82%;box-sizing:border-box;border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:16px 18px 15px}
+          .nt-eco{display:flex;flex-direction:column;border-left:0;padding:10px 0 14px;margin-bottom:0}
+          .nt-eco a{width:84%;box-sizing:border-box;border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:12px 15px 11px}
           .nt-eco a:nth-child(odd){align-self:flex-start}
           .nt-eco a:nth-child(even){align-self:flex-end}
           .nt-eco a+a{margin-top:-12px}
           .nt-eco a:nth-child(2){z-index:1}.nt-eco a:nth-child(3){z-index:2}
           .nt-eco .num{font-size:11px}
-          .nt-eco h3{font-size:21px;margin:10px 0 6px}
-          .nt-eco p{font-size:13px;line-height:1.5}
-          .nt-stats{grid-template-columns:repeat(2,1fr)}.nt-stat{padding:22px 14px 18px}.nt-stat:nth-child(2){border-right:0}.nt-stat:nth-child(odd){padding-left:2px}
+          .nt-eco h3{font-size:18px;margin:6px 0 4px}
+          .nt-eco p{font-size:12.5px;line-height:1.4}
+          .nt-stats{grid-template-columns:repeat(4,1fr)}.nt-stat{padding:12px 8px 10px}.nt-stat b{font-size:1.25rem}.nt-stat span{font-size:9px;letter-spacing:.08em}.nt-stat:nth-child(2){border-right:0}.nt-stat:nth-child(odd){padding-left:2px}
           .nt-colleges{grid-template-columns:1fr;border-left:0}.nt-college{border-right:0}
           .notes-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
           .nt-head{align-items:flex-start;flex-direction:column;gap:10px}
         }
         @media(max-width:480px){.notes-grid{grid-template-columns:1fr}}
         @media(max-width:380px){.nt-eyebrow{font-size:10px;letter-spacing:.12em;white-space:nowrap}.nt-eyebrow i{width:20px;margin-right:8px}}
+        .nt .ns-section{margin:0 0 26px}
+        .nt .ns-title{font-size:clamp(1.35rem,2.6vw,1.9rem);margin:0 0 14px}
+        .nt .ns-eyebrow{margin:0 0 7px}
+        .nt .ns-card{padding:16px 18px}
+        .nt .ns-num{margin-bottom:8px}
+        .nt .ns-card h3{font-size:15.5px;margin:0 0 5px}
+        .nt .ns-card p{font-size:13px;line-height:1.5}
+        .nt .ns-empty{padding:18px;margin-bottom:26px}
+        @media(max-width:680px){.nt .ns-card{padding:14px 2px}.nt .ns-section{margin-bottom:22px}}
         @media(prefers-reduced-motion:reduce){.nt-tag,.nt-chip,.nt-eco a{transition:none}}
 `}</style>
 
@@ -361,53 +370,6 @@ export default async function NotesHomePage() {
         </div>
       </header>
 
-      {/* Ecosystem tiles */}
-      <nav className="nt-eco" aria-label="Notes Arena sections">
-        <Link href="/notes/upload">
-          <span className="num">01 — Share</span>
-          <h3>Upload resource <ArrowUpRight size={22} /></h3>
-          <p>Add notes, a PYQ or a cheatsheet and classify it so others from your college can find it.</p>
-        </Link>
-        <Link href="/notes/colleges">
-          <span className="num">02 — Browse</span>
-          <h3>Browse colleges <ArrowUpRight size={22} /></h3>
-          <p>Start from your college or university directory and open the material filed under it.</p>
-        </Link>
-        <Link href="/contributors">
-          <span className="num">03 — People</span>
-          <h3>Contributors <ArrowUpRight size={22} /></h3>
-          <p>The people keeping the library alive — see who shared what helped them.</p>
-        </Link>
-      </nav>
-
-      <section className="nt-stats" aria-label="Library statistics">
-        <div className="nt-stat"><b>{stats.notes}</b><span>Total resources</span></div>
-        <div className="nt-stat"><b className="accent">+{stats.weeklyNotes}</b><span>Added this week</span></div>
-        <div className="nt-stat"><b>{stats.colleges}</b><span>Colleges indexed</span></div>
-        <div className="nt-stat"><b>{stats.contributors}</b><span>Active contributors</span></div>
-      </section>
-
-      <NotesBenefitTrio />
-
-      <section style={{ marginBottom: 8 }}>
-        <div className="nt-head">
-          <div><p className="k">Directory</p><h2>Browse by<br />department</h2></div>
-          <Link href="/notes/departments" className="nt-all">All departments →</Link>
-        </div>
-        {fields.length === 0 ? (
-          <NotesEmptyState title="No departments yet" body="Departments will appear here once fields are added to the library." href="/notes/upload" cta="Upload material" />
-        ) : (
-          <div className="nt-chips">
-            {fields.map((f) => (
-              <Link key={f.id} href={`/notes/departments/${f.slug}`} className="nt-chip">
-                <span className="material-symbols-rounded" style={{ fontSize: 18, color: 'var(--sub)' }}>{f.icon || 'folder'}</span>
-                {f.name}
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
       <section>
         <div className="nt-head">
           <div><p className="k">Institutions</p><h2>Popular<br />colleges</h2></div>
@@ -429,11 +391,11 @@ export default async function NotesHomePage() {
                       <span className="material-symbols-rounded" style={{ fontSize: 17, color: 'var(--green)' }} title="Verified College">verified</span>
                     )}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', marginTop: 14 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', marginTop: 9 }}>
                     <InstitutionLogo name={c.name} logo_url={c.logo_url} size={42} radius={10} fontSize={15} style={{ marginRight: 14 }} />
                     <h4 style={{ fontSize: 15, fontWeight: 750, color: 'var(--text)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: 0, lineHeight: 1.35 }}>{c.name}</h4>
                   </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--sub)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, borderTop: '1px solid var(--border)', paddingTop: 10, marginTop: 14 }}>
+                  <div style={{ fontSize: 11.5, color: 'var(--sub)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, borderTop: '1px solid var(--border)', paddingTop: 8, marginTop: 9 }}>
                     <span className="material-symbols-rounded" style={{ fontSize: 14, color: 'var(--dim)' }}>account_balance</span>
                     {c.university || 'Autonomous / Affiliated'}
                   </div>
@@ -444,7 +406,7 @@ export default async function NotesHomePage() {
         )}
       </section>
 
-      <section style={{ marginBottom: 64 }}>
+      <section style={{ marginBottom: 6 }}>
         <div className="nt-head">
           <div><p className="k">Latest in the library</p><h2>Recently<br />added</h2></div>
           <Link href="/notes/search" className="nt-all">Explore all →</Link>
@@ -455,6 +417,54 @@ export default async function NotesHomePage() {
           <div className="notes-grid">
             {recentNotes.map((n) => (
               <NoteCard key={n.id} note={n} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Ecosystem tiles */}
+      <nav className="nt-eco" aria-label="Notes Arena sections">
+        <Link href="/notes/upload">
+          <span className="num">01 — Share</span>
+          <h3>Upload resource <ArrowUpRight size={22} /></h3>
+          <p>Add notes, a PYQ or a cheatsheet for your college.</p>
+        </Link>
+        <Link href="/notes/colleges">
+          <span className="num">02 — Browse</span>
+          <h3>Browse colleges <ArrowUpRight size={22} /></h3>
+          <p>Open material filed under your college or university.</p>
+        </Link>
+        <Link href="/contributors">
+          <span className="num">03 — People</span>
+          <h3>Contributors <ArrowUpRight size={22} /></h3>
+          <p>See who shared what helped them.</p>
+        </Link>
+      </nav>
+
+      <section className="nt-stats" aria-label="Library statistics">
+        <div className="nt-stat"><b>{stats.notes}</b><span>Total resources</span></div>
+        <div className="nt-stat"><b className="accent">+{stats.weeklyNotes}</b><span>Added this week</span></div>
+        <div className="nt-stat"><b>{stats.colleges}</b><span>Colleges indexed</span></div>
+        <div className="nt-stat"><b>{stats.contributors}</b><span>Active contributors</span></div>
+      </section>
+
+      <NotesBenefitTrio />
+
+
+      <section style={{ marginBottom: 8 }}>
+        <div className="nt-head">
+          <div><p className="k">Directory</p><h2>Browse by<br />department</h2></div>
+          <Link href="/notes/departments" className="nt-all">All departments →</Link>
+        </div>
+        {fields.length === 0 ? (
+          <NotesEmptyState title="No departments yet" body="Departments will appear here once fields are added to the library." href="/notes/upload" cta="Upload material" />
+        ) : (
+          <div className="nt-chips">
+            {fields.map((f) => (
+              <Link key={f.id} href={`/notes/departments/${f.slug}`} className="nt-chip">
+                <span className="material-symbols-rounded" style={{ fontSize: 18, color: 'var(--sub)' }}>{f.icon || 'folder'}</span>
+                {f.name}
+              </Link>
             ))}
           </div>
         )}
