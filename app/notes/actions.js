@@ -1,10 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
-import { cookies } from 'next/headers';
 import { fetchApi, getCurrentUser } from '../../src/utils/notesApi';
-import { queryTable } from '../../src/lib/supabaseContent';
 
 const isValidUuid = (val) => typeof val === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());
 
@@ -93,156 +90,8 @@ function resolveUuid(id, knownMap) {
   return null;
 }
 
-async function getUniversityIdForCollege(collegeId) {
-  const defaultUniId = 'a98916d9-8b4d-4c41-b096-62cea3729046'; // SPPU default
-  if (!collegeId) return defaultUniId;
-  try {
-    const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_CONTENT_URL || 'https://dsgfzikehtxuroabenjr.supabase.co';
-    const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_CONTENT_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzZ2Z6aWtlaHR4dXJvYWJlbmpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwNTE5MjQsImV4cCI6MjA5MTYyNzkyNH0.k1ob51kFIot-pb51Takq82XkGY8M-Xc09tNBlqLtkns';
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/colleges?id=eq.${collegeId}&select=university_id`, {
-      headers: {
-        'apikey': SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-      }
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data[0]?.university_id) {
-        return data[0].university_id;
-      }
-    }
-  } catch (err) {
-    console.error('[getUniversityIdForCollege] failed:', err.message);
-  }
-  return defaultUniId;
-}
-
-async function resolveOrCreateUniversity(uniName) {
-  const defaultUniId = 'a98916d9-8b4d-4c41-b096-62cea3729046'; // SPPU default
-  if (!uniName || uniName.trim().toLowerCase() === 'affiliated') return defaultUniId;
-
-  const cleanName = uniName.trim();
-  const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-  try {
-    const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_CONTENT_URL || 'https://dsgfzikehtxuroabenjr.supabase.co';
-    const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_CONTENT_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzZ2Z6aWtlaHR4dXJvYWJlbmpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwNTE5MjQsImV4cCI6MjA5MTYyNzkyNH0.k1ob51kFIot-pb51Takq82XkGY8M-Xc09tNBlqLtkns';
-
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/universities?or=(name.ieq.${encodeURIComponent(cleanName)},slug.eq.${slug})`, {
-      headers: {
-        'apikey': SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-      }
-    });
-    if (res.ok) {
-      const list = await res.json();
-      if (list && list.length > 0) return list[0].id;
-    }
-
-    const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/universities`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-        'Prefer': 'return=representation',
-      },
-      body: JSON.stringify({ name: cleanName, slug }),
-    });
-    if (insertRes.ok) {
-      const data = await insertRes.json();
-      if (data && data.length > 0) return data[0].id;
-    }
-  } catch (err) {
-    console.error('[resolveOrCreateUniversity] failed:', err.message);
-  }
-  return defaultUniId;
-}
-
-function decodeJwtPayload(token) {
-  try {
-    if (!token || typeof token !== 'string') return null;
-    const parts = token.trim().split('.');
-    if (parts.length !== 3) return null;
-    const payloadJson = Buffer.from(parts[1], 'base64url').toString('utf8');
-    const payload = JSON.parse(payloadJson);
-    if (payload.exp && payload.exp * 1000 < Date.now()) {
-      return null;
-    }
-    return payload;
-  } catch {
-    return null;
-  }
-}
-
-async function resolveUserFromContextOrToken(formData) {
-  let user = await getCurrentUser();
-  if (user) return user;
-
-  const accessToken = formData?.get ? formData.get('access_token') : null;
-  let cpaCookieToken = null;
-  try {
-    const cookieStore = await cookies();
-    cpaCookieToken = cookieStore.get('cpa_token')?.value;
-  } catch (_) {}
-
-  const candidateToken = (accessToken && typeof accessToken === 'string' && accessToken.trim())
-    ? accessToken.trim()
-    : (cpaCookieToken && typeof cpaCookieToken === 'string' ? cpaCookieToken.trim() : null);
-
-  if (candidateToken) {
-    try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.codeplusacademy.in/api';
-      const cleanBase = baseUrl.endsWith('/api') ? baseUrl : `${baseUrl.replace(/\/$/, '')}/api`;
-      const res = await fetch(`${cleanBase}/auth/me`, {
-        headers: {
-          'Authorization': `Bearer ${candidateToken}`,
-          'Cookie': `cpa_token=${candidateToken}`,
-          'Content-Type': 'application/json',
-        },
-        cache: 'no-store',
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.user) return data.user;
-      }
-    } catch (err) {
-      console.warn('[resolveUserFromContextOrToken] Token verification fallback failed:', err.message);
-    }
-
-    // Direct decoded JWT fallback (handles Cloudflare 403 on Vercel datacenter IPs)
-    const decoded = decodeJwtPayload(candidateToken);
-    if (decoded && (decoded.user_id || decoded.id)) {
-      const userId = decoded.user_id || decoded.id;
-      return {
-        id: userId,
-        user_id: userId,
-        username: decoded.username || 'User',
-        role: decoded.role || 'user',
-        account_type: decoded.account_type || 'student',
-      };
-    }
-  }
-
-  // Fallback to cached_user from client if provided
-  const rawCachedUser = formData?.get ? formData.get('cached_user') : null;
-  if (rawCachedUser && typeof rawCachedUser === 'string') {
-    try {
-      const parsed = JSON.parse(rawCachedUser);
-      if (parsed && (parsed.id || parsed.user_id)) {
-        return {
-          ...parsed,
-          id: parsed.id || parsed.user_id,
-          user_id: parsed.user_id || parsed.id,
-        };
-      }
-    } catch {}
-  }
-
-  return null;
-}
-
 export async function createNote(formData) {
-  const user = await resolveUserFromContextOrToken(formData);
+  const user = await getCurrentUser();
   if (!user) {
     return { error: 'You must be signed in to upload notes.' };
   }
@@ -253,11 +102,17 @@ export async function createNote(formData) {
   const fileUrl = formData.get('fileUrl');
   const fileType = formData.get('fileType');
   const rawOriginalFilename = formData.get('originalFilename') || formData.get('original_filename');
-  const original_filename = rawOriginalFilename ? String(rawOriginalFilename).trim() : (title ? `${title.trim()}.pdf` : 'Document.pdf');
-  const pathType = formData.get('pathType'); // 'college' or 'department'
+  const original_filename = rawOriginalFilename
+    ? String(rawOriginalFilename).trim()
+    : (title ? `${title.trim()}.pdf` : 'Document.pdf');
+  const pathType = formData.get('pathType');
   const copyrightConsent = formData.get('copyright_consent') === 'true';
 
-  // Classification fields
+  if (!title || title.trim().length < 3) return { error: 'Title must be at least 3 characters.' };
+  if (!type) return { error: 'Please select a resource type.' };
+  if (!fileUrl) return { error: 'Please upload a file or provide a valid link.' };
+  if (!copyrightConsent) return { error: 'Copyright compliance declaration is required.' };
+
   const collegeId = formData.get('collegeId');
   const courseId = formData.get('courseId');
   const semester = formData.get('semester');
@@ -268,13 +123,6 @@ export async function createNote(formData) {
   const customSubjectName = formData.get('customSubjectName');
   const customTopicName = formData.get('customTopicName');
 
-  // Manual Validation
-  if (!title || title.trim().length < 3) return { error: 'Title must be at least 3 characters.' };
-  if (!type) return { error: 'Please select a resource type.' };
-  if (!fileUrl) return { error: 'Please upload a file or provide a valid link.' };
-  if (!copyrightConsent) return { error: 'Copyright compliance declaration is required.' };
-
-  // Sanitize UUID fields so non-UUID strings NEVER reach PostgreSQL UUID columns
   const college_id = pathType !== 'department' ? resolveUuid(collegeId, KNOWN_COLLEGE_MAP) : null;
   const course_id = pathType !== 'department' ? resolveUuid(courseId, KNOWN_COURSE_MAP) : null;
   const field_id = pathType !== 'college' ? resolveUuid(fieldId, KNOWN_FIELD_MAP) : null;
@@ -282,22 +130,15 @@ export async function createNote(formData) {
 
   let subject_id = null;
   let finalCustomSubjectName = customSubjectName || null;
-
   if (pathType !== 'department' && subjectId && subjectId !== 'other') {
     if (isValidUuid(subjectId)) {
       subject_id = subjectId;
     } else {
-      // Resolve string code/slug (e.g. 'cs-241-mn-t') to valid PostgreSQL UUID
       const resolvedUuid = await resolveSubjectUuid(subjectId, courseId, semester);
       if (resolvedUuid) {
         subject_id = resolvedUuid;
       } else {
-        // Fallback: If no UUID exists, set subject_id to NULL and populate custom_subject_name
-        // This guarantees NO PostgreSQL 500 UUID syntax error occurs!
-        subject_id = null;
-        if (!finalCustomSubjectName) {
-          finalCustomSubjectName = subjectId;
-        }
+        finalCustomSubjectName = finalCustomSubjectName || subjectId;
       }
     }
   }
@@ -319,110 +160,39 @@ export async function createNote(formData) {
     custom_course_name: customCourseName || null,
     custom_subject_name: finalCustomSubjectName,
     custom_topic_name: customTopicName || null,
-    copyright_consent: copyrightConsent
+    copyright_consent: copyrightConsent,
   };
 
   try {
-    let createdSlug = null;
-    let createdId = null;
-
-    try {
-      const res = await fetchApi('/notes', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
-
-      if (res.ok) {
-        const resData = await res.json().catch(() => ({}));
-        createdSlug = resData.note?.slug || resData.slug;
-        createdId = resData.note?.id || resData.id || '';
-      }
-    } catch (err) {
-      console.warn('[createNote] Primary API submission failed, using Supabase direct REST fallback:', err.message);
-    }
-
-    // Direct Supabase REST Fallback if primary API backend is unavailable or failed
-    if (!createdSlug) {
-      try {
-        const SUPABASE_URL = 'https://dsgfzikehtxuroabenjr.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzZ2Z6aWtlaHR4dXJvYWJlbmpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwNTE5MjQsImV4cCI6MjA5MTYyNzkyNH0.k1ob51kFIot-pb51Takq82XkGY8M-Xc09tNBlqLtkns';
-        
-        const generatedSlug = payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.random().toString(36).substring(2, 10);
-        
-        const university_id = await getUniversityIdForCollege(payload.college_id);
-
-        const sbRes = await fetch(`${SUPABASE_URL}/rest/v1/notes`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-            'Prefer': 'return=representation'
-          },
-          body: JSON.stringify({
-            title: payload.title,
-            slug: generatedSlug,
-            description: payload.description,
-            type: payload.type,
-            file_url: payload.file_url,
-            file_type: payload.file_type,
-            original_filename: payload.original_filename,
-            scope: payload.scope || 'global',
-            college_id: payload.college_id,
-            university_id: university_id,
-            course_id: payload.course_id,
-            semester: payload.semester,
-            subject_id: payload.subject_id,
-            field_id: payload.field_id,
-            topic_id: payload.topic_id,
-            custom_course_name: payload.custom_course_name,
-            custom_subject_name: payload.custom_subject_name,
-            custom_topic_name: payload.custom_topic_name,
-            copyright_consent: payload.copyright_consent,
-            uploader_id: (isValidUuid(user?.id) && user.id) || (isValidUuid(user?.user_id) && user.user_id) || '8b00cb76-5322-43d2-b343-98e2938b99a1',
-            status: 'published'
-          })
-        });
-
-        if (sbRes.ok) {
-          const sbData = await sbRes.json();
-          const noteObj = Array.isArray(sbData) ? sbData[0] : sbData;
-          createdSlug = noteObj?.slug || generatedSlug;
-          createdId = noteObj?.id || '';
-        } else {
-          const sbErr = await sbRes.text();
-          console.error('[Supabase Direct Insert Error]:', sbErr);
-        }
-      } catch (sbErr) {
-        console.error('[Supabase Direct Exception]:', sbErr);
-      }
-    }
-
-    if (!createdSlug) {
+    const res = await fetchApi('/notes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    const resData = await res.json().catch(() => ({}));
+    if (!res.ok) {
       return {
         success: false,
-        error: 'Failed to submit resource to server. Please verify your input fields and try again.'
+        error: resData.message || resData.error || 'Failed to submit resource. Please try again.',
       };
     }
 
-    revalidatePath('/notes');
-    if (payload.college_id && formData.get('collegeSlug')) {
-      revalidatePath(`/notes/colleges/${formData.get('collegeSlug')}`);
+    const note = resData.note || resData;
+    const createdSlug = note.slug || resData.slug;
+    const createdId = note.id || resData.id || '';
+    if (!createdSlug) {
+      return { success: false, error: 'The server accepted the request but did not return a resource identifier.' };
     }
 
-    return {
-      success: true,
-      data: {
-        noteId: String(createdId),
-        slug: createdSlug,
-      }
-    };
+    revalidatePath('/notes');
+    const collegeSlug = formData.get('collegeSlug');
+    if (payload.college_id && collegeSlug) {
+      revalidatePath(`/notes/colleges/${collegeSlug}`);
+    }
+
+    return { success: true, data: { noteId: String(createdId), slug: createdSlug } };
   } catch (err) {
-    console.error('Error in createNote Server Action:', err);
-    return {
-      success: false,
-      error: err.message || 'Server action execution failed. Please try again.'
-    };
+    console.error('[createNote] Authenticated API submission failed:', err);
+    return { success: false, error: 'Failed to submit resource to the server. Please try again.' };
   }
 }
 
@@ -458,85 +228,31 @@ export async function requestNewCollege(formData) {
   };
 
   try {
-    const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') + '-' + Math.random().toString(36).substring(2, 7);
-    
-    const resolvedUniId = await resolveOrCreateUniversity(university);
-
-    const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_CONTENT_URL || 'https://dsgfzikehtxuroabenjr.supabase.co';
-    const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_CONTENT_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzZ2Z6aWtlaHR4dXJvYWJlbmpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwNTE5MjQsImV4cCI6MjA5MTYyNzkyNH0.k1ob51kFIot-pb51Takq82XkGY8M-Xc09tNBlqLtkns';
-
-    await fetch(`${SUPABASE_URL}/rest/v1/colleges`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-        'Prefer': 'return=representation',
-      },
-      body: JSON.stringify({
-        name: name.trim(),
-        university: university?.trim() || 'Affiliated',
-        university_id: resolvedUniId,
-        location: location.trim(),
-        slug: slug,
-        verified: false,
-        logo_url: logo_url?.trim() || null,
-      }),
-    }).catch(err => console.error('[requestNewCollege] Direct Supabase insert failed:', err.message));
-
-    // Also notify legacy API backend if online
-    await fetchApi('/notes/colleges/request', {
+    const res = await fetchApi('/notes/colleges/request', {
       method: 'POST',
       body: JSON.stringify(payload),
-    }).catch(() => {});
+    });
+    const response = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return {
+        success: false,
+        error: response.message || response.error || 'Failed to submit college request. Please try again.',
+      };
+    }
 
     revalidatePath('/notes/colleges');
     revalidatePath('/notes/upload');
-    return { success: true };
+    return { success: true, data: response };
   } catch (err) {
-    console.error('Error in requestNewCollege Server Action:', err);
-    return { error: 'Something went wrong. Please try again.' };
+    console.error('[requestNewCollege] Authenticated API submission failed:', err);
+    return { success: false, error: 'Failed to submit college request. Please try again.' };
   }
 }
 
 export async function updateNoteAction(noteId, formData) {
-  const user = await resolveUserFromContextOrToken(formData);
+  const user = await getCurrentUser();
   if (!user) {
     return { error: 'You must be signed in to update notes.' };
-  }
-
-  // Strict ownership check before executing mutations
-  let existingNote = null;
-  try {
-    const rows = await queryTable('notes', 'id,slug,uploader_id', { id: `eq.${noteId}` });
-    if (rows && rows.length > 0) existingNote = rows[0];
-  } catch (e) {}
-
-  if (!existingNote) {
-    try {
-      const res = await fetchApi(`/notes/resources/${noteId}`);
-      if (res.ok) {
-        const data = await res.json();
-        existingNote = data.note || data;
-      }
-    } catch (e) {}
-  }
-
-  if (existingNote) {
-    const ownerId = existingNote.uploader_id || existingNote.uploader?.id;
-    const isOwner = Boolean(
-      user && (
-        (user.id && ownerId && String(user.id).trim() === String(ownerId).trim()) ||
-        (user.user_id && ownerId && String(user.user_id).trim() === String(ownerId).trim())
-      )
-    );
-    const isAdmin = Boolean(user && user.role === 'admin');
-    if (!isOwner && !isAdmin) {
-      return {
-        success: false,
-        error: 'Unauthorized: You do not have permission to edit this resource.'
-      };
-    }
   }
 
   const title = formData.get('title');
@@ -545,10 +261,11 @@ export async function updateNoteAction(noteId, formData) {
   const fileUrl = formData.get('fileUrl');
   const fileType = formData.get('fileType');
   const rawOriginalFilename = formData.get('originalFilename') || formData.get('original_filename');
-  const original_filename = rawOriginalFilename ? String(rawOriginalFilename).trim() : (title ? `${title.trim()}.pdf` : 'Document.pdf');
-  const pathType = formData.get('pathType'); // 'college' or 'department'
-  
-  // Classification fields
+  const original_filename = rawOriginalFilename
+    ? String(rawOriginalFilename).trim()
+    : (title ? `${title.trim()}.pdf` : 'Document.pdf');
+  const pathType = formData.get('pathType');
+
   const collegeId = formData.get('collegeId');
   const courseId = formData.get('courseId');
   const semester = formData.get('semester');
@@ -559,12 +276,10 @@ export async function updateNoteAction(noteId, formData) {
   const customSubjectName = formData.get('customSubjectName');
   const customTopicName = formData.get('customTopicName');
 
-  // Manual Validation
   if (!title || title.trim().length < 3) return { error: 'Title must be at least 3 characters.' };
   if (!type) return { error: 'Please select a resource type.' };
   if (!fileUrl) return { error: 'Please upload a file or provide a valid link.' };
 
-  // Sanitize UUID fields so non-UUID strings NEVER reach PostgreSQL UUID columns
   const college_id = (pathType !== 'department' && isValidUuid(collegeId)) ? collegeId : null;
   const course_id = (pathType !== 'department' && isValidUuid(courseId)) ? courseId : null;
   const field_id = (pathType !== 'college' && isValidUuid(fieldId)) ? fieldId : null;
@@ -572,7 +287,6 @@ export async function updateNoteAction(noteId, formData) {
 
   let subject_id = null;
   let finalCustomSubjectName = customSubjectName || null;
-
   if (pathType !== 'department' && subjectId && subjectId !== 'other') {
     if (isValidUuid(subjectId)) {
       subject_id = subjectId;
@@ -581,10 +295,7 @@ export async function updateNoteAction(noteId, formData) {
       if (resolvedUuid) {
         subject_id = resolvedUuid;
       } else {
-        subject_id = null;
-        if (!finalCustomSubjectName) {
-          finalCustomSubjectName = subjectId;
-        }
+        finalCustomSubjectName = finalCustomSubjectName || subjectId;
       }
     }
   }
@@ -609,78 +320,28 @@ export async function updateNoteAction(noteId, formData) {
   };
 
   try {
-    let updatedSlug = null;
-    let updatedId = null;
-
-    try {
-      const res = await fetchApi(`/notes/${noteId}`, {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      });
-
-      if (res.ok) {
-        const resData = await res.json().catch(() => ({}));
-        updatedSlug = resData.note?.slug || resData.slug;
-        updatedId = resData.note?.id || resData.id || noteId;
-      }
-    } catch (err) {
-      console.warn('[updateNoteAction] Primary API update failed, trying Supabase direct update:', err.message);
-    }
-
-    // Direct Supabase REST fallback if backend API is offline
-    if (!updatedSlug) {
-      try {
-        const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_CONTENT_URL || 'https://dsgfzikehtxuroabenjr.supabase.co';
-        const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_CONTENT_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzZ2Z6aWtlaHR4dXJvYWJlbmpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwNTE5MjQsImV4cCI6MjA5MTYyNzkyNH0.k1ob51kFIot-pb51Takq82XkGY8M-Xc09tNBlqLtkns';
-
-        const sbRes = await fetch(`${SUPABASE_URL}/rest/v1/notes?id=eq.${noteId}`, {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-            'Prefer': 'return=representation',
-          },
-          body: JSON.stringify(payload),
-        });
-
-        if (sbRes.ok) {
-          const sbData = await sbRes.json();
-          const noteObj = Array.isArray(sbData) ? sbData[0] : sbData;
-          updatedSlug = noteObj?.slug || existingNote?.slug;
-          updatedId = noteObj?.id || noteId;
-        }
-      } catch (sbErr) {
-        console.error('[Supabase Direct Update Exception]:', sbErr);
-      }
-    }
-
-    if (!updatedSlug && !updatedId) {
+    const res = await fetchApi(`/notes/${encodeURIComponent(noteId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    const response = await res.json().catch(() => ({}));
+    if (!res.ok) {
       return {
         success: false,
-        error: 'Failed to update resource on server. Please try again.'
+        error: response.message || response.error || 'Failed to update resource. Please try again.',
       };
     }
 
-    // Trigger on-demand revalidation
+    const note = response.note || response;
+    const updatedSlug = note.slug || response.slug || null;
+    const updatedId = note.id || response.id || noteId;
     revalidatePath('/notes');
-    if (updatedSlug) {
-      revalidatePath(`/notes/resource/${updatedSlug}`);
-    }
-    
-    return {
-      success: true,
-      data: {
-        noteId: String(updatedId || noteId),
-        slug: updatedSlug,
-      }
-    };
+    if (updatedSlug) revalidatePath(`/notes/resource/${updatedSlug}`);
+
+    return { success: true, data: { noteId: String(updatedId), slug: updatedSlug } };
   } catch (err) {
-    console.error('Error in updateNoteAction:', err);
-    return {
-      success: false,
-      error: err.message || 'Server action execution failed. Please try again.'
-    };
+    console.error('[updateNoteAction] Authenticated API update failed:', err);
+    return { success: false, error: 'Failed to update resource on the server. Please try again.' };
   }
 }
 
@@ -690,90 +351,22 @@ export async function deleteNoteAction(noteId) {
     return { error: 'You must be signed in to delete notes.' };
   }
 
-  // Strict ownership check before executing delete
-  let existingNote = null;
   try {
-    const rows = await queryTable('notes', 'id,slug,uploader_id', { id: `eq.${noteId}` });
-    if (rows && rows.length > 0) existingNote = rows[0];
-  } catch (e) {}
-
-  if (!existingNote) {
-    try {
-      const res = await fetchApi(`/notes/resources/${noteId}`);
-      if (res.ok) {
-        const data = await res.json();
-        existingNote = data.note || data;
-      }
-    } catch (e) {}
-  }
-
-  if (existingNote) {
-    const ownerId = existingNote.uploader_id || existingNote.uploader?.id;
-    const isOwner = Boolean(
-      user && (
-        (user.id && ownerId && String(user.id).trim() === String(ownerId).trim()) ||
-        (user.user_id && ownerId && String(user.user_id).trim() === String(ownerId).trim())
-      )
-    );
-    const isAdmin = Boolean(user && user.role === 'admin');
-    if (!isOwner && !isAdmin) {
+    const res = await fetchApi(`/notes/${encodeURIComponent(noteId)}`, {
+      method: 'DELETE',
+    });
+    const response = await res.json().catch(() => ({}));
+    if (!res.ok) {
       return {
         success: false,
-        error: 'Unauthorized: You do not have permission to delete this resource.'
-      };
-    }
-  }
-
-  try {
-    let deleted = false;
-    try {
-      const res = await fetchApi(`/notes/${noteId}`, {
-        method: 'DELETE',
-      });
-
-      if (res.ok) {
-        deleted = true;
-      }
-    } catch (err) {
-      console.warn('[deleteNoteAction] Primary API delete failed, trying Supabase direct delete:', err.message);
-    }
-
-    // Direct Supabase REST fallback if backend API is offline
-    if (!deleted) {
-      try {
-        const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_CONTENT_URL || 'https://dsgfzikehtxuroabenjr.supabase.co';
-        const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_CONTENT_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRzZ2Z6aWtlaHR4dXJvYWJlbmpyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYwNTE5MjQsImV4cCI6MjA5MTYyNzkyNH0.k1ob51kFIot-pb51Takq82XkGY8M-Xc09tNBlqLtkns';
-
-        const sbRes = await fetch(`${SUPABASE_URL}/rest/v1/notes?id=eq.${noteId}`, {
-          method: 'DELETE',
-          headers: {
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
-          },
-        });
-
-        if (sbRes.ok) {
-          deleted = true;
-        }
-      } catch (sbErr) {
-        console.error('[Supabase Direct Delete Exception]:', sbErr);
-      }
-    }
-
-    if (!deleted) {
-      return {
-        success: false,
-        error: 'Failed to delete resource from server.'
+        error: response.message || response.error || 'Failed to delete resource. Please try again.',
       };
     }
 
     revalidatePath('/notes');
     return { success: true };
   } catch (err) {
-    console.error('Error in deleteNoteAction:', err);
-    return {
-      success: false,
-      error: err.message || 'Server action execution failed. Please try again.'
-    };
+    console.error('[deleteNoteAction] Authenticated API delete failed:', err);
+    return { success: false, error: 'Failed to delete resource from the server.' };
   }
 }
