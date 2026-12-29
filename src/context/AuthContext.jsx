@@ -43,16 +43,9 @@ export const AuthProvider = ({ children }) => {
     return null;
   });
 
-  const [authStatus, setAuthStatus] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('cpa_access_token');
-      const cached = localStorage.getItem('cpa_user');
-      if (token && cached) {
-        return 'authenticated';
-      }
-    }
-    return 'loading';
-  });
+  // Cached browser data is display-only. Do not mark a user authenticated until
+  // the backend verifies the HttpOnly session via /auth/me (or refresh recovery).
+  const [authStatus, setAuthStatus] = useState('loading');
 
   const [loading, setLoading] = useState(() => {
     if (typeof window !== 'undefined') {
