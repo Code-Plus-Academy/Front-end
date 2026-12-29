@@ -5,6 +5,7 @@ import {
   isSimulationArenaRequest,
   extractSsoTransaction,
   buildSsoAuthorizePayload,
+  stripLegacyAuthTokensFromLocation,
 } from '../src/utils/authRedirects.js';
 
 test('removes bearer credentials and serialized user data from app redirects', () => {
@@ -69,4 +70,48 @@ test('extractSsoTransaction enforces S256 PKCE, state, code flow, and simulation
   assert.equal(extractSsoTransaction(validQuery.replace('&state=state_xyz', '')), null);
   assert.equal(extractSsoTransaction(validQuery.replace('client_id=simulation_arena', 'client_id=other_app')), null);
   assert.equal(extractSsoTransaction(validQuery.replace('response_type=code', 'response_type=token')), null);
+});
+
+test('strips legacy auth credentials from callback URLs without persisting or copying them', () => {
+  const result = stripLegacyAuthTokensFromLocation({
+    pathname: '/login',
+    search: '?access_token=access-secret&token=refresh-secret&next=%2Ffeed&state=oidc-state',
+    hash: '#section',
+  });
+
+  assert.equal(result, '/login?next=%2Ffeed&state=oidc-state#section');
+});
+
+test('strips every supported legacy credential alias and preserves unrelated query parameters', () => {
+  const cleanPath = stripLegacyAuthTokensFromLocation({
+    pathname: '/feed',
+    search: '?accessToken=a&refresh_token=b&refreshToken=c&cpa_access_token=d&cpa_refresh_token=e&cpa_token=f&focusgram_token=g&tab=following',
+    hash: '',
+  });
+  const result = new URL('https://www.codeplusacademy.in' + cleanPath);
+
+  for (const key of [
+    'accessToken', 'refresh_token', 'refreshToken', 'cpa_access_token',
+    'cpa_refresh_token', 'cpa_token', 'focusgram_token',
+  ]) {
+    assert.equal(result.searchParams.has(key), false);
+  }
+  assert.equal(result.searchParams.get('tab'), 'following');
+});
+
+test('does not consume reset-password or recovery flow token parameters', () => {
+  for (const pathname of ['/reset-password', '/reset-password/confirm', '/recovery']) {
+    assert.equal(
+      stripLegacyAuthTokensFromLocation({ pathname, search: '?token=purpose-bound-reset-token', hash: '' }),
+      null,
+    );
+  }
+});
+
+test('does nothing when no legacy credentials are present or the location is invalid', () => {
+  assert.equal(
+    stripLegacyAuthTokensFromLocation({ pathname: '/feed', search: '?tab=following', hash: '' }),
+    null,
+  );
+  assert.equal(stripLegacyAuthTokensFromLocation(null), null);
 });
