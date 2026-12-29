@@ -649,9 +649,21 @@ export function PartnersPage() {
     if (!form.name.trim() || !form.email.trim() || !form.orgName.trim()) { toast.error('Please complete all required fields.'); return; }
     setSubmitting(true);
     try {
-      await api.post('/support/inquiry', {
-        type: 'partner_inquiry', name: form.name, email: form.email,
-        organization: form.orgName, partner_type: form.partnerType, message: form.message,
+      // POST /api/support is the live ticket endpoint (optional auth).
+      // There is no /support/inquiry route on the backend — it 404s.
+      await api.post('/support', {
+        type: 'partner_inquiry',
+        category: `Partner Inquiry (${form.partnerType})`,
+        description: [
+          `Name: ${form.name.trim()}`,
+          `Email: ${form.email.trim()}`,
+          `Organization: ${form.orgName.trim()}`,
+          `Partner type: ${form.partnerType}`,
+          '',
+          form.message.trim() || '(no message)',
+        ].join('\n'),
+        reporter_email: form.email.trim(),
+        source_surface: 'partners',
       });
       void recordConsivaFormConsent({
         formType: 'partner_inquiry', formLabel: 'Partner Inquiry',
