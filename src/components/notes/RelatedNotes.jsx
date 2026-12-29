@@ -8,74 +8,48 @@ import { BookOpen, Sparkles, ArrowRight, Eye, Download } from 'lucide-react';
  * Fetch real related or recommended notes from Supabase Content DB.
  * Randomly picks from relevant subject notes and popular platform notes.
  */
-export async function getRealRelatedNotes(currentNoteId, subjectId, topicId, fieldId, collegeId, semester) {
-  try {
-    let relatedList = [];
+const JUNK_TITLE = /^(fff+|test|testing|demo|sample|untitled|drrr+|asdf+|qwerty|xxx+)$/i;
+const relatedCache = new Map();
 
-    // 1. Try matching by subject or topic if available
-    if (subjectId) {
-      const subjectMatches = await queryTable(
-        'notes',
-        'id,title,slug,type,download_count,upvote_count,subject_id,college_id,created_at',
-        {
-          subject_id: `eq.${subjectId}`,
-          id: currentNoteId ? `neq.${currentNoteId}` : undefined,
-          limit: '10',
-        }
-      ).catch(() => []);
-      if (Array.isArray(subjectMatches)) {
-        relatedList.push(...subjectMatches);
+export async function getRealRelatedNotes(currentNoteId, subjectId, topicId, fieldId, collegeId, semester, offset = 0) {
+  const key = [currentNoteId, subjectId, topicId, fieldId, collegeId, semester].join('|');
+  if (!relatedCache.has(key)) {
+    relatedCache.set(key, (async () => {
+      const cols = 'id,title,slug,type,download_count,upvote_count,subject_id,college_id,field_id,topic_id,semester,created_at';
+      const queries = [];
+      if (subjectId) queries.push(queryTable('notes', cols, { subject_id: `eq.${subjectId}`, limit: '20' }).catch(() => []));
+      if (fieldId) queries.push(queryTable('notes', cols, { field_id: `eq.${fieldId}`, limit: '20' }).catch(() => []));
+      if (collegeId) queries.push(queryTable('notes', cols, { college_id: `eq.${collegeId}`, limit: '20' }).catch(() => []));
+      const pools = await Promise.all(queries);
+      let candidates = pools.flat().filter(Boolean);
+      // Only widen platform-wide when genuinely related pool is too small;
+      // widened items score lowest so they never outrank real matches.
+      if (candidates.length < 4) {
+        const general = await queryTable('notes', cols, { order: 'download_count.desc', limit: '20' }).catch(() => []);
+        candidates = candidates.concat(general || []);
       }
-    }
-
-    // 2. Try matching by college if available
-    if (collegeId && relatedList.length < 4) {
-      const collegeMatches = await queryTable(
-        'notes',
-        'id,title,slug,type,download_count,upvote_count,subject_id,college_id,created_at',
-        {
-          college_id: `eq.${collegeId}`,
-          id: currentNoteId ? `neq.${currentNoteId}` : undefined,
-          limit: '10',
-        }
-      ).catch(() => []);
-      if (Array.isArray(collegeMatches)) {
-        relatedList.push(...collegeMatches);
-      }
-    }
-
-    // 3. Fallback: Fetch recent & popular notes across the platform
-    const generalNotes = await queryTable(
-      'notes',
-      'id,title,slug,type,download_count,upvote_count,subject_id,college_id,created_at',
-      {
-        id: currentNoteId ? `neq.${currentNoteId}` : undefined,
-        order: 'created_at.desc',
-        limit: '20',
-      }
-    ).catch(() => []);
-
-    if (Array.isArray(generalNotes)) {
-      relatedList.push(...generalNotes);
-    }
-
-    // Deduplicate by ID
-    const seen = new Set();
-    const unique = [];
-    for (const item of relatedList) {
-      if (item && item.id && item.slug && !seen.has(item.id) && item.id !== currentNoteId) {
+      const seen = new Set();
+      const scored = [];
+      for (const item of candidates) {
+        if (!item?.id || !item.slug || item.id === currentNoteId || seen.has(item.id)) continue;
+        if (JUNK_TITLE.test(String(item.title || '').trim())) continue;
         seen.add(item.id);
-        unique.push(item);
+        let score = 0;
+        if (subjectId && item.subject_id === subjectId) score += 50;
+        if (topicId && item.topic_id === topicId) score += 30;
+        if (fieldId && item.field_id === fieldId) score += 20;
+        if (collegeId && item.college_id === collegeId) score += 15;
+        if (semester && item.semester === semester) score += 5;
+        score += Math.log1p(item.download_count || 0) + Math.log1p(item.upvote_count || 0);
+        scored.push({ item, score });
       }
-    }
-
-    // Randomize the order so visits surface diverse materials
-    const shuffled = [...unique].sort(() => 0.5 - Math.random());
-    return shuffled.slice(0, 4);
-  } catch (err) {
-    console.error('Failed to fetch real related notes:', err);
-    return [];
+      scored.sort((a, b) => b.score - a.score);
+      return scored.map(({ item }) => item);
+    })().catch((err) => { console.error('Failed to fetch real related notes:', err); return []; }));
   }
+  const all = await relatedCache.get(key);
+  // Sidebar takes 0-3, bottom grid takes the next slice: no duplicates (bug 14)
+  return all.slice(offset, offset + 4);
 }
 
 /**
@@ -190,7 +164,7 @@ export default async function RelatedNotes({ noteId, subjectId, topicId, fieldId
  * Full-width Bottom Related Notes & Discovery Grid
  */
 export async function BottomRelatedNotesGrid({ currentNoteId, subjectId, topicId, fieldId, collegeId, semester }) {
-  const related = await getRealRelatedNotes(currentNoteId, subjectId, topicId, fieldId, collegeId, semester);
+  const related = await getRealRelatedNotes(currentNoteId, subjectId, topicId, fieldId, collegeId, semester, 4);
 
   if (!related || related.length === 0) return null;
 

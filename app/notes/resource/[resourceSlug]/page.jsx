@@ -12,6 +12,7 @@ import RelatedNotes, { BottomRelatedNotesGrid } from '../../../../src/components
 import RemovedContentPage from '../../../../src/components/ui/RemovedContentPage';
 import CommentLauncher from '../../../../src/components/ui/CommentLauncher';
 import PdfViewer from '../../../../src/components/notes/PdfViewer';
+import ScrollToTop from '../../../../src/components/notes/ScrollToTop';
 import InstitutionLogo from '../../../../src/components/notes/InstitutionLogo';
 import { BookOpen, School, Layers, CheckCircle2, Download, Eye, FileText, ChevronRight } from 'lucide-react';
 
@@ -138,9 +139,7 @@ export async function generateMetadata({ params }) {
       locale: 'en_IN',
       images: [
         {
-          url: (note.file_type === 'jpg' || note.file_type === 'png' || note.file_type === 'jpeg') && note.file_url
-            ? note.file_url
-            : 'https://www.codeplusacademy.in/notes-arena-og.jpg',
+          url: note.thumbnail_url || 'https://www.codeplusacademy.in/notes-arena-og.jpg',
           width: 1200,
           height: 630,
           alt: note.title,
@@ -152,9 +151,7 @@ export async function generateMetadata({ params }) {
       title,
       description,
       images: [
-        (note.file_type === 'jpg' || note.file_type === 'png' || note.file_type === 'jpeg') && note.file_url
-          ? note.file_url
-          : 'https://www.codeplusacademy.in/notes-arena-og.jpg',
+        note.thumbnail_url || 'https://www.codeplusacademy.in/notes-arena-og.jpg',
       ],
     },
   };
@@ -406,7 +403,7 @@ export default async function ResourceDetailPage({ params }) {
           font-weight: 700;
           margin: 0 0 12px;
           color: var(--text, #fff);
-          letter-spacing: -0.01em;
+          letter-spacing: 0;
         }
         .meta-row {
           display: flex;
@@ -567,15 +564,9 @@ export default async function ResourceDetailPage({ params }) {
         <div className="resource-layout">
           {/* Main/Left: File previewer, Action Strip, Description & Study Overview */}
           <div style={{ minWidth: 0 }}>
-            <PdfViewer 
-              fileUrl={note.file_url} 
-              fileType={note.file_type} 
-              title={note.title} 
-              downloadsCount={note.download_count ?? note.downloads ?? 0}
-              noteId={note.id}
-            />
-
-            {/* Action buttons (Upvote, Save, Share, Report) */}
+            <ScrollToTop />
+            {/* Sticky action strip above viewer (bug 9) */}
+            <div style={{ position: 'sticky', top: 76, zIndex: 20, background: 'var(--bg, #fff)', padding: '8px 0' }}>
             <NoteActionButtons 
               noteId={note.id} 
               initialUpvoted={note.is_upvoted} 
@@ -583,6 +574,14 @@ export default async function ResourceDetailPage({ params }) {
               initialUpvotes={note.upvote_count} 
               ownerId={targetOwnerId}
               creatorUsername={targetCreatorUsername}
+            />
+            </div>
+            <PdfViewer
+              hasFile={Boolean(note.file_url)}
+              fileType={note.file_type}
+              title={note.title}
+              downloadsCount={note.download_count ?? note.downloads ?? 0}
+              noteId={note.id}
             />
 
             {/* Description & Legal Disclaimer */}
@@ -607,11 +606,11 @@ export default async function ResourceDetailPage({ params }) {
               <div className="academic-summary-grid">
                 <div className="academic-badge-item">
                   <span style={{ fontSize: 11, color: 'var(--sub, #94a3b8)', textTransform: 'uppercase', fontWeight: 600 }}>Subject Area</span>
-                  <span style={{ fontSize: 13.5, color: 'var(--text, #fff)', fontWeight: 700 }}>{note.subject_name || 'Curriculum Subject'}</span>
+                  <span style={{ fontSize: 13.5, color: 'var(--text, #fff)', fontWeight: 700 }}>{note.subject_name || '—'}</span>
                 </div>
                 <div className="academic-badge-item">
                   <span style={{ fontSize: 11, color: 'var(--sub, #94a3b8)', textTransform: 'uppercase', fontWeight: 600 }}>Academic Level</span>
-                  <span style={{ fontSize: 13.5, color: 'var(--text, #fff)', fontWeight: 700 }}>{note.semester ? `Semester ${note.semester}` : 'Higher Education'}</span>
+                  <span style={{ fontSize: 13.5, color: 'var(--text, #fff)', fontWeight: 700 }}>{note.semester ? `Semester ${note.semester}` : '—'}</span>
                 </div>
                 <div className="academic-badge-item">
                   <span style={{ fontSize: 11, color: 'var(--sub, #94a3b8)', textTransform: 'uppercase', fontWeight: 600 }}>Resource Format</span>
@@ -681,6 +680,12 @@ export default async function ResourceDetailPage({ params }) {
                 <span className="meta-row-val">{formattedDate}</span>
               </div>
 
+              {note.page_count ? (
+                <div className="meta-row"><span className="meta-row-lbl">Pages</span><span className="meta-row-val">{note.page_count}</span></div>
+              ) : null}
+              {note.file_size ? (
+                <div className="meta-row"><span className="meta-row-lbl">Size</span><span className="meta-row-val">{(note.file_size / 1048576).toFixed(1)} MB</span></div>
+              ) : null}
               <div className="meta-row">
                 <span className="meta-row-lbl">Downloads</span>
                 <span className="meta-row-val">{note.download_count || 0}</span>
