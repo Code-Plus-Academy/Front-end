@@ -163,6 +163,31 @@ export default async function NotesHomePage() {
     { label: 'Reference Books', query: 'Book', icon: BookOpen, colorClass: 'text-indigo-500' },
   ];
 
+  // Popular chips rendered twice for the seamless auto-scroll loop.
+  // The duplicate set is aria-hidden and removed from tab order; the
+  // first set keeps the real selectable links.
+  const popularTagSet = (duplicate = false) => (
+    <div
+      className={duplicate ? 'nt-tags-set nt-tags-set--dup' : 'nt-tags-set'}
+      aria-hidden={duplicate || undefined}
+    >
+      {quickTags.map((tag) => {
+        const TagIcon = tag.icon;
+        return (
+          <Link
+            key={tag.label}
+            href={`/notes/search?q=${encodeURIComponent(tag.query)}`}
+            className="nt-tag"
+            tabIndex={duplicate ? -1 : undefined}
+          >
+            <TagIcon size={14} className={tag.colorClass} />
+            {tag.label}
+          </Link>
+        );
+      })}
+    </div>
+  );
+
   // Ticker items rendered twice: the duplicate set makes the mobile
   // auto-scroll loop seamless; it is hidden on desktop/reduced-motion.
   const tickerItems = [
@@ -215,10 +240,26 @@ export default async function NotesHomePage() {
         .nt-sub{font-size:clamp(1.02rem,1.5vw,1.18rem);line-height:1.55;color:var(--sub);max-width:52ch;margin:0 0 26px}
         .nt-sub strong{color:var(--text);font-weight:750}
         .nt-search{max-width:640px;margin-bottom:16px}
-        .nt-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-        .nt-tags span{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);margin-right:4px}
-        .nt-tag{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--border);border-radius:999px;font-size:12.5px;font-weight:600;color:var(--text);text-decoration:none;background:var(--surface);transition:border-color .2s,transform .2s}
+        /* Popular chips: one-line auto-scrolling marquee (two identical
+           sets, -50% loop). Chips stay selectable links; scrolling pauses
+           on hover, keyboard focus and touch-press so a chip can be
+           tapped/clicked accurately. */
+        .nt-tags{display:flex;align-items:center;gap:12px;max-width:100%}
+        .nt-tags-label{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);flex:none}
+        .nt-tags-viewport{overflow:hidden;flex:1;min-width:0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+        .nt-tags-track{display:flex;width:max-content;animation:nt-tags-scroll 26s linear infinite;will-change:transform}
+        .nt-tags:hover .nt-tags-track,.nt-tags:focus-within .nt-tags-track,.nt-tags:active .nt-tags-track{animation-play-state:paused}
+        .nt-tags-set{display:flex;gap:8px;padding-right:8px;flex:none}
+        @keyframes nt-tags-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+        .nt-tag{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;min-height:38px;box-sizing:border-box;border:1px solid var(--border);border-radius:999px;font-size:12.5px;font-weight:600;color:var(--text);text-decoration:none;background:var(--surface);white-space:nowrap;flex:none;transition:border-color .2s,transform .2s}
         .nt-tag:hover{border-color:#8b3dff;transform:translateY(-1px)}
+        .nt-tag:focus-visible{outline:2px solid #8b3dff;outline-offset:2px}
+        @media(prefers-reduced-motion:reduce){
+          .nt-tags-viewport{overflow-x:auto;-webkit-mask-image:none;mask-image:none;scrollbar-width:none}
+          .nt-tags-viewport::-webkit-scrollbar{display:none}
+          .nt-tags-track{animation:none}
+          .nt-tags-set--dup{display:none}
+        }
         .nt-network{position:relative;min-height:340px;border:1px solid var(--border);border-radius:18px;background:radial-gradient(circle at 70% 20%,rgba(139,61,255,.14),transparent 55%),radial-gradient(circle at 20% 85%,rgba(34,195,238,.14),transparent 55%),var(--surface);overflow:hidden}
         .nt-network:before{content:'';position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:44px 44px;opacity:.35}
         .nt-node{position:absolute;transform:translate(-50%,-50%);text-align:center;z-index:1}
@@ -288,16 +329,13 @@ export default async function NotesHomePage() {
             <SearchBar variant="hero" placeholder="Search notes, PYQs, courses, colleges..." />
           </div>
           <div className="nt-tags">
-            <span>Popular</span>
-            {quickTags.map((tag) => {
-              const TagIcon = tag.icon;
-              return (
-                <Link key={tag.label} href={`/notes/search?q=${encodeURIComponent(tag.query)}`} className="nt-tag">
-                  <TagIcon size={14} className={tag.colorClass} />
-                  {tag.label}
-                </Link>
-              );
-            })}
+            <span className="nt-tags-label">Popular</span>
+            <div className="nt-tags-viewport">
+              <div className="nt-tags-track">
+                {popularTagSet()}
+                {popularTagSet(true)}
+              </div>
+            </div>
           </div>
         </div>
         <div className="nt-network" aria-hidden="true">
