@@ -298,7 +298,18 @@ export default async function NotesHomePage() {
           .nt-title{font-size:clamp(3rem,15vw,4.3rem);line-height:.92;margin-bottom:16px}
           .nt-sub{font-size:1.02rem;line-height:1.52;max-width:36ch;margin-bottom:22px}
           .nt-hero{padding:30px 0 26px;gap:24px}.nt-network{min-height:220px}
-          .nt-eco{grid-template-columns:1fr;border-left:0}.nt-eco a{border-right:0;padding:22px 2px}.nt-eco h3{margin-top:18px}
+          /* Zigzag tiles (1 left, 2 right, 3 left): narrower cards
+             alternate sides and overlap slightly, so the section takes
+             noticeably less vertical space than full-width stacking. */
+          .nt-eco{display:flex;flex-direction:column;border-left:0;padding:16px 0 20px;margin-bottom:0}
+          .nt-eco a{width:82%;box-sizing:border-box;border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:16px 18px 15px}
+          .nt-eco a:nth-child(odd){align-self:flex-start}
+          .nt-eco a:nth-child(even){align-self:flex-end}
+          .nt-eco a+a{margin-top:-12px}
+          .nt-eco a:nth-child(2){z-index:1}.nt-eco a:nth-child(3){z-index:2}
+          .nt-eco .num{font-size:11px}
+          .nt-eco h3{font-size:21px;margin:10px 0 6px}
+          .nt-eco p{font-size:13px;line-height:1.5}
           .nt-stats{grid-template-columns:repeat(2,1fr)}.nt-stat{padding:22px 14px 18px}.nt-stat:nth-child(2){border-right:0}.nt-stat:nth-child(odd){padding-left:2px}
           .nt-colleges{grid-template-columns:1fr;border-left:0}.nt-college{border-right:0}
           .notes-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
