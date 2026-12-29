@@ -67,15 +67,67 @@ export default function SidebarRail() {
   const navigate = useNavigate();
   const location = useLocation();
   const { unreadNotifications, unreadMessages } = useNotifications();
+  // Responsive to available space: enough room -> expanded with names,
+  // not enough -> collapsed icons-only rail. Hovering the collapsed rail
+  // expands it as an overlay (content does not shift); leaving collapses
+  // it again. The toggle pins the user's manual choice, which then wins
+  // over the automatic width rule until they toggle again.
+  const EXPAND_MIN_WIDTH = 1400;
+  const [pinned, setPinned] = useState(() => {
+    try {
+      const saved = localStorage.getItem('fg-sidebar-pinned');
+      if (saved === 'expanded' || saved === 'collapsed') return saved;
+    } catch { /* ignore */ }
+    return null; // null = automatic, follows screen width
+  });
+  const [autoCollapsed, setAutoCollapsed] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < EXPAND_MIN_WIDTH
+  );
+  const [hovering, setHovering] = useState(false);
 
-  const navItems = [
-    { id: 'home', path: '/feed', icon: 'home', label: 'Home' },
-    { id: 'explore', path: '/explore', icon: 'pageview', label: 'Explore' },
-    { id: 'create', path: '/posts/new', icon: 'create', label: 'Create' },
-    { id: 'notes', path: '/notes', icon: 'notes', label: 'Notes Arena' },
-    { id: 'messages', path: '/network', icon: 'chat_bubble', label: 'Messages' },
-    { id: 'saved', path: '/saved', icon: 'bookmark', label: 'Saved' },
-    { id: 'notifications', path: '/notifications', icon: 'notifications', label: 'Notifs' },
+  useEffect(() => {
+    const onResize = () => setAutoCollapsed(window.innerWidth < EXPAND_MIN_WIDTH);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const collapsed = pinned ? pinned === 'collapsed' : autoCollapsed;
+  // Hover/focus expansion is overlay-only: the layout offset below stays
+  // at the collapsed width, so page content never jumps.
+  const hoverExpanded = collapsed && hovering;
+
+  useEffect(() => {
+    document.documentElement.style.setProperty('--fg-sidebar-offset', collapsed ? '92px' : '232px');
+    try {
+      if (pinned) localStorage.setItem('fg-sidebar-pinned', pinned);
+      else localStorage.removeItem('fg-sidebar-pinned');
+    } catch { /* ignore */ }
+  }, [collapsed, pinned]);
+
+  const togglePinned = () => {
+    setHovering(false);
+    setPinned(collapsed ? 'expanded' : 'collapsed');
+  };
+
+  // Grouped like a guide sidebar: primary destinations first, then the
+  // personal "You" group, then utility links pinned at the bottom.
+  // Only real FocusGram routes; no placeholder entries.
+  const navSections = [
+    { id: 'primary', heading: null, items: [
+      { id: 'home', path: '/feed', icon: 'home', label: 'Home', short: 'Home' },
+      { id: 'explore', path: '/explore', icon: 'pageview', label: 'Explore', short: 'Explore' },
+      { id: 'create', path: '/posts/new', icon: 'create', label: 'Create', short: 'Create' },
+    ]},
+    { id: 'you', heading: 'You', items: [
+      { id: 'notes', path: '/notes', icon: 'notes', label: 'Material', short: 'Material' },
+      { id: 'messages', path: '/network', icon: 'chat_bubble', label: 'Messages', short: 'Messages' },
+      { id: 'saved', path: '/saved', icon: 'bookmark', label: 'Saved', short: 'Saved' },
+      { id: 'notifications', path: '/notifications', icon: 'notifications', label: 'Notifications', short: 'Alerts' },
+    ]},
+  ];
+  const footerItems = [
+    { id: 'settings', path: '/settings', label: 'Settings' },
+    { id: 'support', path: '/support', label: 'Help & Support' },
   ];
 
   return (
@@ -86,7 +138,7 @@ export default function SidebarRail() {
           backdrop-filter: blur(30px);
           -webkit-backdrop-filter: blur(30px);
           border: 1px solid rgba(255, 255, 255, 0.12);
-          border-radius: 50px;
+          border-radius: 28px;
           box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25), 
                       inset 0 1px 0 rgba(255, 255, 255, 0.12);
           transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
@@ -94,8 +146,8 @@ export default function SidebarRail() {
                       background-color 0.2s ease,
                       padding 0.28s cubic-bezier(0.4, 0, 0.2, 1);
           overflow: hidden;
-          width: 240px; /* expanded by default */
-          padding: 20px 10px;
+          width: 208px; /* expanded by default, slim */
+          padding: 14px 8px;
           align-items: flex-start;
         }
         .hub-sidebar:hover {
@@ -152,11 +204,11 @@ export default function SidebarRail() {
           background: none;
           
           /* Expanded state defaults */
-          height: 44px;
-          padding: 0 12px 0 20px;
-          border-radius: 20px;
+          height: 42px;
+          padding: 0 12px 0 14px;
+          border-radius: 14px;
           flex-direction: row;
-          gap: 20px;
+          gap: 14px;
         }
         
         tp-yt-paper-item:hover {
@@ -180,8 +232,8 @@ export default function SidebarRail() {
         }
         
         yt-icon {
-          width: 24px;
-          height: 24px;
+          width: 22px;
+          height: 22px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -191,9 +243,9 @@ export default function SidebarRail() {
         }
         
         yt-formatted-string.title {
-          font-family: var(--font-display);
-          font-size: 14px;
-          font-weight: 500;
+          font-family: 'Manrope', system-ui, sans-serif;
+          font-size: 14.5px;
+          font-weight: 600;
           letter-spacing: 0.01em;
           white-space: nowrap;
           overflow: hidden;
@@ -221,65 +273,121 @@ export default function SidebarRail() {
           opacity: 0;
         }
 
-        /* ── Collapsed / Mini Sidebar (< 1312px) ── */
-        @media (max-width: 1311px) {
-          .hub-sidebar {
-            width: 72px;
-            padding: 20px 4px;
-            align-items: center;
-          }
-          ytd-guide-entry-renderer {
-            padding: 0 2px;
-          }
-          tp-yt-paper-item {
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            height: 74px;
-            padding: 10px 2px 8px;
-            gap: 6px;
-            border-radius: 20px;
-          }
-          yt-formatted-string.title {
-            font-size: 10px;
-            font-weight: 400;
-            text-align: center;
-            width: 100%;
-          }
-          .active-indicator {
-            left: 50%;
-            top: auto;
-            bottom: 4px;
-            width: 16px;
-            height: 3px;
-            transform: translateX(-50%);
-            border-radius: 99px;
-          }
+        /* ── Collapsed: icons only (auto on narrow screens, or pinned) ── */
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) {
+          width: 68px;
+          padding: 14px 4px;
+          align-items: center;
         }
-        
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) ytd-guide-entry-renderer { padding: 0 2px; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) tp-yt-paper-item {
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          height: 54px;
+          padding: 8px 2px 6px;
+          gap: 0;
+          border-radius: 16px;
+        }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) yt-formatted-string.title { display: none; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .active-indicator {
+          left: 50%; top: auto; bottom: 4px; width: 16px; height: 3px;
+          transform: translateX(-50%);
+        }
+
+        /* ── Hover/focus on collapsed rail: expand as overlay ──
+           Position is fixed and the content offset stays collapsed-width,
+           so nothing in the page shifts. More opaque background keeps
+           names readable over the content underneath. */
+        .hub-sidebar--hover-expanded {
+          width: 208px;
+          padding: 14px 8px;
+          align-items: flex-start;
+          z-index: 120;
+          background: rgba(20, 20, 28, 0.92);
+          box-shadow: 0 28px 56px rgba(0, 0, 0, 0.45);
+        }
+        body.light-mode .hub-sidebar--hover-expanded {
+          background: rgba(255, 255, 255, 0.96);
+          box-shadow: 0 28px 56px rgba(15, 23, 42, 0.22);
+        }
+        .hub-sidebar-toggle {
+          margin-top: auto;
+          align-self: center;
+          width: 36px; height: 36px;
+          border-radius: 50%;
+          border: 1px solid rgba(127,127,127,0.25);
+          background: transparent;
+          color: var(--text);
+          cursor: pointer;
+          display: flex; align-items: center; justify-content: center;
+          font-size: 16px; line-height: 1;
+          flex-shrink: 0;
+        }
+        .hub-sidebar-toggle:hover { background: rgba(127,127,127,0.12); }
+        /* Width behaviour is state-driven (auto < 1400px collapsed,
+           >= 1400px expanded with names; toggle pins a manual choice;
+           hover expands the collapsed rail as overlay). No forced
+           mini-sidebar media query: it fought the pinned/hover states. */
+
+        /* Grouped sections: hairline divider + quiet heading (expanded) */
+        .hub-sidebar-scroll { overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; width: 100%; scrollbar-width: thin; }
+        .hub-sidebar-divider { height: 1px; margin: 10px 12px; background: rgba(127,127,127,0.22); border: none; }
+        .hub-sidebar-heading { padding: 2px 16px 6px; font-family: 'Manrope', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: var(--text); opacity: 0.85; white-space: nowrap; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-heading { display: none; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-divider { margin: 8px 14px; }
+        /* Mini-rail: short stacked label under the icon */
+        .hub-rail-short { display: none; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-rail-short {
+          display: block; margin-top: 3px; font-family: 'Manrope', system-ui, sans-serif;
+          font-size: 9px; font-weight: 600; line-height: 1; white-space: nowrap;
+          overflow: hidden; text-overflow: ellipsis; max-width: 56px;
+        }
+        .hub-sidebar-footer { width: 100%; padding: 8px 12px 2px; display: flex; flex-direction: column; gap: 2px; }
+        .hub-sidebar-footer a { font-family: 'Manrope', system-ui, sans-serif; font-size: 12px; font-weight: 600; color: var(--text); opacity: 0.55; text-decoration: none; padding: 4px 4px; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hub-sidebar-footer a:hover { opacity: 1; background: rgba(127,127,127,0.12); }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer { display: none; }
+        a.yt-simple-endpoint:focus-visible, .hub-sidebar-footer a:focus-visible, .hub-sidebar-toggle:focus-visible {
+          outline: 2px solid var(--color-brand-teal, #8a2bff); outline-offset: 2px; border-radius: 14px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .hub-sidebar, tp-yt-paper-item { transition: none !important; }
+        }
         @media(max-width: 768px) {
           .hub-sidebar { display: none !important; }
         }
       `}</style>
 
       <aside
-        className="hub-sidebar"
+        className={[
+          'hub-sidebar',
+          collapsed ? 'hub-sidebar--collapsed' : '',
+          hoverExpanded ? 'hub-sidebar--hover-expanded' : '',
+        ].filter(Boolean).join(' ')}
         role="navigation"
         aria-label="Main navigation"
+        onMouseEnter={() => { if (collapsed) setHovering(true); }}
+        onMouseLeave={() => setHovering(false)}
+        onFocus={() => { if (collapsed) setHovering(true); }}
+        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHovering(false); }}
         style={{
           position: 'fixed',
-          left: 20,
+          left: 16,
           top: 84,
-          borderRadius: '50px',
+          borderRadius: '28px',
           bottom: 20,
           display: 'flex',
           flexDirection: 'column',
           zIndex: 105,
         }}
       >
-        <ytd-guide-section-renderer className="style-scope ytd-guide-renderer" guide-persistent-and-visible="">
+        <div className="hub-sidebar-scroll">
+        {navSections.map((section, sectionIndex) => (
+        <ytd-guide-section-renderer key={section.id} className="style-scope ytd-guide-renderer" guide-persistent-and-visible="">
+          {sectionIndex > 0 && <hr className="hub-sidebar-divider" aria-hidden="true" />}
+          {section.heading && <div className="hub-sidebar-heading">{section.heading}</div>}
           <div id="items" className="style-scope ytd-guide-section-renderer">
-            {navItems.map(item => {
+            {section.items.map(item => {
               const isActive = location.pathname === item.path
                 || (item.path !== '/' && location.pathname.startsWith(item.path));
               return (
@@ -294,9 +402,11 @@ export default function SidebarRail() {
                     id="endpoint"
                     className="yt-simple-endpoint style-scope ytd-guide-entry-renderer"
                     title={item.label}
+                    aria-label={item.label}
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={(e) => {
                       e.preventDefault();
-                      navigate(item.path);
+                      if(item.id==='notifications' && window.innerWidth>=900){window.dispatchEvent(new Event('fg:toggle-notifications'));}else navigate(item.path);
                     }}
                     href={item.path}
                   >
@@ -312,7 +422,6 @@ export default function SidebarRail() {
                         <span className="yt-icon-shape style-scope yt-icon ytSpecIconShapeHost">
                           <div style={{ width: '100%', height: '100%', display: 'block', fill: 'currentColor', position: 'relative' }}>
                             {ICONS[item.icon] ? ICONS[item.icon](isActive) : null}
-                            
                             {item.id === 'messages' && unreadMessages > 0 && (
                               <span className="badge-pop" style={{
                                 position: 'absolute', top: -4, right: -4, minWidth: 14, height: 14,
@@ -341,17 +450,33 @@ export default function SidebarRail() {
                       <yt-formatted-string className="title style-scope ytd-guide-entry-renderer">
                         {item.label}
                       </yt-formatted-string>
+                      <span className="hub-rail-short" aria-hidden="true">{item.short}</span>
                     </tp-yt-paper-item>
                   </a>
-                  <yt-interaction className="style-scope ytd-guide-entry-renderer">
-                    <div className="stroke style-scope yt-interaction"></div>
-                    <div className="fill style-scope yt-interaction"></div>
-                  </yt-interaction>
                 </ytd-guide-entry-renderer>
               );
             })}
           </div>
         </ytd-guide-section-renderer>
+        ))}
+        </div>
+        <div className="hub-sidebar-footer">
+          <hr className="hub-sidebar-divider" aria-hidden="true" style={{ margin: '0 0 6px' }} />
+          {footerItems.map(item => (
+            <a key={item.id} href={item.path} aria-current={location.pathname.startsWith(item.path) ? 'page' : undefined}
+              onClick={(e) => { e.preventDefault(); navigate(item.path); }}>{item.label}</a>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="hub-sidebar-toggle"
+          onClick={togglePinned}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          {collapsed ? '›' : '‹'}
+        </button>
       </aside>
     </>
   );

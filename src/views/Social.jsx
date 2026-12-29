@@ -3138,21 +3138,10 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
     <div style={{ padding: '8px 16px 110px', position: 'relative' }}>
       {children}
 
-      {/* App header: Messages title + search + compose */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <h1 style={{
-          margin: 0,
-          fontFamily: FONT.display,
-          fontSize: 26,
-          fontWeight: 800,
-          letterSpacing: '-0.5px',
-          background: 'linear-gradient(90deg, #7C3AED 0%, #2563EB 55%, #06B6D4 100%)',
-          WebkitBackgroundClip: 'text',
-          backgroundClip: 'text',
-          color: 'transparent',
-        }}>Messages</h1>
+      {/* Network wordmark आता वरच्या mobile header मध्ये आहे (Navbar) — इथे फक्त search + compose */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: 12 }}>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={handleOpenSearch} aria-label="Search messages" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? '#1E1E2E' : '#F1F5F9', color: T.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+          <button onClick={handleOpenSearch} aria-label="Search friends" title="Search friends" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? '#1E1E2E' : '#F1F5F9', color: T.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <Search size={20} />
           </button>
           <button onClick={handleOpenSearch} aria-label="New message" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? 'rgba(124,58,237,0.22)' : 'rgba(124,58,237,0.12)', color: '#7C3AED', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>

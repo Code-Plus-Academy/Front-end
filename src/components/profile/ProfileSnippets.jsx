@@ -55,7 +55,14 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
   }
 
   return (
-    <div style={{ margin: '18px 0 24px', width: '100%', maxWidth: '100%', overflow: 'hidden', boxSizing: 'border-box' }}>
+    <div className="fg-snippets" style={{ margin: '18px 0 24px', width: '100%', maxWidth: '100%', overflow: 'hidden', boxSizing: 'border-box' }}>
+      <style>{`
+        @media(max-width:640px){
+          .fg-snippets{margin:10px 0 14px!important}
+          .fg-snippet-item{flex-basis:64px!important;width:64px!important}
+          .fg-snippet-circle{width:54px!important;height:54px!important}
+        }
+      `}</style>
       <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -73,6 +80,7 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
         {isOwnProfile && (
           <div
             onClick={() => setCreateModalOpen(true)}
+            className="fg-snippet-item"
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -84,7 +92,7 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
               minWidth: 0,
             }}
           >
-            <div style={{
+            <div className="fg-snippet-circle" style={{
               width: 64,
               height: 64,
               borderRadius: '50%',
@@ -116,6 +124,7 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
           <div
             key={snippet.id}
             onClick={() => handleOpenSnippet(snippet)}
+            className="fg-snippet-item"
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -127,7 +136,7 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
               minWidth: 0,
             }}
           >
-            <div style={{
+            <div className="fg-snippet-circle" style={{
               width: 64,
               height: 64,
               borderRadius: '50%',
@@ -155,7 +164,7 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
                 {snippet.cover_image_url && !brokenCovers.has(snippet.id) ? (
                   <img
                     src={snippet.cover_image_url}
-                    alt={snippet.title || 'Snippet'}
+                    alt={snippet.title || 'Snippet'} loading="lazy" decoding="async"
                     loading="lazy"
                     onError={() => setBrokenCovers((prev) => new Set(prev).add(snippet.id))}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}

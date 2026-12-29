@@ -14,8 +14,11 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import NoteCard from '../../src/components/notes/NoteCard';
+import InstitutionLogo from '../../src/components/notes/InstitutionLogo';
 import SearchBar from '../../src/components/notes/SearchBar';
-import { queryTable, enrichNotesWithSocialUploaders } from '../../src/lib/supabaseContent';
+import { NotesBenefitTrio, NotesJourney, NotesContrast, NotesDualPath, NotesEmptyState } from '../../src/components/notes/NotesSections';
+import { queryTable, countTable, enrichNotesWithSocialUploaders } from '../../src/lib/supabaseContent';
+import { resolveStatCount } from '../../src/lib/notesStats';
 
 // Incremental Static Regeneration (1-hour edge cache with on-demand revalidation)
 export const revalidate = 3600;
@@ -40,87 +43,10 @@ export const metadata = {
   },
 };
 
-// Default initial stats fallback
-const INITIAL_STATS = { notes: 50, weeklyNotes: 4, colleges: 6, contributors: 3 };
-
-const MOCK_FIELDS = [
-  { id: '1', name: 'Computer Science', slug: 'computer-science', icon: 'terminal' },
-  { id: '2', name: 'Engineering', slug: 'engineering', icon: 'precision_manufacturing' },
-  { id: '3', name: 'Medical & Health', slug: 'medical-health', icon: 'medical_services' },
-  { id: '4', name: 'Commerce & Finance', slug: 'commerce-finance', icon: 'analytics' },
-  { id: '5', name: 'Sciences', slug: 'sciences', icon: 'science' },
-  { id: '6', name: 'Arts & Humanities', slug: 'arts-humanities', icon: 'history_edu' },
-];
-
-const MOCK_COLLEGES = [
-  { id: '1', name: 'Savitribai Phule Pune University', slug: 'sppu', university: 'SPPU', location: 'Pune, Maharashtra', verified: true },
-  { id: '2', name: 'Delhi University', slug: 'du', university: 'DU', location: 'Delhi, India', verified: true },
-  { id: '3', name: 'Indian Institute of Technology Bombay', slug: 'iit-bombay', university: 'IIT Bombay', location: 'Mumbai, Maharashtra', verified: true },
-  { id: '4', name: 'Mumbai University', slug: 'mu', university: 'MU', location: 'Mumbai, Maharashtra', verified: false },
-];
-
-const MOCK_NOTES = [
-  {
-    id: 'n1',
-    title: 'Database Management Systems Semester 4 Question Paper 2025',
-    slug: 'sppu-comp-sem-4-dbms-pyq-2025',
-    type: 'question_paper',
-    subject_name: 'Database Management Systems',
-    college_name: 'Savitribai Phule Pune University',
-    semester: 4,
-    uploader_name: 'Atharva Kapse',
-    uploader_username: 'atharva',
-    upvote_count: 34,
-    downloads: 120,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: 'n2',
-    title: 'Data Structures and Algorithms Lecture Notes (Complete Guide)',
-    slug: 'dsa-lecture-notes-complete',
-    type: 'notes',
-    subject_name: 'Data Structures & Algorithms',
-    topic_name: 'Algorithms',
-    uploader_name: 'Priya Sharma',
-    uploader_username: 'priya',
-    upvote_count: 82,
-    downloads: 340,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: 'n3',
-    title: 'Organic Chemistry II Cheat Sheet (Reactions & Mechanisms)',
-    slug: 'organic-chemistry-2-cheat-sheet',
-    type: 'cheatsheet',
-    subject_name: 'Organic Chemistry',
-    college_name: 'Delhi University',
-    semester: 3,
-    uploader_name: 'Rahul Verma',
-    uploader_username: 'rahulv',
-    upvote_count: 51,
-    downloads: 189,
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: 'n4',
-    title: 'Operating Systems Previous Year Papers (SPPU Comp Sem 5)',
-    slug: 'sppu-comp-sem-5-os-pyqs',
-    type: 'question_paper',
-    subject_name: 'Operating Systems',
-    college_name: 'Savitribai Phule Pune University',
-    semester: 5,
-    uploader_name: 'Amit Patel',
-    uploader_username: 'amitp',
-    upvote_count: 19,
-    downloads: 75,
-    created_at: new Date().toISOString(),
-  },
-];
-
 async function getHomeData() {
   try {
     // 1. Parallel fetch of notes, colleges, subjects, and stats
-    const [supaNotesResult, collegesList, subjectsList] = await Promise.all([
+    const [supaNotesResult, collegesList, subjectsList, fieldsList] = await Promise.all([
       queryTable(
         'notes',
         'id,title,slug,type,semester,subject_id,college_id,file_url,file_type,upvote_count,download_count,created_at,uploader_id,description',
@@ -128,13 +54,18 @@ async function getHomeData() {
       ).catch(() => []),
       queryTable(
         'colleges',
-        'id,name,slug,university,location,verified',
+        'id,name,slug,university,location,verified,logo_url',
         { order: 'verified.desc,name.asc', limit: '50' }
       ).catch(() => []),
       queryTable(
         'course_subjects',
         'id,name,slug',
         { limit: '200' }
+      ).catch(() => []),
+      queryTable(
+        'notes_fields',
+        'id,name,slug,icon',
+        { order: 'name.asc', limit: '24' }
       ).catch(() => []),
     ]);
 
@@ -154,47 +85,47 @@ async function getHomeData() {
     const subjectMap = {};
     (subjectsList || []).forEach(s => { subjectMap[s.id] = s; });
 
-    let recentNotes = MOCK_NOTES;
+    let recentNotes = [];
     if (Array.isArray(supaNotes) && supaNotes.length > 0) {
       const formatted = supaNotes.map(n => ({
         ...n,
         college_name: collegeMap[n.college_id]?.name || n.college_name || 'Notes Arena',
+        college_logo_url: collegeMap[n.college_id]?.logo_url || n.college_logo_url || null,
+        university_name: collegeMap[n.college_id]?.university || n.university_name || null,
         subject_name: subjectMap[n.subject_id]?.name || n.subject_name || 'Study Material',
       }));
       recentNotes = await enrichNotesWithSocialUploaders(formatted);
     }
 
-    let colleges = MOCK_COLLEGES;
+    let colleges = [];
     if (Array.isArray(collegesList) && collegesList.length > 0) {
       colleges = collegesList.slice(0, 4);
     }
 
-    // Calculate real stats directly from database
-    const allNotesForStats = await queryTable(
-      'notes',
-      'id,created_at,uploader_id'
-    ).catch(() => []);
+    // Real stats from exact server counts. Counting a fetched array's length
+    // is wrong here: PostgREST caps responses at max-rows (1000), so
+    // stats.colleges saturated at 1000 for a 1307-row colleges table.
+    // countTable reads the exact total from Content-Range instead.
+    const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const [notesCount, collegesCount, weeklyCount, allNotesForStats] = await Promise.all([
+      countTable('notes').catch(() => null),
+      countTable('colleges').catch(() => null),
+      countTable('notes', { created_at: `gte.${sevenDaysAgoIso}` }).catch(() => null),
+      // Only for the distinct-contributor estimate; no exact distinct count
+      // is available over REST without an RPC, so this stays a lower bound
+      // once notes exceed the PostgREST row cap.
+      queryTable('notes', 'uploader_id').catch(() => []),
+    ]);
 
-    const allCollegesForStats = await queryTable(
-      'colleges',
-      'id'
-    ).catch(() => []);
-
-    const totalNotes = Array.isArray(allNotesForStats) && allNotesForStats.length > 0 ? allNotesForStats.length : 51;
-    const totalColleges = Array.isArray(allCollegesForStats) && allCollegesForStats.length > 0 ? allCollegesForStats.length : 4;
+    const totalNotes = resolveStatCount(notesCount, 0);
+    const totalColleges = resolveStatCount(collegesCount, 0);
 
     const uniqueUploaders = new Set(
       (allNotesForStats || []).map(n => n.uploader_id).filter(Boolean)
     );
-    const totalContributors = uniqueUploaders.size || 2;
+    const totalContributors = uniqueUploaders.size;
 
-    const now = new Date();
-    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-
-    const weeklyNotesCount = (allNotesForStats || []).filter(n => {
-      if (!n.created_at) return false;
-      return new Date(n.created_at) >= sevenDaysAgo;
-    }).length;
+    const weeklyNotesCount = resolveStatCount(weeklyCount, 0);
 
     const stats = {
       notes: totalNotes,
@@ -204,43 +135,23 @@ async function getHomeData() {
     };
 
     return {
-      recentNotes: Array.isArray(recentNotes) ? recentNotes : MOCK_NOTES,
-      fields: MOCK_FIELDS,
-      colleges: Array.isArray(colleges) ? colleges : MOCK_COLLEGES,
+      recentNotes: Array.isArray(recentNotes) ? recentNotes : [],
+      fields: Array.isArray(fieldsList) ? fieldsList : [],
+      colleges: Array.isArray(colleges) ? colleges : [],
       stats,
     };
   } catch (err) {
     console.error('Error fetching Home data:', err);
-    return { recentNotes: MOCK_NOTES, fields: MOCK_FIELDS, colleges: MOCK_COLLEGES, stats: INITIAL_STATS };
+    return { recentNotes: [], fields: [], colleges: [], stats: { notes: 0, weeklyNotes: 0, colleges: 0, contributors: 0 } };
   }
 }
 
-const getInitials = (name) => {
-  if (!name || typeof name !== 'string') return 'C';
-  try {
-    const parts = name
-      .trim()
-      .split(/\s+/)
-      .filter(w => w && !['of', 'and', 'in', 'the', '&'].includes(w.toLowerCase()));
-    if (parts.length === 0) return 'C';
-    const initials = parts
-      .map(w => (w && w[0] ? w[0] : ''))
-      .filter(Boolean)
-      .join('')
-      .slice(0, 2)
-      .toUpperCase();
-    return initials || 'C';
-  } catch {
-    return 'C';
-  }
-};
-
 export default async function NotesHomePage() {
   const data = await getHomeData();
-  const recentNotes = Array.isArray(data?.recentNotes) ? data.recentNotes : MOCK_NOTES;
-  const fields = Array.isArray(data?.fields) ? data.fields : MOCK_FIELDS;
-  const colleges = Array.isArray(data?.colleges) ? data.colleges : MOCK_COLLEGES;
-  const stats = data?.stats || INITIAL_STATS;
+  const recentNotes = Array.isArray(data?.recentNotes) ? data.recentNotes : [];
+  const fields = Array.isArray(data?.fields) ? data.fields : [];
+  const colleges = Array.isArray(data?.colleges) ? data.colleges : [];
+  const stats = data?.stats || { notes: 0, weeklyNotes: 0, colleges: 0, contributors: 0 };
 
   const quickTags = [
     { label: 'PYQ Papers', query: 'PYQ', icon: FileText, colorClass: 'text-indigo-500' },
@@ -766,17 +677,17 @@ export default async function NotesHomePage() {
           {/* Top Pill Badge */}
           <div className="hero-badge-pill">
             <Sparkles size={14} className="text-indigo-500" />
-            <span>Open Academic Knowledge Base</span>
+            <span>Notes Arena · Material library</span>
           </div>
 
           {/* Main Title */}
           <h1 className="notes-hero-title">
-            Welcome to <span className="accent">Notes Arena</span>
+            Find the material. <span className="accent">Share what helped.</span>
           </h1>
 
           {/* Subtitle */}
           <p className="notes-hero-subtitle">
-            Download and share verified university lecture notes, previous year question papers (PYQs), cheatsheets, and laboratory manuals.
+            Notes Arena is FocusGram's library of lecture notes, previous year question papers (PYQs), cheatsheets and lab manuals — organised by college, university and department.
           </p>
 
           {/* Interactive Hero Search Bar */}
@@ -906,6 +817,8 @@ export default async function NotesHomePage() {
         </div>
       </section>
 
+      <NotesBenefitTrio />
+
       {/* Browse by Department */}
       <section style={{ marginBottom: 44 }}>
         <div className="section-header-row">
@@ -918,6 +831,9 @@ export default async function NotesHomePage() {
             <span className="material-symbols-rounded" style={{ fontSize: 16 }}>arrow_forward</span>
           </Link>
         </div>
+        {fields.length === 0 ? (
+          <NotesEmptyState title="No departments yet" body="Departments will appear here once fields are added to the library." href="/notes/upload" cta="Upload material" />
+        ) : (
         <div className="chips-container">
           {fields.map((f) => (
             <Link key={f.id} href={`/notes/departments/${f.slug}`} className="field-chip">
@@ -926,6 +842,7 @@ export default async function NotesHomePage() {
             </Link>
           ))}
         </div>
+        )}
       </section>
 
       {/* Popular Colleges */}
@@ -940,6 +857,9 @@ export default async function NotesHomePage() {
             <span className="material-symbols-rounded" style={{ fontSize: 16 }}>arrow_forward</span>
           </Link>
         </div>
+        {colleges.length === 0 ? (
+          <NotesEmptyState title="No colleges listed yet" body="Colleges will appear here as they are added to the directory." href="/notes/colleges" cta="Open the directory" />
+        ) : (
         <div className="college-grid">
           {colleges.map((c) => (
             <Link key={c.id} href={`/notes/colleges/${c.slug}`} style={{ textDecoration: 'none' }}>
@@ -957,9 +877,14 @@ export default async function NotesHomePage() {
                     )}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', marginTop: 12 }}>
-                    <div className="college-badge">
-                      {getInitials(c.name)}
-                    </div>
+                    <InstitutionLogo
+                      name={c.name}
+                      logo_url={c.logo_url}
+                      size={42}
+                      radius={12}
+                      fontSize={15}
+                      style={{ marginRight: 14 }}
+                    />
                     <h4 style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: 0, lineHeight: 1.35 }}>
                       {c.name}
                     </h4>
@@ -973,6 +898,7 @@ export default async function NotesHomePage() {
             </Link>
           ))}
         </div>
+        )}
       </section>
 
       {/* Recently Added Resources */}
@@ -987,12 +913,20 @@ export default async function NotesHomePage() {
             <span className="material-symbols-rounded" style={{ fontSize: 16 }}>arrow_forward</span>
           </Link>
         </div>
+        {recentNotes.length === 0 ? (
+          <NotesEmptyState title="No material yet" body="Nothing has been uploaded to Notes Arena yet. Be the first to share notes or a PYQ from your college." href="/notes/upload" cta="Upload material" />
+        ) : (
         <div className="notes-grid">
           {recentNotes.map((n) => (
             <NoteCard key={n.id} note={n} />
           ))}
         </div>
+        )}
       </section>
+
+      <NotesJourney />
+      <NotesContrast />
+      <NotesDualPath />
     </>
   );
 }

@@ -1,4 +1,11 @@
 import { cache } from 'react';
+import {
+  buildCollegeRestFilters,
+  normalizeCollegeSearchResponse,
+  normalizeInstitutionType,
+  normalizeState,
+} from './collegeSearch';
+import { parseContentRangeTotal } from './notesStats';
 
 /**
  * Supabase client for the CPA Content DB (notes, colleges, courses, subjects, fields, topics)
@@ -61,6 +68,147 @@ export async function queryTable(table, select = '*', filters = {}, options = {}
     throw new Error(`Supabase REST ${table} failed (${res.status}): ${errText}`);
   }
   return res.json();
+}
+
+/**
+ * Exact row count for a table (optionally filtered), via PostgREST
+ * `Prefer: count=exact`. Returns the total from Content-Range, or null on
+ * failure. Never derive a total from a fetched array's length: PostgREST
+ * caps responses at max-rows (1000), which is how stats.colleges showed
+ * 1000 for a 1307-row table.
+ */
+export async function countTable(table, filters = {}, options = {}) {
+  const params = new URLSearchParams({ select: 'id', limit: '1', ...filters });
+  const fetchOptions = {
+    headers: { ...BASE_HEADERS, Prefer: 'count=exact' },
+    ...(options.cache ? { cache: options.cache } : {}),
+    ...(options.next ? { next: options.next } : { next: { revalidate: 3600 } }),
+  };
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${params}`, fetchOptions);
+  if (!res.ok) {
+    const errText = await res.text().catch(() => res.statusText);
+    throw new Error(`Supabase REST count ${table} failed (${res.status}): ${errText}`);
+  }
+  return parseContentRangeTotal(res.headers.get('content-range'));
+}
+
+/**
+ * One page of college search with an exact total.
+ * Contract: { q, limit, offset, institutionType: all|university|college|institute,
+ *             state: canonical Indian state/UT name or '' for all }
+ *   -> { colleges, total, limit, offset, has_more, next_offset,
+ *        institution_type, state }
+ *
+ * The ranked, typo-tolerant `search_colleges_page` RPC is tried first
+ * ({ p_q, p_type, p_state, p_limit, p_offset }; p_type is 'all' when no type
+ * filter is set and p_state is null when no state filter is set). If the RPC
+ * has not landed yet or errors, this falls back to the REST query below. If
+ * the backend `institution_type`/`state` columns have not landed either, the
+ * typed REST query retries once without them and reports
+ * `institution_type_applied`/`state_applied: false` instead of failing.
+ */
+export async function searchCollegesPage({ q = '', limit = 20, offset = 0, institutionType = 'all', state = '' } = {}) {
+  const type = normalizeInstitutionType(institutionType);
+  const normalizedState = normalizeState(state);
+  const pageLimit = Math.min(50, Math.max(1, Number.parseInt(limit, 10) || 20));
+  const pageOffset = Math.min(100000, Math.max(0, Number.parseInt(offset, 10) || 0));
+
+  try {
+    const payload = await rpc('search_colleges_page', {
+      p_q: String(q || '').trim(),
+      p_type: type,
+      p_state: normalizedState || null,
+      p_limit: pageLimit,
+      p_offset: pageOffset,
+    }, { next: { revalidate: 300 } });
+    // Accept either a rows array (exact total on each row as total/total_count)
+    // or a { colleges, total, ... } page object.
+    const rows = Array.isArray(payload) ? payload : null;
+    const rowTotal = rows?.length
+      ? Number(rows[0]?.total ?? rows[0]?.total_count)
+      : NaN;
+    const page = normalizeCollegeSearchResponse(
+      rows
+        ? {
+            colleges: rows,
+            total: Number.isFinite(rowTotal)
+              ? rowTotal
+              : rows.length < pageLimit && (rows.length > 0 || pageOffset === 0)
+                ? pageOffset + rows.length
+                : null,
+            limit: pageLimit,
+            offset: pageOffset,
+          }
+        : payload,
+      { limit: pageLimit, offset: pageOffset },
+    );
+    if (!rows && !Array.isArray(payload?.colleges) && !Array.isArray(payload?.results)) {
+      throw new Error('search_colleges_page returned an unexpected shape');
+    }
+    return {
+      colleges: page.colleges,
+      total: page.total,
+      limit: page.limit,
+      offset: page.offset,
+      has_more: page.hasMore,
+      next_offset: page.nextOffset,
+      institution_type: type,
+      institution_type_applied: type !== 'all',
+      state: normalizedState,
+      state_applied: Boolean(normalizedState),
+      source: 'rpc',
+    };
+  } catch (err) {
+    console.error('[searchCollegesPage] RPC failed, falling back to REST:', err.message);
+  }
+
+  const run = async (withType) => {
+    const filters = buildCollegeRestFilters({
+      q,
+      limit: pageLimit,
+      offset: pageOffset,
+      institutionType: withType ? type : 'all',
+      state: withType ? normalizedState : '',
+      includeGeoColumns: withType,
+    });
+    const select = withType
+      ? 'id,name,slug,university,location,state,district,verified,logo_url,institution_type,offered_count'
+      : 'id,name,slug,university,location,verified,logo_url';
+    const params = new URLSearchParams({ select, ...filters });
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/colleges?${params}`, {
+      headers: { ...BASE_HEADERS, Prefer: 'count=exact' },
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => res.statusText);
+      throw new Error(`Supabase REST colleges search failed (${res.status}): ${errText}`);
+    }
+    const colleges = await res.json();
+    const total = parseContentRangeTotal(res.headers.get('content-range'));
+    const rows = Array.isArray(colleges) ? colleges : [];
+    const hasMore = total != null ? pageOffset + rows.length < total : rows.length === Number(filters.limit);
+    return {
+      colleges: rows,
+      total,
+      limit: Number(filters.limit),
+      offset: Number(filters.offset),
+      has_more: hasMore,
+      next_offset: hasMore ? pageOffset + rows.length : null,
+      institution_type: type,
+      institution_type_applied: withType && type !== 'all',
+      state: normalizedState,
+      state_applied: withType && Boolean(normalizedState),
+      source: 'rest',
+    };
+  };
+  try {
+    return await run(true);
+  } catch (err) {
+    // Pre-migration the institution_type/state columns may not exist yet; the
+    // untyped retry keeps search working and flags the filters as unapplied.
+    console.error('[searchCollegesPage] typed query failed, retrying untyped:', err.message);
+    return run(false);
+  }
 }
 
 // ─── Social Users Helper ──────────────────────────────────────────────────
@@ -240,11 +388,18 @@ export const getCollegeBySlug = cache(async (rawSlug) => {
   if (!rawSlug) return null;
   const decodedSlug = decodeURIComponent(rawSlug).trim();
 
-  // 1. Try exact case-insensitive match on slug
-  let rows = await queryTable('colleges', 'id,name,slug,university,location,verified,logo_url', {
+  // 1. Try exact case-insensitive match on slug. university_id lets the
+  // college page load the parent university (incl. its logo_url); retry
+  // without it if that column has not landed yet.
+  let rows = await queryTable('colleges', 'id,name,slug,university,university_id,location,verified,logo_url', {
     slug: `ilike.${decodedSlug}`,
     limit: '1',
-  }, { next: { revalidate: 86400 } }).catch(() => []);
+  }, { next: { revalidate: 86400 } }).catch(() =>
+    queryTable('colleges', 'id,name,slug,university,location,verified,logo_url', {
+      slug: `ilike.${decodedSlug}`,
+      limit: '1',
+    }, { next: { revalidate: 86400 } }).catch(() => [])
+  );
 
   // 2. Fallback search via searchColleges if exact slug string differs slightly
   if (!rows || rows.length === 0) {

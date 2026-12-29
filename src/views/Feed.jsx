@@ -152,10 +152,10 @@ function SuggestedUserRow({ builder, currentUser, followPending, onToggleFollow 
             disabled={isPending}
             style={{
               border: isFollowing ? '1px solid var(--border, rgba(255, 255, 255, 0.2))' : 'none',
-              background: isFollowing ? 'var(--s2, rgba(255, 255, 255, 0.06))' : 'transparent',
-              color: isFollowing ? 'var(--text, #dee3ea)' : '#3B82F6',
-              borderRadius: isFollowing ? 8 : 0,
-              padding: isFollowing ? '5px 12px' : '4px 6px',
+              background: isFollowing ? 'var(--s2, rgba(255, 255, 255, 0.06))' : 'linear-gradient(90deg, #22C3EE 0%, #3B5BFF 35%, #8B3DFF 70%, #FF3DA6 100%)',
+              color: isFollowing ? 'var(--text, #dee3ea)' : '#fff',
+              borderRadius: 999,
+              padding: '6px 16px',
               fontSize: isFollowing ? 12 : 12.5,
               fontWeight: 700,
               cursor: isPending ? 'not-allowed' : 'pointer',
@@ -183,7 +183,7 @@ function SuggestedUserRow({ builder, currentUser, followPending, onToggleFollow 
 }
 
 // ─── Mobile Horizontal Rising Builders Card & Rail (Preserved Mobile UX) ─────
-function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onToggleFollow }) {
+function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onToggleFollow, fullWidth = false }) {
   const canFollow = currentUser && currentUser.username !== builder.username;
   const isFollowing = Boolean(builder.is_following);
   const isPending = Boolean(followPending);
@@ -197,13 +197,13 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
   return (
     <div
       style={{
-        minWidth: 156,
-        width: 156,
-        minHeight: 196,
+        minWidth: fullWidth ? 0 : 196,
+        width: fullWidth ? '100%' : 196,
+        minHeight: fullWidth ? 0 : 252,
         background: 'var(--surface, #151c24)',
         border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
-        borderRadius: 16,
-        padding: '16px 12px 14px',
+        borderRadius: 24,
+        padding: fullWidth ? '16px 14px 14px' : '20px 16px 16px',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -223,18 +223,22 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
           width: '100%',
         }}
       >
-        <div style={{ position: 'relative', marginBottom: 10 }}>
+        <div style={{
+          position: 'relative', marginBottom: 12, padding: 3, borderRadius: '50%',
+          background: 'linear-gradient(135deg, #22C3EE 0%, #3B5BFF 35%, #8B3DFF 70%, #FF3DA6 100%)',
+          boxShadow: '0 8px 20px rgba(139, 61, 255, 0.22)',
+        }}>
           <img
             src={builder.avatar_url || '/default-profile.svg'}
             alt={builder.username}
-            width={56}
-            height={56}
+            width={88}
+            height={88}
             style={{
-              borderRadius: 16,
+              display: 'block',
+              borderRadius: '50%',
               objectFit: 'cover',
-              border: '2px solid var(--border, rgba(255, 255, 255, 0.1))',
+              border: '2px solid var(--surface, #fff)',
               background: 'var(--s3, #1e293b)',
-              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.08)',
             }}
             onError={(e) => {
               e.currentTarget.onerror = null;
@@ -248,9 +252,9 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
             style={{
               margin: 0,
               color: 'var(--text, #f8fafc)',
-              fontWeight: 700,
-              fontSize: 13,
-              maxWidth: 110,
+              fontWeight: 800,
+              fontSize: 15,
+              maxWidth: 140,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -263,9 +267,9 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
 
         <p
           style={{
-            margin: '2px 0 10px',
+            margin: '3px 0 6px',
             color: 'var(--dim, #8e8e8e)',
-            fontSize: 11,
+            fontSize: 12.5,
             fontFamily: 'var(--font-mono, monospace)',
             maxWidth: '100%',
             whiteSpace: 'nowrap',
@@ -275,6 +279,36 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
         >
           @{builder.username}
         </p>
+
+        {builder.bio ? (
+          <p
+            style={{
+              margin: '0 0 12px',
+              color: 'var(--sub, #64748b)',
+              fontSize: 12,
+              lineHeight: 1.45,
+              maxWidth: '100%',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {builder.bio}
+          </p>
+        ) : (
+          <p
+            style={{
+              margin: '0 0 12px',
+              color: 'var(--sub, #64748b)',
+              fontSize: 12,
+              lineHeight: 1.45,
+            }}
+          >
+            Suggested for you
+          </p>
+        )}
       </Link>
 
       <div style={{ marginTop: 'auto', width: '100%' }}>
@@ -289,12 +323,13 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
             disabled={isPending}
             style={{
               width: '100%',
-              padding: '6px 0',
-              borderRadius: 8,
+              padding: '10px 0',
+              borderRadius: 999,
               border: isFollowing ? '1px solid var(--border, rgba(255, 255, 255, 0.2))' : 'none',
-              background: isFollowing ? 'var(--s2, rgba(255, 255, 255, 0.06))' : 'var(--primary, #3B7CFF)',
+              background: isFollowing ? 'var(--s2, rgba(255, 255, 255, 0.06))' : 'linear-gradient(90deg, #22C3EE 0%, #3B5BFF 35%, #8B3DFF 70%, #FF3DA6 100%)',
+              boxShadow: isFollowing ? 'none' : '0 6px 16px rgba(139, 61, 255, 0.28)',
               color: isFollowing ? 'var(--text, #dee3ea)' : '#fff',
-              fontSize: 12,
+              fontSize: 13.5,
               fontWeight: 700,
               cursor: isPending ? 'not-allowed' : 'pointer',
               opacity: isPending ? 0.6 : 1,
@@ -309,12 +344,12 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
               <Loader2 size={12} className="animate-spin" />
             ) : isFollowing ? (
               <>
-                <Check size={13} />
+                <Check size={15} />
                 <span>Following</span>
               </>
             ) : (
               <>
-                <UserPlus size={13} />
+                <UserPlus size={15} />
                 <span>Follow</span>
               </>
             )}
@@ -341,16 +376,16 @@ function HorizontalRisingBuildersRail({ builders, loading, currentUser, followPe
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Sparkles size={15} style={{ color: 'var(--color-brand-teal, var(--primary, #3B7CFF))' }} />
-          <h2 style={{ margin: 0, color: 'var(--text, #f8fafc)', fontSize: 13.5, fontWeight: 800 }}>
-            Rising Builders
+          <Sparkles size={17} style={{ color: '#8B3DFF' }} />
+          <h2 style={{ margin: 0, color: 'var(--text, #f8fafc)', fontSize: 16, fontWeight: 800 }}>
+            Suggested for you
           </h2>
           <span style={{
-            fontSize: 9, fontFamily: 'var(--font-mono, monospace)', color: 'var(--primary, #3B7CFF)',
-            background: 'var(--blue-dim, rgba(59, 124, 255, 0.1))', border: '1px solid var(--border, rgba(255,255,255,0.1))',
-            padding: '1px 5px', borderRadius: 4, fontWeight: 700,
+            fontSize: 9, fontFamily: 'var(--font-mono, monospace)', color: '#fff',
+            background: 'linear-gradient(90deg, #22C3EE 0%, #3B5BFF 35%, #8B3DFF 70%, #FF3DA6 100%)', border: 'none',
+            padding: '3px 8px', borderRadius: 999, fontWeight: 800, letterSpacing: 0.4,
           }}>
-            SUGGESTED
+            FOCUSGRAM
           </span>
         </div>
 
@@ -381,10 +416,10 @@ function HorizontalRisingBuildersRail({ builders, loading, currentUser, followPe
             <div
               key={i}
               style={{
-                minWidth: 156,
-                width: 156,
-                height: 196,
-                borderRadius: 16,
+                minWidth: 196,
+                width: 196,
+                height: 252,
+                borderRadius: 24,
                 background: 'var(--s2, rgba(255, 255, 255, 0.04))',
                 border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
                 opacity: 0.6,
@@ -408,6 +443,130 @@ function HorizontalRisingBuildersRail({ builders, loading, currentUser, followPe
   );
 }
 
+// ─── In-feed horizontal rails: Material / Deep Bites / Quick Bites ──────────
+// Mobile-app style rows inserted between feed posts at seeded-random spots.
+const fmtRailCount = (n) => {
+  const v = Number(n) || 0;
+  if (v >= 100000) return `${(v / 100000).toFixed(1).replace(/\.0$/, '')}L`;
+  if (v >= 1000) return `${(v / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+  return String(v);
+};
+const railTimeAgo = (d) => {
+  if (!d) return '';
+  const s = Math.floor((Date.now() - new Date(d).getTime()) / 1000);
+  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  if (s < 2592000) return `${Math.floor(s / 86400)}d ago`;
+  return `${Math.floor(s / 2592000)}mo ago`;
+};
+const railDuration = (sec) => {
+  const v = Number(sec) || 0;
+  if (!v) return '';
+  const h = Math.floor(v / 3600), m = Math.floor((v % 3600) / 60), s = v % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+};
+const clamp2 = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' };
+
+// Notes/Material card redesigned to the Notes Arena reference: cover on top,
+// bold 2-line title, grey description, author row with counts right, chip.
+function MaterialRailCard({ note }) {
+  const cover = note.thumbnail_url || note.cover_url || note.cover_image_url || note.image_url;
+  const author = note.uploader_name || note.uploader_username || 'FocusGram';
+  return (
+    <Link to={`/notes/resource/${note.slug || note.id}`} style={{ textDecoration: 'none', color: 'inherit', flex: '0 0 min(260px, 76vw)', scrollSnapAlign: 'start' }}>
+      <article style={{ background: '#fff', border: '1px solid #E5EAF3', borderRadius: 16, overflow: 'hidden', height: '100%', boxSizing: 'border-box', boxShadow: '0 2px 10px rgba(11,8,48,0.05)' }}>
+        {cover
+          ? <img src={cover} alt="" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '21/9', objectFit: 'cover', display: 'block' }} />
+          : (
+            <div style={{ width: '100%', aspectRatio: '21/9', background: 'linear-gradient(120deg,#EFF6FF 0%,#FFFFFF 55%,#FDF2F8 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+              <span style={{ fontSize: 12, fontWeight: 900, fontStyle: 'italic', letterSpacing: '0.04em', background: 'linear-gradient(90deg,#2563EB,#8B3DFF,#FF3DA6)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>NOTES ARENA</span>
+              <span style={{ fontSize: 19, fontWeight: 900, letterSpacing: '0.14em', color: '#0B0830' }}>NOTES</span>
+              <span style={{ fontSize: 7.5, fontWeight: 700, letterSpacing: '0.18em', color: '#8B3DFF' }}>ALL NOTES YOU NEED, ALL IN ONE PLACE</span>
+            </div>
+          )}
+        <div style={{ padding: '10px 12px 12px' }}>
+          <h4 style={{ ...clamp2, fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, margin: '0 0 4px', color: '#0F172A' }}>{note.title}</h4>
+          {(note.description || note.subject_name) && (
+            <p style={{ ...clamp2, fontSize: 12, lineHeight: 1.35, margin: '0 0 8px', WebkitLineClamp: 1, color: '#64748B' }}>{note.description || note.subject_name}</p>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            {note.uploader_avatar_url
+              ? <img src={note.uploader_avatar_url} alt="" loading="lazy" style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+              : <span style={{ width: 30, height: 30, borderRadius: '50%', background: '#0891B2', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, flexShrink: 0 }}>{author.slice(0, 1).toUpperCase()}</span>}
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{author}</span>
+              <span style={{ display: 'block', fontSize: 11, color: '#64748B' }}>
+                {railTimeAgo(note.created_at)}{note.view_count !== undefined ? ` • ${fmtRailCount(note.view_count)} views` : ''}{note.download_count !== undefined ? ` • ${fmtRailCount(note.download_count)} dl` : ''}
+              </span>
+            </span>
+            <span style={{ display: 'flex', gap: 8, color: '#334155', fontSize: 11.5, fontWeight: 600, flexShrink: 0 }}>
+              <span>👏 {fmtRailCount(note.clap_count ?? note.upvote_count ?? 0)}</span>
+              <span>💬 {fmtRailCount(note.comments_count ?? 0)}</span>
+              <span>↗ {fmtRailCount(note.shares_count ?? 0)}</span>
+            </span>
+          </div>
+          <span style={{ display: 'inline-block', marginTop: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: '0.08em', color: '#2563EB', background: '#DBEAFE', padding: '4px 10px', borderRadius: 8 }}>
+            {note.type === 'question_paper' ? 'PYQ' : 'NOTES'}
+          </span>
+        </div>
+      </article>
+    </Link>
+  );
+}
+
+function DeepRailCard({ video }) {
+  const author = video.creator_name || video.original_creator_name || 'FocusGram';
+  return (
+    <Link to={`/videos/${video.id}`} style={{ textDecoration: 'none', color: 'inherit', flex: '0 0 min(280px, 76vw)', scrollSnapAlign: 'start' }}>
+      <article style={{ background: '#fff', border: '1px solid #E5EAF3', borderRadius: 18, overflow: 'hidden', height: '100%', boxSizing: 'border-box' }}>
+        <div style={{ position: 'relative' }}>
+          {video.thumbnail_url
+            ? <img src={video.thumbnail_url} alt="" loading="lazy" decoding="async" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', display: 'block' }} />
+            : <div style={{ width: '100%', aspectRatio: '16/9', background: 'linear-gradient(135deg,#0B0830,#3B5BFF 55%,#FF3DA6)' }} />}
+          {railDuration(video.duration) && (
+            <span style={{ position: 'absolute', right: 8, bottom: 8, background: 'rgba(0,0,0,0.75)', color: '#fff', fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 6 }}>{railDuration(video.duration)}</span>
+          )}
+        </div>
+        <div style={{ padding: '12px 14px 14px' }}>
+          <h4 style={{ ...clamp2, fontSize: 15, fontWeight: 750, lineHeight: 1.35, margin: '0 0 6px', color: '#0F172A' }}>{video.title}</h4>
+          <div style={{ fontSize: 12.5, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {author}{video.views !== undefined ? ` • ${fmtRailCount(video.views)} views` : ''}{video.created_at ? ` • ${railTimeAgo(video.created_at)}` : ''}
+          </div>
+        </div>
+      </article>
+    </Link>
+  );
+}
+
+function QuickRailCard({ video }) {
+  return (
+    <Link to={`/shorts/${video.id}`} style={{ textDecoration: 'none', color: '#fff', flex: '0 0 148px', scrollSnapAlign: 'start' }}>
+      <article style={{ position: 'relative', borderRadius: 18, overflow: 'hidden', aspectRatio: '9/16', background: 'linear-gradient(160deg,#0B0830,#8B3DFF 60%,#FF3DA6)' }}>
+        {video.thumbnail_url && <img src={video.thumbnail_url} alt="" loading="lazy" decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
+        <span style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,transparent 45%,rgba(0,0,0,0.72))' }} />
+        <span style={{ position: 'absolute', left: 10, right: 10, bottom: 10 }}>
+          <span style={{ ...clamp2, fontSize: 13, fontWeight: 700, lineHeight: 1.3 }}>{video.title}</span>
+          {video.views !== undefined && <span style={{ display: 'block', marginTop: 4, fontSize: 11.5, opacity: 0.9 }}>▶ {fmtRailCount(video.views)}</span>}
+        </span>
+      </article>
+    </Link>
+  );
+}
+
+function FeedContentRail({ title, seeAllTo, children }) {
+  return (
+    <section aria-label={title} style={{ margin: '6px 0 18px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 2px 10px' }}>
+        <h3 style={{ margin: 0, fontSize: 17, fontWeight: 850, color: '#0F172A' }}>{title}</h3>
+        <Link to={seeAllTo} style={{ fontSize: 13, fontWeight: 700, color: '#7050E8', textDecoration: 'none' }}>See all →</Link>
+      </div>
+      <div className="feed-rail-scroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', padding: '2px 2px 8px', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
 // ─── Feed Pagination Constant ────────────────────────────────────────────────
 const PAGE_SIZE = 5;
 
@@ -419,9 +578,11 @@ export default function Feed() {
   const [hasMore, setHasMore] = useState(true);
   const [initialError, setInitialError] = useState('');
   const [loadMoreError, setLoadMoreError] = useState('');
+  const chipRowRef = useRef(null);
   const [filters, setFilters] = useState({ type: 'all', difficulty: 'all', language: 'all' });
 
   const [builders, setBuilders] = useState([]);
+  const [railData, setRailData] = useState({ material: [], deep: [], quick: [] });
   const [buildersLoading, setBuildersLoading] = useState(true);
   const [followPending, setFollowPending] = useState({});
 
@@ -626,6 +787,25 @@ export default function Feed() {
     fetchBuilders();
   }, [fetchBuilders, authLoading]);
 
+  // Horizontal rails data (real APIs; empty result hides that rail)
+  useEffect(() => {
+    let cancelled = false;
+    Promise.allSettled([
+      api.get('/notes/recent', { params: { limit: 10 } }),
+      api.get('/videos', { params: { limit: 12 } }),
+      api.get('/videos/shorts', { params: { limit: 10 } }),
+    ]).then(([notesRes, videosRes, shortsRes]) => {
+      if (cancelled) return;
+      const material = notesRes.status === 'fulfilled' ? (notesRes.value.data?.notes || notesRes.value.data?.items || []) : [];
+      const deep = videosRes.status === 'fulfilled'
+        ? (videosRes.value.data?.videos || []).filter(v => v.content_type !== 'short' && !v.is_short).slice(0, 10)
+        : [];
+      const quick = shortsRes.status === 'fulfilled' ? (shortsRes.value.data?.videos || shortsRes.value.data?.shorts || []) : [];
+      setRailData({ material, deep, quick });
+    });
+    return () => { cancelled = true; };
+  }, []);
+
   // Infinite scroll observer with 600px prefetch margin
   useEffect(() => {
     if (!sentinelRef.current) return undefined;
@@ -670,6 +850,50 @@ export default function Feed() {
   // Insert suggestions in between post cards (after 2nd post or after 1st post if only 1)
   const suggestionInsertIndex = posts.length > 1 ? 1 : 0;
 
+  // Seeded-random rail placement: order + gaps (5–9 posts) derive from the
+  // first post id, so positions stay stable across re-renders/infinite scroll.
+  const railAtIndex = useMemo(() => {
+    const available = [
+      railData.material.length ? 'material' : null,
+      railData.deep.length ? 'deep' : null,
+      railData.quick.length ? 'quick' : null,
+    ].filter(Boolean);
+    const map = {};
+    if (!available.length || posts.length < 2) return map;
+    let seed = 0;
+    const seedStr = String(posts[0]?.id || 'focusgram');
+    for (let i = 0; i < seedStr.length; i++) seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const order = [...available];
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    let pos = 2 + Math.floor(rand() * 3); // first rail after 3rd–5th post
+    for (const type of order) {
+      if (pos >= posts.length) break;
+      map[pos] = type;
+      pos += 5 + Math.floor(rand() * 5); // next rail 5–9 posts later
+    }
+    return map;
+  }, [railData, posts]);
+
+  const renderRail = (type) => {
+    if (type === 'material') return (
+      <FeedContentRail title="Material" seeAllTo="/notes">
+        {railData.material.map(note => <MaterialRailCard key={note.id} note={note} />)}
+      </FeedContentRail>
+    );
+    if (type === 'deep') return (
+      <FeedContentRail title="Deep Bites" seeAllTo="/videos">
+        {railData.deep.map(video => <DeepRailCard key={video.id} video={video} />)}
+      </FeedContentRail>
+    );
+    if (type === 'quick') return (
+      <FeedContentRail title="Quick Bites" seeAllTo="/shorts">
+        {railData.quick.map(video => <QuickRailCard key={video.id} video={video} />)}
+      </FeedContentRail>
+    );
+    return null;
+  };
+
   return (
     <>
       <Helmet><title>Feed — FocusGram</title></Helmet>
@@ -679,6 +903,7 @@ export default function Feed() {
         .feed-shell { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 24px; align-items: start; }
         .feed-sidebar-desktop { display: block; }
         .feed-builders-infeed { display: none; }
+        .feed-rail-scroll::-webkit-scrollbar { display: none; }
         
         @media (max-width: 980px) {
           .feed-shell { grid-template-columns: minmax(0, 1fr); }
@@ -688,9 +913,44 @@ export default function Feed() {
         @media (max-width: 640px) {
           .feed-page { padding: 8px 8px 90px !important; }
         }
+        /* Sticky category chip strip under the header (guide-shell pattern):
+           one row, horizontal scroll, active pill, chevron scrolls further. */
+        .feed-chip-strip { position: sticky; top: 88px; z-index: 60; display: flex; align-items: center; gap: 8px; padding: 8px 2px; margin-bottom: 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+        .feed-chip-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+        .feed-chip-row::-webkit-scrollbar { display: none; }
+        .feed-chip { flex-shrink: 0; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
+        .feed-chip:hover { border-color: var(--color-brand-teal, #8a2bff); }
+        .feed-chip[aria-current="page"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+        .feed-chip:focus-visible, .feed-chip-chevron:focus-visible { outline: 2px solid var(--color-brand-teal, #8a2bff); outline-offset: 2px; }
+        .feed-chip-chevron { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; }
+        @media (max-width: 768px) { .feed-chip-strip { top: 66px; } }
+        @media (prefers-reduced-motion: reduce) { .feed-chip { transition: none; } }
       `}</style>
 
       <div className="feed-page" style={{ padding: '16px 16px 90px', maxWidth: 1240, margin: '0 auto' }}>
+        {/* Category chip strip — real FocusGram destinations only */}
+        <nav className="feed-chip-strip" aria-label="Feed categories">
+          <div className="feed-chip-row" ref={chipRowRef}>
+            {[
+              { label: 'All', to: '/feed', active: true },
+              { label: 'Explore', to: '/explore' },
+              { label: 'Deep Bites', to: '/videos' },
+              { label: 'Quick Bites', to: '/shorts' },
+              { label: 'Material', to: '/notes' },
+              { label: 'Career', to: '/career' },
+              { label: 'Saved', to: '/saved' },
+            ].map(chip => (
+              <Link key={chip.to} to={chip.to} className="feed-chip"
+                style={{ textDecoration: 'none' }}
+                aria-current={chip.active ? 'page' : undefined}>
+                {chip.label}
+              </Link>
+            ))}
+          </div>
+          <button type="button" className="feed-chip-chevron" aria-label="Scroll categories"
+            onClick={() => chipRowRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}>›</button>
+        </nav>
+
         {/* Top Stories */}
         <section style={{ marginBottom: 14 }}>
           <StoryBar />
@@ -727,6 +987,9 @@ export default function Feed() {
                       />
                     </div>
                   )}
+
+                  {/* Material / Deep Bites / Quick Bites horizontal rail */}
+                  {railAtIndex[index] && renderRail(railAtIndex[index])}
                 </Fragment>
               ))
             )}
@@ -859,7 +1122,7 @@ export default function Feed() {
           </section>
 
           {/* ── Desktop Right-Side Vertical Rectangle Sidebar (Exact Reference Match) ── */}
-          <aside className="feed-sidebar-desktop" style={{ position: 'sticky', top: 84 }}>
+          <aside className="feed-sidebar-desktop" style={{ position: 'sticky', top: 84, maxHeight: 'calc(100vh - 100px)', overflowY: 'auto', scrollbarWidth: 'none' }}>
             <div
               style={{
                 borderRadius: 16,
@@ -871,8 +1134,9 @@ export default function Feed() {
             >
               {/* Header */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                <h2 style={{ margin: 0, color: 'var(--text, #f8fafc)', fontSize: 14.5, fontWeight: 700 }}>
+                <h2 style={{ margin: 0, color: 'var(--text, #f8fafc)', fontSize: 14.5, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
                   Suggested for you
+                  <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.08em', color: '#fff', background: 'linear-gradient(90deg,#22C3EE,#8B3DFF,#FF3DA6)', padding: '3px 8px', borderRadius: 999 }}>FOCUSGRAM</span>
                 </h2>
 
                 <Link
@@ -889,7 +1153,7 @@ export default function Feed() {
                 </Link>
               </div>
 
-              {/* Vertical List of Suggested User Rows */}
+              {/* Suggested cards stacked vertically (same card as in-feed rail) */}
               {buildersLoading ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {Array.from({ length: 5 }).map((_, i) => (
@@ -897,14 +1161,15 @@ export default function Feed() {
                   ))}
                 </div>
               ) : builderCards.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {builderCards.map(builder => (
-                    <SuggestedUserRow
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {builderCards.slice(0, 4).map(builder => (
+                    <MobileHorizontalBuilderCard
                       key={builder.username}
                       builder={builder}
                       currentUser={user}
                       followPending={Boolean(followPending[builder.username])}
                       onToggleFollow={toggleFollow}
+                      fullWidth
                     />
                   ))}
                 </div>

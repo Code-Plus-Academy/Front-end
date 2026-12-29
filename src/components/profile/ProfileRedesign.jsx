@@ -1,19 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutGrid, Layers, FolderGit2, GraduationCap, CircleUserRound,
   MapPin, CalendarDays, BadgeCheck, Settings, Share2, Check, Play,
   Eye, Heart, FileText, Newspaper, ShieldCheck, ChevronRight, FolderOpen,
   Star, GitFork, ExternalLink, Briefcase, Search, SlidersHorizontal,
-  ArrowLeft, X, Download, Bookmark,
+  ArrowLeft, X, Download, Bookmark, Github, Link2, Code2, Sparkles, Plus,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
-import ProfileSnippets from './ProfileSnippets';
-import PrivateProfileLock from './PrivateProfileLock';
-import SettingsDrawer from './SettingsDrawer';
+// Offloaded chunks: Snipit Highlights sit below the identity block and
+// the lock/drawer only render on demand, so none of them should block
+// first paint of the profile header (founder 2026-12-26).
+const ProfileSnippets = lazy(() => import('./ProfileSnippets'));
+const PrivateProfileLock = lazy(() => import('./PrivateProfileLock'));
+const SettingsDrawer = lazy(() => import('./SettingsDrawer'));
 
 // Unified responsive profile — mirrors the mobile app profile structure
 // (cover, avatar + stats cards, identity, link/skill chips, Snipit
@@ -212,7 +215,7 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
   const rowThumb = (p) => (
     <div style={{ position: 'relative', aspectRatio: '16/9', width: '100%', height: '100%', background: cw.key === 'notes' ? 'rgba(16,185,129,0.12)' : '#EEF2FF', overflow: 'hidden' }}>
       {p.thumbnail_url
-        ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         : <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             {cw.key === 'notes' ? <FileText size={34} color="#10B981" />
               : cw.key === 'articles' ? <Newspaper size={34} color="#8B3DFF" />
@@ -318,7 +321,7 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
                 style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: cw.key === 'quick' ? 16 : 8, overflow: 'hidden', position: 'relative', textAlign: 'left', width: '100%', minWidth: 0 }}>
                 <div style={{ aspectRatio: cw.key === 'quick' ? '9/16' : '1/1', background: p.gradient || '#EEF2FF', overflow: 'hidden' }}>
                   {p.thumbnail_url
-                    ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                     : <div style={{ padding: 12, fontWeight: 800, fontSize: 13, color: '#1E1B4B', lineHeight: 1.35, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical' }}>{p.title}</div>}
                 </div>
                 {cw.key === 'quick' && (
@@ -512,6 +515,56 @@ export default function ProfileRedesign({
   const articles = userPosts.filter(p => p.type === 'article' || p.type === 'tutorial');
   const projectPosts = userPosts.filter(p => p.type === 'project');
 
+  // Own-profile GitHub showcase (founder 2026-12-26): connect GitHub,
+  // add public repositories normally, they appear below as public
+  // projects for everyone. Backend: /api/github/showcase/* (flag ON).
+  const [ghConn, setGhConn] = useState(null); // null=loading
+  const [ghRepos, setGhRepos] = useState([]);
+  const [ghBusy, setGhBusy] = useState('');
+  const [ghMsg, setGhMsg] = useState('');
+  const [addedProjects, setAddedProjects] = useState([]);
+  const allProjects = [...addedProjects, ...projects.filter(pr => !addedProjects.some(a => a.repo_full_name === pr.repo_full_name))];
+  useEffect(() => {
+    if (!isOwnProfile || activeTab !== 'Projects') return;
+    let alive = true;
+    (async () => {
+      try {
+        // GitHub App install callback lands back here with installation_id.
+        const params = new URLSearchParams(window.location.search);
+        const instId = params.get('installation_id');
+        if (instId) {
+          await api.post('/github/showcase/connection', { installation_id: Number(instId) }).catch(() => {});
+          params.delete('installation_id'); params.delete('setup_action');
+          window.history.replaceState({}, '', `${window.location.pathname}?${params}`);
+        }
+        const res = await api.get('/github/showcase/connection');
+        if (!alive) return;
+        setGhConn(res.data || { connected: false });
+        if (res.data?.connected) {
+          const r = await api.get('/github/showcase/repos');
+          if (alive) setGhRepos(r.data?.repos || []);
+        }
+      } catch { if (alive) setGhConn({ connected: false, unavailable: true }); }
+    })();
+    return () => { alive = false; };
+  }, [isOwnProfile, activeTab]);
+  const addRepo = async (repo) => {
+    setGhBusy(repo.full_name); setGhMsg('');
+    try {
+      const res = await api.post('/github/showcase/projects', {
+        repo_full_name: repo.full_name, title: repo.name,
+        description: repo.description || undefined,
+        homepage_url: repo.homepage || undefined,
+      });
+      if (res.data?.project) setAddedProjects(prev => [res.data.project, ...prev]);
+      setGhMsg(`${repo.name} added — it is now a public project on your profile.`);
+    } catch (e) {
+      setGhMsg(e?.response?.data?.error === 'REPOSITORY_ALREADY_ADDED'
+        ? 'That repository is already on your profile.'
+        : 'Could not add that repository. Try again.');
+    } finally { setGhBusy(''); }
+  };
+
   const card = {
     background: C.surface, border: `1px solid ${C.border}`,
     borderRadius: 20, boxSizing: 'border-box',
@@ -537,7 +590,7 @@ export default function ProfileRedesign({
   const thumb = (p, ratio, kind) => (
     <div style={{ position: 'relative', aspectRatio: ratio, background: p.gradient || (kind === 'notes' ? 'rgba(16,185,129,0.12)' : '#EEF2FF'), overflow: 'hidden', width: '100%', height: '100%' }}>
       {p.thumbnail_url
-        ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         : kind === 'notes'
           ? <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><FileText size={34} color="#10B981" /></div>
           : kind === 'articles'
@@ -600,8 +653,10 @@ export default function ProfileRedesign({
         .fg-avatar{width:128px;height:128px;margin-top:-56px;flex:0 0 auto}
         .fg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;flex:1;min-width:0}
         .fg-stat{border-radius:16px;padding:10px 8px;text-align:center;min-width:0;overflow:hidden}
-        .fg-actions{display:flex;gap:10px;min-width:0}
-        .fg-actions .fg-main{flex:1;min-width:0}
+        .fg-actions{display:flex;gap:10px;min-width:0;justify-content:flex-end}
+        .fg-actions .fg-main{flex:0 1 auto;min-width:160px;min-height:42px}
+        .fg-actions .fg-icon-btn{flex:0 0 42px;width:42px;height:42px;min-height:42px;padding:0}
+        .fg-tab-content{content-visibility:auto;contain-intrinsic-size:auto 600px}
         .fg-tabs{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%;-webkit-overflow-scrolling:touch}
         .fg-tabs::-webkit-scrollbar{display:none}
         .fg-tab{flex:1 1 0;min-width:0}
@@ -610,11 +665,23 @@ export default function ProfileRedesign({
         .fg-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:12px}
         .fg-projects{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:14px;min-width:0}
         .fg-about{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
-        @media(min-width:900px){.fg-about{grid-template-columns:repeat(2,minmax(0,1fr))}.fg-grid{gap:8px}}
+        @media(min-width:900px){.fg-about{grid-template-columns:repeat(2,minmax(0,1fr))}.fg-grid{gap:6px}}
         @media(max-width:640px){
+          /* Mobile-only scale: desktop sizes above stay untouched.
+             The action row fills the width (no dead space on the left),
+             Edit/Follow flexes, icon buttons keep a 44px touch target. */
           .fg-profile{padding:0 12px calc(124px + env(safe-area-inset-bottom))}
           .fg-head{gap:10px}.fg-avatar{width:84px;height:84px;margin-top:-36px}
           .fg-stats{gap:8px}.fg-stat{padding:8px 4px;border-radius:14px}
+          .fg-stat-num{font-size:17px!important}.fg-stat-label{font-size:12px!important}
+          .fg-name{font-size:20px!important}.fg-username{font-size:13.5px!important}
+          .fg-meta{font-size:13px!important;gap:12px!important;margin-top:9px!important}
+          .fg-bio{font-size:14px!important;line-height:1.42!important}
+          .fg-link-chip{padding:6px 12px!important;font-size:12.5px!important}
+          .fg-actions{width:100%;gap:8px;justify-content:stretch}
+          .fg-actions .fg-main{flex:1 1 auto;min-width:0;min-height:44px;padding:0 16px!important;font-size:14px!important}
+          .fg-actions .fg-icon-btn{flex:0 0 44px;width:44px;height:44px;min-height:44px}
+          .fg-section-title{font-size:15px!important}
           .fg-quick{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
           .fg-projects{grid-template-columns:minmax(0,1fr)}
           .fg-list-thumb{flex-basis:42%!important}
@@ -631,7 +698,7 @@ export default function ProfileRedesign({
             background: GRADIENT, boxSizing: 'border-box',
           }}>
             {(user.avatar_url || user.avatar)
-              ? <img src={user.avatar_url || user.avatar} alt={user.name || user.username}
+              ? <img src={user.avatar_url || user.avatar} alt={user.name || user.username} fetchPriority="high" decoding="async"
                   style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block', border: `3px solid ${C.bg}`, boxSizing: 'border-box' }} />
               : <img src="/default-profile.svg" alt={user.name || user.username}
                   style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block', background: '#fff', border: `3px solid ${C.bg}`, boxSizing: 'border-box' }} />}
@@ -659,20 +726,20 @@ export default function ProfileRedesign({
             <button key={s.label} type="button" className="fg-stat"
               onClick={() => s.path && navigate(s.path)}
               style={{ ...card, cursor: s.path ? 'pointer' : 'default', fontFamily: 'inherit' }}>
-              <div style={{ fontSize: 20, fontWeight: 900, color: C.text, lineHeight: 1.1 }}>{fmtCount(s.value)}</div>
-              <div style={{ fontSize: 13, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.label}</div>
+              <div className="fg-stat-num" style={{ fontSize: 20, fontWeight: 900, color: C.text, lineHeight: 1.1 }}>{fmtCount(s.value)}</div>
+              <div className="fg-stat-label" style={{ fontSize: 13, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.label}</div>
             </button>
           ))}
         </div>
       </div>
 
       {/* ── Identity ── */}
-      <div style={{ marginTop: 18 }}>
-        <h1 style={{ margin: 0, fontSize: 'clamp(24px, 7vw, 30px)', fontWeight: 900, color: C.text, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', overflowWrap: 'anywhere', minWidth: 0 }}>
+      <div style={{ marginTop: 10 }}>
+        <h1 className="fg-name" style={{ margin: 0, fontSize: 'clamp(20px, 5vw, 26px)', lineHeight: 1.15, fontWeight: 900, color: C.text, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', overflowWrap: 'anywhere', minWidth: 0 }}>
           {formatDisplayName(user.name || user.username)}
           {isVerified && <BadgeCheck size={26} color="#3B5BFF" aria-label="Verified" />}
         </h1>
-        <div style={{ fontSize: 16, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>@{user.username}</div>
+        <div className="fg-username" style={{ fontSize: 14.5, color: C.textMuted, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>@{user.username}</div>
         {user.account_type && (
           <div style={{ marginTop: 8 }}>
             <span style={{ ...chip, color: '#8B3DFF', fontWeight: 800, padding: '4px 12px' }}>
@@ -681,23 +748,23 @@ export default function ProfileRedesign({
           </div>
         )}
         {(user.location || joined) && (
-          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginTop: 12, fontSize: 14.5, color: C.textSec }}>
+          <div className="fg-meta" style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginTop: 12, fontSize: 14.5, color: C.textSec }}>
             {user.location && <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><MapPin size={16} /> {user.location}</span>}
             {joined && <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><CalendarDays size={16} /> Joined {joined}</span>}
           </div>
         )}
         {user.bio && (
-          <p style={{ margin: '12px 0 0', fontSize: 15.5, lineHeight: 1.55, color: C.text, whiteSpace: 'pre-line', maxWidth: 720, overflowWrap: 'anywhere' }}>{user.bio}</p>
+          <p className="fg-bio" style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.45, color: C.text, whiteSpace: 'pre-line', maxWidth: 720, overflowWrap: 'anywhere' }}>{user.bio}</p>
         )}
 
         {links.length > 0 && (
-          <div style={{ marginTop: 14, maxWidth: 480 }}>
+          <div style={{ marginTop: 10, maxWidth: 480 }}>
             {/* Fakt 2 links aadhi — khup links mule space jau naye
                 (founder 2026-12-24). Bakichya saglya links More
                 bottom sheet madhe, user ne attach kelelya saglya. */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {links.slice(0, 2).map(l => (
-                <a key={l.platform} href={l.url} target="_blank" rel="noreferrer" style={chip}>
+                <a key={l.platform} className="fg-link-chip" href={l.url} target="_blank" rel="noreferrer" style={chip}>
                   <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
                 </a>
               ))}
@@ -713,7 +780,7 @@ export default function ProfileRedesign({
         )}
 
         {userSkills.length > 0 && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
             {userSkills.map((s, i) => (
               <span key={s.name + i} style={{
                 padding: '7px 16px', borderRadius: 999, fontSize: 13.5, fontWeight: 700, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -725,7 +792,7 @@ export default function ProfileRedesign({
         )}
 
         {/* ── Actions ── */}
-        <div className="fg-actions" style={{ marginTop: 16, maxWidth: 480 }}>
+        <div className="fg-actions" style={{ marginTop: 12 }}>
           {isOwnProfile ? (
             <>
               <button type="button" className="fg-main" onClick={() => navigate('/profile/edit')}
@@ -733,11 +800,11 @@ export default function ProfileRedesign({
                 Edit Profile
               </button>
               <button type="button" aria-label="Settings" onClick={() => setSettingsOpen(true)}
-                style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                className="fg-icon-btn" style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Settings size={19} />
               </button>
               <button type="button" aria-label="Share profile" onClick={shareProfile}
-                style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                className="fg-icon-btn" style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {copied ? <Check size={19} color="#22C55E" /> : <Share2 size={19} />}
               </button>
             </>
@@ -762,7 +829,7 @@ export default function ProfileRedesign({
                 Message
               </button>
               <button type="button" aria-label="Share profile" onClick={shareProfile}
-                style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                className="fg-icon-btn" style={{ ...card, width: 42, minHeight: 42, borderRadius: 999, cursor: 'pointer', color: C.text, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {copied ? <Check size={19} color="#22C55E" /> : <Share2 size={19} />}
               </button>
             </>
@@ -772,19 +839,21 @@ export default function ProfileRedesign({
 
       {isPrivateLocked ? (
         <div style={{ marginTop: 28 }}>
-          <PrivateProfileLock user={user} isDark={isDark} hasRequested={hasRequested}
-            onFollowToggle={onFollowToggle} followLoading={followLoading} C={C} />
+          <Suspense fallback={null}>
+            <PrivateProfileLock user={user} isDark={isDark} hasRequested={hasRequested}
+              onFollowToggle={onFollowToggle} followLoading={followLoading} C={C} />
+          </Suspense>
         </div>
       ) : (
         <>
           {/* ── Snipit Highlights ── */}
-          <div style={{ marginTop: 30 }}>
-            <h2 style={{ margin: '0 0 4px', fontSize: 19, fontWeight: 900, color: C.text }}>Snipit Highlights</h2>
-            <ProfileSnippets username={user.username} isOwnProfile={isOwnProfile} />
+          <div style={{ marginTop: 14 }}>
+            <h2 className="fg-section-title" style={{ margin: '0 0 2px', fontSize: 16, fontWeight: 900, color: C.text }}>Snipit Highlights</h2>
+            <Suspense fallback={<div style={{ height: 96 }} aria-hidden="true" />}><ProfileSnippets username={user.username} isOwnProfile={isOwnProfile} /></Suspense>
           </div>
 
           {/* ── Tabs ── */}
-          <div className="fg-tabs" role="tablist" style={{ borderBottom: `1px solid ${C.border}`, marginTop: 8 }}>
+          <div className="fg-tabs" role="tablist" style={{ borderBottom: `1px solid ${C.border}`, marginTop: 4 }}>
             {TABS.map(({ key, label, icon: Icon }) => {
               const active = activeTab === key;
               return (
@@ -792,7 +861,7 @@ export default function ProfileRedesign({
                   onClick={() => setActiveTab(key)}
                   style={{
                     background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-                    padding: '12px 4px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
+                    padding: '8px 4px 7px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
                     color: active ? C.text : C.textMuted, fontSize: 12.5, fontWeight: active ? 900 : 600,
                     borderBottom: active ? '3px solid #8B3DFF' : '3px solid transparent', marginBottom: -1,
                   }}>
@@ -803,12 +872,12 @@ export default function ProfileRedesign({
             })}
           </div>
 
-          <div style={{ paddingTop: 18 }}>
+          <div className="fg-tab-content" style={{ paddingTop: 10 }}>
             {activeTab === 'Posts' && (
               feedPosts.length ? (
                 <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 12 }}>
-                    <h2 style={{ margin: 0, fontSize: 19, fontWeight: 900, color: C.text }}>Posts</h2>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
+                    <h2 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: C.text }}>Posts</h2>
                     {viewAllBtn('posts', feedPosts.length, 9, feedPosts)}
                   </div>
                   <div className="fg-grid">
@@ -876,12 +945,76 @@ export default function ProfileRedesign({
               </>
             )}
 
-            {activeTab === 'Projects' && (
-              projects.length ? (
+            {activeTab === 'Projects' && (<>
+              {isOwnProfile && ghConn && !ghConn.connected && (
+                <div style={{ ...card, padding: '22px 20px', marginBottom: 16, textAlign: 'center' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: 1, padding: '5px 12px', borderRadius: 999, background: '#EDE9FE', color: '#7C3AED' }}>● GITHUB</span>
+                    <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: 1, padding: '5px 12px', borderRadius: 999, background: '#EDE9FE', color: '#7C3AED' }}>NOT LINKED</span>
+                  </div>
+                  <div style={{ width: 92, height: 92, margin: '18px auto 6px', borderRadius: '50%', border: '2px solid #DDD6FE', background: '#F5F3FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Github size={46} color={C.text} />
+                  </div>
+                  <h3 style={{ margin: '10px 0 8px', fontSize: 24, fontWeight: 900, color: C.text }}>Connect Your GitHub Account</h3>
+                  <p style={{ margin: '0 auto', maxWidth: 460, fontSize: 14.5, lineHeight: 1.55, color: C.textSec }}>
+                    Bring your repositories to FocusGram. Import projects, preview documentation, and build a portfolio that shows the work behind your ideas.
+                  </p>
+                  {ghConn.app_slug ? (
+                    <a href={`https://github.com/apps/${ghConn.app_slug}/installations/new`} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 18, padding: '14px 28px', borderRadius: 999, background: '#7C3AED', color: '#fff', fontWeight: 800, fontSize: 15, textDecoration: 'none' }}>
+                      <Link2 size={18} /> Connect GitHub App
+                    </a>
+                  ) : (
+                    <p style={{ marginTop: 16, fontSize: 13.5, color: C.textMuted }}>GitHub connection is not configured yet — public projects below still show for everyone.</p>
+                  )}
+                  <div style={{ textAlign: 'left', marginTop: 22 }}>
+                    <div style={{ fontWeight: 900, fontSize: 17, color: C.text, marginBottom: 10 }}>What you’ll get</div>
+                    {[
+                      [Code2, 'Import Repositories', 'Choose projects from your authorized GitHub account.'],
+                      [FileText, 'Preview READMEs', 'Let visitors explore your project documentation.'],
+                      [Sparkles, 'Showcase Your Work', 'Present project details, tools, and repository activity.'],
+                    ].map(([Icon, t, d]) => (
+                      <div key={t} style={{ display: 'flex', gap: 14, padding: '12px 0', borderTop: `1px solid ${C.border}` }}>
+                        <span style={{ width: 44, height: 44, flex: '0 0 auto', borderRadius: 14, background: '#EDE9FE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon size={20} color="#7C3AED" /></span>
+                        <span><span style={{ display: 'block', fontWeight: 800, fontSize: 15, color: C.text }}>{t}</span>
+                        <span style={{ display: 'block', fontSize: 13.5, color: C.textSec, marginTop: 2 }}>{d}</span></span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {isOwnProfile && ghConn?.connected && (
+                <div style={{ ...card, padding: 20, marginBottom: 16 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <h3 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: C.text }}>Add a public project</h3>
+                    <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: 1, padding: '5px 12px', borderRadius: 999, background: '#DCFCE7', color: '#15803D' }}>LINKED{ghConn.github_login ? ` · @${ghConn.github_login}` : ''}</span>
+                  </div>
+                  <p style={{ fontSize: 13.5, color: C.textSec, margin: '8px 0 0' }}>Pick a public repository — it appears below and on your public profile for everyone.</p>
+                  {ghMsg && <p style={{ fontSize: 13.5, fontWeight: 700, color: '#7C3AED', margin: '10px 0 0' }}>{ghMsg}</p>}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
+                    {ghRepos.filter(r => !r.private).map(r => {
+                      const already = allProjects.some(pr => pr.repo_full_name === r.full_name);
+                      return (
+                        <div key={r.id} style={{ display: 'flex', gap: 12, alignItems: 'center', minWidth: 0, padding: '12px 14px', border: `1px solid ${C.border}`, borderRadius: 16 }}>
+                          <span style={{ flex: 1, minWidth: 0 }}>
+                            <span style={{ display: 'block', fontWeight: 800, fontSize: 14.5, color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.full_name}</span>
+                            {r.description && <span style={{ display: 'block', fontSize: 13, color: C.textSec, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.description}</span>}
+                          </span>
+                          <button type="button" disabled={already || ghBusy === r.full_name} onClick={() => addRepo(r)}
+                            style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 16px', borderRadius: 999, border: 'none', cursor: already ? 'default' : 'pointer', fontFamily: 'inherit', fontWeight: 800, fontSize: 13.5, background: already ? '#E5E7EB' : '#7C3AED', color: already ? '#6B7280' : '#fff' }}>
+                            {already ? <><Check size={15} /> Added</> : ghBusy === r.full_name ? 'Adding…' : <><Plus size={15} /> Add</>}
+                          </button>
+                        </div>
+                      );
+                    })}
+                    {!ghRepos.some(r => !r.private) && <p style={{ fontSize: 13.5, color: C.textMuted, margin: 0 }}>No public repositories found on the linked GitHub account.</p>}
+                  </div>
+                </div>
+              )}
+              {allProjects.length ? (
                 <>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>{viewAllBtn('projects', projects.length, 4)}</div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>{viewAllBtn('projects', allProjects.length, 4)}</div>
                 <div className="fg-projects">
-                  {visible('projects', projects, 4).map(pr => (
+                  {visible('projects', allProjects, 4).map(pr => (
                     <div key={pr.short_id || pr.repo_full_name} style={{ ...card, overflow: 'hidden', minWidth: 0, maxWidth: '100%' }}>
                       {pr.cover_image_url && (
                         <img src={pr.cover_image_url} alt={pr.title || pr.repo_full_name} loading="lazy"
@@ -924,8 +1057,8 @@ export default function ProfileRedesign({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {visible('projects', projectPosts, 4).map(p => listRow(p, 'deep'))}
                 </div>
-              ) : empty('No public projects yet', 'Projects this creator chooses to share publicly will appear here.')
-            )}
+              ) : empty('No public projects yet', isOwnProfile ? 'Connect GitHub above and add a public repository — it will appear here for everyone.' : 'Projects this creator chooses to share publicly will appear here.')}
+            </>)}
 
             {activeTab === 'Education' && (
               <>
@@ -1049,8 +1182,12 @@ export default function ProfileRedesign({
           </div>
         </>
       )}
-      <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)}
-        user={user} postsCount={feedPosts.length} isVerified={isVerified} navigate={navigate} />
+      {settingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)}
+            user={user} postsCount={feedPosts.length} isVerified={isVerified} navigate={navigate} />
+        </Suspense>
+      )}
       {cw && (
         <ContentWindow cw={cw} user={user} isOwnProfile={isOwnProfile} C={C} isDark={isDark}
           onClose={() => setCw(null)} navigate={navigate} />

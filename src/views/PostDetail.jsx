@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import {
   ArrowLeft,
@@ -744,7 +744,7 @@ export default function PostDetail({ overrideId } = {}) {
   const params = useParams();
   const id = overrideId || params.id;
   const { user } = useAuth();
-  const navigate = useNavigate();
+  const navigate = useNavigate(); const [searchParams]=useSearchParams(); const deepCommentId=searchParams.get('comment'); const deepParentId=searchParams.get('parent'); const deepReply=searchParams.get('reply')==='1';
   const { openSaveToContainer } = useSaveToContainer();
 
   const [post, setPost] = useState(null);
@@ -753,7 +753,7 @@ export default function PostDetail({ overrideId } = {}) {
   const [clapCount, setClapCount] = useState(0);
   const [saved, setSaved] = useState(false);
   const [commentCount, setCommentCount] = useState(null);
-  const [isCommentsOpen, setIsCommentsOpen] = useState(false);
+  const [isCommentsOpen, setIsCommentsOpen] = useState(Boolean(deepCommentId)); const [postError,setPostError]=useState(null);
   const [shareOpen, setShareOpen] = useState(false);
 
   const isMobile = useMediaQuery('(max-width: 899px)');
@@ -790,7 +790,7 @@ export default function PostDetail({ overrideId } = {}) {
           setSaved(p.is_saved || false);
         });
       })
-      .catch(() => setPost(null))
+      .catch((e)=>{setPost(null);setPostError(e?.response?.status||404)})
       .finally(() => setLoading(false));
   }, [id, navigate]);
 
@@ -871,19 +871,8 @@ export default function PostDetail({ overrideId } = {}) {
   }
 
   /* ─── REMOVED OR NOT FOUND ─── */
-  if (
-    !post ||
-    ['removed', 'temporarily_removed', 'taken_down', 'suspended'].includes((post.moderation_status || '').toLowerCase()) ||
-    post.status === 'archived'
-  ) {
-    return (
-      <RemovedContentPage
-        title="Post Removed"
-        message="This post was removed or taken down for violating community guidelines."
-        backUrl="/feed"
-      />
-    );
-  }
+  if (!post) return <RemovedContentPage title={postError===403?'Private post':'Post not found'} message={postError===403?'This post is private or followers-only.':'This post could not be found. It may have been deleted or the link may be incorrect.'} backUrl="/feed" />;
+  if (['removed','temporarily_removed','taken_down','suspended'].includes((post.moderation_status||'').toLowerCase()) || post.status==='archived') return <RemovedContentPage title="Post Removed" message="This post was removed or taken down for violating community guidelines." backUrl="/feed" />;
 
   // Extract and normalize all media items (handles post.media, post.media_items, post.files, post.thumbnail_url, post.media_urls, JSON)
   const normalizedFiles = extractAllPostMedia(post);
@@ -906,6 +895,14 @@ export default function PostDetail({ overrideId } = {}) {
     null;
 
   const carouselFiles = normalizedFiles;
+  // Post media (video/image) is shown in the player/carousel above, not as a
+  // downloadable attachment. Only non-media files (pdf, zip, docs...) belong here.
+  const downloadableFiles = (Array.isArray(post.files) ? post.files : []).filter((file) => {
+    const type = String(file?.media_type || file?.file_type || file?.mime_type || '').toLowerCase();
+    if (type.startsWith('video') || type.startsWith('image')) return false;
+    const name = String(file?.file_name || file?.storage_url || file?.url || '').toLowerCase().split('?')[0];
+    return !/\.(mp4|mov|webm|m4v|m3u8|jpg|jpeg|png|gif|webp|avif)$/.test(name);
+  });
   const singleImageSrc = !isVideoPost && !isMultiMedia
     ? (normalizedFiles[0]?.storage_url || post.thumbnail_url || null)
     : null;
@@ -1229,7 +1226,7 @@ export default function PostDetail({ overrideId } = {}) {
           {post.github_repo_url && <GitHubRepoCard url={post.github_repo_url} />}
 
           {/* Downloadable File Attachments */}
-          {post.files && post.files.length > 0 && (
+          {downloadableFiles.length > 0 && (
             <div style={{
               background: 'var(--card, #1e293b)',
               border: `1px solid ${T.border}`,
@@ -1245,11 +1242,11 @@ export default function PostDetail({ overrideId } = {}) {
                 borderBottom: `1px solid ${T.border}`,
               }}>
                 <span style={{ fontFamily: F.label, fontSize: 10, color: T.textMuted, textTransform: 'uppercase', letterSpacing: 1.5 }}>
-                  Attachments ({post.files.length})
+                  Attachments ({downloadableFiles.length})
                 </span>
                 <Terminal size={14} color={T.accent} />
               </div>
-              {post.files.map((file, i) => (
+              {downloadableFiles.map((file, i) => (
                 <div
                   key={file.id || i}
                   style={{
@@ -1257,7 +1254,7 @@ export default function PostDetail({ overrideId } = {}) {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '12px 16px',
-                    borderBottom: i < post.files.length - 1 ? `1px solid ${T.border}` : 'none',
+                    borderBottom: i < downloadableFiles.length - 1 ? `1px solid ${T.border}` : 'none',
                   }}
                 >
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center', minWidth: 0 }}>
@@ -1359,7 +1356,7 @@ export default function PostDetail({ overrideId } = {}) {
         onClose={() => setIsCommentsOpen(false)}
         entityId={post.id}
         entityType="post"
-        user={user}
+        user={user} highlightCommentId={deepCommentId} parentCommentId={deepParentId} autoReply={deepReply}
       />
 
       <ShareSheet

@@ -14,6 +14,7 @@ const logoLight = '/cpa-logo-name-light.png';
 const cpaIconDark = '/cpa-icon-dark.png';
 const cpaIconLight = '/cpa-icon-light.png';
 import api from '../../api/axios';
+import NotificationsPanel from '../notifications/NotificationsPanel';
 import { getGraphQLSearchSuggestions } from '../../api/graphql';
 
 export default function Navbar({ notifCount = 0 }) {
@@ -28,12 +29,16 @@ export default function Navbar({ notifCount = 0 }) {
 
   const isDark = resolvedTheme === 'dark';
   const [dropOpen, setDropOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifAnchorRef = useRef(null);
+  useEffect(()=>{const h=()=>setNotifOpen(v=>!v);window.addEventListener('fg:toggle-notifications',h);return()=>window.removeEventListener('fg:toggle-notifications',h)},[]);
   const dropRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
   const isSearchPage = location.pathname.includes('/explore=SEARCH') || (location.pathname === '/search' || location.pathname.includes('/explore/search'));
   const isExplorePage = location.pathname === '/explore';
   const isNotesPage = location.pathname.startsWith('/notes') || location.pathname.startsWith('/resources');
+  const isNetworkPage = location.pathname.startsWith('/network');
 
   // Mobile-only slide-out drawer for main app nav (Home/Explore/Notes Arena/etc),
   // since the desktop SidebarRail is hidden below 768px. Opened by tapping the
@@ -281,6 +286,7 @@ export default function Navbar({ notifCount = 0 }) {
           .signup-btn { padding: 9px 13px; }
           .signup-btn .signup-label { display: none; }
         }
+        .fg-network-wordmark { display: none; }
         .hub-icon-action { background: none; border: none; color: var(--sub); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 8px; border-radius: 8px; transition: all 0.2s; }
         .hub-icon-action:hover { color: var(--text); background: var(--border-bright); }
         .search-suggestion-item:hover { background: var(--border-bright) !important; }
@@ -301,6 +307,9 @@ export default function Navbar({ notifCount = 0 }) {
           /* Mobile header — app sarkha: clean white bar, floating pill nahi */
           .glass-nav-explore { padding: 0 8px 0 14px !important; margin: 0 !important; border-radius: 0 !important; height: 58px !important; background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
           .fg-header-logo { transform: scale(0.8); transform-origin: left center; margin-right: -36px; }
+          /* Chat section: FocusGram logo/name ऐवजी Network wordmark (mobile फक्त) */
+          .fg-brand-on-network { display: none !important; }
+          .fg-network-wordmark { display: block !important; }
           .fg-header-actions { gap: 0 !important; }
           .fg-header-actions .hub-icon-action { width: 42px; height: 42px; padding: 0; color: var(--text); border-radius: 50%; }
           .fg-header-actions .material-symbols-rounded { font-size: 25px !important; }
@@ -312,6 +321,16 @@ export default function Navbar({ notifCount = 0 }) {
         }
         @media (min-width: 769px) {
           .fg-bell-notes { display: none !important; }
+          /* Desktop header — mobile header pattern adapt (founder 2026-12-27):
+             clean flat bar, floating pill nahi, Network wordmark, circular actions */
+          .glass-nav-explore { padding: 0 16px 0 20px !important; margin: 0 !important; border-radius: 0 !important; background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
+          .fg-brand-on-network { display: none !important; }
+          .fg-network-wordmark { display: block !important; }
+          .fg-header-actions { gap: 4px !important; }
+          .fg-header-actions .hub-icon-action { width: 42px; height: 42px; padding: 0; color: var(--text); border-radius: 50%; }
+          .fg-header-actions .material-symbols-rounded { font-size: 25px !important; }
+          .fg-notif-badge { top: 1px !important; right: 0 !important; min-width: 18px !important; height: 16px !important; border-radius: 999px !important; font-size: 9.5px !important; padding: 0 4px !important; }
+          .fg-header-avatar { border-radius: 50% !important; }
         }
       `}</style>
 
@@ -320,15 +339,23 @@ export default function Navbar({ notifCount = 0 }) {
           {/* Brand Logo — always goes home */}
           <div
             role="link"
-            aria-label="FocusGram home"
+            aria-label={isNetworkPage ? 'Network' : 'FocusGram home'}
             className="fg-header-logo"
-            style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minWidth: 0, flexShrink: 1 }}
-            onClick={() => navigate(isNotesPage ? '/notes' : (user ? '/feed' : '/'))}
+            /* flexShrink 0: logo kadhich compress/overlap hou naye (50% zoom var tutat hota) */
+            style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flexShrink: 0 }}
+            onClick={() => navigate(isNetworkPage && isMobileViewport ? '/network' : isNotesPage ? '/notes' : (user ? '/feed' : '/'))}
           >
             {isNotesPage ? (
-              <NotesArenaBrand size={44} wordmarkHeight={35} showSubtitle={false} />
+              <NotesArenaBrand size={52} wordmarkHeight={44} showIcon={false} showSubtitle={false} />
             ) : (
-              <FocusGramBrand size={46} showSubtitle={false} />
+              <>
+                {isNetworkPage && (
+                  <img className="fg-network-wordmark" src="/network-complete-rounded.svg" alt="Network" width={144} height={48} style={{ height: 48, width: 'auto' }} />
+                )}
+                <span className={isNetworkPage ? 'fg-brand-on-network' : undefined} style={{ display: 'flex', alignItems: 'center' }}>
+                  <FocusGramBrand size={34} iconSize={40} wordmarkHeight={26} showSubtitle={false} />
+                </span>
+              </>
             )}
           </div>
 
@@ -624,8 +651,8 @@ export default function Navbar({ notifCount = 0 }) {
             </div>
           )}
 
-          {/* Mobile Search Icon */}
-          {(
+          {/* Mobile Search Icon — Network वर नाही: तिथे खालचा chat search icon friends search साठी आहे (duplicate नको) */}
+          {!isNetworkPage && (
             <Link to="/search" className="nav-show-mobile fg-header-search" aria-label="Search" style={{ display: 'none', position: 'relative' }}>
               <button className="hub-icon-action">
                 <span className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 0, 'wght' 400" }}>search</span>
@@ -639,8 +666,8 @@ export default function Navbar({ notifCount = 0 }) {
           ) : user ? (
             <>
               {/* Notifications - Hidden on Notes Arena navbar */}
-              {(
-                <Link to="/notifications" aria-label="Notifications" className={`fg-header-bell${isNotesPage ? ' fg-bell-notes' : ''}`} style={{ position: 'relative' }}>
+              {(<>
+                <Link ref={notifAnchorRef} to="/notifications" aria-label="Notifications" aria-expanded={notifOpen} onClick={(e)=>{if(window.innerWidth>=900 && !e.metaKey && !e.ctrlKey){e.preventDefault();setNotifOpen(v=>!v)}}} className={`fg-header-bell${isNotesPage ? ' fg-bell-notes' : ''}`} style={{ position: 'relative' }}>
                   <button className="hub-icon-action" style={{ position: 'relative' }}>
                     <span className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 0, 'wght' 400" }}>notifications</span>
                     {unreadNotifications > 0 && (
@@ -655,8 +682,7 @@ export default function Navbar({ notifCount = 0 }) {
                       </span>
                     )}
                   </button>
-                </Link>
-              )}
+                </Link><NotificationsPanel open={notifOpen} onClose={()=>setNotifOpen(false)} anchorRef={notifAnchorRef}/></>)}
 
               {/* Avatar dropdown — hidden on mobile only on the Explore page, where the
                   search icon already takes up the space; visible on mobile everywhere else. */}
@@ -670,9 +696,10 @@ export default function Navbar({ notifCount = 0 }) {
                   cursor: 'pointer', transition: 'all 0.2s',
                 }}>
                   <img
+                    className="fg-header-avatar"
                     src={user.avatar_url || '/default-profile.svg'}
                     alt={user.name}
-                    style={{ width: 32, height: 32, borderRadius: 8, objectFit: 'cover', border: '1px solid rgba(208,188,255,0.2)' }}
+                    style={{ width: 34, height: 34, borderRadius: 8, objectFit: 'cover', border: '1px solid rgba(208,188,255,0.2)' }}
                   />
                 </button>
 

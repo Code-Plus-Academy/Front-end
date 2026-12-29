@@ -280,7 +280,7 @@ export default async function NotesSearchPage({ searchParams }) {
       {/* ── page header ── */}
       <header className="search-header">
         <h1 className="search-title">
-          {q ? `Search Results for "${q}"` : 'Search Study Materials'}
+          {q ? `Material matching "${q}"` : 'Search material'}
         </h1>
         <p className="search-summary">
           {notes.length} result{notes.length !== 1 ? 's' : ''}
@@ -353,13 +353,13 @@ export default async function NotesSearchPage({ searchParams }) {
       {/* ── results ── */}
       <section>
         {notes.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '64px 0', border: '1px dashed var(--border)', borderRadius: 12, color: 'var(--sub)' }}>
+          <div style={{ textAlign: 'center', padding: '64px 0', border: '1px dashed var(--border)', borderRadius: 20, color: 'var(--sub)' }}>
             <span className="material-symbols-rounded" style={{ fontSize: 32, marginBottom: 8, display: 'block' }}>
               search_off
             </span>
             <p>We couldn't find any resources matching your query.</p>
             <p style={{ fontSize: 13, marginTop: 4 }}>
-              Try checking spelling, broadening your terms, or request a new upload.
+              Try a shorter subject or college name, clear a filter, or upload the material if you have it.
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 20 }}>
               <Link href="/notes/upload" className="btn-primary" style={{ padding: '8px 20px' }}>

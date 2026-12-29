@@ -243,10 +243,6 @@ export default function VideoCard({ video, horizontal = false }) {
           </div>
         )}
 
-        {/* Center play button (app) */}
-        <span className="absolute z-10 w-14 h-14 rounded-full bg-black/35 backdrop-blur-[2px] flex items-center justify-center pointer-events-none">
-          <span className="text-white text-lg ml-1">▶</span>
-        </span>
         {/* Top Badges (Source Badge & Duration Pill) */}
         <div className="absolute top-3 left-3 right-3 z-10 flex justify-between items-start pointer-events-none">
           {/* Source Badge */}
@@ -254,13 +250,6 @@ export default function VideoCard({ video, horizontal = false }) {
           <span className="inline-flex items-center justify-center w-9 h-7 rounded-lg bg-red-600 text-white shadow-sm">
             <span className="text-[11px] ml-0.5">▶</span>
           </span>)}
-          {/* Content Format & Duration Pill */}
-          {duration && (
-            <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-md bg-black/75 backdrop-blur-md text-white text-[10px] font-semibold border border-white/10">
-              <Clock className="w-3 h-3 text-emerald-400" />
-              <span>{duration}</span>
-            </span>
-          )}
         </div>
       </div>
 

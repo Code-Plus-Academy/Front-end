@@ -3,6 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { CheckCircle2, FileText, BookOpen, Download, Eye, HelpCircle, Layers } from 'lucide-react';
+import InstitutionLogo from './InstitutionLogo';
+import { resolveNoteInstitution } from '../../lib/institutionLogo';
 
 function formatDate(dateString) {
   if (!dateString) return 'recently';
@@ -145,7 +147,9 @@ export default function NoteCard({ note, resource }) {
   // Title, Subject & Description
   const displayTitle = item.title || item.name || item.subject_name || 'Academic Study Material';
   const subjectTag = item.subject_name || item.course_name || item.custom_course_name || item.field_name || '';
-  const collegeTag = item.college_name || item.university_name || '';
+  // Respective university/college for this material (name+logo kept paired;
+  // null when the API row carries no institution fields).
+  const institution = resolveNoteInstitution(item);
   const displayDescription = (typeof item.description === 'string' ? item.description.trim() : '') ||
     (typeof item.summary === 'string' ? item.summary.trim() : '') || (
       item.type === 'question_paper' 
@@ -156,7 +160,8 @@ export default function NoteCard({ note, resource }) {
   // Date & Counts
   const dateFormatted = formatDate(item.created_at || item.published_at);
   const downloadsCount = typeof item.download_count === 'number' ? item.download_count : (typeof item.downloads === 'number' ? item.downloads : 0);
-  const viewsCount = typeof item.views_count === 'number' ? item.views_count : (typeof item.views === 'number' ? item.views : (downloadsCount > 0 ? downloadsCount * 3 + 12 : 0));
+  // Real views only — never derive a views number from downloads.
+  const viewsCount = typeof item.views_count === 'number' ? item.views_count : (typeof item.views === 'number' ? item.views : 0);
 
   const resourceUrl = item.slug ? `/notes/resource/${item.slug}` : (item.id ? `/notes/resource/${item.id}` : '#');
   const gradients = getTypeGradients(item.type);
@@ -325,19 +330,23 @@ export default function NoteCard({ note, resource }) {
               {displayTitle}
             </h3>
 
-            {collegeTag && (
+            {institution && (
               <p
                 style={{
                   margin: '4px 0 0',
                   fontSize: '11px',
                   color: 'var(--sub, #9ca3af)',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  minWidth: 0,
                 }}
-                title={collegeTag}
+                title={institution.name}
               >
-                {collegeTag}
+                <InstitutionLogo name={institution.name} logoUrl={institution.logoUrl} size={16} radius={4} fontSize={8} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {institution.name}
+                </span>
               </p>
             )}
           </div>
@@ -397,10 +406,12 @@ export default function NoteCard({ note, resource }) {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--sub, #9ca3af)' }}>
+              {viewsCount > 0 ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
                 <Eye size={12} opacity={0.7} />
                 <span>{viewsCount > 999 ? `${(viewsCount/1000).toFixed(1)}k` : viewsCount}</span>
               </div>
+              ) : <span />}
               <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
                 <Download size={12} opacity={0.7} />
                 <span>{downloadsCount > 999 ? `${(downloadsCount/1000).toFixed(1)}k` : downloadsCount} dl</span>
@@ -533,6 +544,26 @@ export default function NoteCard({ note, resource }) {
             }}
           >
             {displayDescription}
+          </p>
+        )}
+
+        {institution && (
+          <p
+            style={{
+              margin: '2px 0 0',
+              fontSize: '11.5px',
+              color: 'var(--sub, #9ca3af)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              minWidth: 0,
+            }}
+            title={institution.name}
+          >
+            <InstitutionLogo name={institution.name} logoUrl={institution.logoUrl} size={18} radius={5} fontSize={9} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {institution.name}
+            </span>
           </p>
         )}
 

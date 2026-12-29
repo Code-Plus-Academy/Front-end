@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import UploadAuthGuard from '../../../src/components/notes/UploadAuthGuard';
+import { UploadSteps } from '../../../src/components/notes/NotesSections';
 import { createNote } from '../actions';
 
 export const metadata = {
@@ -27,12 +28,12 @@ export default function UploadPage() {
     <>
       <style>{`
         .upload-container {
-          max-width: 600px;
+          max-width: 680px;
           margin: 0 auto;
           background: var(--surface);
           border: 1px solid var(--border-bright);
-          border-radius: var(--r-lg);
-          padding: 32px;
+          border-radius: 24px;
+          padding: clamp(20px, 5vw, 32px);
           box-shadow: var(--shadow-modal);
         }
         .upload-header {
@@ -55,12 +56,13 @@ export default function UploadPage() {
 
       <div className="upload-container">
         <header className="upload-header">
-          <h1 className="upload-title">Contribute Study Material</h1>
+          <h1 className="upload-title">Upload material, help the next learner</h1>
           <p style={{ color: 'var(--sub)', fontSize: 14 }}>
-            Share your knowledge with fellow developers. You can upload a PDF file or link directly to Google Drive, YouTube, or GitHub.
+            Share notes, PYQs, cheatsheets or lab manuals. Upload a PDF file or link directly to Google Drive, YouTube, or GitHub — then classify it so learners from your college can find it.
           </p>
         </header>
 
+        <UploadSteps />
         <UploadAuthGuard action={createNote} />
       </div>
     </>

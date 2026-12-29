@@ -5,6 +5,7 @@ import Link from 'next/link';
 import api from '../../../../src/api/axios';
 import { recordConsivaFormConsent } from '../../../../src/utils/consivaConsent';
 import NoteCard from '../../../../src/components/notes/NoteCard';
+import InstitutionLogo from '../../../../src/components/notes/InstitutionLogo';
 
 const YEAR_FILTERS = ['All Years', '2026', '2025', '2024', '2023', '2022', '2021'];
 
@@ -237,7 +238,6 @@ export default function CollegeHubClient({
   };
 
   const uniName = college.university || university?.name || 'Savitribai Phule Pune University (SPPU)';
-  const collegeInitial = college.name ? college.name.trim().charAt(0).toUpperCase() : 'C';
 
   return (
     <div className="col-page-root">
@@ -791,9 +791,12 @@ export default function CollegeHubClient({
 
         <div className="col-hero-main">
           <div className="col-avatar-row">
-            <div className="col-avatar-badge">
-              {collegeInitial}
-            </div>
+            <InstitutionLogo
+              name={college.name}
+              logo_url={college.logo_url}
+              className="col-avatar-badge"
+              style={{ backgroundColor: 'var(--surface)' }}
+            />
 
             <div className="col-hero-actions-top">
               <Link
@@ -862,9 +865,7 @@ export default function CollegeHubClient({
             </div>
 
             <div className="col-affiliation-box">
-              <span className="material-symbols-rounded" style={{ fontSize: 16, color: 'var(--green, #00b4d8)' }}>
-                account_balance
-              </span>
+              <InstitutionLogo name={uniName} logo_url={university?.logo_url} size={20} radius={6} fontSize={10} />
               <span>Affiliated with </span>
               <Link
                 href={university?.slug ? `/notes/university/${university.slug}` : '/notes/university'}

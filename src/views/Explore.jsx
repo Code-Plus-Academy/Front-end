@@ -2233,7 +2233,7 @@ export default function Explore() {
 
   /* ─── Desktop Layout ─── */
   const renderDesktopLayout = () => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 32, width: '100%', maxWidth: 1600, margin: '0 auto', padding: isWide ? '20px 48px 0' : '20px 24px 0', boxSizing: 'border-box' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 32, width: '100%', maxWidth: 'none', margin: '0 auto', padding: isWide ? '20px 48px 0' : '20px 24px 0', boxSizing: 'border-box' }}>
       
       {/* ── ROW 1: Deep Bites (Full Width) — Quick Bites fakt tyachya tab madhe ── */}
       <div style={{ width: '100%' }}>
@@ -2316,7 +2316,7 @@ export default function Explore() {
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
             borderBottom: `1px solid ${t.border}`,
-            padding: '8px 18px 0',
+            padding: isDesktop ? (isWide ? '8px 40px 0' : '8px 24px 0') : '8px 18px 0',
             boxSizing: 'border-box',
           }}>
             <ChipBar active={activeChip} setActive={chip => { setActiveChip(chip); setQuery(''); }} t={t} />
@@ -2327,7 +2327,7 @@ export default function Explore() {
           <div style={{
             flex: 1,
             width: '100%',
-            maxWidth: isDesktop ? 2400 : 1100,
+            maxWidth: isDesktop ? 'none' : 1100,
             margin: '0 auto',
             padding: isDesktop ? '20px 24px 0' : '14px 18px 0',
             boxSizing: 'border-box',
@@ -2344,7 +2344,7 @@ export default function Explore() {
           /* ── Mobile-app Explore tabs, responsive ── */
           <div style={{
             flex: 1, padding: isDesktop ? (isWide ? '18px 40px 0' : '18px 24px 0') : '14px 16px 0',
-            maxWidth: isDesktop ? 2400 : 560, width: '100%', margin: '0 auto',
+            maxWidth: isDesktop ? 'none' : 560, width: '100%', margin: '0 auto',
             boxSizing: 'border-box', overflowX: 'hidden',
           }}>
             {activeChip === 'Deep Bites' && (<>

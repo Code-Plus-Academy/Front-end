@@ -526,6 +526,7 @@ export default function PublicProfile({ customUsername } = {}) {
         .content-card { transition: all 0.25s cubic-bezier(0.4,0,0.2,1); cursor: pointer; }
         .content-card:hover { transform: translateX(4px); }
 
+        @media (max-width: 640px){.fg-banner{width:calc(100% - 24px)!important;border-radius:0 0 16px 16px!important}}
         .profile-layout-grid {
           display: grid;
           grid-template-columns: 1fr;
@@ -610,11 +611,14 @@ export default function PublicProfile({ customUsername } = {}) {
       </>}
 
 
-      {/* ── HERO COVER ─────────────────────────────────────────────────────── */}
-      <div style={{
+      {/* ── HERO COVER ── 4:1 finalized ratio, width = profile content
+          width (1080) so desktop banner does not eat viewport height */}
+      <div className="fg-banner" style={{
         position: "relative",
         aspectRatio: "4 / 1",
-        width: "100%",
+        width: "min(1080px, calc(100% - 32px))",
+        margin: "0 auto",
+        borderRadius: "0 0 20px 20px",
         overflow: "hidden",
         background: isDark
           ? "linear-gradient(135deg, #0D0020 0%, #080D1A 50%, #0B0F14 100%)"
