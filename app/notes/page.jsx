@@ -205,13 +205,16 @@ export default async function NotesHomePage() {
           .nt-ticker-track{animation:none}
           .nt-ticker-set--dup{display:none}
         }
-        .nt-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:40px;padding:56px 2px 44px;border-bottom:1px solid var(--border);position:relative;overflow:hidden}
-        .nt-eyebrow{font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--sub);margin:0 0 18px}
+        .nt-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:36px;padding:48px 2px 40px;border-bottom:1px solid var(--border);position:relative;overflow:hidden}
+        .nt-hero-copy{min-width:0}
+        .nt-eyebrow{font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--sub);margin:0 0 14px}
         .nt-eyebrow i{display:inline-block;width:26px;height:3px;background:var(--nt-grad);vertical-align:middle;margin-right:10px;border-radius:99px}
-        .nt-title{font-family:var(--font-display,inherit);font-size:clamp(3rem,7.2vw,6.2rem);font-weight:900;line-height:.98;letter-spacing:-.035em;text-transform:uppercase;color:var(--text);margin:0 0 22px}
+        .nt-title{font-family:var(--font-display,inherit);font-size:clamp(3.4rem,7.6vw,6.6rem);font-weight:900;line-height:.92;letter-spacing:-.045em;text-transform:uppercase;color:var(--text);margin:0 0 18px}
+        .nt-title span{display:block}
         .nt-title .accent{background:var(--nt-grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
-        .nt-sub{font-size:clamp(1rem,1.6vw,1.15rem);line-height:1.65;color:var(--sub);max-width:560px;margin:0 0 30px}
-        .nt-search{max-width:640px;margin-bottom:18px}
+        .nt-sub{font-size:clamp(1.02rem,1.5vw,1.18rem);line-height:1.55;color:var(--sub);max-width:52ch;margin:0 0 26px}
+        .nt-sub strong{color:var(--text);font-weight:750}
+        .nt-search{max-width:640px;margin-bottom:16px}
         .nt-tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
         .nt-tags span{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);margin-right:4px}
         .nt-tag{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid var(--border);border-radius:999px;font-size:12.5px;font-weight:600;color:var(--text);text-decoration:none;background:var(--surface);transition:border-color .2s,transform .2s}
@@ -250,8 +253,10 @@ export default async function NotesHomePage() {
         @media(max-width:1360px){.notes-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
         @media(max-width:1024px){.nt-hero{grid-template-columns:1fr;gap:28px;padding-top:40px}.nt-network{min-height:260px}.notes-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
         @media(max-width:768px){
-          .nt-title{font-size:clamp(2.6rem,13vw,3.6rem)}
-          .nt-hero{padding:34px 0 30px}.nt-network{min-height:220px}
+          .nt-eyebrow{font-size:10.5px;letter-spacing:.16em;margin-bottom:12px}
+          .nt-title{font-size:clamp(3rem,15vw,4.3rem);line-height:.92;margin-bottom:16px}
+          .nt-sub{font-size:1.02rem;line-height:1.52;max-width:36ch;margin-bottom:22px}
+          .nt-hero{padding:30px 0 26px;gap:24px}.nt-network{min-height:220px}
           .nt-eco{grid-template-columns:1fr;border-left:0}.nt-eco a{border-right:0;padding:22px 2px}.nt-eco h3{margin-top:18px}
           .nt-stats{grid-template-columns:repeat(2,1fr)}.nt-stat{padding:22px 14px 18px}.nt-stat:nth-child(2){border-right:0}.nt-stat:nth-child(odd){padding-left:2px}
           .nt-colleges{grid-template-columns:1fr;border-left:0}.nt-college{border-right:0}
@@ -259,6 +264,7 @@ export default async function NotesHomePage() {
           .nt-head{align-items:flex-start;flex-direction:column;gap:10px}
         }
         @media(max-width:480px){.notes-grid{grid-template-columns:1fr}}
+        @media(max-width:380px){.nt-eyebrow{font-size:10px;letter-spacing:.12em;white-space:nowrap}.nt-eyebrow i{width:20px;margin-right:8px}}
         @media(prefers-reduced-motion:reduce){.nt-tag,.nt-chip,.nt-eco a{transition:none}}
 `}</style>
 
@@ -271,12 +277,12 @@ export default async function NotesHomePage() {
       </div>
 
       <header className="nt-hero">
-        <div>
+        <div className="nt-hero-copy">
           <p className="nt-eyebrow"><i />Notes Arena · Material library</p>
-          <h1 className="nt-title">Material,<br /><span className="accent">open to</span><br />everyone.</h1>
+          <h1 className="nt-title"><span>Material,</span><span className="accent">open to</span><span>everyone.</span></h1>
           <p className="nt-sub">
-            Lecture notes, previous year question papers (PYQs), cheatsheets and lab manuals —
-            organised by college, university and department, shared by the people who studied from them.
+            <strong>Lecture notes, PYQs, cheatsheets and lab manuals</strong> —
+            organised by college, university and department.
           </p>
           <div className="nt-search">
             <SearchBar variant="hero" placeholder="Search notes, PYQs, courses, colleges..." />
