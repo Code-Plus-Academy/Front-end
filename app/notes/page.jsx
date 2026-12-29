@@ -163,6 +163,16 @@ export default async function NotesHomePage() {
     { label: 'Reference Books', query: 'Book', icon: BookOpen, colorClass: 'text-indigo-500' },
   ];
 
+  // Ticker items rendered twice: the duplicate set makes the mobile
+  // auto-scroll loop seamless; it is hidden on desktop/reduced-motion.
+  const tickerItems = [
+    <span key="arena"><i className="dot" />Notes Arena</span>,
+    <span key="resources">Resources <b>{stats.notes}</b></span>,
+    <span key="colleges">Colleges indexed <b>{stats.colleges}</b></span>,
+    <span key="contributors">Contributors <b>{stats.contributors}</b></span>,
+    <span key="weekly">Added this week <b>+{stats.weeklyNotes}</b></span>,
+  ];
+
   return (
     <div className="nt">
       <style>{`
@@ -171,9 +181,30 @@ export default async function NotesHomePage() {
            live-stats ticker, numbered ecosystem tiles. Brand gradient
            (cyan->purple->pink) replaces Tron red; corners softened. */
         .nt{--nt-ink:#0b0830;--nt-grad:linear-gradient(92deg,#22c3ee,#3b5bff 38%,#8b3dff 68%,#ff3da6)}
-        .nt-ticker{display:flex;flex-wrap:wrap;gap:8px 28px;padding:12px 2px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:12px;letter-spacing:.04em;color:var(--sub);text-transform:uppercase;font-weight:600;margin-bottom:0}
+        .nt-ticker{padding:12px 2px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);font-size:12px;letter-spacing:.04em;color:var(--sub);text-transform:uppercase;font-weight:600;margin-bottom:0;overflow:hidden;max-width:100%}
+        .nt-ticker-track{display:flex;flex-wrap:wrap;gap:8px 28px}
+        .nt-ticker-set{display:contents}
+        .nt-ticker-set--dup{display:none}
         .nt-ticker b{color:var(--text);font-size:14px;letter-spacing:0}
         .nt-ticker .dot{width:7px;height:7px;border-radius:50%;background:var(--nt-grad);display:inline-block;margin-right:8px;vertical-align:1px}
+        @keyframes nt-ticker-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+        /* Mobile (all ratios): single-line ticker that auto-scrolls
+           horizontally and loops seamlessly (track holds two identical
+           sets; translating -50% lands exactly on the duplicate). */
+        @media(max-width:900px){
+          .nt-ticker{padding:12px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+          .nt-ticker-track{flex-wrap:nowrap;gap:0;width:max-content;max-width:none;animation:nt-ticker-scroll 22s linear infinite;will-change:transform}
+          .nt-ticker:active .nt-ticker-track{animation-play-state:paused}
+          .nt-ticker-set{display:flex;flex-wrap:nowrap;gap:28px;padding-right:28px;flex:none}
+          .nt-ticker-set--dup{display:flex}
+          .nt-ticker-set>span{white-space:nowrap;flex:none}
+        }
+        @media(max-width:900px) and (prefers-reduced-motion:reduce){
+          .nt-ticker{overflow-x:auto;-webkit-mask-image:none;mask-image:none;scrollbar-width:none}
+          .nt-ticker::-webkit-scrollbar{display:none}
+          .nt-ticker-track{animation:none}
+          .nt-ticker-set--dup{display:none}
+        }
         .nt-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:40px;padding:56px 2px 44px;border-bottom:1px solid var(--border);position:relative;overflow:hidden}
         .nt-eyebrow{font-size:11px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--sub);margin:0 0 18px}
         .nt-eyebrow i{display:inline-block;width:26px;height:3px;background:var(--nt-grad);vertical-align:middle;margin-right:10px;border-radius:99px}
@@ -233,11 +264,10 @@ export default async function NotesHomePage() {
 
       {/* Live-stats ticker (Tron pattern, real counts only) */}
       <div className="nt-ticker" aria-label="Notes Arena live statistics">
-        <span><i className="dot" />Notes Arena</span>
-        <span>Resources <b>{stats.notes}</b></span>
-        <span>Colleges indexed <b>{stats.colleges}</b></span>
-        <span>Contributors <b>{stats.contributors}</b></span>
-        <span>Added this week <b>+{stats.weeklyNotes}</b></span>
+        <div className="nt-ticker-track">
+          <div className="nt-ticker-set">{tickerItems}</div>
+          <div className="nt-ticker-set nt-ticker-set--dup" aria-hidden="true">{tickerItems}</div>
+        </div>
       </div>
 
       <header className="nt-hero">
