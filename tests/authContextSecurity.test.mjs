@@ -20,3 +20,11 @@ test('authenticated state is assigned only after a verified user is returned', (
 test('a transient backend failure is not converted into an authenticated state', () => {
   assert.match(source, /setAuthStatus\('temporarily_unavailable'\)/);
 });
+
+test('login responses and cross-tab events trigger verification instead of directly authenticating', () => {
+  const assignments = source.match(/setAuthStatus\('authenticated'\)/g) || [];
+  assert.equal(assignments.length, 2, 'only verified /auth/me and refresh-recovery branches may authenticate');
+  assert.match(source, /if \(nextStatus === 'authenticated'\) \{[\s\S]{0,180}revalidateOrRecoverSession\(\)/);
+  assert.match(source, /api\.defaults\.headers\.common\['Authorization'\][\s\S]{0,120}revalidateOrRecoverSession\(\)/);
+  assert.match(source, /setAuthStatus\('loading'\);[\s\S]{0,180}revalidateOrRecoverSession\(\)\.finally/);
+});
