@@ -367,16 +367,6 @@ title: title.trim(),
       const computedOriginalFilename = originalFilename || selectedFileName || (title.trim() ? `${title.trim()}.pdf` : 'Document.pdf');
       formData.append('originalFilename', computedOriginalFilename);
 
-      if (typeof window !== 'undefined') {
-        const clientToken = localStorage.getItem('cpa_access_token');
-        if (clientToken) {
-          formData.append('access_token', clientToken);
-        }
-        const cachedUser = localStorage.getItem('cpa_user');
-        if (cachedUser) {
-          formData.append('cached_user', cachedUser);
-        }
-      }
 
       if (pathType !== 'department') {
         formData.append('collegeId', collegeId);
