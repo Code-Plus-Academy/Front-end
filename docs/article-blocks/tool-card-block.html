@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToolCardBlock | FocusGram Article Blocks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    
+  :root {
+    --bg: #0F172A;
+    --surface: #1E293B;
+    --s2: #243247;
+    --s3: #334155;
+    --text: #F8FAFC;
+    --sub: #D1D5DB;
+    --dim: #9CA3AF;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-bright: rgba(255, 255, 255, 0.16);
+    --accent-purple: #9333EA;
+    --accent-purple-dim: rgba(147, 51, 234, 0.12);
+    --green: #34C77B;
+    --green-dim: rgba(52, 199, 123, 0.15);
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  body.light-mode {
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --s2: #F1F5F9;
+    --s3: #E2E8F0;
+    --text: #0F172A;
+    --sub: #475569;
+    --dim: #64748B;
+    --border: rgba(0, 0, 0, 0.08);
+    --border-bright: rgba(0, 0, 0, 0.16);
+    --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    line-height: 1.5;
+    padding: 32px 16px;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .page-container {
+    max-width: 840px;
+    margin: 0 auto;
+  }
+
+  /* Viewer header bar */
+  .viewer-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .viewer-nav a {
+    color: var(--accent-purple);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .viewer-nav a:hover { text-decoration: underline; }
+  .theme-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .component-title-row {
+    margin-bottom: 20px;
+  }
+  .component-title-row h1 {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 3.5vw, 32px);
+    font-weight: 800;
+  }
+  .component-title-row p {
+    color: var(--sub);
+    font-size: 14px;
+    margin-top: 4px;
+  }
+
+  /* Component preview wrapper */
+  .preview-wrapper {
+    background: var(--bg);
+    border: 1px dashed var(--border-bright);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 32px;
+  }
+  .preview-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+
+  /* Shared card style */
+  .fg-card {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    margin-bottom: 4px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .fg-tag {
+    display: inline-block;
+    background: rgba(147, 51, 234, 0.12);
+    color: var(--accent-purple);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(147, 51, 234, 0.25);
+    text-transform: uppercase;
+  }
+
+  .fg-tag-green {
+    display: inline-block;
+    background: rgba(52, 199, 123, 0.15);
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(52, 199, 123, 0.25);
+    text-transform: uppercase;
+  }
+
+  /* Code block snippet box */
+  .code-section {
+    background: #0d0d14;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 24px;
+  }
+  .code-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #7777aa;
+  }
+  .code-header button {
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    color: #F8FAFC;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .code-header button:hover { background: var(--accent-purple); }
+  pre.code-content {
+    padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #a8a8d8;
+    overflow-x: auto;
+    white-space: pre-wrap;
+  }
+
+  </style>
+</head>
+<body>
+  <div class="page-container">
+    <div class="viewer-nav">
+      <a href="index.html">← All Article Components</a>
+      <button id="theme-toggle-btn" class="theme-btn" onclick="toggleTheme()">☀️ Light Mode</button>
+    </div>
+
+    <div class="component-title-row">
+      <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+        <span class="fg-tag">Developer & Showcase</span>
+        <span class="fg-tag-green">STANDALONE HTML</span>
+      </div>
+      <h1>ToolCardBlock</h1>
+      <p>Comprehensive developer tool badge with official logo, key highlight callout, and features checklist.</p>
+    </div>
+
+    <div class="preview-label">Live Component Preview</div>
+    <div class="preview-wrapper">
+      
+<div class="fg-card">
+  <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 10px;">
+    <img
+      src="https://images.unsplash.com/photo-1618401471353-b98aedd04e11?auto=format&fit=crop&w=80&q=80"
+      alt="Tool logo"
+      style="width: 40px; height: 40px; border-radius: 9px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border);"
+    />
+    <div style="display: flex; gap: 6px; flex-wrap: wrap; flex: 1;">
+      <span class="fg-tag">DATABASE</span>
+      <span class="fg-tag">ANALYTICS</span>
+    </div>
+  </div>
+  <h3 style="font-family: var(--font-display); font-weight: 800; font-size: 18px; margin-bottom: 6px; color: var(--text);">
+    OpenSearch 2.11
+  </h3>
+  <p style="font-size: 13px; color: var(--sub); margin-bottom: 12px; line-height: 1.65;">
+    Community-driven, open-source search and analytics suite derived from Apache 2.0 licensed Elasticsearch.
+  </p>
+  <div style="background: rgba(147, 51, 234, 0.08); border: 1px solid rgba(147, 51, 234, 0.25); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px;">
+    <div style="font-size: 9px; color: var(--accent-purple); font-weight: 700; letter-spacing: 0.06em;">✦ KEY HIGHLIGHT</div>
+    <div style="font-size: 13px; font-weight: 700; margin-top: 3px; color: var(--text);">Zero licensing restrictions with native vector search k-NN support.</div>
+  </div>
+  <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px;">
+    <span style="width: 16px; height: 16px; border-radius: 50%; background: var(--accent-purple); display: flex; align-items: center; justify-content: center; font-size: 9px; color: #fff; flex-shrink: 0;">✓</span>
+    <span style="font-size: 12px; color: var(--sub);">Apache Lucene 9.x core query engine</span>
+  </div>
+  <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px;">
+    <span style="width: 16px; height: 16px; border-radius: 50%; background: var(--accent-purple); display: flex; align-items: center; justify-content: center; font-size: 9px; color: #fff; flex-shrink: 0;">✓</span>
+    <span style="font-size: 12px; color: var(--sub);">Neural search & dense vector embeddings</span>
+  </div>
+  <a href="#visit" style="display: block; margin-top: 14px; text-decoration: none;">
+    <button style="width: 100%; background: var(--accent-purple); border: none; border-radius: 9px; padding: 11px; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; font-family: var(--font-body);">
+      Visit Official Website
+    </button>
+  </a>
+</div>
+    
+    </div>
+
+    <div class="code-section">
+      <div class="code-header">
+        <span>tool-card-block.html (Semantic HTML & Inline Tokens)</span>
+        <button id="btn-copy-html" onclick="copyCode('btn-copy-html', 'code-html')">Copy HTML</button>
+      </div>
+      <pre class="code-content" id="code-html">&lt;div class=&quot;fg-card&quot;&gt;
+  &lt;div style=&quot;display: flex; align-items: center; gap: 12px; margin-bottom: 10px;&quot;&gt;
+    &lt;img
+      src=&quot;https://images.unsplash.com/photo-1618401471353-b98aedd04e11?auto=format&amp;fit=crop&amp;w=80&amp;q=80&quot;
+      alt=&quot;Tool logo&quot;
+      style=&quot;width: 40px; height: 40px; border-radius: 9px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--border);&quot;
+    /&gt;
+    &lt;div style=&quot;display: flex; gap: 6px; flex-wrap: wrap; flex: 1;&quot;&gt;
+      &lt;span class=&quot;fg-tag&quot;&gt;DATABASE&lt;/span&gt;
+      &lt;span class=&quot;fg-tag&quot;&gt;ANALYTICS&lt;/span&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+  &lt;h3 style=&quot;font-family: var(--font-display); font-weight: 800; font-size: 18px; margin-bottom: 6px; color: var(--text);&quot;&gt;
+    OpenSearch 2.11
+  &lt;/h3&gt;
+  &lt;p style=&quot;font-size: 13px; color: var(--sub); margin-bottom: 12px; line-height: 1.65;&quot;&gt;
+    Community-driven, open-source search and analytics suite derived from Apache 2.0 licensed Elasticsearch.
+  &lt;/p&gt;
+  &lt;div style=&quot;background: rgba(147, 51, 234, 0.08); border: 1px solid rgba(147, 51, 234, 0.25); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px;&quot;&gt;
+    &lt;div style=&quot;font-size: 9px; color: var(--accent-purple); font-weight: 700; letter-spacing: 0.06em;&quot;&gt;✦ KEY HIGHLIGHT&lt;/div&gt;
+    &lt;div style=&quot;font-size: 13px; font-weight: 700; margin-top: 3px; color: var(--text);&quot;&gt;Zero licensing restrictions with native vector search k-NN support.&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div style=&quot;display: flex; gap: 8px; align-items: center; margin-bottom: 6px;&quot;&gt;
+    &lt;span style=&quot;width: 16px; height: 16px; border-radius: 50%; background: var(--accent-purple); display: flex; align-items: center; justify-content: center; font-size: 9px; color: #fff; flex-shrink: 0;&quot;&gt;✓&lt;/span&gt;
+    &lt;span style=&quot;font-size: 12px; color: var(--sub);&quot;&gt;Apache Lucene 9.x core query engine&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;div style=&quot;display: flex; gap: 8px; align-items: center; margin-bottom: 6px;&quot;&gt;
+    &lt;span style=&quot;width: 16px; height: 16px; border-radius: 50%; background: var(--accent-purple); display: flex; align-items: center; justify-content: center; font-size: 9px; color: #fff; flex-shrink: 0;&quot;&gt;✓&lt;/span&gt;
+    &lt;span style=&quot;font-size: 12px; color: var(--sub);&quot;&gt;Neural search &amp; dense vector embeddings&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;a href=&quot;#visit&quot; style=&quot;display: block; margin-top: 14px; text-decoration: none;&quot;&gt;
+    &lt;button style=&quot;width: 100%; background: var(--accent-purple); border: none; border-radius: 9px; padding: 11px; color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; font-family: var(--font-body);&quot;&gt;
+      Visit Official Website
+    &lt;/button&gt;
+  &lt;/a&gt;
+&lt;/div&gt;</pre>
+    </div>
+
+    
+    <div class="code-section" style="margin-top: 18px;">
+      <div class="code-header">
+        <span>content_blocks JSON Schema</span>
+        <button id="btn-copy-json" onclick="copyCode('btn-copy-json', 'code-json')">Copy JSON</button>
+      </div>
+      <pre class="code-content" id="code-json">{
+  &quot;type&quot;: &quot;tool_card&quot;,
+  &quot;data&quot;: {
+    &quot;name&quot;: &quot;OpenSearch 2.11&quot;,
+    &quot;desc&quot;: &quot;Community-driven, open-source search and analytics suite...&quot;,
+    &quot;highlight&quot;: &quot;Zero licensing restrictions with native vector search k-NN support.&quot;,
+    &quot;logoUrl&quot;: &quot;https://images.unsplash.com/photo-1618401471353-b98aedd04e11?auto=format&amp;fit=crop&amp;w=80&amp;q=80&quot;,
+    &quot;tags&quot;: [
+      &quot;DATABASE&quot;,
+      &quot;ANALYTICS&quot;
+    ],
+    &quot;features&quot;: [
+      &quot;Apache Lucene 9.x core query engine&quot;,
+      &quot;Neural search &amp; dense vector embeddings&quot;
+    ],
+    &quot;url&quot;: &quot;#visit&quot;
+  }
+}</pre>
+    </div>
+    
+  </div>
+
+  
+  <script>
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle('light-mode');
+      localStorage.setItem('focusgram_theme', isLight ? 'light' : 'dark');
+      document.getElementById('theme-toggle-btn').innerText = isLight ? '🌙 Dark Mode' : '☀️ Light Mode';
+    }
+    if (localStorage.getItem('focusgram_theme') === 'light') {
+      document.body.classList.add('light-mode');
+    }
+    function copyCode(btnId, codeId) {
+      const text = document.getElementById(codeId).innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById(btnId);
+        btn.innerText = 'Copied!';
+        setTimeout(() => { btn.innerText = 'Copy Code'; }, 2000);
+      });
+    }
+  </script>
+
+</body>
+</html>

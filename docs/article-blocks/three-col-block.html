@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ThreeColBlock | FocusGram Article Blocks</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    
+  :root {
+    --bg: #0F172A;
+    --surface: #1E293B;
+    --s2: #243247;
+    --s3: #334155;
+    --text: #F8FAFC;
+    --sub: #D1D5DB;
+    --dim: #9CA3AF;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-bright: rgba(255, 255, 255, 0.16);
+    --accent-purple: #9333EA;
+    --accent-purple-dim: rgba(147, 51, 234, 0.12);
+    --green: #34C77B;
+    --green-dim: rgba(52, 199, 123, 0.15);
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
+  }
+
+  body.light-mode {
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --s2: #F1F5F9;
+    --s3: #E2E8F0;
+    --text: #0F172A;
+    --sub: #475569;
+    --dim: #64748B;
+    --border: rgba(0, 0, 0, 0.08);
+    --border-bright: rgba(0, 0, 0, 0.16);
+    --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    line-height: 1.5;
+    padding: 32px 16px;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .page-container {
+    max-width: 840px;
+    margin: 0 auto;
+  }
+
+  /* Viewer header bar */
+  .viewer-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .viewer-nav a {
+    color: var(--accent-purple);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .viewer-nav a:hover { text-decoration: underline; }
+  .theme-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .component-title-row {
+    margin-bottom: 20px;
+  }
+  .component-title-row h1 {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 3.5vw, 32px);
+    font-weight: 800;
+  }
+  .component-title-row p {
+    color: var(--sub);
+    font-size: 14px;
+    margin-top: 4px;
+  }
+
+  /* Component preview wrapper */
+  .preview-wrapper {
+    background: var(--bg);
+    border: 1px dashed var(--border-bright);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 32px;
+  }
+  .preview-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+
+  /* Shared card style */
+  .fg-card {
+    background: var(--surface);
+    border-radius: 12px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    margin-bottom: 4px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .fg-tag {
+    display: inline-block;
+    background: rgba(147, 51, 234, 0.12);
+    color: var(--accent-purple);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(147, 51, 234, 0.25);
+    text-transform: uppercase;
+  }
+
+  .fg-tag-green {
+    display: inline-block;
+    background: rgba(52, 199, 123, 0.15);
+    color: var(--green);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(52, 199, 123, 0.25);
+    text-transform: uppercase;
+  }
+
+  /* Code block snippet box */
+  .code-section {
+    background: #0d0d14;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 24px;
+  }
+  .code-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: #7777aa;
+  }
+  .code-header button {
+    background: rgba(255, 255, 255, 0.08);
+    border: none;
+    color: #F8FAFC;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .code-header button:hover { background: var(--accent-purple); }
+  pre.code-content {
+    padding: 16px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #a8a8d8;
+    overflow-x: auto;
+    white-space: pre-wrap;
+  }
+
+  </style>
+</head>
+<body>
+  <div class="page-container">
+    <div class="viewer-nav">
+      <a href="index.html">← All Article Components</a>
+      <button id="theme-toggle-btn" class="theme-btn" onclick="toggleTheme()">☀️ Light Mode</button>
+    </div>
+
+    <div class="component-title-row">
+      <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+        <span class="fg-tag">Header & Structural</span>
+        <span class="fg-tag-green">STANDALONE HTML</span>
+      </div>
+      <h1>ThreeColBlock</h1>
+      <p>Responsive 3-column layout container for cards, steps, or product feature highlights.</p>
+    </div>
+
+    <div class="preview-label">Live Component Preview</div>
+    <div class="preview-wrapper">
+      
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
+  <div class="fg-card" style="text-align: center; padding: 16px;">
+    <div style="font-size: 24px; margin-bottom: 8px;">⚡</div>
+    <div style="font-weight: 700; font-size: 14px; margin-bottom: 4px;">Ingest</div>
+    <div style="font-size: 11px; color: var(--sub);">Real-time Kafka consumers streaming CDC events.</div>
+  </div>
+  <div class="fg-card" style="text-align: center; padding: 16px;">
+    <div style="font-size: 24px; margin-bottom: 8px;">🧠</div>
+    <div style="font-weight: 700; font-size: 14px; margin-bottom: 4px;">Transform</div>
+    <div style="font-size: 11px; color: var(--sub);">Tokenization, lemmatization, and vector embeddings.</div>
+  </div>
+  <div class="fg-card" style="text-align: center; padding: 16px;">
+    <div style="font-size: 24px; margin-bottom: 8px;">🚀</div>
+    <div style="font-weight: 700; font-size: 14px; margin-bottom: 4px;">Serve</div>
+    <div style="font-size: 11px; color: var(--sub);">Sub-30ms inverted index lookups with caching.</div>
+  </div>
+</div>
+    
+    </div>
+
+    <div class="code-section">
+      <div class="code-header">
+        <span>three-col-block.html (Semantic HTML & Inline Tokens)</span>
+        <button id="btn-copy-html" onclick="copyCode('btn-copy-html', 'code-html')">Copy HTML</button>
+      </div>
+      <pre class="code-content" id="code-html">&lt;div style=&quot;display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;&quot;&gt;
+  &lt;div class=&quot;fg-card&quot; style=&quot;text-align: center; padding: 16px;&quot;&gt;
+    &lt;div style=&quot;font-size: 24px; margin-bottom: 8px;&quot;&gt;⚡&lt;/div&gt;
+    &lt;div style=&quot;font-weight: 700; font-size: 14px; margin-bottom: 4px;&quot;&gt;Ingest&lt;/div&gt;
+    &lt;div style=&quot;font-size: 11px; color: var(--sub);&quot;&gt;Real-time Kafka consumers streaming CDC events.&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;fg-card&quot; style=&quot;text-align: center; padding: 16px;&quot;&gt;
+    &lt;div style=&quot;font-size: 24px; margin-bottom: 8px;&quot;&gt;🧠&lt;/div&gt;
+    &lt;div style=&quot;font-weight: 700; font-size: 14px; margin-bottom: 4px;&quot;&gt;Transform&lt;/div&gt;
+    &lt;div style=&quot;font-size: 11px; color: var(--sub);&quot;&gt;Tokenization, lemmatization, and vector embeddings.&lt;/div&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;fg-card&quot; style=&quot;text-align: center; padding: 16px;&quot;&gt;
+    &lt;div style=&quot;font-size: 24px; margin-bottom: 8px;&quot;&gt;🚀&lt;/div&gt;
+    &lt;div style=&quot;font-weight: 700; font-size: 14px; margin-bottom: 4px;&quot;&gt;Serve&lt;/div&gt;
+    &lt;div style=&quot;font-size: 11px; color: var(--sub);&quot;&gt;Sub-30ms inverted index lookups with caching.&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</pre>
+    </div>
+
+    
+    <div class="code-section" style="margin-top: 18px;">
+      <div class="code-header">
+        <span>content_blocks JSON Schema</span>
+        <button id="btn-copy-json" onclick="copyCode('btn-copy-json', 'code-json')">Copy JSON</button>
+      </div>
+      <pre class="code-content" id="code-json">{
+  &quot;type&quot;: &quot;three_col&quot;,
+  &quot;data&quot;: {
+    &quot;col1&quot;: [
+      {
+        &quot;type&quot;: &quot;card&quot;,
+        &quot;data&quot;: {
+          &quot;title&quot;: &quot;Ingest&quot;
+        }
+      }
+    ],
+    &quot;col2&quot;: [
+      {
+        &quot;type&quot;: &quot;card&quot;,
+        &quot;data&quot;: {
+          &quot;title&quot;: &quot;Transform&quot;
+        }
+      }
+    ],
+    &quot;col3&quot;: [
+      {
+        &quot;type&quot;: &quot;card&quot;,
+        &quot;data&quot;: {
+          &quot;title&quot;: &quot;Serve&quot;
+        }
+      }
+    ]
+  }
+}</pre>
+    </div>
+    
+  </div>
+
+  
+  <script>
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle('light-mode');
+      localStorage.setItem('focusgram_theme', isLight ? 'light' : 'dark');
+      document.getElementById('theme-toggle-btn').innerText = isLight ? '🌙 Dark Mode' : '☀️ Light Mode';
+    }
+    if (localStorage.getItem('focusgram_theme') === 'light') {
+      document.body.classList.add('light-mode');
+    }
+    function copyCode(btnId, codeId) {
+      const text = document.getElementById(codeId).innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById(btnId);
+        btn.innerText = 'Copied!';
+        setTimeout(() => { btn.innerText = 'Copy Code'; }, 2000);
+      });
+    }
+  </script>
+
+</body>
+</html>
