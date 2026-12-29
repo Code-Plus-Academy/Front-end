@@ -33,8 +33,18 @@ const nextConfig = {
     '*.codeplusacademy.in',
   ],
   async headers() {
+    const securityHeaders = [
+      { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'X-Frame-Options', value: 'DENY' },
+      { key: 'Content-Security-Policy', value: \"frame-ancestors 'none'\" },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
+    ];
     const noIndex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
     return [
+      // Apply transport, MIME, framing and referrer protections to SSR and static routes.
+      { source: '/:path*', headers: securityHeaders },
       // Hidden from Google (founder: download/beta + private app screens).
       // Header works even for client-rendered pages without metadata.
       ...['/download', '/beta/:path*', '/login', '/register', '/feed', '/network',
