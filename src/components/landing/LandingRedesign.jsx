@@ -502,8 +502,51 @@ function AppSections(){
    setPhase(r.top>64?'before':(r.bottom<window.innerHeight?'after':'during'));};
   update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
   return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)};},[]);
+ // Snap: the cards must never rest between two sections (half of one card
+ // cut off on the left, half of the next on the right). When scrolling
+ // stops while pinned, settle to the nearest section — left or right,
+ // whichever is closer — so it only ever stops on a full card.
+ useEffect(()=>{const mq=window.matchMedia('(min-width:1024px) and (prefers-reduced-motion: no-preference)');
+  let timer=null,raf=null,touching=false;
+  const cancel=()=>{if(raf)cancelAnimationFrame(raf);raf=null;};
+  const snap=()=>{if(touching||raf||!mq.matches||!wrapRef.current)return;
+   const r=wrapRef.current.getBoundingClientRect();
+   if(r.top>64||r.bottom<window.innerHeight)return; // only while pinned
+   const total=r.height-window.innerHeight;
+   const p=Math.min(1,Math.max(0,(64-r.top)/Math.max(1,total-64)))*(items.length-1);
+   const i=Math.round(p);if(Math.abs(p-i)<0.03)return; // already on a card
+   const start=window.scrollY;
+   const target=start+r.top-64+(i/(items.length-1))*Math.max(1,total-64);
+   if(Math.abs(target-start)<2)return;
+   const t0=performance.now(),dur=380;
+   const stepFn=(t)=>{const q=Math.min(1,(t-t0)/dur);const ease=1-Math.pow(1-q,3);
+    window.scrollTo(0,start+(target-start)*ease);
+    if(q<1)raf=requestAnimationFrame(stepFn);else raf=null;};
+   raf=requestAnimationFrame(stepFn);};
+  const schedule=()=>{if(raf)return;clearTimeout(timer);timer=setTimeout(snap,140);};
+  // User scrolls again mid-snap: hand control back, re-snap after idle.
+  const interrupt=()=>{cancel();schedule();};
+  const onTouchStart=()=>{touching=true;cancel();clearTimeout(timer);};
+  const onTouchEnd=()=>{touching=false;schedule();};
+  const onKey=(e)=>{if(['ArrowDown','ArrowUp','PageDown','PageUp',' ','Home','End'].includes(e.key))interrupt();};
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('wheel',interrupt,{passive:true});
+  window.addEventListener('touchstart',onTouchStart,{passive:true});
+  window.addEventListener('touchend',onTouchEnd,{passive:true});
+  window.addEventListener('touchcancel',onTouchEnd,{passive:true});
+  window.addEventListener('keydown',onKey);
+  return()=>{clearTimeout(timer);cancel();window.removeEventListener('scroll',schedule);
+   window.removeEventListener('wheel',interrupt);
+   window.removeEventListener('touchstart',onTouchStart);
+   window.removeEventListener('touchend',onTouchEnd);
+   window.removeEventListener('touchcancel',onTouchEnd);
+   window.removeEventListener('keydown',onKey);};},[]);
  const step=Math.min(items.length-1,Math.round(prog));
- const go=(i)=>{if(!wrapRef.current)return;const top=wrapRef.current.offsetTop+(i/(items.length-1))*(wrapRef.current.offsetHeight-window.innerHeight)+4;window.scrollTo({top,behavior:'smooth'})};
+ // Land exactly on the card (same maths as prog/snap), never between cards.
+ const go=(i)=>{if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();
+  const total=r.height-window.innerHeight;
+  const top=window.scrollY+r.top-64+(i/(items.length-1))*Math.max(1,total-64);
+  window.scrollTo({top,behavior:'smooth'})};
  const card=(b,i,desk)=>(<article key={b.k} className="fg-card fg-mpad fg-section-card" style={desk
    ?{width:'min(880px,76vw)',flexShrink:0,height:'min(54vh,500px)',display:'flex',gap:36,padding:'44px 48px',background:'#fff',border:`1px solid ${LINE}`,borderRadius:24,boxShadow:'0 20px 50px rgba(139,61,255,.10)',opacity:1-Math.min(.45,Math.abs(prog-i)*.45),transform:`scale(${1-Math.min(.04,Math.abs(prog-i)*.04)})`}
    :{borderLeft:i%2?`1px solid ${LINE}`:'none',borderTop:i>1?`1px solid ${LINE}`:'none',display:'flex',gap:28,padding:'40px 44px',background:'#fff'}}>
