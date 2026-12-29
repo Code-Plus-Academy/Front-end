@@ -1,6 +1,7 @@
 import React from 'react';
 import Register from '../../src/views/auth/Register';
 import { RegisterRoute } from '../../src/components/layout/RouteWrappers';
+import AuthShell from '@/src/components/static/AuthShell';
 
 export const metadata = {
   title: 'Register | FocusGram',
@@ -19,7 +20,9 @@ export const metadata = {
 export default function Page() {
   return (
     <RegisterRoute>
-      <Register />
+      <AuthShell>
+        <Register />
+      </AuthShell>
     </RegisterRoute>
   );
 }
