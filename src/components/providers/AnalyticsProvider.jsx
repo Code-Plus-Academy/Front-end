@@ -1,12 +1,16 @@
 'use client';
-import { useEffect, Suspense, useCallback } from 'react';
-import Script from 'next/script';
+import { useEffect, Suspense } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { sanitizeUrl } from '../../analytics/sanitize';
 import TelemetryBridge from './TelemetryBridge';
 import { useAuth } from '../../context/AuthContext';
+import {
+  ConsentProvider,
+  useConsentGate,
+  GA_MEASUREMENT_ID,
+} from './ConsentGate';
 
-export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-FBEPXNWNR0';
+export { GA_MEASUREMENT_ID };
 
 // ── CONTENT GROUP BREAKPOINTS ─────────────────────────────────────────────────
 // Maps route prefixes → GA4 content_group values for structured reporting.
@@ -97,10 +101,14 @@ export function resolveContentGroup(pathname) {
 function AnalyticsTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { analyticsAllowed } = useConsentGate();
 
-  // Track SPA route changes and page-level engagement duration
+  // Track SPA route changes and page-level engagement duration.
+  // Consent + minor gate (audit R6): no page_view / engagement events are
+  // pushed to dataLayer at all unless analytics consent was granted and
+  // the account is confirmed adult.
   useEffect(() => {
-    if (typeof window === 'undefined' || !pathname) return;
+    if (typeof window === 'undefined' || !pathname || !analyticsAllowed) return;
 
     let isVisible = typeof document !== 'undefined' ? document.visibilityState === 'visible' : true;
     let totalEngagedMs = 0;
@@ -197,27 +205,21 @@ function AnalyticsTracker() {
         });
       }
     };
-  }, [pathname, searchParams]);
+  }, [pathname, searchParams, analyticsAllowed]);
 
   return null;
 }
 
 // ── PROVIDER ──────────────────────────────────────────────────────────────────
-export default function AnalyticsProvider({ children }) {
-  const pathname = usePathname();
+function AnalyticsInner({ children }) {
   const { user } = useAuth();
+  const { analyticsAllowed } = useConsentGate();
 
-  // Check minor status
-  let isMinor = false;
-  if (user && user.date_of_birth) {
-    const ageDifMs = Date.now() - new Date(user.date_of_birth).getTime();
-    const ageDate = new Date(ageDifMs);
-    isMinor = Math.abs(ageDate.getUTCFullYear() - 1970) < 18;
-  }
-
-  // Set user properties if authenticated
+  // Set user properties only when analytics is allowed for this visitor.
+  // Previously isMinor was computed and never used, and user_id was set
+  // for everyone including minors (audit R6).
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !analyticsAllowed) return;
     window.dataLayer = window.dataLayer || [];
     function gtag() { window.dataLayer.push(arguments); }
 
@@ -230,19 +232,28 @@ export default function AnalyticsProvider({ children }) {
         theme_preference: localStorage.getItem('cpa_theme') || 'light',
       });
     }
-  }, [user]);
+  }, [user, analyticsAllowed]);
 
   return (
     <>
-      <Script 
-        strategy="afterInteractive" 
-        src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-      />
-      <Suspense fallback={null}>
-        <AnalyticsTracker />
-        <TelemetryBridge />
-      </Suspense>
+      {/* GA4 / GTM / Consiva scripts are injected by ConsentProvider only
+          after consent + adult confirmation; nothing loads here directly. */}
+      {analyticsAllowed ? (
+        <Suspense fallback={null}>
+          <AnalyticsTracker />
+          <TelemetryBridge />
+        </Suspense>
+      ) : null}
       {children}
     </>
+  );
+}
+
+export default function AnalyticsProvider({ children }) {
+  const { user, loading } = useAuth();
+  return (
+    <ConsentProvider user={user} loading={loading}>
+      <AnalyticsInner>{children}</AnalyticsInner>
+    </ConsentProvider>
   );
 }

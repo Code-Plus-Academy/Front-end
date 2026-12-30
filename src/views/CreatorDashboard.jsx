@@ -5,6 +5,7 @@ import MobileBottomNav from '../components/layout/MobileBottomNav';
 import { useTheme } from '../context/ThemeContext';
 import { DARK, LIGHT } from '../styles/tokens';
 import api from '../api/axios';
+import CreatorMonetization from '../components/monetization/CreatorMonetization';
 
 /* ─── DASHBOARD CSS (scoped animations only) ─── */
 const G = `
@@ -192,12 +193,15 @@ function Spark({ data, color, w=60, h=20 }) {
 /* ─── COUNTER ────────────────────────────────────────────────────────────── */
 function Counter({ to, prefix="", suffix="" }) {
   const [v,setV]=useState(0);
+  // Unavailable metric (no real data source wired yet): show an honest
+  // dash instead of a fabricated number (audit R10).
   useEffect(()=>{
     let s=null,id=null;
     const step=(ts)=>{if(!s)s=ts;const p=Math.min((ts-s)/800,1);setV(Math.round(p*p*to));if(p<1){id=requestAnimationFrame(step)}else{setV(to);}};
     id=requestAnimationFrame(step);
     return()=>cancelAnimationFrame(id);
   },[to]);
+  if (to === null || to === undefined) return <>—</>;
   return <>{prefix}{v>=1000?`${(v/1000).toFixed(1)}k`:v}{suffix}</>;
 }
 
@@ -243,7 +247,7 @@ function LineChart({ datasets, labels, T }) {
 
 /* ─── BAR CHART ──────────────────────────────────────────────────────────── */
 function BarChart({ data, color, T }) {
-  const mx=Math.max(...data.map(d=>d.v));
+  const mx=Math.max(...data.map(d=>d.v))||1;
   return (
     <div style={{display:"flex",alignItems:"flex-end",gap:5,height:64}}>
       {data.map((d,i)=>(
@@ -322,34 +326,35 @@ function PageHeader({ title, sub, dark, setDark, T }) {
 }
 
 /* ─── DATA ───────────────────────────────────────────────────────────────── */
+// No creator-analytics API is wired into this dashboard yet. Every metric
+// below is therefore unavailable (null -> "—"), never a hardcoded number
+// presented as the creator's real stats (audit R10: impressions were
+// hardcoded 1240 +22%, revenue/payout ₹0, etc.). Wire these to the real
+// earnings/insights endpoints before showing values again.
+const UNAVAILABLE_SPARK=[0,0,0,0,0,0,0,0,0,0,0,0];
 const METRICS=[
-  {label:"Total Views",    val:26,  growth:"+12%",up:true, color:"#2D7FFF",iconKey:"eye",      spark:[4,7,5,9,8,12,14,11,16,20,18,26]},
-  {label:"Interactions",   val:38,  growth:"+5%", up:true, color:"#8A2BFF",iconKey:"lightning", spark:[10,12,8,15,14,18,20,16,22,28,32,38]},
-  {label:"Followers",      val:15,  growth:"+3",  up:true, color:"#00C9B1",iconKey:"users",     spark:[8,9,9,10,10,11,11,12,13,14,14,15]},
-  {label:"Saves",          val:47,  growth:"+18%",up:true, color:"#E8A020",iconKey:"bookmark",  spark:[5,8,12,10,18,22,25,28,32,38,42,47]},
-  {label:"Profile Clicks", val:312, growth:"+29%",up:true, color:"#E8354A",iconKey:"cursor",    spark:[40,60,80,70,110,140,160,190,220,260,290,312]},
-  {label:"Revenue",        val:0,   growth:"—",   up:false,color:"#22C55E",iconKey:"wallet",    spark:[0,0,0,0,0,0,0,0,0,0,0,0]},
+  {label:"Total Views",    val:null, growth:"—", up:false,color:"#2D7FFF",iconKey:"eye",      spark:UNAVAILABLE_SPARK},
+  {label:"Interactions",   val:null, growth:"—", up:false,color:"#8A2BFF",iconKey:"lightning",spark:UNAVAILABLE_SPARK},
+  {label:"Followers",      val:null, growth:"—", up:false,color:"#00C9B1",iconKey:"users",    spark:UNAVAILABLE_SPARK},
+  {label:"Saves",          val:null, growth:"—", up:false,color:"#E8A020",iconKey:"bookmark", spark:UNAVAILABLE_SPARK},
+  {label:"Profile Clicks", val:null, growth:"—", up:false,color:"#E8354A",iconKey:"cursor",   spark:UNAVAILABLE_SPARK},
+  {label:"Revenue",        val:null, growth:"—", up:false,color:"#22C55E",iconKey:"wallet",   spark:UNAVAILABLE_SPARK},
 ];
-const WEEK=[{l:"Mon",v:3},{l:"Tue",v:6},{l:"Wed",v:4},{l:"Thu",v:8},{l:"Fri",v:5},{l:"Sat",v:12},{l:"Sun",v:9}];
-const CHART_LABELS=["Apr 1","Apr 5","Apr 9","Apr 13","Apr 17","Apr 21","Apr 24"];
+const WEEK=[{l:"Mon",v:0},{l:"Tue",v:0},{l:"Wed",v:0},{l:"Thu",v:0},{l:"Fri",v:0},{l:"Sat",v:0},{l:"Sun",v:0}];
+const CHART_LABELS=["","","","","","",""];
 const CHART_DS=[
-  {label:"Views",color:"#2D7FFF",data:[4,8,6,12,10,18,26]},
-  {label:"Saves",color:"#E8A020",data:[2,4,6,8,10,14,20]},
-  {label:"Followers",color:"#00C9B1",data:[8,9,10,11,12,13,15]},
+  {label:"Views",color:"#2D7FFF",data:[0,0,0,0,0,0,0]},
+  {label:"Saves",color:"#E8A020",data:[0,0,0,0,0,0,0]},
+  {label:"Followers",color:"#00C9B1",data:[0,0,0,0,0,0,0]},
 ];
-const POSTS=[
-  {title:"Project Glasswing — The Future of Web Architecture",type:"article",views:26,likes:3,saves:8,comments:2,status:"published"},
-  {title:"React 19 Deep Dive: What Actually Changed",          type:"tutorial",views:0, likes:0,saves:0,comments:0,status:"draft"},
-  {title:"Node.js Auth Cookbook for 2024",                     type:"resource",views:0, likes:0,saves:0,comments:0,status:"draft"},
+const AI_TIPS=[
+  {tag:"Reach",   text:"Post consistently and reply to comments to help your content reach more people."},
+  {tag:"Timing",  text:"Try posting at different times and see what works for your audience."},
+  {tag:"Content", text:"Clear titles and useful material earn more saves and shares."},
+  {tag:"Monetize",text:"Eligible creators have an opportunity to earn; server-calculated earnings appear here once monetization is available for your account."},
 ];
 const TYPE_COLOR={article:"#2D7FFF",tutorial:"#8A2BFF",resource:"#00C9B1",course:"#E8A020"};
 const TYPE_ICON={article:"article",tutorial:"tutorial",resource:"resource",course:"course",draft:"draft"};
-const AI_TIPS=[
-  {tag:"Reach",   text:"React tutorials get +32% more reach on Saturdays & Sundays."},
-  {tag:"Timing",  text:"Your audience is most active between 7 PM and 10 PM IST."},
-  {tag:"Content", text:"Node.js posts earn 3× more saves than any other topic."},
-  {tag:"Monetize",text:"Upload 1 course to unlock the Payout Center."},
-];
 const SAVED_REPLIES=[
   "Thanks for following FocusGram! 🚀",
   "Course link: focusgram.in/courses",
@@ -357,7 +362,7 @@ const SAVED_REPLIES=[
   "New resource just dropped — check my profile!",
 ];
 const TOOLS_LIST=[
-  {label:"Earnings",      iconKey:"diamond",       color:"#22C55E",desc:"View revenue & payouts"},
+  {label:"Earnings",      iconKey:"diamond",       color:"#22C55E",desc:"Eligible earning opportunity"},
   {label:"AI Assistant",  iconKey:"sparkle",       color:"#8A2BFF",desc:"Growth suggestions",     badge:"Pro"},
   {label:"Saved Replies", iconKey:"layers",        color:"#2D7FFF",desc:"Reply templates"},
   {label:"Brand Deals",   iconKey:"megaphone",     color:"#E8A020",desc:"Sponsorship requests"},
@@ -373,18 +378,13 @@ const TOOLS_LIST=[
 
 /* ─── COMMUNITY ROW ITEMS ────────────────────────────────────────────────── */
 const COMMUNITY_ITEMS=[
-  {label:"Message Requests",  val:0, color:"#2D7FFF",iconKey:"chat",       sub:"No new messages"},
-  {label:"Pending Comments",  val:2, color:"#E8A020",iconKey:"comments",   sub:"2 awaiting response"},
-  {label:"Student Questions", val:0, color:"#8A2BFF",iconKey:"graduation", sub:"All caught up"},
-  {label:"Collaboration Invites",val:1,color:"#22C55E",iconKey:"network", sub:"1 new invitation"},
-  {label:"Brand Requests",    val:0, color:"#E8354A",iconKey:"megaphone",  sub:"No new requests"},
+  {label:"Message Requests",  val:null, color:"#2D7FFF",iconKey:"chat",       sub:"Not available yet"},
+  {label:"Pending Comments",  val:null, color:"#E8A020",iconKey:"comments",   sub:"Not available yet"},
+  {label:"Student Questions", val:null, color:"#8A2BFF",iconKey:"graduation", sub:"Not available yet"},
+  {label:"Collaboration Invites",val:null,color:"#22C55E",iconKey:"network", sub:"Not available yet"},
+  {label:"Brand Requests",    val:null, color:"#E8354A",iconKey:"megaphone",  sub:"Not available yet"},
 ];
-const ACTIVITY_ITEMS=[
-  {iconKey:"eye",       txt:"Your article received 26 views this week",  t:"2h ago",  c:"#2D7FFF"},
-  {iconKey:"userplus",  txt:"2 new followers joined your academy",        t:"5h ago",  c:"#00C9B1"},
-  {iconKey:"comments",  txt:"2 pending comments on your article",         t:"1d ago",  c:"#E8A020"},
-  {iconKey:"bookmark",  txt:"Your content was saved 8 times this week",  t:"2d ago",  c:"#E8354A"},
-];
+const ACTIVITY_ITEMS=[];
 
 /* ════════════════ PAGE COMPONENTS ════════════════════════════════════════ */
 
@@ -396,7 +396,7 @@ function PageOverview({ T, dark, setDark }) {
   const cs={background:T.card,border:`1px solid ${T.border}`,borderRadius:10,boxShadow:T.shadow};
   return (
     <div className="page-enter">
-      <PageHeader title="Growth Center" sub="Mar 25 – Apr 24 · CPA Creator" dark={dark} setDark={setDark} T={T}/>
+      <PageHeader title="Growth Center" sub="Creator overview" dark={dark} setDark={setDark} T={T}/>
 
       {/* Alert */}
       <div style={{...cs,padding:"10px 13px",marginBottom:10,border:`1px solid ${T.gold}33`,background:T.goldDim,display:"flex",alignItems:"center",gap:10}}>
@@ -429,7 +429,7 @@ function PageOverview({ T, dark, setDark }) {
 
       {/* Range */}
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
-        <span style={{fontSize:11,color:T.txt2}}>Mar 25 – Apr 24, 2025</span>
+        <span style={{fontSize:11,color:T.txt2}}>Analytics not available yet</span>
         <div style={{display:"flex",gap:4}}>
           {["7D","30D","90D"].map(r=>(
             <button key={r} onClick={()=>setRange(r)} style={{
@@ -455,7 +455,7 @@ function PageOverview({ T, dark, setDark }) {
       <div style={{...cs,padding:"14px",marginBottom:10}}>
         <SectionLabel T={T}>Revenue Summary</SectionLabel>
         <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:0}}>
-          {[{l:"This Month",v:"₹0",c:T.green},{l:"Pending",v:"₹0",c:T.gold},{l:"Courses",v:"0",c:T.blue},{l:"Tips",v:"₹0",c:T.purple}].map((s,i)=>(
+          {[{l:"This Month",v:"—",c:T.green},{l:"Pending",v:"—",c:T.gold},{l:"Courses",v:"—",c:T.blue},{l:"Tips",v:"—",c:T.purple}].map((s,i)=>(
             <div key={s.l} style={{textAlign:"center",borderLeft:i>0?`1px solid ${T.border}`:"none",padding:"4px 0"}}>
               <div style={{fontSize:18,fontWeight:700,color:s.c,fontFamily:"Space Grotesk,sans-serif",lineHeight:1}}>{s.v}</div>
               <div style={{fontSize:9.5,color:T.txt3,marginTop:4}}>{s.l}</div>
@@ -468,7 +468,7 @@ function PageOverview({ T, dark, setDark }) {
       <div style={{...cs,padding:"14px",marginBottom:10,border:`1px solid ${T.purple}28`,background:dark?`linear-gradient(135deg,${T.purpleDim},${T.blueDim})`:"transparent"}}>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
           <SectionLabel T={T}>AI Growth Suggestions</SectionLabel>
-          <span style={{fontSize:9,fontWeight:700,padding:"2px 7px",borderRadius:10,background:`${T.purple}22`,color:T.purple,letterSpacing:0.5}}>LIVE</span>
+          <span style={{fontSize:9,fontWeight:700,padding:"2px 7px",borderRadius:10,background:`${T.purple}22`,color:T.purple,letterSpacing:0.5}}>TIPS</span>
         </div>
         <div key={tipIdx} style={{display:"flex",gap:11,animation:"tipIn 0.3s ease"}}>
           <IconBox icon={React.cloneElement(Icons.sparkle,{size:17,color:"#fff"})} color={T.purple} size={38}/>
@@ -495,7 +495,7 @@ function PageOverview({ T, dark, setDark }) {
         </div>
         <BarChart data={WEEK} color={T.purple} T={T}/>
         <div style={{display:"flex",gap:14,marginTop:12,paddingTop:10,borderTop:`1px solid ${T.border}`}}>
-          {[{l:"Peak",v:"Sat"},{l:"Daily Avg",v:"6.7"},{l:"Total",v:"47"}].map((s,i)=>(
+          {[{l:"Peak",v:"—"},{l:"Daily Avg",v:"—"},{l:"Total",v:"—"}].map((s,i)=>(
             <div key={s.l} style={{flex:1,textAlign:i===0?"left":i===1?"center":"right"}}>
               <div style={{fontSize:15,fontWeight:700,color:T.txt,fontFamily:"Space Grotesk,sans-serif"}}>{s.v}</div>
               <div style={{fontSize:10,color:T.txt3,marginTop:2}}>{s.l}</div>
@@ -507,6 +507,9 @@ function PageOverview({ T, dark, setDark }) {
       {/* Recent Activity */}
       <div style={{...cs,padding:"14px"}}>
         <SectionLabel T={T}>Recent Activity</SectionLabel>
+        {ACTIVITY_ITEMS.length===0 && (
+          <div style={{fontSize:11.5,color:T.txt3,padding:"9px 0"}}>Activity data is not available yet.</div>
+        )}
         {ACTIVITY_ITEMS.map((a,i)=>(
           <div key={i} style={{
             display:"flex",gap:10,alignItems:"center",padding:"9px 0",
@@ -528,7 +531,7 @@ function PageAnalytics({ T, dark, setDark }) {
   const cs={background:T.card,border:`1px solid ${T.border}`,borderRadius:10,boxShadow:T.shadow};
   return (
     <div className="page-enter">
-      <PageHeader title="Analytics" sub="April 2025 · All Content" dark={dark} setDark={setDark} T={T}/>
+      <PageHeader title="Analytics" sub="All content" dark={dark} setDark={setDark} T={T}/>
 
       {/* Inner tabs */}
       <div style={{display:"flex",background:T.surf,border:`1px solid ${T.border}`,borderRadius:9,padding:3,marginBottom:14,gap:2}}>
@@ -550,7 +553,7 @@ function PageAnalytics({ T, dark, setDark }) {
           <div>
             <SectionLabel T={T}>Growth Trend</SectionLabel>
             <div style={{fontSize:24,fontWeight:700,color:T.txt,fontFamily:"Space Grotesk,sans-serif",letterSpacing:-0.5}}>
-              <Counter to={26}/> <span style={{fontSize:13,color:T.green,fontWeight:600}}>↑ 12%</span>
+              <Counter to={null}/> <span style={{fontSize:13,color:T.txt3,fontWeight:600}}>Not available yet</span>
             </div>
           </div>
           <div style={{display:"flex",flexDirection:"column",gap:5,marginTop:2}}>
@@ -568,10 +571,10 @@ function PageAnalytics({ T, dark, setDark }) {
       {/* Stat cards */}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9,marginBottom:10}}>
         {[
-          {label:"Impressions",    val:1240,growth:"+22%",up:true, color:"#2D7FFF",iconKey:"radar",    spark:[100,200,150,300,280,350,400,420,500,600,800,1240]},
-          {label:"Click-Through",  val:8,   growth:"+3%", up:true, color:"#8A2BFF",iconKey:"cursor",   spark:[3,4,4,5,5,6,6,7,7,7,8,8]},
-          {label:"Avg. Saves/Post",val:16,  growth:"+18%",up:true, color:"#E8A020",iconKey:"bookmark", spark:[2,4,6,6,8,10,11,12,13,14,15,16]},
-          {label:"Retention",      val:72,  growth:"-2%", up:false,color:"#00C9B1",iconKey:"piechart", spark:[80,78,76,75,74,74,73,73,72,72,72,72]},
+          {label:"Impressions",    val:null,growth:"—",up:false,color:"#2D7FFF",iconKey:"radar",    spark:UNAVAILABLE_SPARK},
+          {label:"Click-Through",  val:null,growth:"—",up:false,color:"#8A2BFF",iconKey:"cursor",   spark:UNAVAILABLE_SPARK},
+          {label:"Avg. Saves/Post",val:null,growth:"—",up:false,color:"#E8A020",iconKey:"bookmark", spark:UNAVAILABLE_SPARK},
+          {label:"Retention",      val:null,growth:"—",up:false,color:"#00C9B1",iconKey:"piechart", spark:UNAVAILABLE_SPARK},
         ].map(m=>(
           <StatCard key={m.label} T={T} {...m} icon={React.cloneElement(Icons[m.iconKey],{size:16,color:m.color})}/>
         ))}
@@ -580,56 +583,19 @@ function PageAnalytics({ T, dark, setDark }) {
       {/* Top content */}
       <div style={{...cs,padding:"14px",marginBottom:10}}>
         <SectionLabel T={T}>Top Performing Content</SectionLabel>
-        {[
-          {title:"Project Glasswing",views:26,saves:8,ctr:"31%",c:T.blue},
-          {title:"React 19 Deep Dive",views:0, saves:0,ctr:"—",c:T.purple},
-          {title:"Node.js Auth Cookbook",views:0,saves:0,ctr:"—",c:T.cyan},
-        ].map((p,i)=>(
-          <div key={i} style={{
-            display:"flex",alignItems:"center",gap:10,padding:"9px 0",
-            borderBottom:i<2?`1px solid ${T.border}`:"none",
-          }}>
-            <div style={{width:3,height:36,borderRadius:2,background:p.c,flexShrink:0}}/>
-            <div style={{flex:1,minWidth:0}}>
-              <div style={{fontSize:11.5,fontWeight:600,color:T.txt,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{p.title}</div>
-              <div style={{fontSize:10,color:T.txt3,marginTop:2}}>{p.views} views · {p.saves} saves · {p.ctr} CTR</div>
-            </div>
-            <div style={{fontSize:14,fontWeight:700,color:p.c,fontFamily:"Space Grotesk,sans-serif",flexShrink:0}}>{p.views}</div>
-          </div>
-        ))}
+        <div style={{fontSize:11.5,color:T.txt3,padding:"9px 0"}}>Content performance data is not available yet.</div>
       </div>
 
       {/* Geography */}
       <div style={{...cs,padding:"14px",marginBottom:10}}>
         <SectionLabel T={T}>Audience Geography</SectionLabel>
-        {[{country:"India",pct:78,c:T.purple},{country:"United States",pct:12,c:T.blue},{country:"United Kingdom",pct:6,c:T.cyan},{country:"Others",pct:4,c:T.txt3}].map(g=>(
-          <div key={g.country} style={{marginBottom:10}}>
-            <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}>
-              <span style={{fontSize:11,color:T.txt,fontWeight:500}}>{g.country}</span>
-              <span style={{fontSize:11,fontWeight:700,color:g.c,fontFamily:"Space Grotesk,sans-serif"}}>{g.pct}%</span>
-            </div>
-            <div style={{height:3,borderRadius:2,background:T.border,overflow:"hidden"}}>
-              <div style={{height:"100%",width:`${g.pct}%`,borderRadius:2,background:g.c,transition:"width 1s ease"}}/>
-            </div>
-          </div>
-        ))}
+        <div style={{fontSize:11.5,color:T.txt3,padding:"9px 0"}}>Audience data is not available yet.</div>
       </div>
 
       {/* Best time */}
       <div style={{...cs,padding:"14px"}}>
         <SectionLabel T={T}>Best Time to Post</SectionLabel>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:7,marginTop:4}}>
-          {["7–9 AM","12–2 PM","5–7 PM","8–10 PM"].map((t,i)=>(
-            <div key={t} style={{
-              padding:"9px 4px",borderRadius:8,textAlign:"center",
-              border:`1px solid ${i===3?T.purple:T.border}`,
-              background:i===3?T.purpleDim:"transparent",
-            }}>
-              <div style={{fontSize:10.5,fontWeight:700,color:i===3?T.purple:T.txt2,lineHeight:1.3}}>{t}</div>
-              {i===3&&<div style={{fontSize:8,color:T.purple,marginTop:3,fontWeight:700,letterSpacing:0.8}}>PEAK</div>}
-            </div>
-          ))}
-        </div>
+        <div style={{fontSize:11.5,color:T.txt3,padding:"9px 0"}}>Timing data is not available yet.</div>
       </div>
     </div>
   );
@@ -681,7 +647,8 @@ function PageContent({ T, dark, setDark }) {
     return () => { active = false; };
   }, []);
 
-  const rawPostsList = userPosts.length > 0 ? userPosts : POSTS.map(p => ({ ...p, isNote: false }));
+  // No fabricated fallback posts: an empty list shows the empty state.
+  const rawPostsList = userPosts;
 
   const combinedItems = [
     ...rawPostsList,
@@ -850,12 +817,12 @@ function PageCommunity({ T, dark, setDark }) {
             </div>
             <div style={{
               minWidth:24,height:24,borderRadius:12,
-              background:c.val>0?`${c.color}18`:"transparent",
-              border:c.val>0?`1px solid ${c.color}44`:"none",
+              background:(c.val??0)>0?`${c.color}18`:"transparent",
+              border:(c.val??0)>0?`1px solid ${c.color}44`:"none",
               display:"flex",alignItems:"center",justifyContent:"center",
-              fontSize:12,fontWeight:700,color:c.val>0?c.color:T.txt3,
+              fontSize:12,fontWeight:700,color:(c.val??0)>0?c.color:T.txt3,
               fontFamily:"Space Grotesk,sans-serif",padding:"0 6px",
-            }}>{c.val}</div>
+            }}>{c.val ?? "—"}</div>
           </div>
         ))}
       </div>
@@ -864,14 +831,14 @@ function PageCommunity({ T, dark, setDark }) {
         <SectionLabel T={T}>Follower Growth</SectionLabel>
         <div style={{marginBottom:10}}>
           <span style={{fontSize:28,fontWeight:700,color:T.txt,fontFamily:"Space Grotesk,sans-serif",letterSpacing:-1}}>
-            <Counter to={15}/>
+            <Counter to={null}/>
           </span>
           <span style={{
             fontSize:11,fontWeight:600,color:T.green,marginLeft:8,
             padding:"2px 7px",borderRadius:4,background:T.greenDim,
-          }}>+3 this week</span>
+          }}>Not available yet</span>
         </div>
-        <Spark data={[8,9,9,10,10,11,11,12,13,14,14,15]} color={T.cyan} w={"100%"} h={28}/>
+        <Spark data={UNAVAILABLE_SPARK} color={T.cyan} w={"100%"} h={28}/>
       </div>
 
       <div style={{...cs,padding:"14px"}}>
@@ -967,28 +934,7 @@ function PageMore({ T, dark, setDark }) {
 function ToolPage({ tool, T, dark }) {
   const cs={background:T.card,border:`1px solid ${T.border}`,borderRadius:10,boxShadow:T.shadow,padding:"14px",marginBottom:10};
   if(tool.label==="Earnings"||tool.label==="Payouts"){
-    return(<>
-      <div style={{fontSize:20,fontWeight:800,color:T.txt,marginBottom:14,letterSpacing:-0.4}}>Earnings Center</div>
-      <div style={{...cs}}>
-        <SectionLabel T={T}>This Month</SectionLabel>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginTop:4}}>
-          {[{l:"Revenue",v:"₹0",c:T.green},{l:"Pending Payout",v:"₹0",c:T.gold},{l:"Course Sales",v:"0",c:T.blue},{l:"Tips",v:"₹0",c:T.purple}].map(s=>(
-            <div key={s.l} style={{padding:"12px",borderRadius:8,background:T.surf,border:`1px solid ${T.border}`}}>
-              <div style={{fontSize:9.5,color:T.txt3,marginBottom:6,fontWeight:600}}>{s.l}</div>
-              <div style={{fontSize:22,fontWeight:700,color:s.c,fontFamily:"Space Grotesk,sans-serif"}}>{s.v}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div style={{...cs}}>
-        <SectionLabel T={T}>Payout History</SectionLabel>
-        <div style={{textAlign:"center",padding:"24px 0",color:T.txt3,fontSize:12,lineHeight:1.6}}>
-          {React.cloneElement(Icons.transfer,{size:28,color:T.txt3})}
-          <div style={{marginTop:10}}>No payouts yet. Upload a course to get started.</div>
-        </div>
-      </div>
-      <button style={{width:"100%",padding:"12px",borderRadius:9,fontSize:13,fontWeight:700,background:`linear-gradient(90deg,${T.green},${T.cyan})`,color:"#fff"}}>Set Up Earnings</button>
-    </>);
+    return <CreatorMonetization T={T} />;
   }
   if(tool.label==="AI Assistant"){
     return(<>
@@ -1079,23 +1025,11 @@ function PageReclaim({ T }) {
     setSearching(true);
     try {
       const res = await api.get(`/support/find-content?source_url=${encodeURIComponent(handle)}&platform=${platform}`);
-      setMatches(res.data?.matches || [
-        {
-          content_type: 'article',
-          content_id: 'art-987',
-          title: `Matched Publication for @${handle}`,
-          match_confidence: '95%',
-        }
-      ]);
+      // Only real matches from the API. Previously a fabricated 95%-match
+      // article was shown when the API returned nothing or failed.
+      setMatches(Array.isArray(res.data?.matches) ? res.data.matches : []);
     } catch (err) {
-      setMatches([
-        {
-          content_type: 'article',
-          content_id: 'art-987',
-          title: `Matched Publication for @${handle}`,
-          match_confidence: '95%',
-        }
-      ]);
+      setMatches([]);
     } finally {
       setSearching(false);
     }
