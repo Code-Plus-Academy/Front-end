@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Search,
   RefreshCw,
@@ -14,7 +14,6 @@ import {
   IndianRupee,
   FileSpreadsheet,
   ExternalLink,
-  ChevronRight,
   TrendingUp,
   Filter,
   CheckCircle,
@@ -39,18 +38,16 @@ import { useTheme } from '../../context/ThemeContext';
 import useAnalytics from '../../hooks/useAnalytics';
 import AuthPromptModal from '../auth/AuthPromptModal';
 import {
-  ROSTER_STUDENTS,
-  AUGUST_DATES,
-  SEPTEMBER_DATES,
   ACADEMIC_MONTHS as ACADEMIC_CYCLE_MONTHS,
+  getCurrentAcademicMonth,
   getRecentAttendanceData,
   getStudentPortalData,
   getTestMatrixData,
-  getActiveElapsedSeptemberDates,
   parseDateString,
   isDateElapsedOrToday,
-  getSepDailyStatus,
-  getCanonicalSubmissions
+  getDepartmentOptions,
+  recordMatchesDepartment,
+  recordMatchesSearch
 } from './attendanceDataProcessor';
 
 /**
@@ -80,9 +77,6 @@ const TABS = [
   },
 ];
 
-/**
- * Normalizes and checks if a date string matches a given target month (e.g. "August 2026", "September 2026")
- */
 /**
  * Accurately parses date components from various sheet formats:
  * - M/D/YYYY or MM/DD/YYYY (e.g. 9/1/2026, 08/10/2026, 08/31/2026)
@@ -142,159 +136,14 @@ function parseDateComponents(dateStr) {
   return null;
 }
 
-function matchesSelectedMonth(dateStr, targetMonthStr) {
-  if (!dateStr || !targetMonthStr) return true;
-  const targetParts = String(targetMonthStr).trim().split(/\s+/);
-  const targetMonthName = (targetParts[0] || '').toLowerCase();
-  const targetYear = parseInt(targetParts[1] || '2026', 10);
-
-  const months = {
-    january: 1, jan: 1, february: 2, feb: 2, march: 3, mar: 3,
-    april: 4, apr: 4, may: 5, june: 6, jun: 6,
-    july: 7, jul: 7, august: 8, aug: 8, september: 9, sep: 9,
-    october: 10, oct: 10, november: 11, nov: 11, december: 12, dec: 12
-  };
-  const targetMonthNum = months[targetMonthName];
-  if (!targetMonthNum) return true;
-
-  const parsed = parseDateComponents(dateStr);
-  if (!parsed) return false;
-
-  const yearMatches = !targetYear || parsed.year === targetYear;
-  const monthMatches = parsed.month === targetMonthNum;
-  return yearMatches && monthMatches;
-}
-
-function parseStudentString(rawStr, fallbackId) {
-  if (!rawStr) return { id: String(fallbackId), name: `Student #${fallbackId}`, department: 'General', displayName: `Student #${fallbackId}` };
-  const s = String(rawStr).trim();
-  const match = s.match(/^(\d+)?\s*(.+?)(?:\s*\(([^)]+)\))?$/);
-  if (match) {
-    const id = match[1] || String(fallbackId);
-    const name = match[2].trim();
-    const dept = match[3] ? match[3].trim() : 'General';
-    return { id, name, department: dept, displayName: `#${id} ${name} (${dept})` };
-  }
-  return { id: String(fallbackId), name: s, department: 'General', displayName: s };
-}
-
-function normalizeTabId(tabParam) {
-  if (!tabParam) return 'recent';
-  const clean = String(tabParam).toLowerCase().trim();
-  const found = TABS.find(t => t.id === clean || t.aliases.includes(clean));
-  return found ? found.id : 'recent';
-}
-
-function getFallbackAttendanceData(targetMonth = 'August 2026') {
-  const matrix = getTestMatrixData(targetMonth);
-  const submissions = getCanonicalSubmissions(targetMonth);
-  const activeElapsed = targetMonth.toLowerCase().startsWith('sep')
-    ? getActiveElapsedSeptemberDates()
-    : matrix.dates;
-  const todayDateStr = activeElapsed[activeElapsed.length - 1] || matrix.dates[0];
-
-  return {
-    records: matrix.records.map(r => ({
-      id: r.id,
-      roll_no: r.id,
-      name: r.name,
-      student_name: r.name.replace(/^#\d+\s+/, '').replace(/\s+\([^)]+\)$/, ''),
-      department: r.department,
-      class: r.department,
-      status: r.history[todayDateStr] || 'Absent',
-      attendance_rate: r.attendance_rate,
-      monthly_absences: matrix.dates.filter(d => isDateElapsedOrToday(d) && r.history[d] === 'Absent').length,
-      daily_status: r.history,
-      history: r.history,
-      date: todayDateStr,
-    })),
-    dates: matrix.dates,
-    month: targetMonth,
-    submissions,
-  };
-}
-
-/**
- * Calculates monthly performance & stipend for a student for any given academic month.
- */
-function getStudentMonthlyStats(student, targetMonthStr, allSubmissions = [], allRecords = []) {
-  if (!student) return null;
-  const mLower = String(targetMonthStr || '').toLowerCase().trim();
-  const dailyRate = 65;
-  const studentId = String(student.id || student.roll_no || '1');
-  const studentName = (student.name || student.student_name || '').toLowerCase();
-  const isAtharva = studentId === '41' || studentName.includes('atharva');
-
-  if (mLower.startsWith('aug')) {
-    const isPresentCount = isAtharva ? 14 : Math.max(10, Math.round(14 * ((Number(student.attendance_rate || student.raw?.attendance_rate || 88)) / 100)));
-    const totalWorkingDays = 14;
-    const payout = isPresentCount * dailyRate;
-    return {
-      month: targetMonthStr,
-      totalDays: totalWorkingDays,
-      daysPresent: isPresentCount,
-      daysAbsent: totalWorkingDays - isPresentCount,
-      attendanceRate: Math.round((isPresentCount / totalWorkingDays) * 100),
-      dailyRate,
-      payout,
-      formattedPayout: `₹${payout.toFixed(2)}`,
-      status: 'Disbursed',
-    };
-  }
-
-  if (mLower.startsWith('sep')) {
-    let daysPresent = 0;
-    const ds = student.daily_status || student.raw?.daily_status || student.history || getSepDailyStatus(studentId);
-    const elapsedSepDates = getActiveElapsedSeptemberDates();
-    const workingDaysToDate = Math.max(1, elapsedSepDates.length);
-
-    if (ds && typeof ds === 'object' && Object.keys(ds).length > 0) {
-      elapsedSepDates.forEach(d => {
-        const st = (ds[d] || '').toLowerCase().trim();
-        if (st.includes('present') || st === 'p' || st === '1') {
-          daysPresent++;
-        }
-      });
-    } else if (typeof student.days_attended === 'number' || typeof student.present_days === 'number') {
-      daysPresent = Number(student.days_attended ?? student.present_days ?? 0);
-    } else if (allSubmissions && allSubmissions.length > 0) {
-      const validSubs = allSubmissions.filter(sub => {
-        const sIdMatch = String(sub.student_id || sub.roll_no) === studentId;
-        const isValid = !String(sub.ai_status || '').toUpperCase().includes('FLAG');
-        const isElapsed = isDateElapsedOrToday(sub.date_of_attendance);
-        return sIdMatch && isValid && isElapsed;
-      });
-      daysPresent = new Set(validSubs.map(s => s.date_of_attendance)).size;
-    }
-
-    const totalDays = 30;
-    const payout = daysPresent * dailyRate;
-    return {
-      month: targetMonthStr,
-      totalDays,
-      workingDaysToDate,
-      daysPresent,
-      daysAbsent: Math.max(0, workingDaysToDate - daysPresent),
-      attendanceRate: workingDaysToDate > 0 ? Math.round((daysPresent / workingDaysToDate) * 100) : 0,
-      dailyRate,
-      payout,
-      formattedPayout: `₹${payout.toFixed(2)}`,
-      status: 'In Progress',
-    };
-  }
-
-  // Upcoming months (October 2026 -> February 2027)
-  return {
-    month: targetMonthStr,
-    totalDays: 30,
-    daysPresent: 0,
-    daysAbsent: 0,
-    attendanceRate: 0,
-    dailyRate,
-    payout: 0,
-    formattedPayout: '₹0.00',
-    status: 'Upcoming',
-  };
+/** Programme (e.g. SDO) + class + work department label from live fields only. */
+function formatRecordAffiliation(record) {
+  if (!record) return '';
+  const parts = [record.programme, record.student_class || record.class, record.work_department]
+    .map(v => String(v || '').trim()).filter(Boolean);
+  const unique = parts.filter((v, i) => parts.findIndex(x => x.toUpperCase() === v.toUpperCase()) === i);
+  if (unique.length === 0 && record.department) unique.push(String(record.department).trim());
+  return unique.join(' \u2022 ');
 }
 
 export default function AttendanceDashboard({ initialTab = 'recent' }) {
@@ -316,205 +165,120 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(null);
+  const [liveSyncOk, setLiveSyncOk] = useState(false);
+  const requestSeqRef = useRef(0);
 
   // Common Filters
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
 
-  // Academic Term Cycle Months (Attendance starts August 2026 through February 2027)
-  const ACADEMIC_MONTHS = useMemo(() => [
-    'August 2026',
-    'September 2026',
-    'October 2026',
-    'November 2026',
-    'December 2026',
-    'January 2027',
-    'February 2027'
-  ], []);
 
   const [selectedStudentId, setSelectedStudentId] = useState('');
-  const [selectedPortalMonth, setSelectedPortalMonth] = useState('August 2026');
-  const [selectedRecentDate, setSelectedRecentDate] = useState(() => {
-    const active = getActiveElapsedSeptemberDates();
-    return active[active.length - 1] || '9/5/2026';
-  });
-  const [userSelectedDate, setUserSelectedDate] = useState(false);
+  const [selectedPortalMonth, setSelectedPortalMonth] = useState(() => getCurrentAcademicMonth());
+  // Starts empty; adopts the live latest_date from the first successful response.
+  const [selectedRecentDate, setSelectedRecentDate] = useState('');
 
-  // Today's Date String
-  const todayFormatted = useMemo(() => {
-    const now = new Date();
-    const d = String(now.getDate()).padStart(2, '0');
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const y = now.getFullYear();
-    return {
-      standard: `${d}/${m}/${y}`,
-      display: now.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })
-    };
-  }, []);
 
   /**
-   * Fetch live sheet data based on active tab with robust fallback
+   * Fetch live sheet data for the active tab. No static fallback: a
+   * successful empty response renders as empty, and a failure surfaces a
+   * visible error with Retry. Manual sync sends refresh=1 to bypass the
+   * backend cache. A sequence guard drops stale responses so rapid
+   * month/tab/student changes cannot overwrite a newer result.
+   * selectedRecentDate is intentionally not a dependency: session-date
+   * changes filter the already-loaded all_submissions locally.
    */
   const fetchData = useCallback(async (tabId, isManual = false) => {
     if (!user) return;
+    const requestSeq = ++requestSeqRef.current;
+    const isCurrent = () => requestSeqRef.current === requestSeq;
     if (isManual) setRefreshing(true);
     else setLoading(true);
-    setError(null);
+    if (!isManual) setError(null);
 
-    const monthParam = selectedPortalMonth || 'August 2026';
+    const refreshParams = isManual ? { refresh: 1 } : {};
 
     try {
+      let liveData = null;
+      let lastUpdatedTime = null;
+
       if (tabId === 'recent') {
-        let liveData = null;
-        let lastUpdatedTime = null;
-        try {
-          const res = await api.get('/notes/sheets/submissions', {
-            params: { date: userSelectedDate ? selectedRecentDate : '', month: monthParam }
-          });
-          if (res?.data?.data && (res.data.data.submissions?.length > 0 || res.data.data.records?.length > 0)) {
-            liveData = res.data.data;
-            lastUpdatedTime = res.data.last_updated;
-          }
-        } catch {}
-
-        if (!liveData || (!liveData.records?.length && !liveData.submissions?.length)) {
-          try {
-            const fallbackRes = await api.get('/notes/sheets/attendance', {
-              params: { month: monthParam }
-            });
-            if (fallbackRes?.data?.data?.records?.length > 0) {
-              liveData = fallbackRes.data.data;
-              lastUpdatedTime = fallbackRes.data.last_updated;
-            }
-          } catch {}
+        // All sessions / latest date; no portal month filter here.
+        const res = await api.get('/notes/sheets/submissions', {
+          params: { ...refreshParams }
+        });
+        liveData = res?.data?.data ?? null;
+        lastUpdatedTime = res?.data?.last_updated;
+        if (liveData && isCurrent() && liveData.latest_date) {
+          setSelectedRecentDate(prev => prev || liveData.latest_date);
         }
-
-        const finalData = (liveData && (liveData.records?.length > 0 || liveData.submissions?.length > 0))
-          ? liveData
-          : getFallbackAttendanceData(monthParam);
-
-        if (liveData?.latest_date && !userSelectedDate) {
-          setSelectedRecentDate(liveData.latest_date);
-        }
-
-        setModuleData(finalData);
-        setLastUpdated(lastUpdatedTime || new Date().toISOString());
       } else if (tabId === 'portal') {
-        let portalData = null;
-        let lastUpdatedTime = null;
-        try {
-          const portalRes = await api.get('/notes/sheets/portal', {
-            params: { student_id: selectedStudentId || '1', month: monthParam }
-          });
-          if (portalRes?.data?.data) {
-            portalData = portalRes.data.data;
-            lastUpdatedTime = portalRes.data.last_updated;
+        const res = await api.get('/notes/sheets/portal', {
+          params: {
+            student_id: selectedStudentId || undefined,
+            month: selectedPortalMonth,
+            ...refreshParams
           }
-        } catch {}
-
-        if (!portalData) {
-          let attData = null;
-          let subData = null;
-          try {
-            const [attRes, subRes] = await Promise.allSettled([
-              api.get('/notes/sheets/attendance', { params: { month: monthParam } }),
-              api.get('/notes/sheets/submissions', { params: { month: monthParam } })
-            ]);
-            if (attRes.status === 'fulfilled' && attRes.value?.data?.data?.records?.length > 0) {
-              attData = attRes.value.data.data;
-            }
-            if (subRes.status === 'fulfilled' && subRes.value?.data?.data?.records?.length > 0) {
-              subData = subRes.value.data.data;
-            }
-          } catch {}
-
-          if (!attData || !attData.records || attData.records.length === 0) {
-            try {
-              const fbAtt = await api.get('/notes/sheets/attendance');
-              if (fbAtt?.data?.data?.records?.length > 0) {
-                attData = fbAtt.data.data;
-              }
-            } catch {}
+        });
+        liveData = res?.data?.data ?? null;
+        lastUpdatedTime = res?.data?.last_updated;
+        if (liveData && isCurrent()) {
+          const liveStudents = Array.isArray(liveData.students) ? liveData.students : [];
+          const ownId = String(user?.student_id || user?.roll_number || '');
+          const isStudentUser = (user?.role || '').toLowerCase() === 'student';
+          const preferred = liveStudents.find(st => String(st.id ?? st.student_id) === ownId) ||
+            (isStudentUser && ownId ? null : liveStudents[0]);
+          const preferredId = preferred ? String(preferred.id ?? preferred.student_id ?? '') : '';
+          const selectedIsLive = liveStudents.some(st => String(st.id ?? st.student_id) === String(selectedStudentId));
+          if (preferredId && (!selectedStudentId || !selectedIsLive) && preferredId !== String(selectedStudentId)) {
+            setSelectedStudentId(preferredId);
           }
-
-          const fallbackMaster = getFallbackAttendanceData(monthParam);
-          const resolvedRecords = (attData?.records && attData.records.length > 0) ? attData.records : fallbackMaster.records;
-          const resolvedDates = (attData?.dates && attData.dates.length > 0) ? attData.dates : fallbackMaster.dates;
-          const resolvedSubmissions = (subData?.records && subData.records.length > 0) ? subData.records : fallbackMaster.submissions;
-
-          portalData = {
-            records: resolvedRecords,
-            dates: resolvedDates,
-            month: monthParam,
-            submissions: resolvedSubmissions,
-          };
         }
-
-        setModuleData(portalData);
-        setLastUpdated(lastUpdatedTime || new Date().toISOString());
       } else if (tabId === 'matrix') {
-        let testData = null;
-        let attData = null;
-        try {
-          const [testRes, attRes] = await Promise.allSettled([
-            api.get('/notes/sheets/test', { params: { month: monthParam } }),
-            api.get('/notes/sheets/attendance', { params: { month: monthParam } })
-          ]);
-          if (testRes.status === 'fulfilled' && testRes.value?.data?.data?.records?.length > 0) {
-            testData = testRes.value.data.data;
-          }
-          if (attRes.status === 'fulfilled' && attRes.value?.data?.data?.records?.length > 0) {
-            attData = attRes.value.data.data;
-          }
-        } catch {}
-
-        if (!testData && !attData) {
-          try {
-            const [fbTest, fbAtt] = await Promise.allSettled([
-              api.get('/notes/sheets/test'),
-              api.get('/notes/sheets/attendance')
-            ]);
-            if (fbTest.status === 'fulfilled' && fbTest.value?.data?.data?.records?.length > 0) {
-              testData = fbTest.value.data.data;
-            }
-            if (fbAtt.status === 'fulfilled' && fbAtt.value?.data?.data?.records?.length > 0) {
-              attData = fbAtt.value.data.data;
-            }
-          } catch {}
-        }
-
-        const fallbackMaster = getFallbackAttendanceData(monthParam);
-        const primaryData = (testData?.records && testData.records.length > 0)
-          ? testData
-          : (attData?.records && attData.records.length > 0)
-            ? attData
-            : fallbackMaster;
-
-        setMatrixData(primaryData);
-        setModuleData(primaryData);
-        setLastUpdated(new Date().toISOString());
+        const res = await api.get('/notes/sheets/test', {
+          params: { month: selectedPortalMonth, ...refreshParams }
+        });
+        liveData = res?.data?.data ?? null;
+        lastUpdatedTime = res?.data?.last_updated;
       }
+
+      if (!isCurrent()) return;
+      if (liveData === null || liveData === undefined) {
+        throw new Error('Live attendance data was not returned by the server.');
+      }
+      // Successful empty live responses are accepted as empty.
+      setModuleData(liveData);
+      setMatrixData(tabId === 'matrix' ? liveData : null);
+      setLastUpdated(lastUpdatedTime || new Date().toISOString());
+      setLiveSyncOk(true);
     } catch (err) {
+      if (!isCurrent()) return;
       console.warn(`[AttendanceDashboard] Error fetching tab ${tabId}:`, err?.message);
-      const fallbackMaster = getFallbackAttendanceData(monthParam);
-      setModuleData(fallbackMaster);
-      setMatrixData(fallbackMaster);
+      setModuleData(null);
+      setMatrixData(null);
+      setLiveSyncOk(false);
+      setLastUpdated(null);
+      setError(
+        err?.response?.data?.message || err?.response?.data?.error || err?.message ||
+        'Could not load live attendance data. Please retry.'
+      );
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (isCurrent()) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  }, [selectedPortalMonth, selectedRecentDate, selectedStudentId, user, userSelectedDate]);
+  }, [selectedPortalMonth, selectedStudentId, user]);
 
   useEffect(() => {
     if (authLoading || !user) return;
     fetchData(activeTab);
-  }, [activeTab, selectedPortalMonth, fetchData, authLoading, user]);
+  }, [activeTab, fetchData, authLoading, user]);
 
   const handleTabSwitch = (tabId) => {
     setActiveTab(tabId);
     setSearch('');
-    setSelectedDept('all');
     setSelectedStatus('all');
     trackEvent?.(GA_EVENTS?.ATTENDANCE_TAB_SWITCH || 'attendance_tab_switch', { tab: tabId });
     if (typeof window !== 'undefined') {
@@ -617,10 +381,12 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                 <h1 className="text-base sm:text-xl font-extrabold text-gray-950 dark:text-white leading-tight">
                   Institutional Attendance & Trackers
                 </h1>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 flex-shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span>Live Sync</span>
-                </span>
+                {liveSyncOk && !error && moduleData && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 flex-shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Live Sync</span>
+                  </span>
+                )}
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                 Real-time institutional roll-call, individual student ledgers & test matrix
@@ -765,6 +531,14 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
             <div className="text-xs sm:text-sm font-bold">Google Sheets Data Notice</div>
             <div className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">{error}</div>
           </div>
+          <button
+            onClick={() => fetchData(activeTab, true)}
+            disabled={refreshing}
+            className="ml-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow-sm transition active:scale-95 disabled:opacity-50 cursor-pointer flex-shrink-0"
+          >
+            <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
+            <span>{refreshing ? 'Retrying...' : 'Retry'}</span>
+          </button>
         </div>
       ) : moduleData && (
         <>
@@ -783,24 +557,15 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
               rejectedCount: records.filter(r => r.ai_status === 'REJECTED').length,
             };
 
-            const depts = Array.from(new Set(records.map(r => r.department).filter(Boolean)));
+            const depts = recentProcessed.department_options?.length
+              ? recentProcessed.department_options
+              : getDepartmentOptions(moduleData);
 
             const filtered = records.filter(r => {
-              if (selectedDept !== 'all' && r.department !== selectedDept) return false;
-              if (selectedStatus !== 'all') {
-                const s = (r.ai_status || '').toUpperCase();
-                if (selectedStatus.toUpperCase() !== s) return false;
-              }
-              if (search.trim()) {
-                const q = search.toLowerCase().trim();
-                return (
-                  (r.name && r.name.toLowerCase().includes(q)) ||
-                  (r.student_name && r.student_name.toLowerCase().includes(q)) ||
-                  (r.roll_no && String(r.roll_no).toLowerCase().includes(q)) ||
-                  (r.id && String(r.id).toLowerCase().includes(q))
-                );
-              }
-              return true;
+              if (!recordMatchesDepartment(r, selectedDept)) return false;
+              if (selectedStatus !== 'all' &&
+                  selectedStatus.toUpperCase() !== (r.ai_status || '').toUpperCase()) return false;
+              return recordMatchesSearch(r, search);
             });
 
             const totalSubmissions = filtered.length;
@@ -816,7 +581,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                     <Sparkles size={16} className="text-purple-600 dark:text-purple-400 shrink-0" />
                     <span>
                       {(() => {
-                        const parsedSelected = parseDateString(selectedRecentDate);
+                        const parsedSelected = parseDateString(latestDate);
                         const now = new Date();
                         const isSelectedToday = parsedSelected &&
                           parsedSelected.getFullYear() === now.getFullYear() &&
@@ -824,7 +589,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                           parsedSelected.getDate() === now.getDate();
                         const formattedSelectedDate = parsedSelected
                           ? parsedSelected.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-                          : selectedRecentDate;
+                          : (latestDate || 'no live session yet');
                         return isSelectedToday
                           ? `Today's attendance submissions (${formattedSelectedDate}) • ${summary.totalSubmissions} Total Submissions (${summary.verifiedCount} Verified, ${summary.pendingCount} Pending, ${summary.rejectedCount} Rejected)`
                           : `Displaying attendance submissions for ${formattedSelectedDate} • ${summary.totalSubmissions} Total Submissions (${summary.verifiedCount} Verified, ${summary.pendingCount} Pending, ${summary.rejectedCount} Rejected)`;
@@ -836,13 +601,13 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                     <span className="text-[11px] font-bold text-purple-700 dark:text-purple-300 whitespace-nowrap">Session:</span>
                     <div className="relative">
                       <select
-                        value={selectedRecentDate}
-                        onChange={e => {
-                          setSelectedRecentDate(e.target.value);
-                          setUserSelectedDate(true);
-                        }}
+                        value={selectedRecentDate || latestDate || ''}
+                        onChange={e => setSelectedRecentDate(e.target.value)}
                         className="appearance-none pl-3 pr-8 py-1.5 rounded-xl bg-white dark:bg-[#1E2337] border border-purple-200 dark:border-purple-800 text-xs font-bold text-purple-900 dark:text-purple-200 focus:outline-none focus:ring-2 focus:ring-purple-500/20 cursor-pointer shadow-2xs"
                       >
+                        {availableDates.length === 0 && (
+                          <option value="" className="text-gray-900 dark:text-gray-100 bg-white dark:bg-[#1E2337]">No live sessions</option>
+                        )}
                         {availableDates.map(d => (
                           <option key={d.date} value={d.date} className="text-gray-900 dark:text-gray-100 bg-white dark:bg-[#1E2337]">
                             📅 {d.label}
@@ -903,7 +668,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                     <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                     <input
                       type="text"
-                      placeholder="Search student name or roll number..."
+                      placeholder="Search name, roll, programme (SDO), class, work department, email or status..."
                       value={search}
                       onChange={e => setSearch(e.target.value)}
                       className="w-full pl-9 pr-3 py-2 rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-semibold text-gray-900 dark:text-white focus:outline-none focus:border-purple-500 placeholder-gray-400"
@@ -917,7 +682,10 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                         onChange={e => setSelectedDept(e.target.value)}
                         className="px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer"
                       >
-                        <option value="all">All Classes ({depts.length})</option>
+                        <option value="all">All Programmes / Classes / Work Departments ({depts.length})</option>
+                        {selectedDept !== 'all' && !depts.includes(selectedDept) && (
+                          <option value={selectedDept}>{selectedDept}</option>
+                        )}
                         {depts.map(d => <option key={d} value={d}>{d}</option>)}
                       </select>
                     )}
@@ -943,7 +711,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                         <tr className="bg-gray-50 dark:bg-[#1F2438] border-b border-gray-200 dark:border-gray-800 text-gray-500 dark:text-gray-400 text-[11px] font-black uppercase tracking-wider">
                           <th className="py-3 px-4 w-16">Roll</th>
                           <th className="py-3 px-4">Student Name</th>
-                          <th className="py-3 px-4">Class / Department</th>
+                          <th className="py-3 px-4">Programme / Class / Work Department</th>
                           <th className="py-3 px-4 text-center">Submission Time</th>
                           <th className="py-3 px-4 text-center">AI Verification</th>
                           <th className="py-3 px-4 text-right">Proof Link</th>
@@ -970,7 +738,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                                 </td>
                                 <td className="py-2.5 px-4">
                                   <span className="px-2 py-0.5 rounded-md bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-semibold text-[11px]">
-                                    {item.department || 'General'}
+                                    {formatRecordAffiliation(item) || '—'}
                                   </span>
                                 </td>
                                 <td className="py-2.5 px-4 text-center text-gray-600 dark:text-gray-300 font-mono text-[11px]">
@@ -1048,7 +816,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
 
                           <div className="flex items-center justify-between text-[11px] pt-1.5 border-t border-gray-100 dark:border-gray-800">
                             <span className="px-1.5 py-0.5 rounded-md bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-semibold text-[10.5px]">
-                              {item.department || 'General'}
+                              {formatRecordAffiliation(item) || '—'}
                             </span>
                             <div className="flex items-center gap-3">
                               <span className="text-gray-500 dark:text-gray-400 text-[10.5px] font-mono">
@@ -1084,13 +852,17 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
           {activeTab === 'portal' && (() => {
             const isStudent = (user?.role || '').toLowerCase() === 'student';
             const studentOwnId = String(user?.student_id || user?.roll_number || '');
+            const liveStudentIds = (Array.isArray(moduleData?.students) ? moduleData.students : [])
+              .map(st => String(st.id ?? st.student_id ?? '')).filter(Boolean);
             const currentStudentId = (isStudent && studentOwnId)
               ? studentOwnId
-              : (selectedStudentId || ROSTER_STUDENTS[0].id);
+              : (selectedStudentId && liveStudentIds.includes(String(selectedStudentId))
+                  ? selectedStudentId
+                  : (liveStudentIds[0] || selectedStudentId || ''));
 
             const portalResult = getStudentPortalData(moduleData, currentStudentId, selectedPortalMonth);
             const activeStudent = portalResult.student;
-            const students = ROSTER_STUDENTS;
+            const students = portalResult.students || [];
             const availableMonths = ACADEMIC_CYCLE_MONTHS;
 
             const totalDays = portalResult?.totalDays ?? 0;
@@ -1098,7 +870,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
             const daysAbsent = Math.max(0, totalDays - daysPresent);
             const ledgerRows = Array.isArray(portalResult?.ledgerRows) ? portalResult.ledgerRows : [];
             const invalidEntries = ledgerRows.filter(r => r.validity === 'invalid' || (r.validity && r.validity.includes('Flagged'))).length;
-            const dailyRate = portalResult?.dailyRate ?? 65;
+            const dailyRate = portalResult?.dailyRate ?? 0;
             const estimatedPay = parseFloat(String(portalResult?.estimatedPay || '0').replace(/[^0-9.]/g, '')) || 0;
             const formattedPay = portalResult?.estimatedPay || '₹0.00';
             const attendanceRate = portalResult?.attendanceRate ?? 0;
@@ -1182,6 +954,9 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                           disabled={isStudent && Boolean(studentOwnId)}
                           className={`w-full pl-3 pr-8 py-2 rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-900 dark:text-white focus:outline-none focus:border-purple-500 appearance-none ${isStudent && studentOwnId ? 'opacity-80 cursor-not-allowed' : 'cursor-pointer'}`}
                         >
+                          {students.length === 0 && (
+                            <option value="">No live students</option>
+                          )}
                           {students.map(s => (
                             <option key={s.id} value={s.id}>
                               {s.displayName}
@@ -1224,7 +999,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                           {daysPresent} / {portalResult.workingDaysToDate || totalDays}
                         </div>
                         <div className="text-[9.5px] text-gray-500 dark:text-gray-400">
-                          {(daysPresent * 4.0).toFixed(1)}h session hours
+                          {Number(portalResult.sessionHours || 0).toFixed(1)}h session hours
                         </div>
                       </div>
                     </div>
@@ -1240,7 +1015,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                           {formattedPay}
                         </div>
                         <div className="text-[9.5px] text-emerald-600/80 dark:text-emerald-400/80 font-semibold">
-                          ₹65 / verified session
+                          ₹{dailyRate} / verified session
                         </div>
                       </div>
                     </div>
@@ -1258,7 +1033,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                         Estimated Monthly Stipend ({selectedPortalMonth})
                       </div>
                       <div className="text-xs text-blue-200">
-                        Calculated for <strong>{activeStudent.name}</strong> • {daysPresent} Valid Sessions @ ₹{dailyRate}/session • {(daysPresent * 4.0).toFixed(1)} Hours
+                        Calculated for <strong>{activeStudent?.name || 'selected student'}</strong>{formatRecordAffiliation(activeStudent) ? ` (${formatRecordAffiliation(activeStudent)})` : ''} • {daysPresent} Valid Sessions @ ₹{dailyRate}/session • {Number(portalResult.sessionHours || 0).toFixed(1)} Hours
                       </div>
                     </div>
                   </div>
@@ -1396,7 +1171,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                       <thead>
                         <tr className="bg-gray-50 dark:bg-[#1E2337] border-b border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-300 text-[11px] font-black tracking-wider">
                           <th className="py-3 px-3.5">Date</th>
-                          <th className="py-3 px-3.5">Department</th>
+                          <th className="py-3 px-3.5">Programme / Class / Work Department</th>
                           <th className="py-3 px-3.5 text-center">Status</th>
                           <th className="py-3 px-3.5 text-center">AI Validity</th>
                           <th className="py-3 px-3.5">Explanation</th>
@@ -1413,16 +1188,8 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                                   No attendance sessions recorded for {selectedPortalMonth}
                                 </div>
                                 <p className="text-[11px] text-gray-500">
-                                  Historical records from August 2026 are available in the system.
+                                  No live sessions were returned for this month.
                                 </p>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedPortalMonth('August 2026')}
-                                  className="mt-1 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold shadow-xs inline-flex items-center gap-1 cursor-pointer transition-transform active:scale-95"
-                                >
-                                  <span>Switch to August 2026</span>
-                                  <ChevronRight size={12} />
-                                </button>
                               </div>
                             </td>
                           </tr>
@@ -1444,7 +1211,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                                   {row.date}
                                 </td>
                                 <td className="py-3 px-3.5 font-medium text-gray-700 dark:text-gray-300">
-                                  {row.department}
+                                  {formatRecordAffiliation(row) || '—'}
                                 </td>
                                 <td className="py-3 px-3.5 text-center whitespace-nowrap">
                                   <span
@@ -1600,19 +1367,13 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
             const availableMonths = ACADEMIC_CYCLE_MONTHS;
             const analytics = matrixResult.analytics || {};
 
-            const depts = Array.from(new Set(records.map(r => r.department).filter(Boolean)));
+            const depts = matrixResult.department_options?.length
+              ? matrixResult.department_options
+              : getDepartmentOptions(matrixData || moduleData);
 
-            const filtered = records.filter(r => {
-              if (selectedDept !== 'all' && r.department !== selectedDept) return false;
-              if (search.trim()) {
-                const q = search.toLowerCase().trim();
-                return (
-                  (r.name && r.name.toLowerCase().includes(q)) ||
-                  (r.id && String(r.id).toLowerCase().includes(q))
-                );
-              }
-              return true;
-            });
+            const filtered = records.filter(r =>
+              recordMatchesDepartment(r, selectedDept) && recordMatchesSearch(r, search)
+            );
 
             const getStudentDateStatus = (student, dateStr) => {
               return (student.history?.[dateStr] || 'Absent').toLowerCase();
@@ -1674,7 +1435,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                       <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                       <input
                         type="text"
-                        placeholder="Search student or roll in matrix..."
+                        placeholder="Search name, roll, programme (SDO), class, work department or email..."
                         value={search}
                         onChange={e => setSearch(e.target.value)}
                         className="w-full pl-9 pr-3 py-2 rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-semibold text-gray-900 dark:text-white focus:outline-none focus:border-purple-500"
@@ -1700,7 +1461,10 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                         onChange={e => setSelectedDept(e.target.value)}
                         className="px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer"
                       >
-                        <option value="all">All Departments ({depts.length})</option>
+                        <option value="all">All Programmes / Classes / Work Departments ({depts.length})</option>
+                        {selectedDept !== 'all' && !depts.includes(selectedDept) && (
+                          <option value={selectedDept}>{selectedDept}</option>
+                        )}
                         {depts.map(d => <option key={d} value={d}>{d}</option>)}
                       </select>
                     )}
@@ -1732,10 +1496,10 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                     </div>
                     <div>
                       <div className="text-[11px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Primary Participating Dept
+                        Primary Work Department
                       </div>
                       <div className="text-xl font-black text-gray-900 dark:text-white mt-0.5 truncate max-w-[200px]">
-                        {departmentBreakdown[0]?.department || primaryDeptInfo?.primary_department || 'Computer Science'}
+                        {departmentBreakdown[0]?.department || primaryDeptInfo?.primary_department || '—'}
                       </div>
                       <div className="text-[10px] text-gray-400 dark:text-gray-500">
                         {departmentBreakdown[0] ? `${departmentBreakdown[0].average_attendance_rate}% avg attendance rate` : 'Highest session engagement'}
@@ -1803,42 +1567,35 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                                   No attendance matrix dates found for {selectedPortalMonth}
                                 </div>
                                 <p className="text-[11px] text-gray-500">
-                                  August 2026 matrix heatmap is available with full student logs.
+                                  No live matrix dates were returned for this month.
                                 </p>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedPortalMonth('August 2026')}
-                                  className="mt-1 px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold shadow-xs inline-flex items-center gap-1 cursor-pointer transition-transform active:scale-95"
-                                >
-                                  <span>Switch to August 2026</span>
-                                  <ChevronRight size={12} />
-                                </button>
                               </div>
                             </td>
                           </tr>
                         ) : (
                           filtered.map((item, idx) => {
                             const rate = item.attendance_rate !== undefined ? item.attendance_rate : 0;
-                            const monthlyPayout = item.numeric_payout !== undefined ? item.numeric_payout : 0;
+                            const monthlyPayout = item.numeric_payout;
 
                             return (
                               <tr key={item.id || idx} className="hover:bg-purple-50/20 dark:hover:bg-purple-900/10 transition-colors">
                                 <td className="py-2 px-3 font-bold text-gray-900 dark:text-white sticky left-0 z-10 bg-white dark:bg-[#171B2B] whitespace-nowrap">
                                   <span className="text-gray-400 font-mono text-[10.5px] mr-1.5">#{item.id}</span>
                                   <span>{item.student_name || (item.name || '').replace(/^#\d+\s+/, '').replace(/\s*\([^)]*\)$/, '')}</span>
-                                  <span className="text-gray-400 dark:text-gray-500 text-[10px] ml-1.5 font-normal">({item.department})</span>
+                                  {formatRecordAffiliation(item) && (
+                                    <span className="text-gray-400 dark:text-gray-500 text-[10px] ml-1.5 font-normal">({formatRecordAffiliation(item)})</span>
+                                  )}
                                 </td>
                                 <td className={`py-2 px-2 text-center font-extrabold ${rate >= 80 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}`}>
                                   {rate}%
                                 </td>
                                 <td className="py-2 px-2 text-center font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
-                                  ₹{monthlyPayout.toFixed(0)}
+                                  {monthlyPayout === null || monthlyPayout === undefined ? '—' : `₹${Number(monthlyPayout).toFixed(0)}`}
                                 </td>
                                 {activeDates.map((d) => {
                                   const st = getStudentDateStatus(item, d);
-                                  const isSeptember = selectedPortalMonth.toLowerCase().startsWith('sep');
                                   const activeElapsed = matrixResult.activeElapsed || matrixResult.elapsed_dates || [];
-                                  const isRecorded = isSeptember ? (activeElapsed.includes(d) || isDateElapsedOrToday(d)) : true;
+                                  const isRecorded = activeElapsed.includes(d) || isDateElapsedOrToday(d);
 
                                   let cellBg = isDark ? 'rgba(239, 68, 68, 0.2)' : '#FEE2E2';
                                   let cellColor = '#EF4444';
@@ -1888,11 +1645,11 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                       <div className="flex items-center gap-2">
                         <BarChart3 size={16} className="text-purple-600 dark:text-purple-400" />
                         <h3 className="text-sm font-black text-gray-900 dark:text-white">
-                          Comparative Department Attendance Analysis ({selectedPortalMonth})
+                          Comparative Class / Work Department Attendance Analysis ({selectedPortalMonth})
                         </h3>
                       </div>
                       <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400">
-                        {departmentBreakdown.length} Departments Analyzed
+                        {departmentBreakdown.length} Groups Analyzed
                       </span>
                     </div>
 
