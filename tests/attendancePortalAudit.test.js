@@ -14,6 +14,8 @@ import {
   getStudentPortalData,
   getTestMatrixData,
   getRecentAttendanceData,
+  isoDateKey,
+  parseAttendanceDate,
 } from '../src/components/attendance/attendanceDataProcessor.js';
 
 const dashboard = readFileSync(
@@ -203,9 +205,13 @@ test('dashboard: cache, stale banner, empty states, wide matrix search, scope la
   // Per tab/month cache; Sync Live (manual) clears on success.
   assert.match(dashboard, /dataCacheRef/);
   assert.match(dashboard, /if \(isManual\) dataCacheRef\.current\.clear\(\)/);
-  // Matrix fetch passes month + programme/department + search params.
-  assert.match(dashboard, /programme: selectedDeptRef\.current/);
-  assert.match(dashboard, /search: searchRef\.current\.trim\(\)/);
+  // Matrix fetch passes month only.
+  // Matrix fetch must NOT send search/department server-side (polluted
+  // analytics + leaked Recent filters); filtering is local.
+  assert.doesNotMatch(dashboard, /programme: selectedDeptRef\.current/);
+  assert.match(dashboard, /selectedMatrixMonth/);
+  assert.match(dashboard, /setSelectedDept\('all'\)/);
+  assert.doesNotMatch(dashboard, /search: searchRef\.current\.trim\(\)/);
   // Freshness / stale warning + last record date.
   assert.match(dashboard, /Last record:/);
   assert.match(dashboard, /Data may be stale/);
@@ -229,4 +235,31 @@ test('dashboard: cache, stale banner, empty states, wide matrix search, scope la
   // No-record honesty in portal + matrix.
   assert.match(dashboard, /Present \(Valid\)/);
   assert.match(dashboard, /No record \/ Upcoming/);
+});
+
+
+test('sheet M/D dates: 9/12 is 12 Sep never 9 Dec; ISO and raw group together', () => {
+  assert.equal(isoDateKey('9/12/2026'), '2026-09-12');
+  assert.equal(isoDateKey('9/30/2026'), '2026-09-30');
+  assert.equal(isoDateKey('8/31/2026'), '2026-08-31');
+  assert.equal(isoDateKey('2026-09-18'), '2026-09-18');
+  assert.equal(parseAttendanceDate('9/31/2026'), null);
+  assert.equal(formatIndianDate('9/12/2026'), '12 Sep 2026');
+  const recent = getRecentAttendanceData({
+    latest_date: '2026-09-21',
+    dates: ['2026-09-21', '9/18/2026'],
+    all_submissions: [
+      { id: '1', student_name: 'One', date_of_attendance: '9/18/2026', ai_status: 'VERIFIED' },
+      { id: '2', student_name: 'Two', date_of_attendance: '2026-09-18', ai_status: 'VERIFIED' },
+      { id: '3', student_name: 'Three', date_of_attendance: '2026-09-21', ai_status: 'VERIFIED' },
+    ],
+  }, '9/18/2026');
+  assert.deepEqual(recent.availableDates.map(d => d.date), ['2026-09-21', '2026-09-18']);
+  assert.equal(recent.records.length, 2);
+  const matrix = getTestMatrixData({
+    month: 'September 2026',
+    dates: ['9/2/2026', '2026-09-01', '9/2/2026'],
+    records: [{ id: '1', student_name: 'One', daily_status: { '2026-09-01': 'PRESENT' } }],
+  }, 'September 2026');
+  assert.deepEqual(matrix.dates, ['2026-09-01', '2026-09-02']);
 });

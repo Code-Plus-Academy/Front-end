@@ -199,6 +199,9 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
   selectedDeptRef.current = selectedDept;
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [selectedPortalMonth, setSelectedPortalMonth] = useState(() => getCurrentAcademicMonth());
+  // Matrix month is independent: portal month must not leak into matrix.
+  const [selectedMatrixMonth, setSelectedMatrixMonth] = useState(() => getCurrentAcademicMonth());
+  const matrixMonthTouchedRef = useRef(false);
   // Starts empty; adopts the live latest_date from the first successful response.
   const [selectedRecentDate, setSelectedRecentDate] = useState('');
 
@@ -216,7 +219,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
     if (!user) return;
     const cacheKey = tabId === 'portal'
       ? `portal|${selectedPortalMonth}|${selectedStudentId || ''}`
-      : tabId === 'matrix' ? `matrix|${selectedPortalMonth}` : 'recent';
+      : tabId === 'matrix' ? `matrix|${selectedMatrixMonth}` : 'recent';
     if (!isManual && dataCacheRef.current.has(cacheKey)) {
       const cached = dataCacheRef.current.get(cacheKey);
       setModuleData(cached.data);
@@ -273,14 +276,11 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
           }
         }
       } else if (tabId === 'matrix') {
+        // Fetch the complete month; search/department filter locally.
+        // Sending them server-side polluted analytics/KPIs with the
+        // filtered subset and leaked Recent-tab filters into Matrix.
         const res = await api.get('/notes/sheets/test', {
-          params: {
-            month: selectedPortalMonth,
-            programme: selectedDeptRef.current !== 'all' ? selectedDeptRef.current : undefined,
-            department: selectedDeptRef.current !== 'all' ? selectedDeptRef.current : undefined,
-            search: searchRef.current.trim() || undefined,
-            ...refreshParams
-          }
+          params: { month: selectedMatrixMonth, ...refreshParams }
         });
         liveData = res?.data?.data ?? null;
         lastUpdatedTime = res?.data?.last_updated;
@@ -319,6 +319,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
             freshness.latestMonthWithData !== selectedPortalMonth && currentMonthEmpty) {
           autoMonthAdoptedRef.current = true;
           setSelectedPortalMonth(freshness.latestMonthWithData);
+          if (!matrixMonthTouchedRef.current) setSelectedMatrixMonth(freshness.latestMonthWithData);
         }
       }
       setModuleData(liveData);
@@ -342,7 +343,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
         setRefreshing(false);
       }
     }
-  }, [selectedPortalMonth, selectedStudentId, user]);
+  }, [selectedPortalMonth, selectedMatrixMonth, selectedStudentId, user]);
 
   useEffect(() => {
     if (authLoading || !user) return;
@@ -353,6 +354,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
     setActiveTab(tabId);
     setSearch('');
     setSelectedStatus('all');
+    setSelectedDept('all');
     trackEvent?.(GA_EVENTS?.ATTENDANCE_TAB_SWITCH || 'attendance_tab_switch', { tab: tabId });
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
@@ -364,6 +366,10 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
   const handleMonthChange = (month) => {
     monthTouchedRef.current = true;
     setSelectedPortalMonth(month);
+  };
+  const handleMatrixMonthChange = (month) => {
+    matrixMonthTouchedRef.current = true;
+    setSelectedMatrixMonth(month);
   };
 
   /**
@@ -1496,7 +1502,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
               TAB 3: ATTENDANCE MATRIX & HEATMAP GRID (SECTION 4 & 19 CONTRACT)
           ══════════════════════════════════════════════════════════════════ */}
           {activeTab === 'matrix' && (() => {
-            const matrixResult = getTestMatrixData(matrixData || moduleData, selectedPortalMonth);
+            const matrixResult = getTestMatrixData(matrixData || moduleData, selectedMatrixMonth);
             const activeDates = matrixResult.dates || [];
             const records = matrixResult.records || [];
             const availableMonths = ACADEMIC_CYCLE_MONTHS;
@@ -1543,7 +1549,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                       </div>
                       <div>
                         <h2 className="text-sm sm:text-base font-extrabold text-gray-900 dark:text-white">
-                          Attendance Matrix & All-Student Heatmap ({selectedPortalMonth})
+                          Attendance Matrix & All-Student Heatmap ({selectedMatrixMonth})
                         </h2>
                         <p className="text-[11px] text-gray-500 dark:text-gray-400">
                           Complete day-by-day attendance grid integrated directly with Google Sheets • {matrixFiltersActive ? `Showing ${totalStudents} of ${matrixUnfilteredTotal} Students (filtered) • Avg ${avgRate}% Rate (filtered) • Overall Avg ${overallClassAverage}% Rate (all students)` : `${totalStudents} Students • Avg ${overallClassAverage}% Rate (all students)`}
@@ -1589,8 +1595,8 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                     </div>
 
                     <select
-                      value={selectedPortalMonth}
-                      onChange={e => handleMonthChange(e.target.value)}
+                      value={selectedMatrixMonth}
+                      onChange={e => handleMatrixMonthChange(e.target.value)}
                       className="px-3 py-2 sm:mt-[22px] rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer"
                       title="Filter Matrix by Month"
                     >
@@ -1667,7 +1673,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                         {activeDates.length} Days
                       </div>
                       <div className="text-[10px] text-gray-400 dark:text-gray-500">
-                        Tracked in {selectedPortalMonth}
+                        Tracked in {selectedMatrixMonth}
                       </div>
                     </div>
                   </div>
@@ -1704,11 +1710,11 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                           <tr>
                             <td colSpan={Math.max(activeDates.length + 3, 3)} className="py-8 text-center text-gray-500 font-medium">
                               {records.length === 0 ? (
-                                <span>No students or attendance records were returned for {selectedPortalMonth}. Try another month or Sync Live.</span>
+                                <span>No students or attendance records were returned for {selectedMatrixMonth}. Try another month or Sync Live.</span>
                               ) : (
                                 <span>
                                   No students match the current search/programme filter
-                                  ({records.length} student{records.length === 1 ? '' : 's'} returned for {selectedPortalMonth}).{' '}
+                                  ({records.length} student{records.length === 1 ? '' : 's'} returned for {selectedMatrixMonth}).{' '}
                                   <button
                                     type="button"
                                     onClick={() => { setSearch(''); setSelectedDept('all'); }}
@@ -1726,7 +1732,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                               <div className="flex flex-col items-center justify-center space-y-2 max-w-sm mx-auto">
                                 <Calendar size={28} className="text-purple-500 opacity-60" />
                                 <div className="text-xs font-bold text-gray-800 dark:text-gray-200">
-                                  No attendance matrix dates found for {selectedPortalMonth}
+                                  No attendance matrix dates found for {selectedMatrixMonth}
                                 </div>
                                 <p className="text-[11px] text-gray-500">
                                   No live matrix dates were returned for this month.
@@ -1807,7 +1813,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                       <div className="flex items-center gap-2">
                         <BarChart3 size={16} className="text-purple-600 dark:text-purple-400" />
                         <h3 className="text-sm font-black text-gray-900 dark:text-white">
-                          Comparative Class / Work Department Attendance Analysis ({selectedPortalMonth})
+                          Comparative Class / Work Department Attendance Analysis ({selectedMatrixMonth})
                         </h3>
                       </div>
                       <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400">

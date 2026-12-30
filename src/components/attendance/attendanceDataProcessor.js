@@ -315,7 +315,9 @@ export function parseDateString(str) {
       }
     }
     if (!Number.isNaN(year) && !Number.isNaN(month) && !Number.isNaN(day)) {
-      return new Date(year, month, day, 23, 59, 59);
+      const d = new Date(year, month, day, 23, 59, 59);
+      // Reject rollover (9/31 -> 1 Oct): invalid sheet dates are null.
+      return d.getFullYear() === year && d.getMonth() === month && d.getDate() === day ? d : null;
     }
   }
   const fallback = new Date(str);
@@ -364,11 +366,21 @@ export function parseAttendanceDate(value) {
     const p1 = +numeric[1]; const p2 = +numeric[2];
     let year = +numeric[3]; if (year < 100) year += 2000;
     const [month, day] = p1 > 12 && p2 <= 12 ? [p2, p1] : [p1, p2];
-    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) return new Date(year, month - 1, day, 12);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      const d = new Date(year, month - 1, day, 12);
+      return d.getMonth() === month - 1 && d.getDate() === day ? d : null;
+    }
     return null;
   }
   const fallback = new Date(s);
   return Number.isNaN(fallback.getTime()) ? null : fallback;
+}
+
+/** Canonical ISO date key (YYYY-MM-DD) for any sheet/API date value. */
+export function isoDateKey(value) {
+  const d = parseAttendanceDate(value);
+  if (!d) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 /** Indian unambiguous display date, e.g. 18 Sep 2026. Never M/D/YYYY. */
@@ -521,13 +533,15 @@ export function getRecentAttendanceData(liveData = null, targetDate = null) {
     );
   }
 
+  // Group by canonical ISO key so raw sheet M/D/YYYY and API ISO
+  // values for the same day can never split into two sessions.
   const dateCounts = new Map();
   for (const sub of allSubmissions) {
-    const d = cleanValue(sub?.date_of_attendance ?? sub?.date);
+    const d = isoDateKey(sub?.date_of_attendance ?? sub?.date);
     if (d) dateCounts.set(d, (dateCounts.get(d) || 0) + 1);
   }
   for (const d of asArray(liveData.dates)) {
-    const date = cleanValue(d);
+    const date = isoDateKey(d);
     if (date && !dateCounts.has(date)) dateCounts.set(date, 0);
   }
 
@@ -549,11 +563,11 @@ export function getRecentAttendanceData(liveData = null, targetDate = null) {
     })
     .sort((a, b) => (parseDateString(b.date)?.getTime() || 0) - (parseDateString(a.date)?.getTime() || 0));
 
-  const latestDate = cleanValue(liveData.latest_date) || availableDates[0]?.date || '';
-  const resolvedDate = cleanValue(targetDate) || latestDate;
+  const latestDate = isoDateKey(liveData.latest_date) || availableDates[0]?.date || '';
+  const resolvedDate = isoDateKey(targetDate) || latestDate;
 
   const records = allSubmissions
-    .filter(sub => cleanValue(sub?.date_of_attendance ?? sub?.date) === resolvedDate)
+    .filter(sub => isoDateKey(sub?.date_of_attendance ?? sub?.date) === resolvedDate)
     .map((sub, idx) => {
       const student = normalizeStudentRecord(sub) || {};
       return {
@@ -974,9 +988,9 @@ export function getTestMatrixData(liveData = null, targetMonth = '') {
     };
   }
 
-  const dates = asArray(liveData.dates).map(cleanValue).filter(Boolean);
-  const activeElapsed = asArray(liveData.elapsed_dates ?? liveData.active_elapsed)
-    .map(cleanValue).filter(Boolean);
+  const dates = Array.from(new Set(asArray(liveData.dates).map(isoDateKey).filter(Boolean))).sort();
+  const activeElapsed = Array.from(new Set(asArray(liveData.elapsed_dates ?? liveData.active_elapsed)
+    .map(isoDateKey).filter(Boolean))).sort();
   const resolvedElapsed = activeElapsed.length > 0 ? activeElapsed : dates.filter(isDateElapsedOrToday);
 
   return {
