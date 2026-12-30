@@ -5,6 +5,7 @@ import MobileBottomNav from '../components/layout/MobileBottomNav';
 import { useTheme } from '../context/ThemeContext';
 import { DARK, LIGHT } from '../styles/tokens';
 import api from '../api/axios';
+import CreatorMonetization from '../components/monetization/CreatorMonetization';
 
 /* ─── DASHBOARD CSS (scoped animations only) ─── */
 const G = `
@@ -350,7 +351,7 @@ const AI_TIPS=[
   {tag:"Reach",   text:"Post consistently and reply to comments to help your content reach more people."},
   {tag:"Timing",  text:"Try posting at different times and see what works for your audience."},
   {tag:"Content", text:"Clear titles and useful material earn more saves and shares."},
-  {tag:"Monetize",text:"Earnings and payouts will appear here once monetization is available for your account."},
+  {tag:"Monetize",text:"Eligible creators have an opportunity to earn; server-calculated earnings appear here once monetization is available for your account."},
 ];
 const TYPE_COLOR={article:"#2D7FFF",tutorial:"#8A2BFF",resource:"#00C9B1",course:"#E8A020"};
 const TYPE_ICON={article:"article",tutorial:"tutorial",resource:"resource",course:"course",draft:"draft"};
@@ -361,7 +362,7 @@ const SAVED_REPLIES=[
   "New resource just dropped — check my profile!",
 ];
 const TOOLS_LIST=[
-  {label:"Earnings",      iconKey:"diamond",       color:"#22C55E",desc:"View revenue & payouts"},
+  {label:"Earnings",      iconKey:"diamond",       color:"#22C55E",desc:"Eligible earning opportunity"},
   {label:"AI Assistant",  iconKey:"sparkle",       color:"#8A2BFF",desc:"Growth suggestions",     badge:"Pro"},
   {label:"Saved Replies", iconKey:"layers",        color:"#2D7FFF",desc:"Reply templates"},
   {label:"Brand Deals",   iconKey:"megaphone",     color:"#E8A020",desc:"Sponsorship requests"},
@@ -933,28 +934,7 @@ function PageMore({ T, dark, setDark }) {
 function ToolPage({ tool, T, dark }) {
   const cs={background:T.card,border:`1px solid ${T.border}`,borderRadius:10,boxShadow:T.shadow,padding:"14px",marginBottom:10};
   if(tool.label==="Earnings"||tool.label==="Payouts"){
-    return(<>
-      <div style={{fontSize:20,fontWeight:800,color:T.txt,marginBottom:14,letterSpacing:-0.4}}>Earnings Center</div>
-      <div style={{...cs}}>
-        <SectionLabel T={T}>This Month</SectionLabel>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginTop:4}}>
-          {[{l:"Revenue",v:"—",c:T.green},{l:"Pending Payout",v:"—",c:T.gold},{l:"Course Sales",v:"—",c:T.blue},{l:"Tips",v:"—",c:T.purple}].map(s=>(
-            <div key={s.l} style={{padding:"12px",borderRadius:8,background:T.surf,border:`1px solid ${T.border}`}}>
-              <div style={{fontSize:9.5,color:T.txt3,marginBottom:6,fontWeight:600}}>{s.l}</div>
-              <div style={{fontSize:22,fontWeight:700,color:s.c,fontFamily:"Space Grotesk,sans-serif"}}>{s.v}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div style={{...cs}}>
-        <SectionLabel T={T}>Payout History</SectionLabel>
-        <div style={{textAlign:"center",padding:"24px 0",color:T.txt3,fontSize:12,lineHeight:1.6}}>
-          {React.cloneElement(Icons.transfer,{size:28,color:T.txt3})}
-          <div style={{marginTop:10}}>Payout data is not available yet.</div>
-        </div>
-      </div>
-      <button style={{width:"100%",padding:"12px",borderRadius:9,fontSize:13,fontWeight:700,background:`linear-gradient(90deg,${T.green},${T.cyan})`,color:"#fff"}}>Set Up Earnings</button>
-    </>);
+    return <CreatorMonetization T={T} />;
   }
   if(tool.label==="AI Assistant"){
     return(<>

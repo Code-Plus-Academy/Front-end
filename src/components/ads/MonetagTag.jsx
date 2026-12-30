@@ -12,18 +12,24 @@
  *
  * Note: Monetag revenue still has no per-creator attribution; that is a
  * separate product decision (consent-gate + attribute, or remove).
+ * Until that decision, NEXT_PUBLIC_MONETAG_ENABLED defaults off.
  */
 
 import { useEffect } from 'react';
 import { useConsentGate } from '../providers/ConsentGate';
+import { canLoadMonetag } from '../../monetization/monetization';
 
 const MONETAG_ZONE_ID = process.env.NEXT_PUBLIC_MONETAG_ZONE_ID || '290172';
 
 export default function MonetagTag() {
   const { advertisingAllowed } = useConsentGate();
+  // Default OFF until the keep/remove decision: Monetag loads only when
+  // NEXT_PUBLIC_MONETAG_ENABLED === 'true' AND advertising consent +
+  // confirmed adult. No ads before consent, ever.
+  const monetagFlag = process.env.NEXT_PUBLIC_MONETAG_ENABLED;
 
   useEffect(() => {
-    if (!advertisingAllowed) return;
+    if (!canLoadMonetag({ flagValue: monetagFlag, advertisingAllowed })) return;
     if (document.getElementById('monetag-tag-notes-detail')) return;
     const script = document.createElement('script');
     script.id = 'monetag-tag-notes-detail';
@@ -32,7 +38,7 @@ export default function MonetagTag() {
     script.setAttribute('data-zone', MONETAG_ZONE_ID);
     script.setAttribute('data-cfasync', 'false');
     document.head.appendChild(script);
-  }, [advertisingAllowed]);
+  }, [advertisingAllowed, monetagFlag]);
 
   return null;
 }
