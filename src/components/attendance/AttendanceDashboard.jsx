@@ -46,8 +46,14 @@ import {
   parseDateString,
   isDateElapsedOrToday,
   getDepartmentOptions,
-  recordMatchesDepartment,
-  recordMatchesSearch
+  dedupeDepartmentOptions,
+  filterAttendanceRecords,
+  getMatrixCellStatus,
+  getDataFreshness,
+  formatIndianDate,
+  formatIndianDateShort,
+  getChartTicks,
+  normalizeAiStatus
 } from './attendanceDataProcessor';
 
 /**
@@ -174,6 +180,12 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
   const [lastUpdated, setLastUpdated] = useState(null);
   const [liveSyncOk, setLiveSyncOk] = useState(false);
   const requestSeqRef = useRef(0);
+  // Per tab/month/student response cache: switching tabs or months
+  // reuses already-loaded Sheets data instead of reloading the full
+  // stream. Only Sync Live (manual) bypasses and clears the cache.
+  const dataCacheRef = useRef(new Map());
+  const monthTouchedRef = useRef(false);
+  const autoMonthAdoptedRef = useRef(false);
 
   // Common Filters
   const [search, setSearch] = useState('');
@@ -181,6 +193,10 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
   const [selectedStatus, setSelectedStatus] = useState('all');
 
 
+  const searchRef = useRef('');
+  searchRef.current = search;
+  const selectedDeptRef = useRef('all');
+  selectedDeptRef.current = selectedDept;
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [selectedPortalMonth, setSelectedPortalMonth] = useState(() => getCurrentAcademicMonth());
   // Starts empty; adopts the live latest_date from the first successful response.
@@ -198,6 +214,20 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
    */
   const fetchData = useCallback(async (tabId, isManual = false) => {
     if (!user) return;
+    const cacheKey = tabId === 'portal'
+      ? `portal|${selectedPortalMonth}|${selectedStudentId || ''}`
+      : tabId === 'matrix' ? `matrix|${selectedPortalMonth}` : 'recent';
+    if (!isManual && dataCacheRef.current.has(cacheKey)) {
+      const cached = dataCacheRef.current.get(cacheKey);
+      setModuleData(cached.data);
+      setMatrixData(tabId === 'matrix' ? cached.data : null);
+      setLastUpdated(cached.lastUpdated);
+      setLiveSyncOk(true);
+      setError(null);
+      setLoading(false);
+      setRefreshing(false);
+      return;
+    }
     const requestSeq = ++requestSeqRef.current;
     const isCurrent = () => requestSeqRef.current === requestSeq;
     if (isManual) setRefreshing(true);
@@ -244,7 +274,13 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
         }
       } else if (tabId === 'matrix') {
         const res = await api.get('/notes/sheets/test', {
-          params: { month: selectedPortalMonth, ...refreshParams }
+          params: {
+            month: selectedPortalMonth,
+            programme: selectedDeptRef.current !== 'all' ? selectedDeptRef.current : undefined,
+            department: selectedDeptRef.current !== 'all' ? selectedDeptRef.current : undefined,
+            search: searchRef.current.trim() || undefined,
+            ...refreshParams
+          }
         });
         liveData = res?.data?.data ?? null;
         lastUpdatedTime = res?.data?.last_updated;
@@ -255,6 +291,36 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
         throw new Error('Live attendance data was not returned by the server.');
       }
       // Successful empty live responses are accepted as empty.
+      const cacheEntry = { data: liveData, lastUpdated: lastUpdatedTime || new Date().toISOString() };
+      // Sync Live forces a refresh: drop every other cached tab/month
+      // so they reload fresh next visit; a failed sync keeps the cache.
+      if (isManual) dataCacheRef.current.clear();
+      dataCacheRef.current.set(cacheKey, cacheEntry);
+      if (tabId === 'portal') {
+        // The first portal load may adopt the preferred student; cache
+        // under that id too so the adoption does not refetch.
+        const adoptedId = liveData.student?.id ?? liveData.student?.student_id;
+        if (adoptedId) dataCacheRef.current.set(`portal|${selectedPortalMonth}|${adoptedId}`, cacheEntry);
+      }
+      // Default to the latest month that actually has data instead of
+      // an empty current month — once, and never after the user picks
+      // a month manually (December stays selectable).
+      if (!monthTouchedRef.current && !autoMonthAdoptedRef.current) {
+        const freshness = getDataFreshness(liveData);
+        const portalHasRealRecord = Array.isArray(liveData.daily_records) &&
+          liveData.daily_records.some(r => r && (r.proof_url || r.image_url || r.image_link ||
+            r.submission || r.submission_id || r.record_id || r.has_record === true));
+        const currentMonthEmpty =
+          (tabId === 'portal' && !portalHasRealRecord) ||
+          (tabId === 'matrix' && !((Array.isArray(liveData.records) && liveData.records.length > 0) &&
+            (Array.isArray(liveData.dates) && liveData.dates.length > 0))) ||
+          tabId === 'recent';
+        if (freshness.latestMonthWithData &&
+            freshness.latestMonthWithData !== selectedPortalMonth && currentMonthEmpty) {
+          autoMonthAdoptedRef.current = true;
+          setSelectedPortalMonth(freshness.latestMonthWithData);
+        }
+      }
       setModuleData(liveData);
       setMatrixData(tabId === 'matrix' ? liveData : null);
       setLastUpdated(lastUpdatedTime || new Date().toISOString());
@@ -295,8 +361,13 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
     }
   };
 
+  const handleMonthChange = (month) => {
+    monthTouchedRef.current = true;
+    setSelectedPortalMonth(month);
+  };
+
   /**
-   * Helper for Status Badges (Strict: Present, Absent, Holiday)
+   * Helper for Status Badges (Present, Absent, Holiday, No record)
    */
   const getStatusBadge = (status = '') => {
     const s = String(status).toLowerCase().trim();
@@ -307,6 +378,15 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
         text: isDark ? '#4ADE80' : '#15803D',
         dot: '#22C55E',
         label: 'Present'
+      };
+    }
+    if (s.includes('no record') || s === '-' || s === '') {
+      return {
+        bg: isDark ? 'rgba(148, 163, 184, 0.15)' : '#F1F5F9',
+        border: isDark ? 'rgba(148, 163, 184, 0.3)' : '#E2E8F0',
+        text: isDark ? '#94A3B8' : '#64748B',
+        dot: '#94A3B8',
+        label: 'No record'
       };
     }
     if (s.includes('holiday') || s === 'h') {
@@ -331,8 +411,8 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
    * Helper for AI Verification Badges (PENDING, VERIFIED, REJECTED)
    */
   const getAiStatusBadge = (status = '') => {
-    const s = String(status).toUpperCase().trim();
-    if (s.includes('VERIF') || s === 'VALID' || s === 'APPROVED' || s === 'SUCCESS') {
+    const s = normalizeAiStatus(status);
+    if (s === 'VERIFIED') {
       return {
         bg: isDark ? 'rgba(34, 197, 94, 0.15)' : '#DCFCE7',
         border: isDark ? 'rgba(34, 197, 94, 0.3)' : '#BBF7D0',
@@ -341,7 +421,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
         label: 'VERIFIED'
       };
     }
-    if (s.includes('FLAG') || s.includes('REJECT') || s.includes('FAIL') || s.includes('INVALID') || s.includes('ERR')) {
+    if (s === 'REJECTED') {
       return {
         bg: isDark ? 'rgba(239, 68, 68, 0.15)' : '#FEE2E2',
         border: isDark ? 'rgba(239, 68, 68, 0.3)' : '#FECACA',
@@ -405,7 +485,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
             {lastUpdated && (
               <span className="text-[11px] text-gray-500 dark:text-gray-400 flex items-center gap-1">
                 <Clock size={11} />
-                <span>Synced {new Date(lastUpdated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                <span>Synced {new Date(lastUpdated).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
               </span>
             )}
 
@@ -463,6 +543,25 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
           })}
         </div>
       </div>
+
+      {/* ── DATA FRESHNESS / STALE WARNING ── */}
+      {user && moduleData && !error && (() => {
+        const freshness = getDataFreshness(moduleData);
+        if (!freshness.latestRecordLabel) return null;
+        return (
+          <div className={`px-3.5 py-2.5 rounded-2xl border text-xs font-semibold flex flex-wrap items-center gap-x-2 gap-y-1 ${
+            freshness.isStale
+              ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200'
+              : 'bg-white dark:bg-[#171B2B] border-purple-100 dark:border-purple-900/20 text-gray-600 dark:text-gray-300'
+          }`}>
+            <Clock size={13} className="shrink-0" />
+            <span>Last record: <strong>{freshness.latestRecordLabel}</strong></span>
+            {freshness.isStale && (
+              <span>• Data may be stale — the latest record is {freshness.ageDays} days old. Use Sync Live to refresh.</span>
+            )}
+          </div>
+        );
+      })()}
 
       {/* ── AUTHENTICATION & SESSION GATE ── */}
       {authLoading ? (
@@ -564,16 +663,25 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
               rejectedCount: records.filter(r => r.ai_status === 'REJECTED').length,
             };
 
-            const depts = recentProcessed.department_options?.length
-              ? recentProcessed.department_options
-              : getDepartmentOptions(moduleData);
+            const depts = dedupeDepartmentOptions(
+              recentProcessed.department_options?.length
+                ? recentProcessed.department_options
+                : getDepartmentOptions(moduleData));
 
-            const filtered = records.filter(r => {
-              if (!recordMatchesDepartment(r, selectedDept)) return false;
-              if (selectedStatus !== 'all' &&
-                  selectedStatus.toUpperCase() !== (r.ai_status || '').toUpperCase()) return false;
-              return recordMatchesSearch(r, search);
+            const { filtered } = filterAttendanceRecords(records, {
+              department: selectedDept,
+              search,
+              status: selectedStatus,
+              departmentOptions: depts,
+              serverFiltered: recentProcessed.server_filtered,
             });
+            const filtersActive = selectedDept !== 'all' || selectedStatus !== 'all' || search.trim() !== '';
+            const unfilteredTotal = recentProcessed.unfiltered_total ?? records.length;
+            const recentEmptyMessage = records.length === 0
+              ? 'No submissions were returned for this date.'
+              : selectedStatus === 'VERIFIED'
+                ? `No verified submissions match the current filters on this date (${records.length} submission${records.length === 1 ? '' : 's'} in total for this date; try All Statuses or clear the search/programme filter).`
+                : `No submissions match the current filters on this date (${records.length} submission${records.length === 1 ? '' : 's'} in total for this date).`;
 
             const totalSubmissions = filtered.length;
             const verifiedCount = filtered.filter(r => r.ai_status === 'VERIFIED').length;
@@ -595,11 +703,14 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                           parsedSelected.getMonth() === now.getMonth() &&
                           parsedSelected.getDate() === now.getDate();
                         const formattedSelectedDate = parsedSelected
-                          ? parsedSelected.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+                          ? formatIndianDate(latestDate)
                           : (latestDate || 'no live session yet');
+                        const scopeNote = filtersActive
+                          ? ` • Showing ${filtered.length} of ${unfilteredTotal} after filters`
+                          : '';
                         return isSelectedToday
-                          ? `Today's attendance submissions (${formattedSelectedDate}) • ${summary.totalSubmissions} Total Submissions (${summary.verifiedCount} Verified, ${summary.pendingCount} Pending, ${summary.rejectedCount} Rejected)`
-                          : `Displaying attendance submissions for ${formattedSelectedDate} • ${summary.totalSubmissions} Total Submissions (${summary.verifiedCount} Verified, ${summary.pendingCount} Pending, ${summary.rejectedCount} Rejected)`;
+                          ? `Today's attendance submissions (${formattedSelectedDate}) • ${summary.totalSubmissions} Total Submissions for this date (${summary.verifiedCount} Verified, ${summary.pendingCount} Pending, ${summary.rejectedCount} Rejected)${scopeNote}`
+                          : `Displaying attendance submissions for ${formattedSelectedDate} • ${summary.totalSubmissions} Total Submissions for this date (${summary.verifiedCount} Verified, ${summary.pendingCount} Pending, ${summary.rejectedCount} Rejected)${scopeNote}`;
                       })()}
                     </span>
                   </div>
@@ -631,10 +742,13 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                   <div className="p-3.5 rounded-2xl bg-white dark:bg-[#171B2B] border border-purple-100 dark:border-purple-900/20 shadow-2xs">
                     <div className="text-[11px] text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
                       <FileSpreadsheet size={13} className="text-purple-600" />
-                      <span>Total Submissions</span>
+                      <span>{filtersActive ? 'Filtered Submissions' : 'Total Submissions'}</span>
                     </div>
                     <div className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white mt-1">
                       {totalSubmissions}
+                    </div>
+                    <div className="text-[10px] text-gray-400 dark:text-gray-500 font-semibold">
+                      {filtersActive ? `of ${unfilteredTotal} total on this date` : 'total on this date'}
                     </div>
                   </div>
 
@@ -646,6 +760,9 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                     <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
                       {verifiedCount}
                     </div>
+                    <div className="text-[10px] text-gray-400 dark:text-gray-500 font-semibold">
+                      {filtersActive ? `of ${summary.verifiedCount} total on this date` : 'total on this date'}
+                    </div>
                   </div>
 
                   <div className="p-3.5 rounded-2xl bg-white dark:bg-[#171B2B] border border-amber-100 dark:border-amber-900/30 shadow-2xs">
@@ -655,6 +772,9 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                     </div>
                     <div className="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">
                       {pendingCount}
+                    </div>
+                    <div className="text-[10px] text-gray-400 dark:text-gray-500 font-semibold">
+                      {filtersActive ? `of ${summary.pendingCount} total on this date` : 'total on this date'}
                     </div>
                   </div>
 
@@ -666,15 +786,21 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                     <div className="text-xl sm:text-2xl font-black text-red-600 dark:text-red-400 mt-1">
                       {rejectedCount}
                     </div>
+                    <div className="text-[10px] text-gray-400 dark:text-gray-500 font-semibold">
+                      {filtersActive ? `of ${summary.rejectedCount} total on this date` : 'total on this date'}
+                    </div>
                   </div>
                 </div>
 
                 {/* ── SEARCH & FILTER CONTROLS BAR ── */}
                 <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#171B2B] border border-purple-100 dark:border-purple-900/20 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-                  <div className="relative flex-1">
+                  <div className="relative flex-1 min-w-[220px] sm:min-w-[320px]">
+                    <label htmlFor="recent-search" className="sr-only">Search submissions</label>
                     <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                     <input
+                      id="recent-search"
                       type="text"
+                      aria-label="Search submissions by name, roll, programme, class, work department, email or status"
                       placeholder="Search name, roll, programme (SDO), class, work department, email or status..."
                       value={search}
                       onChange={e => setSearch(e.target.value)}
@@ -728,14 +854,14 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                         {filtered.length === 0 ? (
                           <tr>
                             <td colSpan={6} className="py-10 text-center text-gray-500 dark:text-gray-400 font-medium">
-                              No submissions recorded for this date.
+                              {recentEmptyMessage}
                             </td>
                           </tr>
                         ) : (
                           filtered.map((item, idx) => {
                             const aiBadge = getAiStatusBadge(item.ai_status);
                             const formattedTime = item.submission_time
-                              ? item.submission_time.replace('T', ' ').slice(0, 19)
+                              ? `${formatIndianDate(item.submission_time)}${item.submission_time.includes('T') ? `, ${new Date(item.submission_time).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : ''}`
                               : 'Recorded';
                             return (
                               <tr key={item.id || idx} className="hover:bg-purple-50/30 dark:hover:bg-purple-900/10 transition-colors">
@@ -789,13 +915,13 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                 <div className="block sm:hidden space-y-2">
                   {filtered.length === 0 ? (
                     <div className="p-8 text-center text-gray-500 dark:text-gray-400 font-medium bg-white dark:bg-[#171B2B] rounded-2xl border border-purple-100 dark:border-purple-900/20">
-                      No submissions recorded for this date.
+                      {recentEmptyMessage}
                     </div>
                   ) : (
                     filtered.map((item, idx) => {
                       const aiBadge = getAiStatusBadge(item.ai_status);
                       const formattedTime = item.submission_time
-                        ? item.submission_time.replace('T', ' ').slice(0, 19)
+                        ? `${formatIndianDate(item.submission_time)}${item.submission_time.includes('T') ? `, ${new Date(item.submission_time).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : ''}`
                         : 'Recorded';
                       return (
                         <div
@@ -883,8 +1009,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
             const attendanceRate = portalResult?.attendanceRate ?? 0;
 
             const cumulativeData = (Array.isArray(portalResult?.cumulativeData) ? portalResult.cumulativeData : []).map(c => {
-              const p = parseDateComponents(c.date);
-              const shortDate = p ? `${p.month}/${p.day}` : c.date;
+              const shortDate = formatIndianDateShort(c.date);
               return {
                 date: shortDate,
                 fullDate: c.date,
@@ -982,7 +1107,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                       <div className="relative">
                         <select
                           value={selectedPortalMonth}
-                          onChange={(e) => setSelectedPortalMonth(e.target.value)}
+                          onChange={(e) => handleMonthChange(e.target.value)}
                           className="w-full pl-3 pr-8 py-2 rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-900 dark:text-white focus:outline-none focus:border-purple-500 cursor-pointer appearance-none"
                         >
                           {availableMonths.map(m => (
@@ -1040,7 +1165,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                         Estimated Monthly Stipend ({selectedPortalMonth})
                       </div>
                       <div className="text-xs text-blue-200">
-                        Calculated for <strong>{activeStudent?.name || 'selected student'}</strong>{formatRecordAffiliation(activeStudent) ? ` (${formatRecordAffiliation(activeStudent)})` : ''} • {daysPresent} Valid Sessions @ ₹{dailyRate}/session • {Number(portalResult.sessionHours || 0).toFixed(1)} Hours
+                        Calculated for <strong>{activeStudent?.name || 'selected student'}</strong>{formatRecordAffiliation(activeStudent) ? ` (${formatRecordAffiliation(activeStudent)})` : ''} • {daysPresent} Verified Present Sessions @ ₹{dailyRate}/session (stipend counts verified days only) • {Number(portalResult.sessionHours || 0).toFixed(1)} Hours
                       </div>
                     </div>
                   </div>
@@ -1137,7 +1262,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                                   ) : (
                                     <button
                                       type="button"
-                                      onClick={() => setSelectedPortalMonth(mItem.month)}
+                                      onClick={() => handleMonthChange(mItem.month)}
                                       className="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:hover:bg-purple-900/50 dark:text-purple-300 text-[10.5px] font-bold cursor-pointer transition-colors"
                                     >
                                       View Month
@@ -1169,7 +1294,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                       </h3>
                     </div>
                     <span className="text-[11px] font-bold text-gray-500">
-                      {ledgerRows.length} sessions logged in {selectedPortalMonth}
+                      {ledgerRows.length} days returned in {selectedPortalMonth} • {portalResult.verifiedPresentDays ?? daysPresent} verified present
                     </span>
                   </div>
 
@@ -1202,7 +1327,8 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                           </tr>
                         ) : (
                           ledgerRows.map((row, idx) => {
-                            const isPresent = row.status === 'Present';
+                            const isPresent = row.status === 'Present' && row.validity === 'valid';
+                            const isNoRecord = row.status === 'No record';
                             const isInvalid = row.validity === 'invalid';
 
                             return (
@@ -1214,8 +1340,8 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                                     : 'hover:bg-purple-50/30 dark:hover:bg-purple-900/15'
                                 }`}
                               >
-                                <td className="py-3 px-3.5 font-bold text-gray-900 dark:text-white whitespace-nowrap">
-                                  {row.date}
+                                <td className="py-3 px-3.5 font-bold text-gray-900 dark:text-white whitespace-nowrap" title={row.date}>
+                                  {row.date_label || formatIndianDate(row.date)}
                                 </td>
                                 <td className="py-3 px-3.5 font-medium text-gray-700 dark:text-gray-300">
                                   {formatRecordAffiliation(row) || '—'}
@@ -1225,10 +1351,12 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                                     className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-black inline-flex items-center gap-1 ${
                                       isPresent
                                         ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                                        : 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800'
+                                        : isNoRecord
+                                          ? 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400 border border-gray-200 dark:border-gray-700'
+                                          : 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300 border border-red-200 dark:border-red-800'
                                     }`}
                                   >
-                                    {row.status}
+                                    {isPresent ? 'Present (Valid)' : row.status}
                                   </span>
                                 </td>
                                 <td className="py-3 px-3.5 text-center whitespace-nowrap">
@@ -1243,7 +1371,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                                       <XCircle size={11} />
                                     </span>
                                   ) : (
-                                    <span className="text-gray-400 font-bold">-</span>
+                                    <span className="text-gray-400 font-bold">{isNoRecord ? 'No proof' : '-'}</span>
                                   )}
                                 </td>
                                 <td className="py-3 px-3.5 text-gray-600 dark:text-gray-400 text-[11px] font-medium">
@@ -1303,11 +1431,11 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                         {(() => {
                           const lastPay = cumulativeData[cumulativeData.length - 1]?.cumulativePay;
                           const currentRunningTotal = typeof lastPay === 'number' ? lastPay : estimatedPay;
-                          const maxVal = Math.max(1400, currentRunningTotal || 800);
+                          const { ticks: yTicks, max: maxVal } = getChartTicks(Math.max(currentRunningTotal || 0, estimatedPay || 0));
 
                           return (
                             <>
-                              {[0, 200, 400, 600, 800, 1000, 1400].map((val) => {
+                              {yTicks.map((val) => {
                                 const y = 160 - (val / maxVal) * 130;
                                 return (
                                   <g key={val}>
@@ -1374,16 +1502,24 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
             const availableMonths = ACADEMIC_CYCLE_MONTHS;
             const analytics = matrixResult.analytics || {};
 
-            const depts = matrixResult.department_options?.length
-              ? matrixResult.department_options
-              : getDepartmentOptions(matrixData || moduleData);
+            const depts = dedupeDepartmentOptions(
+              matrixResult.department_options?.length
+                ? matrixResult.department_options
+                : getDepartmentOptions(matrixData || moduleData));
 
-            const filtered = records.filter(r =>
-              recordMatchesDepartment(r, selectedDept) && recordMatchesSearch(r, search)
-            );
+            const { filtered } = filterAttendanceRecords(records, {
+              department: selectedDept,
+              search,
+              departmentOptions: depts,
+              serverFiltered: matrixResult.server_filtered,
+            });
+            const matrixFiltersActive = selectedDept !== 'all' || search.trim() !== '';
+            const matrixUnfilteredTotal = matrixResult.unfiltered_total ?? records.length;
 
             const getStudentDateStatus = (student, dateStr) => {
-              return (student.history?.[dateStr] || 'Absent').toLowerCase();
+              // '' = no entry returned for that day (No record), never
+              // an invented Absent.
+              return getMatrixCellStatus(student, dateStr).toLowerCase();
             };
 
             // Overall class stats computed on active dates
@@ -1410,7 +1546,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                           Attendance Matrix & All-Student Heatmap ({selectedPortalMonth})
                         </h2>
                         <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                          Complete day-by-day attendance grid integrated directly with Google Sheets • {totalStudents} Students • Avg {overallClassAverage}% Rate
+                          Complete day-by-day attendance grid integrated directly with Google Sheets • {matrixFiltersActive ? `Showing ${totalStudents} of ${matrixUnfilteredTotal} Students (filtered) • Avg ${avgRate}% Rate (filtered) • Overall Avg ${overallClassAverage}% Rate (all students)` : `${totalStudents} Students • Avg ${overallClassAverage}% Rate (all students)`}
                         </p>
                       </div>
                     </div>
@@ -1431,28 +1567,31 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                       </span>
                       <span className="flex items-center gap-1 text-gray-500 dark:text-gray-400">
                         <span className="w-2.5 h-2.5 rounded-full bg-gray-300 dark:bg-gray-600" />
-                        <span>- = Upcoming</span>
+                        <span>- = No record / Upcoming</span>
                       </span>
                     </div>
                   </div>
 
                   {/* Search, Department, and Month Filter */}
-                  <div className="flex flex-col sm:flex-row gap-2.5 pt-3 border-t border-gray-100 dark:border-gray-800">
-                    <div className="relative flex-1">
-                      <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                  <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 pt-3 border-t border-gray-100 dark:border-gray-800">
+                    <div className="relative flex-[2] min-w-[240px] sm:min-w-[340px]">
+                      <label htmlFor="matrix-search" className="text-[11px] font-bold text-gray-500 dark:text-gray-400 block mb-1">Search students</label>
+                      <Search size={14} className="absolute left-3.5 bottom-2.5 text-gray-400 pointer-events-none" />
                       <input
+                        id="matrix-search"
                         type="text"
+                        aria-label="Search students by name, roll, programme, class, work department or email"
                         placeholder="Search name, roll, programme (SDO), class, work department or email..."
                         value={search}
                         onChange={e => setSearch(e.target.value)}
-                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-semibold text-gray-900 dark:text-white focus:outline-none focus:border-purple-500"
+                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-semibold text-gray-900 dark:text-white focus:outline-none focus:border-purple-500 placeholder-gray-400"
                       />
                     </div>
 
                     <select
                       value={selectedPortalMonth}
-                      onChange={e => setSelectedPortalMonth(e.target.value)}
-                      className="px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer"
+                      onChange={e => handleMonthChange(e.target.value)}
+                      className="px-3 py-2 sm:mt-[22px] rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer"
                       title="Filter Matrix by Month"
                     >
                       {availableMonths.map(m => (
@@ -1466,7 +1605,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                       <select
                         value={selectedDept}
                         onChange={e => setSelectedDept(e.target.value)}
-                        className="px-3 py-2 rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer"
+                        className="px-3 py-2 sm:mt-[22px] rounded-xl bg-gray-50 dark:bg-[#1F2438] border border-gray-200 dark:border-gray-700 text-xs font-bold text-gray-800 dark:text-gray-200 focus:outline-none cursor-pointer"
                       >
                         <option value="all">All Programmes / Classes / Work Departments ({depts.length})</option>
                         {selectedDept !== 'all' && !depts.includes(selectedDept) && (
@@ -1492,7 +1631,9 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                         {overallClassAverage}%
                       </div>
                       <div className="text-[10px] text-gray-400 dark:text-gray-500">
-                        Across {totalStudents} enrolled students
+                        {matrixFiltersActive
+                          ? `Overall (all ${matrixUnfilteredTotal} students); filtered avg ${avgRate}% across ${totalStudents} shown`
+                          : `Across ${totalStudents} enrolled students (all)`}
                       </div>
                     </div>
                   </div>
@@ -1551,7 +1692,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                             const parsed = parseDateComponents(d);
                             const dayNum = parsed ? parsed.day : (d.split('/')[1] || d.split('/')[0] || d);
                             return (
-                              <th key={d} className="py-2.5 px-1 text-center min-w-[28px] font-mono font-bold text-[10.5px] text-gray-600 dark:text-gray-300">
+                              <th key={d} title={formatIndianDate(d)} className="py-2.5 px-1 text-center min-w-[28px] font-mono font-bold text-[10.5px] text-gray-600 dark:text-gray-300">
                                 {dayNum}
                               </th>
                             );
@@ -1561,8 +1702,22 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                       <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                         {filtered.length === 0 ? (
                           <tr>
-                            <td colSpan={activeDates.length + 3} className="py-8 text-center text-gray-500 font-medium">
-                              No records found in Attendance Matrix.
+                            <td colSpan={Math.max(activeDates.length + 3, 3)} className="py-8 text-center text-gray-500 font-medium">
+                              {records.length === 0 ? (
+                                <span>No students or attendance records were returned for {selectedPortalMonth}. Try another month or Sync Live.</span>
+                              ) : (
+                                <span>
+                                  No students match the current search/programme filter
+                                  ({records.length} student{records.length === 1 ? '' : 's'} returned for {selectedPortalMonth}).{' '}
+                                  <button
+                                    type="button"
+                                    onClick={() => { setSearch(''); setSelectedDept('all'); }}
+                                    className="font-bold text-purple-600 dark:text-purple-400 hover:underline cursor-pointer"
+                                  >
+                                    Clear filters
+                                  </button>
+                                </span>
+                              )}
                             </td>
                           </tr>
                         ) : activeDates.length === 0 ? (
@@ -1608,7 +1763,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                                   let cellColor = '#EF4444';
                                   let symbol = 'A';
 
-                                  if (!isRecorded) {
+                                  if (!isRecorded || st === '' || st === '-' || st.includes('no record')) {
                                     cellBg = isDark ? 'rgba(255, 255, 255, 0.03)' : '#F3F4F6';
                                     cellColor = isDark ? '#4B5563' : '#9CA3AF';
                                     symbol = '-';
@@ -1627,7 +1782,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                                   return (
                                     <td key={d} className="py-1 px-1 text-center">
                                       <span
-                                        title={!isRecorded ? `${cleanName} (${d}): Upcoming / Scheduled` : `${cleanName} (${d}): ${st}`}
+                                        title={`${cleanName} (${formatIndianDate(d)}): ${!isRecorded ? 'Upcoming / Scheduled' : st === '' ? 'No record' : st}`}
                                         className="inline-flex items-center justify-center w-5 h-5 rounded font-bold text-[9.5px]"
                                         style={{ background: cellBg, color: cellColor }}
                                       >
