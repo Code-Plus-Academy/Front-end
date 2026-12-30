@@ -63,6 +63,55 @@ export function normalizeAttendanceValue(value) {
   return String(value).trim().replace(/\s+/g, ' ').toUpperCase();
 }
 
+/**
+ * Canonical taxonomy aliases. Sheet/backend labels have historically
+ * included misspellings and variants (Comers, Economic, Math) for the
+ * same department; they must collapse to one filter option and match
+ * records carrying any variant.
+ */
+const TAXONOMY_ALIASES = new Map([
+  ['COMERS', 'Commerce'], ['COMMERCE', 'Commerce'], ['COM', 'Commerce'],
+  ['ECONOMIC', 'Economics'], ['ECONOMICS', 'Economics'], ['ECO', 'Economics'],
+  ['MATH', 'Mathematics'], ['MATHS', 'Mathematics'], ['MATHEMATICS', 'Mathematics'],
+  ['PHY', 'Physics'], ['PHYSICS', 'Physics'],
+  ['CHEM', 'Chemistry'], ['CHEMISTRY', 'Chemistry'],
+  ['BIO', 'Biology'], ['BIOLOGY', 'Biology'],
+  ['ENG', 'English'], ['ENGLISH', 'English'],
+  ['COMP SCI', 'Computer Science'], ['COMPUTER SCIENCE', 'Computer Science'],
+  ['CS', 'Computer Science'],
+]);
+
+/** Canonical comparison key: punctuation-insensitive, alias-resolved. */
+export function canonicalAttendanceKey(value) {
+  const normalized = normalizeAttendanceValue(value).replace(/[._/-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const alias = TAXONOMY_ALIASES.get(normalized);
+  return alias ? normalizeAttendanceValue(alias) : normalized;
+}
+
+/** Canonical display label for a department/programme/class value. */
+export function canonicalDepartmentLabel(value) {
+  const label = cleanValue(value);
+  if (!label) return '';
+  return TAXONOMY_ALIASES.get(normalizeAttendanceValue(label).replace(/[._/-]+/g, ' ').trim()) || label;
+}
+
+/**
+ * Dedupe department options case-insensitively and by canonical alias,
+ * keeping the canonical display label (Comers + Commerce -> Commerce).
+ */
+export function dedupeDepartmentOptions(options) {
+  const seen = new Set();
+  const result = [];
+  for (const raw of asArray(options)) {
+    const label = canonicalDepartmentLabel(optionLabel(raw));
+    const key = canonicalAttendanceKey(label);
+    if (!label || seen.has(key)) continue;
+    seen.add(key);
+    result.push(label);
+  }
+  return result;
+}
+
 function cleanValue(value) {
   if (value === null || value === undefined) return '';
   return String(value).trim().replace(/\s+/g, ' ');
@@ -78,7 +127,7 @@ export function getRecordDepartmentValues(record) {
   const values = [];
   for (const field of DEPARTMENT_FIELDS) {
     const value = cleanValue(record[field]);
-    if (value && !values.some(v => normalizeAttendanceValue(v) === normalizeAttendanceValue(value))) {
+    if (value && !values.some(v => canonicalAttendanceKey(v) === canonicalAttendanceKey(value))) {
       values.push(value);
     }
   }
@@ -110,8 +159,8 @@ export function getDepartmentOptions(input) {
   const options = [];
   const seen = new Set();
   const add = (raw) => {
-    const label = optionLabel(raw);
-    const key = normalizeAttendanceValue(label);
+    const label = canonicalDepartmentLabel(optionLabel(raw));
+    const key = canonicalAttendanceKey(label);
     if (!label || seen.has(key)) return;
     seen.add(key);
     options.push(label);
@@ -143,10 +192,10 @@ export function getDepartmentOptions(input) {
  * 'all' / empty selection matches everything.
  */
 export function recordMatchesDepartment(record, selectedDepartment) {
-  const selected = normalizeAttendanceValue(selectedDepartment);
+  const selected = canonicalAttendanceKey(selectedDepartment);
   if (!selected || selected === 'ALL') return true;
   return getRecordDepartmentValues(record)
-    .some(value => normalizeAttendanceValue(value) === selected);
+    .some(value => canonicalAttendanceKey(value) === selected);
 }
 
 /**
@@ -158,11 +207,19 @@ export function recordMatchesSearch(record, query) {
   const terms = cleanValue(query).toLowerCase().split(' ').filter(Boolean);
   if (terms.length === 0) return true;
   if (!record || typeof record !== 'object') return false;
-  const haystack = SEARCH_FIELDS
-    .map(field => cleanValue(record[field]).toLowerCase())
-    .filter(Boolean)
-    .join(' ');
-  return terms.every(term => haystack.includes(term));
+  const nested = (record.student && typeof record.student === 'object') ? record.student : {};
+  const values = [
+    ...SEARCH_FIELDS.map(field => cleanValue(record[field] ?? nested[field])),
+    cleanValue(record.displayName ?? nested.displayName),
+    // Any other primitive live field (canonical department spellings
+    // included) so a backend-returned student is never hidden merely
+    // because its label lives in a field we did not anticipate.
+    ...Object.values(record).filter(v => ['string', 'number'].includes(typeof v)).map(cleanValue),
+    ...getRecordDepartmentValues(record).map(canonicalDepartmentLabel),
+  ];
+  const haystack = values.filter(Boolean).join(' ').toLowerCase();
+  return terms.every(term => haystack.includes(term) ||
+    haystack.includes(canonicalDepartmentLabel(term).toLowerCase()));
 }
 
 /** Display label derived only from live student fields. */
@@ -228,7 +285,7 @@ export function getCurrentAcademicMonth(now = new Date()) {
   const termEnd = new Date(2027, 1, 1); // February 2027
   const current = new Date(date.getFullYear(), date.getMonth(), 1);
   const clamped = current < termStart ? termStart : current > termEnd ? termEnd : current;
-  const label = clamped.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const label = clamped.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   return ACADEMIC_MONTHS.includes(label) ? label : ACADEMIC_MONTHS[0];
 }
 
@@ -274,10 +331,144 @@ export function isDateElapsedOrToday(dateStr) {
   return d <= endOfToday;
 }
 
-function normalizeAiStatus(rawStatus) {
-  const raw = String(rawStatus || '').toUpperCase();
-  if (raw.includes('VERIF') || raw === 'VALID' || raw === 'APPROVED' || raw === 'SUCCESS') return 'VERIFIED';
-  if (raw.includes('FLAG') || raw.includes('REJECT') || raw.includes('INVALID') || raw.includes('FAIL') || raw.includes('ERR')) return 'REJECTED';
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/**
+ * Parse a live date value deterministically. ISO (2026-09-18) and textual
+ * (18-Sep-2026) forms are unambiguous; legacy sheet M/D/YYYY values keep
+ * the sheet convention (month first, unless the first part cannot be a
+ * month). Returns a local Date at noon to avoid timezone day-shift.
+ */
+export function parseAttendanceDate(value) {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  const s = cleanValue(value);
+  if (!s) return null;
+  const textual = s.match(/^(\d{1,2})[-/\s]([a-zA-Z]{3,9})(?:[-/\s](\d{2,4}))?$/);
+  if (textual) {
+    const month = MONTH_SHORT.findIndex(m => m.toLowerCase() === textual[2].slice(0, 3).toLowerCase());
+    if (month >= 0) {
+      let year = textual[3] ? parseInt(textual[3], 10) : 2026;
+      if (year < 100) year += 2000;
+      return new Date(year, month, parseInt(textual[1], 10), 12);
+    }
+  }
+  const textualFirst = s.match(/^([a-zA-Z]{3,9})\s+(\d{1,2}),?\s+(\d{4})$/);
+  if (textualFirst) {
+    const month = MONTH_SHORT.findIndex(m => m.toLowerCase() === textualFirst[1].slice(0, 3).toLowerCase());
+    if (month >= 0) return new Date(parseInt(textualFirst[3], 10), month, parseInt(textualFirst[2], 10), 12);
+  }
+  const iso = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (iso) return new Date(+iso[1], +iso[2] - 1, +iso[3], 12);
+  const numeric = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+  if (numeric) {
+    const p1 = +numeric[1]; const p2 = +numeric[2];
+    let year = +numeric[3]; if (year < 100) year += 2000;
+    const [month, day] = p1 > 12 && p2 <= 12 ? [p2, p1] : [p1, p2];
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) return new Date(year, month - 1, day, 12);
+    return null;
+  }
+  const fallback = new Date(s);
+  return Number.isNaN(fallback.getTime()) ? null : fallback;
+}
+
+/** Indian unambiguous display date, e.g. 18 Sep 2026. Never M/D/YYYY. */
+export function formatIndianDate(value) {
+  const d = parseAttendanceDate(value);
+  if (!d) return cleanValue(value);
+  return `${d.getDate()} ${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/** Short Indian display date, e.g. 18 Sep (chart axes, matrix headers). */
+export function formatIndianDateShort(value) {
+  const d = parseAttendanceDate(value);
+  if (!d) return cleanValue(value);
+  return `${d.getDate()} ${MONTH_SHORT[d.getMonth()]}`;
+}
+
+/** Academic month label (e.g. September 2026) containing a date value. */
+export function academicMonthLabelForDate(value) {
+  const d = parseAttendanceDate(value);
+  if (!d) return '';
+  const label = d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  return ACADEMIC_MONTHS.includes(label) ? label : '';
+}
+
+function firstDateValue(...values) {
+  for (const v of values) if (parseAttendanceDate(v)) return cleanValue(v);
+  return '';
+}
+
+/**
+ * Freshness metadata, consumed defensively from backend fields when
+ * present (freshness/meta/latest_record_date/...) and otherwise derived
+ * from the newest record date actually returned. isStale when the
+ * latest record is more than 7 days old.
+ */
+export function getDataFreshness(liveData, now = new Date()) {
+  const empty = { latestRecordDate: '', latestRecordLabel: '', ageDays: null, isStale: false, latestMonthWithData: '' };
+  if (!liveData || typeof liveData !== 'object') return empty;
+  const fresh = (liveData.freshness && typeof liveData.freshness === 'object') ? liveData.freshness : {};
+  const meta = (liveData.meta && typeof liveData.meta === 'object') ? liveData.meta : {};
+  let latest = firstDateValue(
+    fresh.latest_record_date, fresh.last_record_date, fresh.latest_date, fresh.data_as_of,
+    meta.latest_record_date, meta.last_record_date, meta.latest_date, meta.data_as_of,
+    liveData.latest_record_date, liveData.last_record_date, liveData.data_as_of, liveData.latest_date,
+  );
+  if (!latest) {
+    const candidates = [];
+    const collect = (rows) => {
+      for (const r of asArray(rows)) {
+        const v = r?.date_of_attendance ?? r?.date ?? r?.latest_date;
+        if (parseAttendanceDate(v)) candidates.push(cleanValue(v));
+      }
+    };
+    collect(liveData.all_submissions); collect(liveData.submissions);
+    collect(liveData.daily_records); collect(liveData.records);
+    for (const d of asArray(liveData.dates)) if (parseAttendanceDate(d)) candidates.push(cleanValue(d));
+    candidates.sort((a, b) => parseAttendanceDate(b) - parseAttendanceDate(a));
+    latest = candidates[0] || '';
+  }
+  const latestMonthWithData = cleanValue(
+    fresh.latest_month_with_data ?? fresh.latest_month ?? meta.latest_month_with_data ??
+    meta.latest_month ?? liveData.latest_month_with_data ?? liveData.latest_month,
+  ) || academicMonthLabelForDate(latest);
+  const parsed = parseAttendanceDate(latest);
+  if (!parsed) return { ...empty, latestMonthWithData };
+  const today = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  const ageDays = Math.floor((new Date(today.getFullYear(), today.getMonth(), today.getDate()) -
+    new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate())) / 86400000);
+  const backendStale = fresh.is_stale ?? meta.is_stale ?? liveData.is_stale;
+  return {
+    latestRecordDate: latest,
+    latestRecordLabel: formatIndianDate(latest),
+    ageDays,
+    isStale: typeof backendStale === 'boolean' ? backendStale : ageDays > 7,
+    latestMonthWithData: ACADEMIC_MONTHS.includes(latestMonthWithData) ? latestMonthWithData : academicMonthLabelForDate(latest),
+  };
+}
+
+/** Even-step chart ticks: 900 -> 0..1000 by 200; 1500 -> 0..1500 by 250. */
+export function getChartTicks(maxValue, maxTicks = 7) {
+  const max = Math.max(0, Number(maxValue) || 0);
+  const steps = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000];
+  const step = steps.find(s => Math.ceil(max / s) + 1 <= maxTicks) || 10000;
+  const top = Math.max(step, Math.ceil(max / step) * step);
+  const ticks = [];
+  for (let v = 0; v <= top; v += step) ticks.push(v);
+  return { ticks, step, max: top };
+}
+
+/**
+ * Map any backend AI status to VERIFIED / PENDING / REJECTED.
+ * Negative forms are checked first so NOT_VERIFIED / UNVERIFIED /
+ * INVALID can never be read as verified.
+ */
+export function normalizeAiStatus(rawStatus) {
+  const raw = String(rawStatus || '').toUpperCase().replace(/[\s-]+/g, '_');
+  if (!raw) return 'PENDING';
+  if (/(NOT_VERIFIED|UNVERIFIED|PENDING|REVIEW|PROCESSING|QUEUED|UNKNOWN|NO_RESULT)/.test(raw)) return 'PENDING';
+  if (/(INVALID|REJECT|FLAG|FAIL|ERROR|DENIED|MISMATCH)/.test(raw)) return 'REJECTED';
+  if (/(VERIFIED|VALID|APPROVED|SUCCESS|ACCEPTED|PASS)/.test(raw)) return 'VERIFIED';
   return 'PENDING';
 }
 
@@ -292,6 +483,9 @@ function emptyRecentData() {
     department_options: [],
     students: [],
     total_submissions: 0,
+    filtered_total: 0,
+    unfiltered_total: 0,
+    freshness: getDataFreshness(null),
     summary: {
       totalSubmissions: 0,
       totalStudents: 0,
@@ -347,7 +541,7 @@ export function getRecentAttendanceData(liveData = null, targetDate = null) {
         parsed.getDate() === now.getDate();
       return {
         date,
-        label: `${date} (${isToday ? 'Today • ' : ''}${count} Submitted)`,
+        label: `${formatIndianDate(date)} (${isToday ? 'Today • ' : ''}${count} Submitted)`,
         isCompleted: true,
         presentCount: count,
         count,
@@ -369,7 +563,8 @@ export function getRecentAttendanceData(liveData = null, targetDate = null) {
         submission_time: cleanValue(sub.submission_time ?? sub.timestamp),
         proof_url: sub.proof_url || sub.image_url || sub.image_link || null,
         image_link: sub.proof_url || sub.image_url || sub.image_link || null,
-        ai_status: normalizeAiStatus(sub.ai_status),
+        ai_status: normalizeAiStatus(sub.ai_status ?? sub.ai_verification_status ?? sub.verification_status),
+        ai_status_raw: cleanValue(sub.ai_status ?? sub.ai_verification_status ?? sub.verification_status),
         ai_explanation: cleanValue(sub.ai_explanation ?? sub.ai_reason),
         status: cleanValue(sub.status ?? sub.attendance_status),
         date: cleanValue(sub.date_of_attendance ?? sub.date) || resolvedDate,
@@ -393,6 +588,12 @@ export function getRecentAttendanceData(liveData = null, targetDate = null) {
     department_options: getDepartmentOptions(liveData),
     students: normalizeStudents(liveData),
     total_submissions: records.length,
+    // Scope for KPI labelling: unfiltered = every submission on the
+    // selected date; the UI labels its filtered count against this.
+    unfiltered_total: Number(liveData.unfiltered_total ?? liveData.total_count ?? records.length) || records.length,
+    filtered_total: Number(liveData.filtered_total ?? records.length) || records.length,
+    server_filtered: Boolean(liveData.server_filtered ?? liveData.filtered ?? liveData.meta?.filtered),
+    freshness: getDataFreshness(liveData),
     summary: {
       totalSubmissions: records.length,
       totalStudents: records.length,
@@ -455,6 +656,9 @@ function emptyPortalData(studentId, selectedMonth, liveData) {
     summary: null,
     daily_records: [],
     department_options: getDepartmentOptions(liveData),
+    freshness: getDataFreshness(liveData),
+    verifiedPresentDays: 0,
+    noRecordDays: 0,
     totalTermEarnings: '₹0.00',
   };
 }
@@ -476,65 +680,190 @@ export function getStudentPortalData(liveData = null, studentId = '', selectedMo
     students.find(s => s.id === cleanValue(studentId)) ||
     students[0] || null;
 
+  // Honesty rule: a day is Present (Valid) only when the backend
+  // returned evidence for it — a proof link, a submission/record id, an
+  // explicit has_record flag, or a verified AI status. A bare PRESENT
+  // label with no record/proof is shown as "No record" and earns no
+  // stipend, however the summary totals describe it.
   const ledgerRows = liveData.daily_records.map(r => {
-    const aiStatus = normalizeAiStatus(r.submission?.ai_status ?? r.ai_status);
+    const aiStatus = normalizeAiStatus(
+      r.submission?.ai_status ?? r.ai_status ?? r.ai_verification_status ?? r.verification_status);
     const attendanceStatus = cleanValue(r.attendance_status ?? r.status).toUpperCase();
+    const proofUrl = r.proof_url || r.image_url || r.image_link ||
+      r.submission?.proof_url || r.submission?.image_url || r.submission?.image_link || null;
+    const hasRecord = Boolean(
+      proofUrl || r.submission || r.submission_id || r.record_id ||
+      r.has_record === true || r.has_submission === true || r.has_proof === true ||
+      cleanValue(r.submission_time ?? r.timestamp)
+    );
+    const claimedPresent = attendanceStatus === 'PRESENT' || attendanceStatus === 'P' ||
+      attendanceStatus === 'VALID_PRESENT' || attendanceStatus === 'PRESENT_VALID';
+    const isHoliday = attendanceStatus === 'HOLIDAY' || attendanceStatus === 'H';
+    const isVerifiedPresent = claimedPresent && hasRecord &&
+      (Boolean(r.is_valid_attendance) || aiStatus === 'VERIFIED' || Number(r.stipend_credit) > 0);
+    const status = isHoliday ? 'Holiday'
+      : isVerifiedPresent ? 'Present'
+      : claimedPresent && hasRecord ? 'Present'
+      : claimedPresent ? 'No record'
+      : (attendanceStatus === 'ABSENT' || attendanceStatus === 'A') && hasRecord ? 'Absent'
+      : 'No record';
     return {
       ...r,
       date: cleanValue(r.date ?? r.date_of_attendance),
+      date_label: formatIndianDate(r.date ?? r.date_of_attendance),
       programme: cleanValue(r.programme ?? r.program ?? student?.programme),
       student_class: cleanValue(r.student_class ?? r.class ?? r.class_name ?? student?.student_class),
       class: cleanValue(r.student_class ?? r.class ?? r.class_name ?? student?.student_class),
       work_department: cleanValue(r.work_department ?? r.workDepartment ?? student?.work_department),
       department: cleanValue(r.department ?? student?.department),
       email: cleanValue(r.email ?? student?.email),
-      status: attendanceStatus === 'PRESENT' || attendanceStatus === 'P'
-        ? 'Present'
-        : (attendanceStatus === 'HOLIDAY' || attendanceStatus === 'H' ? 'Holiday' : 'Absent'),
-      validity: r.is_valid_attendance
-        ? 'valid'
-        : (aiStatus === 'REJECTED' ? 'invalid' : ''),
-      explanation: cleanValue(r.explanation),
-      image_link: r.proof_url || r.image_url || r.image_link || r.submission?.proof_url || null,
-      proof_url: r.proof_url || r.image_url || r.image_link || r.submission?.proof_url || null,
-      is_valid_attendance: Boolean(r.is_valid_attendance),
-      stipend_credit: r.stipend_credit ?? null,
+      status,
+      has_record: hasRecord,
+      is_verified_present: isVerifiedPresent,
+      ai_status: aiStatus,
+      validity: isVerifiedPresent ? 'valid'
+        : (hasRecord && aiStatus === 'REJECTED' ? 'invalid' : ''),
+      explanation: cleanValue(r.explanation) ||
+        (status === 'No record' ? 'No record/proof returned for this day.' : ''),
+      image_link: proofUrl,
+      proof_url: proofUrl,
+      is_valid_attendance: isVerifiedPresent,
+      // No stipend credit is ever shown for a day without verified proof.
+      stipend_credit: isVerifiedPresent ? (r.stipend_credit ?? null) : null,
       submission: r.submission || null,
     };
   });
 
-  const monthlyBreakdown = normalizeMonthlyBreakdown(liveData);
-  const numericEstimatedPay = Number(summary.estimated_monthly_stipend ?? summary.estimated_stipend ?? 0) || 0;
-  const formattedPay = cleanValue(summary.formatted_stipend) || formatRupees(numericEstimatedPay);
+  const verifiedPresentDays = ledgerRows.filter(r => r.is_verified_present).length;
+  const dailyRate = Number(summary.rate_per_session ?? summary.daily_rate ?? 0) || 0;
+  // Backend may state its verified basis explicitly; only then is its
+  // summary trusted beyond the ledger rows returned. Otherwise present
+  // days and stipend are capped at the verified days actually returned.
+  const explicitVerifiedDays = summary.verified_present_sessions ?? summary.verified_present_days ??
+    summary.verified_days_present ?? liveData.verified_present_sessions;
+  const summaryDaysPresent = Number(summary.valid_present_sessions ?? summary.present_days ?? 0) || 0;
+  const daysPresent = explicitVerifiedDays !== undefined && explicitVerifiedDays !== null
+    ? Math.max(0, Number(explicitVerifiedDays) || 0)
+    : Math.min(summaryDaysPresent, verifiedPresentDays);
+  const explicitVerifiedStipend = summary.verified_stipend ?? summary.verified_monthly_stipend ??
+    liveData.verified_stipend;
+  const summaryStipend = Number(summary.estimated_monthly_stipend ?? summary.estimated_stipend ?? 0) || 0;
+  let numericEstimatedPay;
+  if (explicitVerifiedStipend !== undefined && explicitVerifiedStipend !== null) {
+    numericEstimatedPay = Math.max(0, Number(explicitVerifiedStipend) || 0);
+  } else if (dailyRate > 0) {
+    numericEstimatedPay = Math.min(summaryStipend || daysPresent * dailyRate, daysPresent * dailyRate);
+  } else if (summaryDaysPresent > 0) {
+    numericEstimatedPay = summaryStipend * (daysPresent / summaryDaysPresent);
+  } else {
+    numericEstimatedPay = 0;
+  }
+  if (daysPresent === 0) numericEstimatedPay = 0;
+  const formattedPay = formatRupees(numericEstimatedPay);
+
+  const selectedMonthLabel = cleanValue(liveData.month) || cleanValue(selectedMonth);
+  const monthlyBreakdown = normalizeMonthlyBreakdown(liveData).map(row => {
+    // Cap the selected month's breakdown row to the same verified basis;
+    // other months keep the backend's returned figures.
+    if (row.month !== selectedMonthLabel || explicitVerifiedDays !== undefined && explicitVerifiedDays !== null) return row;
+    if (row.daysPresent <= daysPresent && Number(String(row.payout).replace(/[^0-9.-]/g, '')) <= numericEstimatedPay) return row;
+    return {
+      ...row,
+      daysPresent,
+      payout: numericEstimatedPay,
+      formattedPayout: formattedPay,
+    };
+  });
   const breakdownTotal = monthlyBreakdown.reduce(
     (sum, row) => sum + (Number(String(row.payout).replace(/[^0-9.-]/g, '')) || 0), 0
   );
 
+  // Cumulative curve is rebuilt from verified days only, so it can never
+  // climb on a day with no record/proof.
+  const perDayCredit = dailyRate > 0 ? dailyRate
+    : (daysPresent > 0 ? numericEstimatedPay / daysPresent : 0);
+  let running = 0;
+  const cumulativeData = ledgerRows
+    .filter(r => r.is_verified_present)
+    .slice()
+    .sort((a, b) => (parseAttendanceDate(a.date) || 0) - (parseAttendanceDate(b.date) || 0))
+    .map(r => {
+      running += Number(r.stipend_credit) > 0 ? Number(r.stipend_credit) : perDayCredit;
+      return { date: r.date, date_label: r.date_label, cumulativePay: Math.min(running, numericEstimatedPay || running), status: r.status };
+    });
+
   return {
     student,
     students,
-    month: cleanValue(liveData.month) || cleanValue(selectedMonth),
+    month: selectedMonthLabel,
     totalDays: Number(summary.total_calendar_days ?? 0) || 0,
     workingDaysToDate: Number(summary.eligible_sessions ?? 0) || 0,
-    daysPresent: Number(summary.valid_present_sessions ?? summary.present_days ?? 0) || 0,
+    daysPresent,
+    verifiedPresentDays,
     daysAbsent: Number(summary.absent_sessions ?? 0) || 0,
+    noRecordDays: ledgerRows.filter(r => r.status === 'No record').length,
     holidayCount: Number(summary.holiday_sessions ?? 0) || 0,
     attendanceRate: Number(summary.attendance_rate ?? 0) || 0,
     sessionHours: Number(summary.session_hours ?? 0) || 0,
-    dailyRate: Number(summary.rate_per_session ?? summary.daily_rate ?? 0) || 0,
+    dailyRate,
     estimatedPay: formattedPay,
     numericEstimatedPay,
     status: cleanValue(summary.standing ?? summary.status),
     ledgerRows,
-    cumulativeData: asArray(liveData.cumulative_income ?? liveData.cumulativeData),
+    cumulativeData,
     monthlyBreakdown,
     monthly_breakdown: monthlyBreakdown,
     summary,
     daily_records: liveData.daily_records,
     department_options: getDepartmentOptions(liveData),
-    totalTermEarnings: cleanValue(liveData.total_term_earnings ?? summary.total_term_earnings) ||
-      (monthlyBreakdown.length > 0 ? formatRupees(breakdownTotal) : formattedPay),
+    freshness: getDataFreshness(liveData),
+    totalTermEarnings: monthlyBreakdown.length > 0 ? formatRupees(breakdownTotal) : formattedPay,
   };
+}
+
+/**
+ * Status for one matrix cell, tolerant of date-key format differences
+ * between the dates list and each student's history map (M/D/YYYY vs
+ * ISO vs 18-Sep-2026). Returns '' when the backend returned no entry
+ * for that day — callers must show No record, never invent Absent.
+ */
+export function getMatrixCellStatus(record, dateStr) {
+  const history = record?.daily_status || record?.history || {};
+  if (!history || typeof history !== 'object') return '';
+  if (history[dateStr] !== undefined) return cleanValue(history[dateStr]);
+  const target = parseAttendanceDate(dateStr);
+  if (!target) return '';
+  for (const [key, value] of Object.entries(history)) {
+    const parsed = parseAttendanceDate(key);
+    if (parsed && parsed.getFullYear() === target.getFullYear() &&
+        parsed.getMonth() === target.getMonth() && parsed.getDate() === target.getDate()) {
+      return cleanValue(value);
+    }
+  }
+  return '';
+}
+
+/**
+ * Filter matrix/recent records without ever hiding backend-returned
+ * rows through a stale or mismatched client filter: a department
+ * selection that is not among the current options is treated as 'all',
+ * and rows the backend already filtered server-side are trusted.
+ */
+export function filterAttendanceRecords(records, { department = 'all', search = '', status = 'all', departmentOptions = [], serverFiltered = false } = {}) {
+  const rows = asArray(records);
+  const deptKnown = !department || canonicalAttendanceKey(department) === 'ALL' ||
+    asArray(departmentOptions).some(o => canonicalAttendanceKey(o) === canonicalAttendanceKey(department));
+  const effectiveDepartment = deptKnown ? department : 'all';
+  const filtered = rows.filter(r => {
+    if (!recordMatchesDepartment(r, effectiveDepartment)) return false;
+    if (status && status !== 'all' &&
+        normalizeAiStatus(r.ai_status) !== normalizeAiStatus(status)) return false;
+    return recordMatchesSearch(r, search);
+  });
+  if (serverFiltered && filtered.length === 0 && rows.length > 0) {
+    return { filtered: rows, effectiveDepartment, trustedServerFilter: true };
+  }
+  return { filtered, effectiveDepartment, trustedServerFilter: false };
 }
 
 /**
@@ -543,7 +872,13 @@ export function getStudentPortalData(liveData = null, studentId = '', selectedMo
  * module never multiplies present days by an assumed rate.
  */
 export function getTestMatrixData(liveData = null, targetMonth = '') {
-  if (!liveData || typeof liveData !== 'object' || !Array.isArray(liveData.records)) {
+  const rawRecords = Array.isArray(liveData?.records) ? liveData.records
+    : Array.isArray(liveData?.matrix) ? liveData.matrix
+    : Array.isArray(liveData?.students_matrix) ? liveData.students_matrix
+    : Array.isArray(liveData?.students) && liveData.students.some(st => st && (st.daily_status || st.history))
+      ? liveData.students
+      : null;
+  if (!liveData || typeof liveData !== 'object' || !rawRecords) {
     return {
       month: cleanValue(liveData?.month) || cleanValue(targetMonth),
       dates: asArray(liveData?.dates).map(cleanValue).filter(Boolean),
@@ -552,6 +887,10 @@ export function getTestMatrixData(liveData = null, targetMonth = '') {
       records: [],
       department_options: getDepartmentOptions(liveData),
       students: normalizeStudents(liveData),
+      filtered_total: 0,
+      unfiltered_total: 0,
+      server_filtered: false,
+      freshness: getDataFreshness(liveData),
       analytics: {
         overall_class_average: 0,
         student_primary_department: null,
@@ -560,21 +899,22 @@ export function getTestMatrixData(liveData = null, targetMonth = '') {
     };
   }
 
-  const records = liveData.records.map(r => {
-    const student = normalizeStudentRecord(r) || {};
-    const numericPayout = r.numeric_payout ?? r.payout_amount ?? r.estimated_monthly_stipend;
+  const records = rawRecords.map(r => {
+    const flat = (r && typeof r.student === 'object' && r.student) ? { ...r.student, ...r } : r;
+    const student = normalizeStudentRecord(flat) || {};
+    const numericPayout = flat.numeric_payout ?? flat.payout_amount ?? flat.estimated_monthly_stipend;
     return {
-      ...r,
+      ...flat,
       ...student,
-      attendance_rate: Number(r.attendance_rate ?? 0) || 0,
-      present_days: Number(r.present_days ?? r.days_present ?? 0) || 0,
-      payout: cleanValue(r.formatted_payout ?? r.payout) ||
+      attendance_rate: Number(flat.attendance_rate ?? 0) || 0,
+      present_days: Number(flat.present_days ?? flat.days_present ?? 0) || 0,
+      payout: cleanValue(flat.formatted_payout ?? flat.payout) ||
         (numericPayout !== undefined && numericPayout !== null ? formatRupees(numericPayout) : ''),
       numeric_payout: numericPayout !== undefined && numericPayout !== null
         ? Number(numericPayout) || 0
         : null,
-      history: r.daily_status || r.history || {},
-      daily_status: r.daily_status || r.history || {},
+      history: flat.daily_status || flat.history || {},
+      daily_status: flat.daily_status || flat.history || {},
     };
   });
 
@@ -606,6 +946,34 @@ export function getTestMatrixData(liveData = null, targetMonth = '') {
     };
   }
 
+  // Collapse duplicate taxonomy rows (Comers/Commerce, Math/Maths...)
+  // into one canonical group with a student-weighted average.
+  if (Array.isArray(analytics.department_breakdown)) {
+    const groups = new Map();
+    for (const item of analytics.department_breakdown) {
+      const label = canonicalDepartmentLabel(item.department ?? item.name ?? '');
+      if (!label) continue;
+      const key = canonicalAttendanceKey(label);
+      const count = Number(item.student_count ?? item.count ?? 0) || 0;
+      const rate = Number(item.average_attendance_rate ?? item.attendance_rate ?? 0) || 0;
+      const present = Number(item.total_present_sessions ?? item.present_sessions ?? 0) || 0;
+      const existing = groups.get(key);
+      if (!existing) {
+        groups.set(key, { ...item, department: label, student_count: count, average_attendance_rate: rate, total_present_sessions: present, _rateWeight: rate * Math.max(count, 1), _weight: Math.max(count, 1) });
+      } else {
+        existing.student_count += count;
+        existing.total_present_sessions += present;
+        existing._rateWeight += rate * Math.max(count, 1);
+        existing._weight += Math.max(count, 1);
+        existing.average_attendance_rate = Math.round(existing._rateWeight / existing._weight);
+      }
+    }
+    analytics = {
+      ...analytics,
+      department_breakdown: Array.from(groups.values()).map(({ _rateWeight, _weight, ...rest }) => rest),
+    };
+  }
+
   const dates = asArray(liveData.dates).map(cleanValue).filter(Boolean);
   const activeElapsed = asArray(liveData.elapsed_dates ?? liveData.active_elapsed)
     .map(cleanValue).filter(Boolean);
@@ -619,6 +987,10 @@ export function getTestMatrixData(liveData = null, targetMonth = '') {
     records,
     department_options: getDepartmentOptions(liveData),
     students: normalizeStudents(liveData),
+    filtered_total: Number(liveData.filtered_total ?? liveData.totals?.filtered ?? records.length) || records.length,
+    unfiltered_total: Number(liveData.unfiltered_total ?? liveData.totals?.total ?? liveData.total_students ?? records.length) || records.length,
+    server_filtered: Boolean(liveData.server_filtered ?? liveData.filtered ?? liveData.meta?.filtered),
+    freshness: getDataFreshness(liveData),
     analytics,
   };
 }
