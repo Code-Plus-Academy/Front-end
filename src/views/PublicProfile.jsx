@@ -254,8 +254,15 @@ export default function PublicProfile({ customUsername } = {}) {
         setHasRequested(!!data.has_requested);
         
         try {
-          const postsRes = await api.get(`/users/${username}/posts`);
-          let allPosts = postsRes.data.posts || [];
+          let allPosts = [];
+          let offset = 0;
+          for (let page = 0; page < 40; page += 1) {
+            const postsRes = await api.get(`/users/${username}/posts`, { params: { limit: 50, offset } });
+            allPosts.push(...(postsRes.data.posts || []));
+            const pagination = postsRes.data.pagination;
+            if (!pagination?.has_more || pagination.next_offset == null) break;
+            offset = pagination.next_offset;
+          }
           
           // Fetch articles separately as fallback
           try {
@@ -353,7 +360,7 @@ export default function PublicProfile({ customUsername } = {}) {
           setHasRequested(false);
           setUser(prev => prev ? { ...prev, followers_count: (prev.followers_count || 0) + 1 } : prev);
           try {
-            const postsRes = await api.get(`/users/${username}/posts`);
+            const postsRes = await api.get(`/users/${username}/posts`, { params: { limit: 50, offset: 0 } });
             if (postsRes.data?.posts) setPosts(postsRes.data.posts);
           } catch {}
         }
