@@ -79,7 +79,7 @@ test('department options come from all submissions, not the selected date', () =
   assert.ok(processed.department_options.includes('Sports'));
   assert.deepEqual(
     processed.availableDates.map(d => d.date),
-    ['12/29/2026', '12/28/2026']
+    ['2026-12-29', '2026-12-28']
   );
   // Changing the session date filters locally from all_submissions.
   const otherDay = getRecentAttendanceData(live, '12/28/2026');
