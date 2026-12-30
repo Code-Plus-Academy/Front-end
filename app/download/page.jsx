@@ -1,11 +1,12 @@
-import { DownloadPageB } from '@/src/components/static/StaticGroupB';
+import '@/src/components/focusgram_download_page.css';
+import FocusGramDownloadPage from '@/src/components/focusgram_download_page';
 
 const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://www.codeplusacademy.in';
 const canonicalUrl = new URL('/download', baseUrl).toString();
 
-const pageTitle = 'FocusGram Android App | Notes, Quick Bites & Study Community';
+const pageTitle = 'Download FocusGram Android APK | Official Verified Releases';
 const pageDescription =
-  'Download FocusGram for Android: feed, Quick Bites, Deep Bites, notes, articles and a study community. Get it on PhonePe Appstore.';
+  'Download the official FocusGram Android APK from Code Plus Academy. View verified stable releases, checksums, changelogs and version history.';
 
 export const metadata = {
   title: {
@@ -70,7 +71,7 @@ const structuredData = {
         '@type': 'Thing',
         name: 'FocusGram Android app',
         description:
-          'A focused social platform for everyone, with posts, videos, material and articles.',
+          'The official FocusGram Android app, distributed through verified and versioned APK releases with published checksums and changelogs.',
       },
       primaryImageOfPage: {
         '@type': 'ImageObject',
@@ -107,7 +108,7 @@ export default function DownloadPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: safeStructuredData }}
       />
-      <DownloadPageB />
+      <FocusGramDownloadPage />
     </>
   );
 }
