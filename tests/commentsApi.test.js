@@ -82,3 +82,32 @@ test('automatically upgrades to V2 endpoints and flips isCommentsV2Enabled on HT
     }
   }
 });
+
+test('toggleCommentLike posts to V2 like endpoint with optional parent_id', async () => {
+  delete process.env.NEXT_PUBLIC_COMMENTS_V2_ENABLED;
+  const apiMod = await import('../src/api/axios.js');
+  const api = apiMod.default;
+  const originalPost = api.post.bind(api);
+  const calls = [];
+  api.post = async (url, body) => {
+    calls.push({ url, body });
+    return { data: { liked: true, likes_count: 7 } };
+  };
+  try {
+    const mod = await import(`../src/api/comments.js?v2like=${Date.now()}`);
+    const res = await mod.toggleCommentLike(
+      { contentType: 'short', contentId: 'short/9' },
+      '01J00000000000000000000002',
+      { parentId: '01J00000000000000000000001' },
+    );
+    assert.deepEqual(res, { liked: true, likes_count: 7 });
+    assert.deepEqual(calls, [
+      {
+        url: '/comments/v2/targets/short/short%2F9/comments/01J00000000000000000000002/like',
+        body: { parent_id: '01J00000000000000000000001' },
+      },
+    ]);
+  } finally {
+    api.post = originalPost;
+  }
+});
