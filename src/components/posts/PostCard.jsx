@@ -16,7 +16,7 @@ import {
   FileText,
   Check
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import api from '../../api/axios';
 import {
@@ -1568,6 +1568,15 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
     )
   );
   const postSlug = post.slug || post.id;
+  const prefersReducedMotion = useReducedMotion();
+  // Strict video predicate for styling scope: any video anywhere in the card
+  // (including carousel slides) keeps the existing video-card design untouched.
+  const hasAnyVideo = Boolean(
+    post.is_video_item || post.type === 'video' || post.type === 'short' || post.video_url ||
+    allMediaItems.some(m => m.media_type === 'video' || m.file_type?.startsWith('video/') ||
+      /\.(mp4|mov|webm|mkv|m3u8)(\?|$)/i.test(m.media_url || m.storage_url || m.url || ''))
+  );
+  const commentCount = parseInt(post.comment_count) || 0;
 
   const overlayState = useMemo(() => parsePostOverlayParams(location), [location.pathname, location.search]);
   const isThisPostOverlay = useMemo(() => {
@@ -1755,7 +1764,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
       source: refSource,
       metadata: { target: 'detail' },
     });
-    navigate(`/posts/${post.id}`);
+    navigate(`/posts/${postSlug}`);
   };
 
   /* ══════════════════════════════════════════════════════════════════
@@ -1872,8 +1881,9 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
     return (
       <article
         ref={containerRef}
+        className={hasAnyVideo ? 'fg-post-card fg-post-card--has-video' : 'fg-post-card fg-post-card--nonvideo'}
         style={{
-          background: 'var(--surface, #1e293b)',
+          background: 'var(--surface, #ffffff)',
           borderRadius: '16px',
           overflow: 'hidden',
           marginBottom: '14px',
@@ -1885,7 +1895,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
         {/* ─────────────────────────────────────────────────────────────
             1 · CREATOR HEADER — Clean 3-Tier Hierarchy
         ───────────────────────────────────────────────────────────── */}
-        <div style={{
+        <div className="fg-post-head" style={{
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'space-between',
@@ -2031,7 +2041,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             contentAuthorId={post.creator?.id || post.creator_id || post.creator_user_id || post.user_id}
             creatorUsername={post.creator?.username || post.creator_username}
             title={post.title}
-            contentUrl={typeof window !== 'undefined' ? `${window.location.origin}/posts/${post.id}` : undefined}
+            contentUrl={typeof window !== 'undefined' ? `${window.location.origin}/posts/${postSlug}` : undefined}
             onSave={handleSave}
             isSaved={saved}
             onShare={handleOpenShare}
@@ -2186,7 +2196,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             4 · ENGAGEMENT STATS SUMMARY BAR
         ───────────────────────────────────────────────────────────── */}
         {(clapCount > 0 || post.comment_count > 0) && (
-          <div style={{
+          <div className="fg-post-stats" style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -2216,7 +2226,8 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
                   style={{
                     background: 'none',
                     border: 'none',
-                    padding: 0,
+                    padding: '10px 6px',
+                    minHeight: 44,
                     color: 'inherit',
                     fontSize: '12.5px',
                     cursor: 'pointer',
@@ -2233,18 +2244,19 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
         {/* ─────────────────────────────────────────────────────────────
             5 · TACTILE ACTION FOOTER BAR (Enlarged Buttons & Brand Color)
         ───────────────────────────────────────────────────────────── */}
-        <div style={{
+        <div className="fg-post-actions" style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          borderTop: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
+          borderTop: '1px solid var(--border, rgba(15, 23, 42, 0.08))',
           padding: '6px 10px',
-          background: 'var(--surface, #1e293b)',
+          background: 'var(--surface, #ffffff)',
         }}>
           {/* 1. Clap / Like Action */}
           <motion.button
-            whileTap={{ scale: 0.88 }}
-            aria-label="Clap"
+            whileTap={prefersReducedMotion ? undefined : { scale: hasAnyVideo ? 0.88 : 0.94 }}
+            aria-label={`Clap, ${clapCount} claps`}
+            aria-pressed={clapped}
             onClick={handleClap}
             style={{
               background: clapped ? 'rgba(59, 124, 255, 0.14)' : 'transparent',
@@ -2266,14 +2278,15 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             }}
             className="hover:bg-[var(--s2)] hover:text-[var(--primary)]"
           >
-            <ClapIcon size={45} width={45} height={45} filled={clapped} color={clapped ? 'var(--primary, #3B7CFF)' : 'currentColor'} />
-            <span style={{ display: 'none' }} className="sm:inline">Clap</span>
+            <ClapIcon size={hasAnyVideo ? 45 : 24} width={hasAnyVideo ? 45 : 24} height={hasAnyVideo ? 45 : 24} filled={clapped} color={clapped ? 'var(--primary, #3B7CFF)' : 'currentColor'} />
+            <span className="fg-post-count">{clapCount.toLocaleString()}</span>
+            <span className="fg-post-action-label">Clap</span>
           </motion.button>
 
           {/* 2. Comment Action */}
           <motion.button
-            whileTap={{ scale: 0.88 }}
-            aria-label="Comment"
+            whileTap={prefersReducedMotion ? undefined : { scale: hasAnyVideo ? 0.88 : 0.94 }}
+            aria-label={`Comment, ${commentCount} comments`}
             onClick={handleOpenComments}
             style={{
               background: 'transparent',
@@ -2296,12 +2309,13 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             className="hover:bg-[var(--s2)] hover:text-[var(--text)]"
           >
             <MessageCircle size={22} strokeWidth={1.8} />
-            <span style={{ display: 'none' }} className="sm:inline">Comment</span>
+            <span className="fg-post-count">{commentCount.toLocaleString()}</span>
+            <span className="fg-post-action-label">Comment</span>
           </motion.button>
 
           {/* 3. Share Action */}
           <motion.button
-            whileTap={{ scale: 0.88 }}
+            whileTap={prefersReducedMotion ? undefined : { scale: hasAnyVideo ? 0.88 : 0.94 }}
             aria-label="Share"
             onClick={handleOpenShare}
             style={{
@@ -2325,13 +2339,14 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             className="hover:bg-[var(--s2)] hover:text-[var(--text)]"
           >
             <Share2 size={21} strokeWidth={1.8} />
-            <span style={{ display: 'none' }} className="sm:inline">Share</span>
+            <span className="fg-post-action-label">Share</span>
           </motion.button>
 
           {/* 4. Save / Bookmark Action */}
           <motion.button
-            whileTap={{ scale: 0.88 }}
+            whileTap={prefersReducedMotion ? undefined : { scale: hasAnyVideo ? 0.88 : 0.94 }}
             aria-label="Save"
+            aria-pressed={saved}
             onClick={handleSave}
             style={{
               background: saved ? 'rgba(52, 199, 123, 0.12)' : 'transparent',
@@ -2354,7 +2369,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             className="hover:bg-[var(--s2)]"
           >
             <Bookmark size={22} fill={saved ? 'currentColor' : 'none'} strokeWidth={1.8} />
-            <span style={{ display: 'none' }} className="sm:inline">Save</span>
+            <span className="fg-post-action-label">Save</span>
           </motion.button>
         </div>
 
@@ -2373,7 +2388,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
           onClose={handleCloseShare}
           contentType={post.type || 'post'}
           contentId={post.id}
-          contentUrl={typeof window !== 'undefined' ? `${window.location.origin}/posts/${post.id}` : undefined}
+          contentUrl={typeof window !== 'undefined' ? `${window.location.origin}/posts/${postSlug}` : undefined}
           contentTitle={post.title || post.caption || post.description || ''}
           contentThumbnail={post.thumbnail_url || (allMediaItems?.[0]?.storage_url || allMediaItems?.[0]?.url) || (post.files?.[0]?.url) || null}
           contentAuthor={post.creator_name || post.creator_username || ''}
@@ -2387,6 +2402,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
     return (
       <article
         ref={containerRef}
+        className="fg-post-card fg-post-card--hero"
         onClick={goPost}
         style={{
           marginBottom: 16,
@@ -2402,7 +2418,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
       >
         <div style={{ position: 'relative', width: '100%', aspectRatio: '16/7', overflow: 'hidden', background: 'var(--s2, #0f172a)' }}>
           <img
-            src={post.thumbnail_url || 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=1200'}
+            src={post.thumbnail_url || '/default-profile.svg'}
             alt=""
             loading="lazy"
             style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(0.7)' }}
@@ -2471,6 +2487,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
   return (
     <article
       ref={containerRef}
+      className="fg-post-card fg-post-card--editorial"
       style={{
         marginBottom: 14,
         borderRadius: '16px',
@@ -2560,7 +2577,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
         </div>
       )}
 
-      <div style={{
+      <div className="fg-post-actions" style={{
         display: 'flex',
         alignItems: 'center',
         gap: 18,
@@ -2568,7 +2585,8 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
         borderTop: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
       }} onClick={e => e.stopPropagation()}>
         <button
-          aria-label="Toggle clap"
+          aria-label={`Clap, ${clapCount} claps`}
+          aria-pressed={clapped}
           onClick={handleClap}
           style={{
             display: 'flex',
@@ -2582,12 +2600,14 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             fontSize: '13px',
             fontFamily: 'var(--font-mono, monospace)',
             fontWeight: 600,
-            padding: '6px 10px',
+            padding: '10px 12px',
+            minHeight: 48,
+            minWidth: 48,
             transition: 'all 0.15s ease',
           }}
         >
-          <ClapIcon size={45} width={45} height={45} filled={clapped} color={clapped ? 'var(--primary, #3B7CFF)' : 'currentColor'} />
-          <span>{clapCount > 0 ? clapCount : ''}</span>
+          <ClapIcon size={24} width={24} height={24} filled={clapped} color={clapped ? 'var(--primary, #3B7CFF)' : 'currentColor'} />
+          <span className="fg-post-count">{clapCount.toLocaleString()}</span>
         </button>
 
         <button
@@ -2604,11 +2624,13 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             fontSize: '13px',
             fontFamily: 'var(--font-mono, monospace)',
             fontWeight: 600,
-            padding: '6px 10px',
+            padding: '10px 12px',
+            minHeight: 48,
+            minWidth: 48,
           }}
         >
           <MessageCircle size={21} strokeWidth={1.8} />
-          <span>{post.comment_count || 0}</span>
+          <span className="fg-post-count">{commentCount.toLocaleString()}</span>
         </button>
 
         <button
@@ -2625,7 +2647,9 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             fontSize: '13px',
             fontFamily: 'var(--font-mono, monospace)',
             fontWeight: 600,
-            padding: '6px 10px',
+            padding: '10px 12px',
+            minHeight: 48,
+            minWidth: 48,
           }}
         >
           <Share2 size={20} strokeWidth={1.8} />
@@ -2633,6 +2657,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
 
         <button
           aria-label="Save post"
+          aria-pressed={saved}
           onClick={handleSave}
           style={{
             marginLeft: 'auto',
@@ -2641,7 +2666,9 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             borderRadius: '8px',
             cursor: 'pointer',
             color: saved ? 'var(--green, #34c77b)' : 'var(--sub, #94a3b8)',
-            padding: '6px 10px',
+            padding: '10px 12px',
+            minHeight: 48,
+            minWidth: 48,
             display: 'flex',
             alignItems: 'center',
           }}
@@ -2665,7 +2692,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
         onClose={handleCloseShare}
         contentType={post.type || 'post'}
         contentId={post.id}
-        contentUrl={typeof window !== 'undefined' ? `${window.location.origin}/posts/${post.id}` : undefined}
+        contentUrl={typeof window !== 'undefined' ? `${window.location.origin}/posts/${postSlug}` : undefined}
         contentTitle={post.title || post.caption || post.description || ''}
         contentThumbnail={post.thumbnail_url || (allMediaItems?.[0]?.storage_url || allMediaItems?.[0]?.url) || (post.files?.[0]?.url) || null}
         contentAuthor={post.creator_name || post.creator_username || ''}

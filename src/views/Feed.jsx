@@ -4,7 +4,6 @@ import { Link, useLocation } from 'react-router-dom';
 import { Loader2, Sparkles, UserPlus, Check, ArrowRight, Users } from 'lucide-react';
 import { parsePostOverlayParams } from '../utils/overlayUrl';
 import NoIndex from '../components/seo/NoIndex';
-import MobileBottomNav from '../components/layout/MobileBottomNav';
 import StoryBar from '../components/stories/StoryBar';
 import PostCard from '../components/posts/PostCard';
 import { PostCardSkeleton } from '../components/ui/Skeleton';
@@ -12,6 +11,7 @@ import api from '../api/axios';
 import { getGraphQLFeed, getGraphQLSuggestedCreators, getGraphQLPostBySlugOrId } from '../api/graphql';
 import { useAuth } from '../context/AuthContext';
 import telemetry from '../services/telemetry/telemetryClient';
+import './feed-postcard.css';
 
 // ─── Verified Badge (Instagram/Twitter style blue check badge) ────────────────
 const VerifiedBadge = () => (
@@ -69,6 +69,8 @@ function SuggestedUserRow({ builder, currentUser, followPending, onToggleFollow 
             alt={builder.username}
             width={44}
             height={44}
+            loading="lazy"
+            decoding="async"
             style={{
               borderRadius: '50%',
               objectFit: 'cover',
@@ -122,6 +124,7 @@ function SuggestedUserRow({ builder, currentUser, followPending, onToggleFollow 
                   alt=""
                   width={14}
                   height={14}
+                  loading="lazy" decoding="async"
                   style={{
                     borderRadius: '50%',
                     objectFit: 'cover',
@@ -233,6 +236,8 @@ function MobileHorizontalBuilderCard({ builder, currentUser, followPending, onTo
             alt={builder.username}
             width={88}
             height={88}
+            loading="lazy"
+            decoding="async"
             style={{
               display: 'block',
               borderRadius: '50%',
@@ -403,11 +408,11 @@ function HorizontalRisingBuildersRail({ builders, loading, currentUser, followPe
       </div>
 
       {/* Horizontal Snap Scroll Track */}
-      <div style={{
+      <div className="feed-builders-track" style={{
         display: 'flex',
         gap: 12,
         overflowX: 'auto',
-        scrollSnapType: 'x mandatory',
+        scrollSnapType: 'x proximity', overscrollBehaviorX: 'contain', scrollPaddingInline: 2,
         paddingBottom: 4,
         scrollbarWidth: 'none',
       }}>
@@ -560,7 +565,7 @@ function FeedContentRail({ title, seeAllTo, children }) {
         <h3 style={{ margin: 0, fontSize: 17, fontWeight: 850, color: '#0F172A' }}>{title}</h3>
         <Link to={seeAllTo} style={{ fontSize: 13, fontWeight: 700, color: '#7050E8', textDecoration: 'none' }}>See all →</Link>
       </div>
-      <div className="feed-rail-scroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', padding: '2px 2px 8px', scrollSnapType: 'x mandatory', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}>
+      <div className="feed-rail-scroll" style={{ display: 'flex', gap: 12, overflowX: 'auto', padding: '2px 2px 8px', scrollSnapType: 'x proximity', overscrollBehaviorX: 'contain', scrollPaddingInline: 2, scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}>
         {children}
       </div>
     </section>
@@ -578,7 +583,6 @@ export default function Feed() {
   const [hasMore, setHasMore] = useState(true);
   const [initialError, setInitialError] = useState('');
   const [loadMoreError, setLoadMoreError] = useState('');
-  const chipRowRef = useRef(null);
   const [filters, setFilters] = useState({ type: 'all', difficulty: 'all', language: 'all' });
 
   const [builders, setBuilders] = useState([]);
@@ -811,7 +815,7 @@ export default function Feed() {
     if (!sentinelRef.current) return undefined;
     const observer = new IntersectionObserver(
       entries => {
-        if (entries[0].isIntersecting && hasMore && !loadingRef.current) {
+        if (entries[0].isIntersecting && hasMore && !loadingRef.current && !loadMoreError) {
           fetchPosts(filters, false);
         }
       },
@@ -820,7 +824,7 @@ export default function Feed() {
 
     observer.observe(sentinelRef.current);
     return () => observer.disconnect();
-  }, [filters, hasMore, fetchPosts]);
+  }, [filters, hasMore, fetchPosts, isLoadingMore, loadMoreError]);
 
   const toggleFollow = useCallback(async (builder) => {
     const username = builder.username;
@@ -903,7 +907,8 @@ export default function Feed() {
         .feed-shell { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 24px; align-items: start; }
         .feed-sidebar-desktop { display: block; }
         .feed-builders-infeed { display: none; }
-        .feed-rail-scroll::-webkit-scrollbar { display: none; }
+        .feed-rail-scroll::-webkit-scrollbar, .feed-builders-track::-webkit-scrollbar, .feed-sidebar-desktop::-webkit-scrollbar { display: none; }
+        .feed-page { -webkit-tap-highlight-color: transparent; }
         
         @media (max-width: 980px) {
           .feed-shell { grid-template-columns: minmax(0, 1fr); }
@@ -913,55 +918,30 @@ export default function Feed() {
         @media (max-width: 640px) {
           .feed-page { padding: 8px 8px 90px !important; }
         }
-        /* Sticky category chip strip under the header (guide-shell pattern):
-           one row, horizontal scroll, active pill, chevron scrolls further. */
-        .feed-chip-strip { position: sticky; top: 88px; z-index: 60; display: flex; align-items: center; gap: 8px; padding: 8px 2px; margin-bottom: 10px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-        .feed-chip-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
-        .feed-chip-row::-webkit-scrollbar { display: none; }
-        .feed-chip { flex-shrink: 0; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background-color 0.15s ease, color 0.15s ease; }
-        .feed-chip:hover { border-color: var(--color-brand-teal, #8a2bff); }
-        .feed-chip[aria-current="page"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-        .feed-chip:focus-visible, .feed-chip-chevron:focus-visible { outline: 2px solid var(--color-brand-teal, #8a2bff); outline-offset: 2px; }
-        .feed-chip-chevron { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; }
-        @media (max-width: 768px) { .feed-chip-strip { top: 66px; } }
-        @media (prefers-reduced-motion: reduce) { .feed-chip { transition: none; } }
+        /* Open UI feed pass: content first, no explorer chip strip.
+           Anchored header stays; motion is purposeful and reduced-motion safe. */
+        .feed-page a:focus-visible, .feed-page button:focus-visible { outline: 2px solid var(--color-brand-teal, #8a2bff); outline-offset: 2px; }
+        .feed-page :is(article, section, a, button) { scroll-margin-top: 96px; }
+        .feed-page .fg-post-actions button:focus-visible { outline-offset: -2px; }
+        @media (prefers-reduced-motion: reduce) {
+          .feed-page *, .feed-page *::before, .feed-page *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+          .feed-page .feed-rail-scroll, .feed-page .feed-builders-track { scroll-snap-type: none !important; }
+        }
       `}</style>
 
-      <div className="feed-page" style={{ padding: '16px 16px 90px', maxWidth: 1240, margin: '0 auto' }}>
-        {/* Category chip strip — real FocusGram destinations only */}
-        <nav className="feed-chip-strip" aria-label="Feed categories">
-          <div className="feed-chip-row" ref={chipRowRef}>
-            {[
-              { label: 'All', to: '/feed', active: true },
-              { label: 'Explore', to: '/explore' },
-              { label: 'Deep Bites', to: '/videos' },
-              { label: 'Quick Bites', to: '/shorts' },
-              { label: 'Material', to: '/notes' },
-              { label: 'Career', to: '/career' },
-              { label: 'Saved', to: '/saved' },
-            ].map(chip => (
-              <Link key={chip.to} to={chip.to} className="feed-chip"
-                style={{ textDecoration: 'none' }}
-                aria-current={chip.active ? 'page' : undefined}>
-                {chip.label}
-              </Link>
-            ))}
-          </div>
-          <button type="button" className="feed-chip-chevron" aria-label="Scroll categories"
-            onClick={() => chipRowRef.current?.scrollBy({ left: 240, behavior: 'smooth' })}>›</button>
-        </nav>
-
+      <div className="feed-page" style={{ padding: '10px 16px 90px', maxWidth: 1240, margin: '0 auto' }}>
         {/* Top Stories */}
-        <section style={{ marginBottom: 14 }}>
+        <section aria-label="Stories" style={{ marginBottom: 16 }}>
           <StoryBar />
         </section>
 
         {/* ── Main Feed Layout ── */}
         <div className="feed-shell">
           {/* Main Feed Column */}
-          <section className="max-w-2xl w-full mx-auto">
+          <section className="max-w-2xl w-full mx-auto" aria-label="Feed posts" aria-busy={(isInitialLoading || authLoading) && posts.length === 0}>
             {(isInitialLoading || authLoading) && posts.length === 0 ? (
               <>
+                <span role="status" aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>Loading feed…</span>
                 {Array.from({ length: PAGE_SIZE }).map((_, i) => (
                   <PostCardSkeleton key={i} />
                 ))}
@@ -1010,6 +990,7 @@ export default function Feed() {
             {/* Initial Error State */}
             {initialError && (
               <div
+                role="alert"
                 style={{
                   marginTop: 14,
                   padding: '16px 20px',
@@ -1047,6 +1028,7 @@ export default function Feed() {
             {/* Empty State */}
             {noPosts && !initialError && (
               <div
+                role="status"
                 style={{
                   padding: 32,
                   borderRadius: 14,
@@ -1057,7 +1039,11 @@ export default function Feed() {
                   marginTop: 12,
                 }}
               >
-                No posts found for this filter yet.
+                No posts yet. New posts from people you follow will appear here.
+                <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 16, flexWrap: 'wrap' }}>
+                  <Link to="/explore" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: '10px 18px', borderRadius: 999, background: 'linear-gradient(90deg,#22C3EE,#8B3DFF,#FF3DA6)', color: '#fff', fontWeight: 700, textDecoration: 'none' }}>Explore</Link>
+                  <Link to="/network" style={{ minHeight: 44, display: 'inline-flex', alignItems: 'center', padding: '10px 18px', borderRadius: 999, border: '1px solid var(--border)', color: 'var(--text)', fontWeight: 700, textDecoration: 'none' }}>Find people</Link>
+                </div>
               </div>
             )}
 
@@ -1066,6 +1052,8 @@ export default function Feed() {
 
             {/* Loading More Spinner */}
             {isLoadingMore && (
+              <>
+                <div aria-hidden="true"><PostCardSkeleton /><PostCardSkeleton /></div>
               <div
                 role="status"
                 aria-live="polite"
@@ -1074,11 +1062,13 @@ export default function Feed() {
                 <Loader2 size={20} color="var(--sub)" style={{ animation: 'spin 1s linear infinite' }} />
                 <span style={{ fontSize: 12, color: 'var(--dim)', fontFamily: 'var(--font-mono)' }}>Loading more posts...</span>
               </div>
+              </>
             )}
 
             {/* Load More Error State */}
             {loadMoreError && (
               <div
+                role="alert"
                 style={{
                   margin: '12px 0 20px',
                   padding: '12px 16px',
@@ -1122,7 +1112,7 @@ export default function Feed() {
           </section>
 
           {/* ── Desktop Right-Side Vertical Rectangle Sidebar (Exact Reference Match) ── */}
-          <aside className="feed-sidebar-desktop" style={{ position: 'sticky', top: 84, maxHeight: 'calc(100vh - 100px)', overflowY: 'auto', scrollbarWidth: 'none' }}>
+          <aside className="feed-sidebar-desktop" style={{ position: 'sticky', top: 84, maxHeight: 'calc(100dvh - 100px)', overflowY: 'auto', overscrollBehavior: 'contain', scrollbarWidth: 'none' }}>
             <div
               style={{
                 borderRadius: 16,
@@ -1180,8 +1170,6 @@ export default function Feed() {
           </aside>
         </div>
       </div>
-
-      <MobileBottomNav />
     </>
   );
 }

@@ -218,8 +218,8 @@ export function AppLayout({ children, hideNav = false, noPadding = false, showFo
       {/* Layouts that manage their own spacing pass noPadding=true */}
       <main className="app-main" style={{
         flex: 1,
-        marginLeft: effectiveHideNav ? 0 : 240,
-        marginTop: effectiveHideNav ? 0 : 64,
+        marginLeft: effectiveHideNav ? 0 : 'var(--fg-sidebar-offset, 232px)',
+        marginTop: effectiveHideNav ? 0 : 'var(--fg-header-h, 64px)',
         transition: 'margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
         display: 'flex',
         flexDirection: 'column',
