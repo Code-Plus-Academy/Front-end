@@ -8,6 +8,18 @@
  * instead of fabricated August/September records.
  */
 
+/** Months from the API (data actually present); academic window is only a pre-load fallback. */
+export function getAvailableMonths(liveData) {
+  const opts = liveData?.available_month_options;
+  if (Array.isArray(opts) && opts.length) {
+    const labels = opts.map(o => (typeof o === 'string' ? o : o?.label)).filter(Boolean);
+    if (labels.length) return labels;
+  }
+  const months = liveData?.available_months;
+  if (Array.isArray(months) && months.length && months.every(m => /\d{4}/.test(String(m)))) return months;
+  return ACADEMIC_MONTHS;
+}
+
 export const ACADEMIC_MONTHS = [
   'August 2026',
   'September 2026',
