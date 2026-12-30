@@ -77,6 +77,13 @@ const TABS = [
   },
 ];
 
+/** Resolve ?tab= values and legacy aliases to a real tab id. */
+function normalizeTabId(tabId) {
+  const value = String(tabId || '').trim().toLowerCase();
+  const match = TABS.find(tab => tab.id === value || tab.aliases.includes(value));
+  return match ? match.id : 'recent';
+}
+
 /**
  * Accurately parses date components from various sheet formats:
  * - M/D/YYYY or MM/DD/YYYY (e.g. 9/1/2026, 08/10/2026, 08/31/2026)

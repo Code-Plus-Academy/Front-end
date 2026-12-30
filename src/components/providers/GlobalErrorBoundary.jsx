@@ -2,6 +2,16 @@
 
 import React from 'react';
 
+function isChunkLoadError(error) {
+  const msg = error?.message || error?.name || String(error || '');
+  return (
+    msg.includes('ChunkLoadError') ||
+    msg.includes('Loading chunk') ||
+    msg.includes('Failed to fetch dynamically imported module') ||
+    (msg.includes('MIME type') && (msg.includes('script') || msg.includes('module')))
+  );
+}
+
 export class GlobalErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -31,12 +41,7 @@ export class GlobalErrorBoundary extends React.Component {
       return;
     }
 
-    const isChunkError =
-      msg.includes('ChunkLoadError') ||
-      msg.includes('Loading chunk') ||
-      msg.includes('MIME type') ||
-      msg.includes('text/plain') ||
-      msg.includes('Failed to fetch dynamically imported module');
+    const isChunkError = isChunkLoadError(error);
 
     if (isChunkError && typeof window !== 'undefined') {
       const reloadedAt = sessionStorage.getItem('cpa_eb_chunk_reloaded_at');
@@ -50,6 +55,10 @@ export class GlobalErrorBoundary extends React.Component {
       }
     }
   }
+
+  handleRetry = () => {
+    this.setState({ hasError: false, error: null });
+  };
 
   handleReload = () => {
     if (typeof window !== 'undefined') {
@@ -106,13 +115,15 @@ export class GlobalErrorBoundary extends React.Component {
               ⚡
             </div>
             <h2 style={{ fontSize: 22, fontWeight: 700, margin: '0 0 10px' }}>
-              Application Updated
+              {isChunkLoadError(this.state.error) ? 'Application Updated' : 'Something went wrong'}
             </h2>
             <p style={{ fontSize: 14, color: '#94a3b8', margin: '0 0 24px', lineHeight: 1.6 }}>
-              A new version of FocusGram has been deployed. Click below to load the latest release.
+              {isChunkLoadError(this.state.error)
+                ? 'A new version of FocusGram has been deployed. Click below to load the latest release.'
+                : 'This page hit an unexpected error. Try again; if it keeps happening, please report it.'}
             </p>
             <button
-              onClick={this.handleReload}
+              onClick={isChunkLoadError(this.state.error) ? this.handleReload : this.handleRetry}
               style={{
                 width: '100%',
                 padding: '12px 24px',
@@ -129,7 +140,7 @@ export class GlobalErrorBoundary extends React.Component {
               onMouseDown={(e) => (e.currentTarget.style.transform = 'scale(0.98)')}
               onMouseUp={(e) => (e.currentTarget.style.transform = 'scale(1)')}
             >
-              Reload Latest Build
+              {isChunkLoadError(this.state.error) ? 'Reload Latest Build' : 'Try Again'}
             </button>
           </div>
         </div>
