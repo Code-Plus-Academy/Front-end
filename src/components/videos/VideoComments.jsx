@@ -16,6 +16,7 @@ import {
   isCommentsV2Enabled,
   listCommentReplies,
   listComments,
+  toggleCommentLike,
 } from '../../api/comments';
 import ClapIcon from '../icons/ClapIcon';
 
@@ -51,8 +52,8 @@ function Avatar({ src, name, size = 32 }) {
 }
 
 function CommentItem({ comment, videoId, t, user, onReplyPosted }) {
-  const [liked, setLiked]         = useState(comment.viewer_liked || false);
-  const [likes, setLikes]         = useState(comment.likes_count  || 0);
+  const [liked, setLiked]         = useState(Boolean(comment.is_liked ?? comment.viewer_liked));
+  const [likes, setLikes]         = useState(Math.max(0, Number(comment.likes_count || 0)));
   const [showReplies, setShow]    = useState(false);
   const [replies, setReplies]     = useState([]);
   const [loadingR, setLoadingR]   = useState(false);
@@ -82,19 +83,31 @@ function CommentItem({ comment, videoId, t, user, onReplyPosted }) {
   };
 
   const handleLike = async () => {
-    if (!user || isCommentsV2Enabled()) return;
-    const next = !liked;
+    if (!user) return;
+    const prevLiked = liked;
+    const prevLikes = likes;
+    const next = !prevLiked;
     setLiked(next);
-    setLikes(l => l + (next ? 1 : -1));
+    setLikes((l) => Math.max(0, l + (next ? 1 : -1)));
     try {
-      await toggleGraphQLVideoCommentLike(comment.id);
-    } catch {
-      try {
-        await api.post(`/videos/${videoId}/comments/${comment.id}/like`);
-      } catch {
-        setLiked(!next);
-        setLikes(l => l + (next ? -1 : 1));
+      if (isCommentsV2Enabled()) {
+        const res = await toggleCommentLike({ contentType: 'video', contentId: videoId }, comment.id);
+        setLiked(res.liked);
+        setLikes(res.likes_count);
+      } else {
+        await toggleGraphQLVideoCommentLike(comment.id);
       }
+    } catch {
+      if (!isCommentsV2Enabled()) {
+        try {
+          await api.post(`/videos/${videoId}/comments/${comment.id}/like`);
+          return;
+        } catch {
+          // rollback below
+        }
+      }
+      setLiked(prevLiked);
+      setLikes(prevLikes);
     }
   };
 
@@ -132,7 +145,7 @@ function CommentItem({ comment, videoId, t, user, onReplyPosted }) {
 
   return (
     <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
-      <Avatar src={comment.author_avatar} name={comment.author_name} />
+      <Avatar src={comment.author_avatar_url || comment.author_avatar} name={comment.author_name} />
       <div style={{ flex: 1, minWidth: 0 }}>
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, flexWrap: 'wrap' }}>
@@ -147,10 +160,10 @@ function CommentItem({ comment, videoId, t, user, onReplyPosted }) {
 
         {/* Actions */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 0, marginLeft: -6 }}>
-          {!isCommentsV2Enabled() && <button onClick={handleLike} style={{ background: 'none', border: 'none', cursor: 'pointer', color: liked ? t.purple : t.muted, display: 'flex', alignItems: 'center', gap: 3, padding: 0 }}>
+          <button onClick={handleLike} aria-pressed={liked} style={{ background: 'none', border: 'none', cursor: 'pointer', color: liked ? t.purple : t.muted, display: 'flex', alignItems: 'center', gap: 3, padding: 0 }}>
             <ClapIcon size={16} color="currentColor" filled={liked} />
             {likes > 0 && <span style={{ fontSize: 11, fontFamily: "'Geist',sans-serif" }}>{likes}</span>}
-          </button>}
+          </button>
           {user && (
             <button onClick={() => setReplying(p => !p)}
               style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px 8px', borderRadius: 99, color: t.muted, fontSize: 12, fontFamily: "'Geist',sans-serif", transition: 'color 0.15s' }}>
@@ -193,7 +206,7 @@ function CommentItem({ comment, videoId, t, user, onReplyPosted }) {
               ? <div className="skeleton" style={{ height: 40, borderRadius: 8 }} />
               : replies.map(r => (
                   <div key={r.id} style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-                    <Avatar src={r.author_avatar} name={r.author_name} size={24} />
+                    <Avatar src={r.author_avatar_url || r.author_avatar} name={r.author_name} size={24} />
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 3 }}>
                         <span style={{ fontSize: 12, fontWeight: 700, color: t.text, fontFamily: "'Geist',sans-serif" }}>{r.author_name}</span>
@@ -220,7 +233,17 @@ export default function VideoComments({ videoId }) {
   const [posting, setPosting]     = useState(false);
   const [isV2SheetOpen, setIsV2SheetOpen] = useState(false);
   const [v2Count, setV2Count] = useState(null);
+  const [isDesktopInline, setIsDesktopInline] = useState(false);
   const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const sync = () => setIsDesktopInline(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
 
   useEffect(() => {
     if (!videoId) return;
@@ -250,12 +273,35 @@ export default function VideoComments({ videoId }) {
   }, [videoId, isV2SheetOpen]);
 
   if (isCommentsV2Enabled()) {
+    if (isDesktopInline) {
+      return (
+        <div style={{ marginTop: 24 }}>
+          <CommentSheet
+            inline
+            isOpen
+            entityId={videoId}
+            entityType="video"
+            user={user}
+          />
+        </div>
+      );
+    }
     return (
       <div style={{ marginTop: 24 }}>
         <button
           type="button"
           onClick={() => setIsV2SheetOpen(true)}
-          style={{ background: t.inputBg, border: `1px solid ${t.inputBorder}`, borderRadius: 999, padding: '10px 16px', color: t.text, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
+          style={{
+            background: t.inputBg,
+            border: `1px solid ${t.inputBorder}`,
+            borderRadius: 999,
+            minHeight: 44,
+            padding: '10px 16px',
+            color: t.text,
+            fontSize: '0.84rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
         >
           Comments{typeof v2Count === 'number' ? ` · ${v2Count}` : ''}
         </button>

@@ -361,6 +361,22 @@ export async function deleteComment(target, commentId, { parentId = null } = {})
   }
 }
 
+export async function toggleCommentLike(target, commentId, { parentId = null } = {}) {
+  const normalized = normalizeTarget(target);
+  if (!commentId) throw new TypeError('A comment ID is required');
+  if (!isCommentsV2Enabled()) {
+    throw new Error('Comment likes use the Comments V2 API.');
+  }
+  const response = await api.post(
+    `${targetPath(normalized)}/comments/${encodeURIComponent(commentId)}/like`,
+    parentId ? { parent_id: parentId } : {},
+  );
+  return {
+    liked: response.data?.liked === true,
+    likes_count: Number(response.data?.likes_count ?? response.data?.likesCount ?? 0),
+  };
+}
+
 export async function getCommentCount(target) {
   const normalized = normalizeTarget(target);
   if (isCommentsV2Enabled()) {
