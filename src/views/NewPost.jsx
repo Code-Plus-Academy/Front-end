@@ -224,7 +224,9 @@ export default function NewPost() {
   const navigate = useNavigate();
   const isMobile = useMediaQuery('(max-width: 900px)');
 
-  const isPersonal = !user || (user.account_type !== 'professional' && user.role !== 'admin');
+  // Authoritative account type: missing/unknown data is never Professional.
+  const isProfessional = user?.account_type === 'professional' || user?.role === 'admin';
+  const isPersonal = !isProfessional;
 
   const [tab, setTab] = useState('social'); // 'social' | 'video'
   const [createType, setCreateType] = useState('post'); // post | quick | deep | material | article
@@ -275,6 +277,16 @@ export default function NewPost() {
 
   // ── Common State ──
   const [loading, setLoading] = useState(false);
+
+  // Personal accounts never keep a Professional workflow active, even if
+  // account type changed or state was manipulated client-side.
+  useEffect(() => {
+    if (isPersonal) {
+      setTab('social');
+      setCreateType('post');
+      setUrlInput('');
+    }
+  }, [isPersonal]);
 
   const fileInputRef = useRef(null);
 
@@ -400,6 +412,10 @@ export default function NewPost() {
 
     // If an Instagram Reel, YouTube, or Video link was entered in Media Post, route to Video Explorer
     if (classification.targetWorkflow === 'video') {
+      if (isPersonal) {
+        toast.error('Explore video publishing needs a Professional account. Switch from Settings to unlock it.');
+        return;
+      }
       const label = classification.type === 'reel' ? 'Instagram Reel' : 'Video';
       toast(`${label} detected! Redirecting to Video Explorer…`, { icon: '🎬' });
       setTab('video');
@@ -955,14 +971,58 @@ export default function NewPost() {
             letterSpacing: '-0.02em',
             lineHeight: 1.15,
           }}>
-            Create
+            Create New Content
           </h1>
           <p style={{ fontFamily: T.fontBody, fontSize: 14, color: T.textMuted, margin: 0, fontWeight: 500 }}>
-            Choose what you want to share. Publish once — uploading continues in the background.
+            {isPersonal
+              ? 'Share your ideas, progress and knowledge with the community.'
+              : 'Choose what you want to share. Publish once — uploading continues in the background.'}
           </p>
+          {isPersonal && (
+            <span style={{ display: 'inline-block', marginTop: 10, padding: '4px 12px', borderRadius: 99, background: T.accentSoft, color: T.accent, fontFamily: T.fontBody, fontSize: 12, fontWeight: 700 }}>
+              Personal account
+            </span>
+          )}
         </div>
 
-        {/* ── Content-type chooser (Mobile PR #181 designs, web) ── */}
+        {isPersonal ? (
+          <div style={{ maxWidth: 680, margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+            <div style={{ background: 'var(--surface, #FFFFFF)', border: `1.5px solid ${T.accent}`, borderRadius: 20, padding: '18px 20px', marginBottom: 14, fontFamily: T.fontBody }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Users size={20} color={T.accent} />
+                <span style={{ fontFamily: T.fontHead, fontSize: 17, fontWeight: 800, color: T.text }}>Community Feed</span>
+              </div>
+              <p style={{ fontSize: 14, color: T.textMuted, margin: '8px 0 0' }}>
+                Share updates, photos, code snippets and ideas with your community.
+              </p>
+            </div>
+            <div style={{ background: `linear-gradient(135deg, ${T.accentSoft}, var(--surface, #FFFFFF))`, border: `1px solid ${T.border}`, borderRadius: 20, padding: '20px', marginBottom: isMobile ? 14 : 22, fontFamily: T.fontBody }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Sparkles size={20} color={T.accent} />
+                <span style={{ fontFamily: T.fontHead, fontSize: 17, fontWeight: 800, color: T.text }}>Want to publish on Explore?</span>
+              </div>
+              <p style={{ fontSize: 14, color: T.textMuted, margin: '8px 0 12px' }}>
+                Unlock video publishing, Quick Bites, Deep Bites and advanced creator tools by switching to a Professional account.
+              </p>
+              <ul style={{ margin: '0 0 16px', paddingLeft: 18, fontSize: 13, color: T.textMuted, lineHeight: 1.7 }}>
+                <li>Public creator profile</li>
+                <li>Video and Shorts publishing</li>
+                <li>Creator Insights</li>
+                <li>Audience analytics</li>
+                <li>Creator Studio</li>
+              </ul>
+              <button
+                type="button"
+                onClick={() => navigate('/settings?section=professional')}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 20px', borderRadius: 14, border: 'none', cursor: 'pointer', background: T.accent, color: '#FFFFFF', fontFamily: T.fontBody, fontSize: 14, fontWeight: 700, minHeight: 44 }}
+              >
+                Switch to Professional <ArrowRight size={16} />
+              </button>
+            </div>
+          </div>
+        ) : (
+        <>
+        {/* ── Content-type chooser (Mobile PR #181 designs, web) — Professional only ── */}
         <div role="tablist" aria-label="Content type" style={{
           display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 6,
           marginBottom: isMobile ? 14 : 22, WebkitOverflowScrolling: 'touch',
@@ -1012,11 +1072,7 @@ export default function NewPost() {
             );
           })}
         </div>
-
-        {isPersonal && tab === 'video' && (
-          <p style={{ fontSize: 13, color: T.textMuted, margin: '0 0 14px', fontFamily: T.fontBody }}>
-            Quick Bites and Deep Bites publishing needs a professional account. You can still prepare everything here.
-          </p>
+        </>
         )}
 
         {/* ── Steps ── */}
@@ -1033,7 +1089,7 @@ export default function NewPost() {
         <form onSubmit={handleSubmit} style={{ width: '100%' }}>
           <AnimatePresence mode="wait">
 
-            {tab === 'social' ? (
+            {(tab === 'social' || isPersonal) ? (
               /* ═══════════════ MEDIA POST REDESIGNED (FULL DARK/LIGHT THEME COMPLIANT) ═══════════════ */
               <motion.div
                 key="social"
