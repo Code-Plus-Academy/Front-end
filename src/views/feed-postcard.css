@@ -1,0 +1,85 @@
+/* FocusGram feed post-card polish (Open UI feed redesign, phases 2-3).
+   Imported by Feed.jsx only, so Explore/Profile cards are unaffected.
+   Every rule is scoped to non-video / editorial / hero cards:
+   cards containing any video (.fg-post-card--has-video) keep the
+   existing video-card design exactly. Inline styles in PostCard.jsx
+   win over this sheet, so !important is used only inside this scope
+   where the redesign must override an inline value. */
+
+.feed-page .fg-post-card--nonvideo,
+.feed-page .fg-post-card--editorial,
+.feed-page .fg-post-card--hero {
+  border-radius: 18px !important;
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.08)) !important;
+  background: var(--surface, #ffffff) !important;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -16px rgba(15, 23, 42, 0.18) !important;
+  margin-bottom: 16px !important;
+}
+
+@media (max-width: 640px) {
+  .feed-page .fg-post-card--nonvideo,
+  .feed-page .fg-post-card--editorial,
+  .feed-page .fg-post-card--hero {
+    border-radius: 16px !important;
+    margin-bottom: 12px !important;
+  }
+}
+
+/* Header hierarchy */
+.feed-page .fg-post-card--nonvideo .fg-post-head {
+  padding: 14px 16px 6px !important;
+  gap: 10px !important;
+}
+
+/* Action bar: prominent icons, secondary tabular counts, >=48px targets */
+.feed-page .fg-post-card--nonvideo .fg-post-actions,
+.feed-page .fg-post-card--editorial .fg-post-actions {
+  padding: 4px 8px !important;
+  border-top: 1px solid var(--border, rgba(15, 23, 42, 0.07)) !important;
+  background: var(--surface, #ffffff) !important;
+}
+
+.feed-page .fg-post-card--nonvideo .fg-post-actions button,
+.feed-page .fg-post-card--editorial .fg-post-actions button {
+  min-height: 48px;
+  min-width: 48px;
+  border-radius: 12px !important;
+  gap: 6px !important;
+  font-family: var(--font-body, sans-serif) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+.feed-page .fg-post-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+/* Labels were dead (inline display:none beat sm:inline); show on >=640px */
+.feed-page .fg-post-action-label { display: none; }
+@media (min-width: 640px) {
+  .feed-page .fg-post-card--nonvideo .fg-post-action-label { display: inline; }
+}
+
+/* Press + hover feedback (hover only where a real pointer exists) */
+.feed-page .fg-post-card--nonvideo .fg-post-actions button:active,
+.feed-page .fg-post-card--editorial .fg-post-actions button:active {
+  background: var(--s2, rgba(15, 23, 42, 0.06)) !important;
+}
+@media (hover: hover) {
+  .feed-page .fg-post-card--nonvideo .fg-post-actions button:hover,
+  .feed-page .fg-post-card--editorial .fg-post-actions button:hover {
+    background: var(--s2, rgba(15, 23, 42, 0.05));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-page .fg-post-card--nonvideo,
+  .feed-page .fg-post-card--editorial,
+  .feed-page .fg-post-card--hero,
+  .feed-page .fg-post-actions button {
+    transition: none !important;
+  }
+}

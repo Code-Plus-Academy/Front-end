@@ -169,7 +169,7 @@ export default function SidebarRail() {
           width: 100%;
         }
         
-        #items {
+        .hub-sidebar-items {
           display: flex;
           flex-direction: column;
           gap: 6px;
@@ -199,12 +199,12 @@ export default function SidebarRail() {
           transition: background-color 0.15s ease, color 0.15s ease;
           position: relative;
           color: var(--text);
-          opacity: 0.7;
+          opacity: 0.8;
           border: none;
           background: none;
           
           /* Expanded state defaults */
-          height: 42px;
+          height: 44px;
           padding: 0 12px 0 14px;
           border-radius: 14px;
           flex-direction: row;
@@ -255,7 +255,7 @@ export default function SidebarRail() {
         }
         
         ytd-guide-entry-renderer[active] yt-formatted-string.title {
-          font-weight: 600;
+          font-weight: 700;
         }
 
         .active-indicator {
@@ -314,7 +314,7 @@ export default function SidebarRail() {
         .hub-sidebar-toggle {
           margin-top: auto;
           align-self: center;
-          width: 36px; height: 36px;
+          width: 44px; height: 44px;
           border-radius: 50%;
           border: 1px solid rgba(127,127,127,0.25);
           background: transparent;
@@ -344,7 +344,7 @@ export default function SidebarRail() {
           overflow: hidden; text-overflow: ellipsis; max-width: 56px;
         }
         .hub-sidebar-footer { width: 100%; padding: 8px 12px 2px; display: flex; flex-direction: column; gap: 2px; }
-        .hub-sidebar-footer a { font-family: 'Manrope', system-ui, sans-serif; font-size: 12px; font-weight: 600; color: var(--text); opacity: 0.55; text-decoration: none; padding: 4px 4px; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hub-sidebar-footer a { font-family: 'Manrope', system-ui, sans-serif; font-size: 12px; font-weight: 600; color: var(--text); opacity: 0.75; text-decoration: none; padding: 10px 8px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .hub-sidebar-footer a:hover { opacity: 1; background: rgba(127,127,127,0.12); }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer { display: none; }
         a.yt-simple-endpoint:focus-visible, .hub-sidebar-footer a:focus-visible, .hub-sidebar-toggle:focus-visible {
@@ -386,10 +386,10 @@ export default function SidebarRail() {
         <ytd-guide-section-renderer key={section.id} className="style-scope ytd-guide-renderer" guide-persistent-and-visible="">
           {sectionIndex > 0 && <hr className="hub-sidebar-divider" aria-hidden="true" />}
           {section.heading && <div className="hub-sidebar-heading">{section.heading}</div>}
-          <div id="items" className="style-scope ytd-guide-section-renderer">
+          <div className="hub-sidebar-items style-scope ytd-guide-section-renderer">
             {section.items.map(item => {
               const isActive = location.pathname === item.path
-                || (item.path !== '/' && location.pathname.startsWith(item.path));
+                || (item.path !== '/' && location.pathname.startsWith(item.path + '/'));
               return (
                 <ytd-guide-entry-renderer
                   key={item.id}
@@ -399,23 +399,21 @@ export default function SidebarRail() {
                   line-end-style="none"
                 >
                   <a
-                    id="endpoint"
                     className="yt-simple-endpoint style-scope ytd-guide-entry-renderer"
                     title={item.label}
                     aria-label={item.label}
                     aria-current={isActive ? 'page' : undefined}
                     onClick={(e) => {
+                      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                       e.preventDefault();
                       if(item.id==='notifications' && window.innerWidth>=900){window.dispatchEvent(new Event('fg:toggle-notifications'));}else navigate(item.path);
                     }}
                     href={item.path}
                   >
                     <tp-yt-paper-item
-                      role="link"
                       className="style-scope ytd-guide-entry-renderer"
                       style-target="host"
-                      tabIndex={0}
-                      aria-disabled="false"
+                      aria-hidden="true"
                     >
                       <div className="active-indicator" />
                       <yt-icon className="guide-icon style-scope ytd-guide-entry-renderer">
@@ -463,8 +461,8 @@ export default function SidebarRail() {
         <div className="hub-sidebar-footer">
           <hr className="hub-sidebar-divider" aria-hidden="true" style={{ margin: '0 0 6px' }} />
           {footerItems.map(item => (
-            <a key={item.id} href={item.path} aria-current={location.pathname.startsWith(item.path) ? 'page' : undefined}
-              onClick={(e) => { e.preventDefault(); navigate(item.path); }}>{item.label}</a>
+            <a key={item.id} href={item.path} aria-current={(location.pathname === item.path || location.pathname.startsWith(item.path + '/')) ? 'page' : undefined}
+              onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate(item.path); }}>{item.label}</a>
           ))}
         </div>
         <button

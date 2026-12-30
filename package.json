@@ -21,7 +21,8 @@
     "test:college-search-state": "node --test tests/collegeSearchState.test.js",
     "test:attendance": "node --test tests/attendanceDataProcessor.test.js",
     "test:attendance-loop": "node --test tests/attendanceLoopRegression.test.js",
-    "test:attendance-portal-audit": "node --test tests/attendancePortalAudit.test.js"
+    "test:attendance-portal-audit": "node --test tests/attendancePortalAudit.test.js",
+    "test:feed-open-ui": "node --test tests/feedOpenUiRedesign.test.js"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.4",

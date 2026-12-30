@@ -305,13 +305,14 @@ export default function Navbar({ notifCount = 0 }) {
           .nav-hide-mobile { display: none !important; }
           .nav-show-mobile { display: flex !important; }
           /* Mobile header — app sarkha: clean white bar, floating pill nahi */
+          :root { --fg-header-h: 58px; }
           .glass-nav-explore { padding: 0 8px 0 14px !important; margin: 0 !important; border-radius: 0 !important; height: 58px !important; background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
           .fg-header-logo { transform: scale(0.8); transform-origin: left center; margin-right: -36px; }
           /* Chat section: FocusGram logo/name ऐवजी Network wordmark (mobile फक्त) */
           .fg-brand-on-network { display: none !important; }
           .fg-network-wordmark { display: block !important; }
           .fg-header-actions { gap: 0 !important; }
-          .fg-header-actions .hub-icon-action { width: 42px; height: 42px; padding: 0; color: var(--text); border-radius: 50%; }
+          .fg-header-actions .hub-icon-action { width: 44px; height: 44px; padding: 0; color: var(--text); border-radius: 50%; }
           .fg-header-actions .material-symbols-rounded { font-size: 25px !important; }
           .fg-header-bell { order: 1; }
           .fg-header-search { order: 2; }
@@ -323,27 +324,27 @@ export default function Navbar({ notifCount = 0 }) {
           .fg-bell-notes { display: none !important; }
           /* Desktop header — mobile header pattern adapt (founder 2026-12-27):
              clean flat bar, floating pill nahi, Network wordmark, circular actions */
+          :root { --fg-header-h: 64px; }
           .glass-nav-explore { padding: 0 16px 0 20px !important; margin: 0 !important; border-radius: 0 !important; background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
           .fg-brand-on-network { display: none !important; }
           .fg-network-wordmark { display: block !important; }
           .fg-header-actions { gap: 4px !important; }
-          .fg-header-actions .hub-icon-action { width: 42px; height: 42px; padding: 0; color: var(--text); border-radius: 50%; }
+          .fg-header-actions .hub-icon-action { width: 44px; height: 44px; padding: 0; color: var(--text); border-radius: 50%; }
           .fg-header-actions .material-symbols-rounded { font-size: 25px !important; }
           .fg-notif-badge { top: 1px !important; right: 0 !important; min-width: 18px !important; height: 16px !important; border-radius: 999px !important; font-size: 9.5px !important; padding: 0 4px !important; }
           .fg-header-avatar { border-radius: 50% !important; }
         }
       `}</style>
 
-      <nav className="glass-nav-explore gradient-border" style={{ position: 'fixed', top: 0, margin: 15, left: 0, right: 0, borderRadius: '40vw', height: 64, zIndex: 110, transform: mobileNavOpen ? 'translateX(min(300px, 84vw)) scale(0.985)' : 'none', transition: 'transform 0.44s cubic-bezier(0.32, 0.72, 0, 1)', willChange: 'transform', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
+      <nav aria-label="Primary" className="glass-nav-explore gradient-border" style={{ position: 'fixed', top: 0, margin: 15, left: 0, right: 0, borderRadius: '40vw', height: 64, zIndex: 110, transform: mobileNavOpen ? 'translateX(min(300px, 84vw)) scale(0.985)' : 'none', transition: 'transform 0.44s cubic-bezier(0.32, 0.72, 0, 1)', willChange: 'transform', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 1 }}>
           {/* Brand Logo — always goes home */}
-          <div
-            role="link"
+          <Link
+            to={isNetworkPage && isMobileViewport ? '/network' : isNotesPage ? '/notes' : (user ? '/feed' : '/')}
             aria-label={isNetworkPage ? 'Network' : 'FocusGram home'}
             className="fg-header-logo"
             /* flexShrink 0: logo kadhich compress/overlap hou naye (50% zoom var tutat hota) */
-            style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flexShrink: 0 }}
-            onClick={() => navigate(isNetworkPage && isMobileViewport ? '/network' : isNotesPage ? '/notes' : (user ? '/feed' : '/'))}
+            style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flexShrink: 0, textDecoration: 'none', minHeight: 44 }}
           >
             {isNotesPage ? (
               <NotesArenaBrand size={52} wordmarkHeight={44} showIcon={false} showSubtitle={false} />
@@ -357,7 +358,7 @@ export default function Navbar({ notifCount = 0 }) {
                 </span>
               </>
             )}
-          </div>
+          </Link>
 
           {isNotesPage ? (
             <nav className="nav-hide-mobile" style={{ display: 'flex', alignItems: 'center', gap: 20, marginLeft: 12 }}>
@@ -450,13 +451,18 @@ export default function Navbar({ notifCount = 0 }) {
             <nav className="nav-hide-mobile" style={{ display: 'flex', alignItems: 'center', gap: 20, marginLeft: 16 }}>
               <Link
                 to={user ? '/feed' : '/'}
+                aria-current={(location.pathname === (user ? '/feed' : '/')) ? 'page' : undefined}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
                   color: location.pathname === (user ? '/feed' : '/') ? '#a855f7' : 'var(--sub)',
+                  background: location.pathname === (user ? '/feed' : '/') ? 'color-mix(in srgb, #7C3AED 10%, transparent)' : 'transparent',
                   fontWeight: 600,
                   fontSize: 13.5,
+                  minHeight: 44,
+                  padding: '8px 12px',
+                  borderRadius: 999,
                   textDecoration: 'none',
                   transition: 'color 0.2s',
                 }}
@@ -467,13 +473,18 @@ export default function Navbar({ notifCount = 0 }) {
 
               <Link
                 to="/career"
+                aria-current={(location.pathname.startsWith('/career')) ? 'page' : undefined}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
                   color: location.pathname.startsWith('/career') ? '#a855f7' : 'var(--sub)',
+                  background: location.pathname.startsWith('/career') ? 'color-mix(in srgb, #7C3AED 10%, transparent)' : 'transparent',
                   fontWeight: 600,
                   fontSize: 13.5,
+                  minHeight: 44,
+                  padding: '8px 12px',
+                  borderRadius: 999,
                   textDecoration: 'none',
                   transition: 'color 0.2s',
                 }}
@@ -484,13 +495,18 @@ export default function Navbar({ notifCount = 0 }) {
 
               <Link
                 to="/creator/dashboard"
+                aria-current={location.pathname.startsWith('/creator') ? 'page' : undefined}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 6,
-                  color: 'var(--sub)',
+                  color: location.pathname.startsWith('/creator') ? '#a855f7' : 'var(--sub)',
+                  background: location.pathname.startsWith('/creator') ? 'color-mix(in srgb, #7C3AED 10%, transparent)' : 'transparent',
                   fontWeight: 600,
                   fontSize: 13.5,
+                  minHeight: 44,
+                  padding: '8px 12px',
+                  borderRadius: 999,
                   textDecoration: 'none',
                   transition: 'color 0.2s',
                 }}
@@ -518,6 +534,7 @@ export default function Navbar({ notifCount = 0 }) {
                       autoCorrect="off"
                       spellCheck="false"
                       placeholder="Search"
+                      aria-label="Search"
                       value={searchValue}
                       onChange={e => {
                         setSearchValue(e.target.value);
@@ -551,7 +568,7 @@ export default function Navbar({ notifCount = 0 }) {
                   top: 'calc(100% + 8px)',
                   left: 0,
                   right: 0,
-                  minWidth: 420,
+                  minWidth: 'min(420px, calc(100vw - 32px))',
                   background: 'var(--surface)',
                   border: '1px solid var(--border)',
                   borderRadius: 12,
@@ -726,8 +743,9 @@ export default function Navbar({ notifCount = 0 }) {
             className="nav-show-mobile fg-header-menu"
             aria-label="Open navigation menu"
             aria-expanded={mobileNavOpen}
+            aria-controls="fg-mobile-drawer"
             onClick={() => setMobileNavOpen(true)}
-            style={{ display: 'none', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, flexShrink: 0, borderRadius: 12, border: 'none', background: 'transparent', color: 'var(--text)', cursor: 'pointer', padding: 0 }}
+            style={{ display: 'none', alignItems: 'center', justifyContent: 'center', width: 44, height: 44, flexShrink: 0, borderRadius: 12, border: 'none', background: 'transparent', color: 'var(--text)', cursor: 'pointer', padding: 0 }}
           >
             <Menu size={26} strokeWidth={2.4} />
           </button>
@@ -750,9 +768,11 @@ export default function Navbar({ notifCount = 0 }) {
             }}
           />
           <aside
+            id="fg-mobile-drawer"
             role="navigation"
             aria-label="Main app navigation"
             aria-hidden={!mobileNavOpen}
+            inert={!mobileNavOpen ? true : undefined}
             style={{
               position: 'fixed',
               top: 0,
@@ -769,7 +789,9 @@ export default function Navbar({ notifCount = 0 }) {
               willChange: 'transform',
               zIndex: 200,
               transform: mobileNavOpen ? 'translateX(0)' : 'translateX(-100%)',
-              transition: 'transform 0.44s cubic-bezier(0.32, 0.72, 0, 1)',
+              visibility: mobileNavOpen ? 'visible' : 'hidden',
+              overscrollBehavior: 'contain',
+              transition: mobileNavOpen ? 'transform 0.44s cubic-bezier(0.32, 0.72, 0, 1)' : 'transform 0.44s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.44s',
               display: 'flex',
               flexDirection: 'column',
               paddingLeft: 12,
@@ -783,7 +805,7 @@ export default function Navbar({ notifCount = 0 }) {
               <button
                 onClick={() => setMobileNavOpen(false)}
                 aria-label="Close navigation"
-                style={{ background: 'none', border: 'none', color: 'var(--sub)', cursor: 'pointer', padding: 6, display: 'flex', flexShrink: 0 }}
+                style={{ background: 'none', border: 'none', color: 'var(--sub)', cursor: 'pointer', padding: 6, display: 'flex', flexShrink: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 12 }}
               >
                 <X size={20} />
               </button>

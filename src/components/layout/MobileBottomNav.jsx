@@ -61,18 +61,19 @@ export default function MobileBottomNav() {
           boxSizing: 'border-box',
           zIndex: 100,
           opacity: chromeVisible ? 1 : 0,
+          visibility: chromeVisible ? 'visible' : 'hidden',
           transform: chromeVisible ? 'translateY(0)' : 'translateY(120%)',
           pointerEvents: chromeVisible ? 'auto' : 'none',
         }}
       >
-        <nav style={{
+        <nav aria-label="Primary" style={{
           position: 'relative',
           width: '100%',
           background: 'color-mix(in srgb, var(--surface) 92%, transparent)',
           backdropFilter: 'blur(24px)', 
           WebkitBackdropFilter: 'blur(24px)',
           border: '1px solid var(--border)',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4), 0 -4px 16px rgba(122,0,255,0.04)',
+          boxShadow: '0 8px 28px rgba(15, 23, 42, 0.14), 0 -4px 16px rgba(122,0,255,0.04)',
           display: 'flex', 
           justifyContent: 'space-around', 
           alignItems: 'center',
@@ -84,6 +85,8 @@ export default function MobileBottomNav() {
           {/* Floating Post Button - Center overlapping */}
           <div style={{ position: 'absolute', top: -16, left: '50%', transform: 'translateX(-50%)', zIndex: 110 }}>
             <button
+              type="button"
+              aria-label="Create post"
               onClick={() => navigate('/posts/new')}
               style={{
                 width: 48, height: 48, borderRadius: '50%',
@@ -92,8 +95,9 @@ export default function MobileBottomNav() {
                 boxShadow: '0 8px 24px rgba(122,0,255,0.4)', color: '#fff', cursor: 'pointer',
                 transition: 'transform 0.15s'
               }}
-              onMouseDown={e => e.currentTarget.style.transform = 'scale(0.9)'}
-              onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}
+              onPointerDown={e => e.currentTarget.style.transform = 'scale(0.94)'}
+              onPointerUp={e => e.currentTarget.style.transform = 'scale(1)'}
+              onPointerLeave={e => e.currentTarget.style.transform = 'scale(1)'}
             >
               <Plus size={22} strokeWidth={2.5} />
             </button>
@@ -122,7 +126,7 @@ export default function MobileBottomNav() {
                    position: 'relative'
                  }}
                >
-                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', height: 26 }}>
+                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', height: 26, minWidth: 44, padding: '2px 12px', borderRadius: 999, background: active ? 'color-mix(in srgb, #00C1FD 14%, transparent)' : 'transparent', transition: 'background-color 0.2s ease' }}>
                    {item.key === 'profile' && avatarUrl && !avatarFailed ? (
                      <img
                        key={avatarUrl}
@@ -156,7 +160,7 @@ export default function MobileBottomNav() {
                    )}
                  </div>
                  <span style={{
-                   fontFamily: FONT_LABEL, fontSize: 9,
+                   fontFamily: FONT_LABEL, fontSize: 10,
                    color: active ? T.secondary : T.outlineV,
                    letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: 3, fontWeight: active ? 700 : 500
                  }}>
