@@ -5,7 +5,7 @@ import { Helmet } from 'react-helmet-async';
 import api from '../api/axios';
 import { articlePath, contentPath } from '../lib/contentLinks';
 import { getGraphQLSearch, getGraphQLSuggestedCreators } from '../api/graphql';
-import { shortcutLabel, deriveTrendingTopics, deriveSuggestedTopics, formatPostCount, mergeSuggestions, extractVideoSuggestions, searchItemRelevance } from '../lib/searchDiscovery';
+import { shortcutLabel, deriveTrendingTopics, deriveSuggestedTopics, formatPostCount, mergeSuggestions, extractVideoSuggestions, searchItemRelevance, normalizeSuggestionsResponse } from '../lib/searchDiscovery';
 import { useTheme } from '../context/ThemeContext';
 import { DARK as D, LIGHT as L } from '../styles/tokens';
 import { useAuth } from '../context/AuthContext';
@@ -300,7 +300,6 @@ export default function SearchPage() {
   // Typing suggestions dropdown (YouTube-style): real data only.
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [suggestLoading, setSuggestLoading] = useState(false);
-  const [suggestError, setSuggestError] = useState(false);
   const [suggestData, setSuggestData] = useState({ suggestions: [], videos: [] });
   const [highlight, setHighlight] = useState(-1);
   const suggestSeq = useRef(0);
@@ -417,6 +416,23 @@ export default function SearchPage() {
     setSuggestLoading(true);
     const timer = setTimeout(async () => {
       try {
+        // Primary: backend suggestions endpoint (OpenSearch). Until it
+        // is deployed it 404s — that failure is SILENT (no error UI),
+        // falling back to strict-relevance local derivation below.
+        try {
+          const res = await api.get(`/search/suggestions?q=${encodeURIComponent(q)}&limit=8`, { timeout: 2500 });
+          if (suggestSeq.current !== seq) return;
+          const endpoint = normalizeSuggestionsResponse(res.data, q, 8);
+          if (endpoint.suggestions.length || endpoint.videos.length) {
+            const recentMatching = mergeSuggestions({ query: q, recent: recentSearches, trending: [], sections: [] });
+            const seen = new Set(endpoint.suggestions.map((x) => x.text.toLowerCase()));
+            setSuggestData({
+              suggestions: [...recentMatching.filter((x) => !seen.has(x.text.toLowerCase())), ...endpoint.suggestions].slice(0, 8),
+              videos: endpoint.videos,
+            });
+            return;
+          }
+        } catch { /* silent: endpoint not deployed yet */ }
         let data;
         try {
           data = await getGraphQLSearch({ query: q, limit: 8 });
@@ -430,11 +446,9 @@ export default function SearchPage() {
           suggestions: mergeSuggestions({ query: q, recent: recentSearches, trending: trendingTopics, sections }),
           videos: extractVideoSuggestions(sections, 5, q),
         });
-        setSuggestError(false);
       } catch {
         if (suggestSeq.current !== seq) return;
-        // Graceful: local recent/trending suggestions still show.
-        setSuggestError(true);
+        // Silent: matching local suggestions stay, no error UI.
         setSuggestData((prev) => ({ suggestions: prev.suggestions, videos: [] }));
       } finally {
         if (suggestSeq.current === seq) setSuggestLoading(false);
@@ -1443,11 +1457,8 @@ export default function SearchPage() {
               })}
               {!suggestLoading && suggestItems.length === 0 && (
                 <p style={{ margin: 0, padding: '12px', fontSize: 13.5, color: t.sub }}>
-                  {suggestError ? 'Suggestions could not be loaded right now.' : `No suggestions for "${inputVal.trim()}" yet.`}
+                  {`No suggestions for "${inputVal.trim()}" yet.`}
                 </p>
-              )}
-              {suggestError && suggestItems.length > 0 && (
-                <p style={{ margin: 0, padding: '8px 12px', fontSize: 12, color: t.sub }}>Live suggestions unavailable — showing matching recent searches only.</p>
               )}
             </div>
           )}

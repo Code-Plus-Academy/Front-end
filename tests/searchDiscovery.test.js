@@ -134,3 +134,23 @@ test('video suggestions filter irrelevant API filler, rank title first', () => {
     { type: 'videos', items: [{ slug: 'css', title: 'CSS only' }] },
   ], 5, 'webdev'), []);
 });
+
+import { normalizeSuggestionsResponse } from '../src/lib/searchDiscovery.js';
+
+test('backend suggestions endpoint: defensive shapes + relevance guard', () => {
+  const out = normalizeSuggestionsResponse({
+    suggestions: [{ text: 'webdev tutorial' }, { text: 'css tricks' }, 'webdev roadmap'],
+    videos: [
+      { slug: 'css-anim', title: 'CSS animations', type: 'deep_bites' },
+      { slug: 'webdev-road', title: 'Webdev roadmap', type: 'deep_bites', thumbnail_url: 'https://x/t.jpg' },
+      { slug: 'webdev-tip', title: 'Webdev tip', type: 'quick_bites' },
+    ],
+  }, 'webdev');
+  assert.deepEqual(out.suggestions.map((s) => s.text), ['webdev roadmap', 'webdev tutorial']);
+  assert.deepEqual(out.videos.map((v) => v.title), ['Webdev roadmap', 'Webdev tip']);
+  assert.equal(out.videos[1].kind, 'shorts');
+  // Alternate shapes + garbage never crash, never filler.
+  assert.deepEqual(normalizeSuggestionsResponse(null, 'webdev'), { suggestions: [], videos: [] });
+  assert.deepEqual(normalizeSuggestionsResponse({ data: { suggestions: ['react'] } }, 'webdev').suggestions, []);
+  assert.equal(normalizeSuggestionsResponse(['webdev basics'], 'webdev').suggestions.length, 1);
+});

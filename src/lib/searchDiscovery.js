@@ -245,3 +245,60 @@ export function formatDuration(value) {
   const sec = String(s % 60).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
+
+// --- Backend suggestions endpoint (GET /api/search/suggestions?q=&limit=) ---
+// Primary dropdown source once deployed. Contract coded defensively:
+// accepts {suggestions, videos}, {data:{...}}, {results:[...]},
+// {sections:[...]} or a bare array. Until the endpoint exists the
+// caller silently falls back to strict-relevance local derivation.
+// Endpoint results still pass the same relevance guard — a broad
+// backend response can never reintroduce irrelevant filler.
+export function normalizeSuggestionsResponse(payload, query = '', limit = 8) {
+  const root = payload?.data && typeof payload.data === 'object' ? payload.data : payload;
+  const q = String(query || '').trim();
+  let rawSuggestions = [];
+  let rawVideos = [];
+  if (Array.isArray(root)) {
+    rawSuggestions = root;
+  } else if (root && typeof root === 'object') {
+    rawSuggestions = root.suggestions || root.queries || root.completions || [];
+    rawVideos = root.videos || root.video_suggestions || root.videoSuggestions || [];
+    if (Array.isArray(root.sections) && !rawVideos.length) {
+      return {
+        suggestions: mergeSuggestions({ query: q, sections: root.sections }, limit),
+        videos: extractVideoSuggestions(root.sections, 5, q),
+      };
+    }
+    if (Array.isArray(root.results) && !rawSuggestions.length && !rawVideos.length) {
+      rawSuggestions = root.results;
+    }
+  }
+  const seen = new Set();
+  const suggestions = [];
+  for (const entry of Array.isArray(rawSuggestions) ? rawSuggestions : []) {
+    const text = cleanSuggestion(typeof entry === 'string'
+      ? entry
+      : entry?.text || entry?.query || entry?.title || entry?.name || entry?.label);
+    if (!text) continue;
+    const key = normalizeSearchText(text);
+    if (!key || key === normalizeSearchText(q) || seen.has(key)) continue;
+    const score = q ? relevanceScore(q, text) : 1;
+    if (!score) continue;
+    seen.add(key);
+    suggestions.push({ text, source: entry?.source || 'result', score });
+  }
+  suggestions.sort((a, b) => b.score - a.score || a.text.length - b.text.length);
+  // Normalize video entries into sections so the same strict
+  // relevance + ranking in extractVideoSuggestions applies.
+  const sections = [{ type: 'videos', items: [] }, { type: 'shorts', items: [] }];
+  for (const entry of Array.isArray(rawVideos) ? rawVideos : []) {
+    if (!entry || typeof entry !== 'object') continue;
+    const kind = String(entry.kind || entry.type || entry.content_type || '').toLowerCase();
+    const isShort = kind.includes('short') || kind.includes('quick');
+    sections[isShort ? 1 : 0].items.push(entry);
+  }
+  return {
+    suggestions: suggestions.slice(0, limit).map(({ text, source }) => ({ text, source })),
+    videos: extractVideoSuggestions(sections, 5, q),
+  };
+}
