@@ -402,6 +402,19 @@ export default function SearchPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // Arriving via header search icon / Cmd+K from another page: ?focus=1
+  // autofocuses the (single) search input on this page.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('focus') === '1') {
+      const id = requestAnimationFrame(() => {
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      });
+      return () => cancelAnimationFrame(id);
+    }
+    return undefined;
+  }, [location.search]);
+
   const handleFollowToggle = async (username) => {
     if (!user) {
       navigate('/login');
@@ -1101,7 +1114,7 @@ export default function SearchPage() {
 
         .search-inner-container { max-width: 1320px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; }
         .search-discovery-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(340px, 430px); gap: 22px; align-items: start; }
-        .search-mentors-aside { position: sticky; top: 84px; max-height: calc(100dvh - 100px); overflow-y: auto; scrollbar-width: thin; }
+        .search-mentors-aside { position: sticky; top: calc(var(--fg-header-h, 64px) + 148px); max-height: calc(100dvh - var(--fg-header-h, 64px) - 164px); overflow-y: auto; scrollbar-width: thin; }
         .search-mentor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
         .search-mentor-card { border-radius: 16px; padding: 18px 14px 14px; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; height: 100%; box-sizing: border-box; }
         .search-avatar-ring { width: 60px; height: 60px; border-radius: 50%; padding: 2.5px; background: linear-gradient(135deg,#22C3EE,#8B3DFF,#FF3DA6); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; color: #fff; font-weight: 800; font-size: 22px; overflow: hidden; }
@@ -1124,6 +1137,10 @@ export default function SearchPage() {
           .search-mentor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
           .search-shortcut-badge { display: none !important; }
         }
+        /* Sticky controls: search bar + pills stick just below the fixed
+           main header (64px desktop / 58px mobile via --fg-header-h) and
+           stay visible while results scroll underneath. */
+        .search-sticky-controls { position: sticky; top: var(--fg-header-h, 64px); z-index: 90; background: color-mix(in srgb, ${t.bg} 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 14px 0 2px; margin-top: -14px; }
         .search-pills-wrap { position: relative; margin-bottom: 18px; }
         .search-pills-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 2px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
         @media (max-width: 1100px) {
@@ -1135,7 +1152,8 @@ export default function SearchPage() {
       `}</style>
 
       <div className="search-inner-container">
-        {/* 1. SEARCH BAR — TOP PRIORITY */}
+        <div className="search-sticky-controls">
+        {/* 1. SEARCH BAR — TOP PRIORITY (sticky below header) */}
         <form onSubmit={handleSearchSubmit} style={{ position: 'relative', width: '100%', marginBottom: 12 }}>
           <Search
             size={19}
@@ -1316,6 +1334,8 @@ export default function SearchPage() {
             </div>
           </div>
         )}
+
+        </div>{/* /search-sticky-controls */}
 
         {/* 3. MAIN CONTENT AREA */}
         {isQueryActive ? (

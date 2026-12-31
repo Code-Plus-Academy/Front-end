@@ -56,3 +56,16 @@ map quick_bites->short, deep_bites->video, material->note). URL sync
 auto-scrolls into view, one row on desktop, horizontal scroll with edge
 fades on compact widths. Quick/Deep tabs render real shorts/videos
 sections; empty state is honest when the API returns none.
+
+## Sticky controls + header search icon (2027-01-01)
+
+Search bar + filter pills (and filter panel) are sticky just below the
+fixed main header (`top: var(--fg-header-h)`, 64px desktop / 58px
+mobile), blurred page background, content scrolls underneath; mentors
+aside offset adjusted below the sticky controls. Main header
+(`Navbar.jsx`) no longer has a search input on Explore/Search — only a
+44px search icon (active state on `/search`) opening `/search?focus=1`,
+which autofocuses the sticky input. Cmd/Ctrl+K elsewhere opens Search
+with focus; on `/search` it focuses the input. Network keeps its own
+chat search (no duplicate header icon). Header suggestions dropdown
+removed with the input; search suggestions live on the Search page.
