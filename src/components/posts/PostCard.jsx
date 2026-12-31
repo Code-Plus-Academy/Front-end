@@ -30,6 +30,8 @@ import { useSaveToContainer } from '../../context/SaveToContainerContext';
 import CommentSheet from '../ui/CommentSheet';
 import ShareSheet from '../ui/ShareSheet';
 import CodeSnippetCard, { extractCodeBlock } from './CodeSnippetCard';
+import CodeSlide, { FullScreenCodeViewer } from './CodeSlide';
+import { buildPostSlides, isCodeSlide } from '../../lib/codeSlides';
 import { toYouTubeEmbed } from '../../utils/videoEmbed';
 import ClapIcon from '../icons/ClapIcon';
 import { CommentIcon, ShareIcon, SaveIcon } from '../icons/OfficialIcons';
@@ -328,7 +330,8 @@ function CarouselVideoSlide({ src, poster, isMuted, onRef, onIntrinsicRatio }) {
 }
 
 /* ── Modern Media Carousel (Exported for PostDetail & SocialPostLayout) ── */
-export function MediaCarousel({ files = [], aspectRatio = '1:1', onDoubleTap }) {
+export function MediaCarousel({ files = [], aspectRatio = '1:1', onDoubleTap, onCodeCopy }) {
+  const [codeFullscreen, setCodeFullscreen] = useState(false);
   const [[page, direction], setPage] = useState([0, 0]);
   const [isMuted, setIsMuted] = useState(globalFeedMuted);
   const [intrinsicRatio, setIntrinsicRatio] = useState(null);
@@ -342,7 +345,7 @@ export function MediaCarousel({ files = [], aspectRatio = '1:1', onDoubleTap }) 
     return () => audioSubscribers.delete(onAudioChange);
   }, []);
 
-  const validFiles = Array.isArray(files) ? files.filter(f => Boolean(f?.storage_url || f?.media_url || f?.url || (typeof f === 'string' && f))) : [];
+  const validFiles = Array.isArray(files) ? files.filter(f => isCodeSlide(f) || Boolean(f?.storage_url || f?.media_url || f?.url || (typeof f === 'string' && f))) : [];
   const totalPages = validFiles.length;
   if (totalPages === 0) return null;
 
@@ -363,9 +366,10 @@ export function MediaCarousel({ files = [], aspectRatio = '1:1', onDoubleTap }) 
 
   const currentItem = validFiles[index];
   const currentSrc = currentItem?.storage_url || currentItem?.media_url || currentItem?.url || (typeof currentItem === 'string' ? currentItem : '');
-  const isVideo = currentItem?.media_type === 'video' ||
+  const isCode = isCodeSlide(currentItem);
+  const isVideo = !isCode && (currentItem?.media_type === 'video' ||
     currentItem?.file_type?.startsWith('video/') ||
-    /\.(mp4|mov|webm|mkv|m3u8)/i.test(currentSrc);
+    /\.(mp4|mov|webm|mkv|m3u8)/i.test(currentSrc));
 
   const cssAspectRatio = intrinsicRatio
     ? `${intrinsicRatio}`
@@ -483,7 +487,9 @@ export function MediaCarousel({ files = [], aspectRatio = '1:1', onDoubleTap }) 
               justifyContent: 'center',
             }}
           >
-            {isVideo ? (
+            {isCode ? (
+              <CodeSlide snippet={currentItem} onExpand={() => setCodeFullscreen(true)} onCopy={onCodeCopy} />
+            ) : isVideo ? (
               <CarouselVideoSlide
                 src={currentSrc}
                 isMuted={isMuted}
@@ -525,6 +531,7 @@ export function MediaCarousel({ files = [], aspectRatio = '1:1', onDoubleTap }) 
               }
             }}
             onDoubleClick={onDoubleTap}
+            onTap={() => { if (isCode) setCodeFullscreen(true); }}
             style={{
               position: 'absolute',
               inset: 0,
@@ -590,6 +597,13 @@ export function MediaCarousel({ files = [], aspectRatio = '1:1', onDoubleTap }) 
           >
             {isMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
           </motion.button>
+        )}
+
+        {codeFullscreen && isCode && (
+          <FullScreenCodeViewer snippet={currentItem} onClose={() => setCodeFullscreen(false)} onCopy={onCodeCopy}
+            slideIndex={index} slideTotal={totalPages}
+            onPrev={index > 0 ? () => { const t = validFiles[index-1]; paginate(-1); if (!isCodeSlide(t)) setCodeFullscreen(false); } : null}
+            onNext={index < totalPages - 1 ? () => { const t = validFiles[index+1]; paginate(1); if (!isCodeSlide(t)) setCodeFullscreen(false); } : null} />
         )}
 
         {/* Navigation Chevrons — Always visible and highly clickable */}
@@ -840,8 +854,8 @@ export function extractAllPostMedia(post) {
 }
 
 /* ── Modern Document Carousel (for PDFs & structured posts) ───────── */
-export function DocumentCarousel({ post, onDoubleTap }) {
-  const files = extractAllPostMedia(post);
+export function DocumentCarousel({ post, onDoubleTap, slides, onCodeCopy }) {
+  const files = slides || buildPostSlides(post, extractAllPostMedia(post));
 
   const isDocument = post.type === 'document' || post.is_document || Boolean(post.document_url);
   const caption = post.description || '';
@@ -918,7 +932,7 @@ export function DocumentCarousel({ post, onDoubleTap }) {
         </div>
       )}
 
-      <MediaCarousel files={files} aspectRatio={post.aspect_ratio || '1:1'} onDoubleTap={onDoubleTap} />
+      <MediaCarousel files={files} aspectRatio={post.aspect_ratio || '1:1'} onDoubleTap={onDoubleTap} onCodeCopy={onCodeCopy} />
     </div>
   );
 }
@@ -1872,7 +1886,8 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
       );
     }
     const mediaFiles   = extractAllPostMedia(post);
-    const hasMedia     = mediaFiles.length > 0 || Boolean(post.video_url);
+    const postSlides   = buildPostSlides(post, mediaFiles);
+    const hasMedia     = postSlides.length > 0 || Boolean(post.video_url);
     const rawCaption   = post.description || post.caption || post.content || post.title || '';
     const { beforeText, codeSnippet, afterText } = extractCodeBlock(rawCaption);
     const hasExtractedCode = !!codeSnippet;
@@ -2118,29 +2133,6 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
               </div>
             )}
 
-            {/* Code Snippet Box with Privacy-Preserving Telemetry */}
-            {finalCodeSnippet && (
-              <div style={{ margin: '8px 0' }}>
-                <CodeSnippetCard
-                  code={finalCodeSnippet.code}
-                  language={finalCodeSnippet.language}
-                  title={finalCodeSnippet.title}
-                  onCopy={({ language, lineCount }) => {
-                    telemetry.track('code_snippet_copied', {
-                      postId: post.id,
-                      creatorId: post.creator_id,
-                      position,
-                      source: refSource,
-                      metadata: {
-                        language,
-                        line_count: lineCount,
-                        title: finalCodeSnippet.title || '',
-                      },
-                    });
-                  }}
-                />
-              </div>
-            )}
 
             {/* Trailing caption text if any */}
             {hasExtractedCode && afterText && (
@@ -2158,7 +2150,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
           {isVideoPost ? (
             <FeedVideoPlayer post={post} onDoubleTap={handleDoubleTap} position={position} source={refSource} />
           ) : hasMedia ? (
-            <DocumentCarousel post={post} onDoubleTap={handleDoubleTap} />
+            <DocumentCarousel post={post} slides={postSlides} onDoubleTap={handleDoubleTap} onCodeCopy={({ language, lineCount }) => telemetry.track('code_snippet_copied', { postId: post.id, creatorId: post.creator_id, position, source: refSource, metadata: { language, line_count: lineCount } })} />
           ) : null}
         </div>
 

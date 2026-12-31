@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useSaveToContainer } from '../../context/SaveToContainerContext';
 import { MediaCarousel, extractAllPostMedia } from './PostCard';
 import CodeSnippetCard, { extractCodeBlock } from './CodeSnippetCard';
+import { buildPostSlides } from '../../lib/codeSlides';
 import toast from 'react-hot-toast';
 import CommentSheet from '../ui/CommentSheet';
 import ShareSheet from '../ui/ShareSheet';
@@ -141,7 +142,7 @@ export default function SocialPostLayout({ post, isMobile }) {
     }
   };
 
-  const normalizedFiles = extractAllPostMedia(post);
+  const normalizedFiles = buildPostSlides(post, extractAllPostMedia(post));
   const hasMedia = normalizedFiles.length > 0;
 
   if (isReported) {
@@ -310,13 +311,6 @@ export default function SocialPostLayout({ post, isMobile }) {
                   <span style={{ fontFamily: F.headline, fontWeight: 700, fontSize: 14, color: resolvedTheme === 'dark' ? '#fff' : T.onSurf, marginRight: 8 }}>{post.creator_username}</span>
                   <span style={{ fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif", fontSize: 14, color: resolvedTheme === 'dark' ? '#fff' : T.onSurf, lineHeight: 1.4 }}>{codeSnippet ? beforeText : raw}</span>
                 </div>
-                {finalCode && (
-                  <CodeSnippetCard
-                    code={finalCode.code}
-                    language={finalCode.language}
-                    title={finalCode.title}
-                  />
-                )}
                 {codeSnippet && afterText && (
                   <div style={{ fontSize: 14, color: resolvedTheme === 'dark' ? '#fff' : T.onSurf, lineHeight: 1.4, marginTop: 8 }}>
                     {afterText}
@@ -404,15 +398,6 @@ export default function SocialPostLayout({ post, isMobile }) {
                       <span style={{ fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif", fontSize: 15, color: resolvedTheme === 'dark' ? '#e5e7eb' : T.onSurf, lineHeight: 1.5, wordBreak: 'break-word' }}>
                         {codeSnippet ? beforeText : raw}
                       </span>
-                      {finalCode && (
-                        <div style={{ marginTop: 8 }}>
-                          <CodeSnippetCard
-                            code={finalCode.code}
-                            language={finalCode.language}
-                            title={finalCode.title}
-                          />
-                        </div>
-                      )}
                       {codeSnippet && afterText && (
                         <div style={{ fontSize: 14, color: resolvedTheme === 'dark' ? '#e5e7eb' : T.onSurf, lineHeight: 1.5, marginTop: 8 }}>
                           {afterText}
