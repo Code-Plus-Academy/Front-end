@@ -61,6 +61,7 @@ export function normalizeGraphQLSearchSection(section) {
     if (section.type === 'articles') {
       return {
         ...item,
+        slug: item.slug || item.metadata?.slug || item.meta?.slug || item.id,
         og_image_url: item.og_image_url || item.ogImageUrl,
         creator_username: item.creator_username || item.creatorUsername,
         creator_display_name: item.creator_display_name || item.creatorDisplayName,

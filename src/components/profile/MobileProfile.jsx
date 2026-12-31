@@ -26,6 +26,7 @@ import {
   Check,
 } from "lucide-react";
 import AboutAccount from "../../views/AboutAccount";
+import { contentPath } from "../../lib/contentLinks";
 
 const getSocialLinks = (user, C) => {
   if (!user) return [];
@@ -552,19 +553,13 @@ function MobileContentCard({ post, isDark, C, onClick, grid = false }) {
 }
 
 function handlePostClick(navigate, p) {
-  if (p.item_kind === 'feed_post' || p.source_surface === 'community_feed') {
-    navigate(`/posts/${p.id || p.slug}`);
-  } else if (p.type === 'short' || p.item_kind === 'short') {
-    navigate(`/shorts/${p.id || p.slug}`);
-  } else if (p.item_kind === 'studio_video' || p.source_surface === 'explore_studio') {
-    navigate(`/videos/${p.id || p.slug}`);
-  } else if (p.type === 'article' || p.type === 'tutorial') {
-    navigate(`/articles/${p.slug}`);
-  } else if (p.type === 'resource') {
-    window.location.href = `/notes/resource/${p.slug}`;
-  } else {
-    navigate(`/posts/${p.id || p.slug}`);
-  }
+  let path = null;
+  if (p.type === 'short' || p.item_kind === 'short') path = contentPath('short', p);
+  else if (p.item_kind === 'studio_video' || p.source_surface === 'explore_studio') path = contentPath('video', p);
+  else if (p.type === 'article' || p.type === 'tutorial') path = contentPath('article', p);
+  else if (p.type === 'resource') path = contentPath('resource', p);
+  else path = contentPath('post', p);
+  if (path) navigate(path);
 }
 
 function SectionLabel({ label, C }) {

@@ -10,6 +10,7 @@ import {
   ArrowLeft, X, Download, Bookmark, Github, Link2, Code2, Sparkles, Plus,
 } from 'lucide-react';
 import api from '../../api/axios';
+import { contentPath } from '../../lib/contentLinks';
 import { useAuth } from '../../context/AuthContext';
 // Offloaded chunks: Snipit Highlights sit below the identity block and
 // the lock/drawer only render on demand, so none of them should block
@@ -73,11 +74,11 @@ function socialLinks(user) {
 }
 
 function postPath(p) {
-  if (p.type === 'short' || p.item_kind === 'short') return `/shorts/${p.id || p.slug}`;
-  if (p.item_kind === 'studio_video' || p.type === 'video') return `/videos/${p.id || p.slug}`;
-  if (p.type === 'article' || p.type === 'tutorial') return `/articles/${p.slug}`;
-  if (p.type === 'resource' || p.type === 'notes') return `/notes/resource/${p.slug}`;
-  return `/posts/${p.id || p.slug}`;
+  if (p.type === 'short' || p.item_kind === 'short') return contentPath('short', p);
+  if (p.item_kind === 'studio_video' || p.type === 'video') return contentPath('video', p);
+  if (p.type === 'article' || p.type === 'tutorial') return contentPath('article', p);
+  if (p.type === 'resource' || p.type === 'notes') return contentPath('resource', p);
+  return contentPath('post', p);
 }
 
 function fmtCount(n) {
@@ -317,7 +318,7 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
         ) : cw.key === 'quick' || cw.key === 'posts' ? (
           <div style={{ display: 'grid', gridTemplateColumns: cw.key === 'quick' ? 'repeat(auto-fill,minmax(min(150px,100%),1fr))' : 'repeat(3,minmax(0,1fr))', gap: cw.key === 'quick' ? 12 : 4 }}>
             {items.map(p => (
-              <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
+              <button key={p.id || p.slug} type="button" onClick={() => { const path = postPath(p); if (path) navigate(path); }}
                 style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: cw.key === 'quick' ? 16 : 8, overflow: 'hidden', position: 'relative', textAlign: 'left', width: '100%', minWidth: 0 }}>
                 <div style={{ aspectRatio: cw.key === 'quick' ? '9/16' : '1/1', background: p.gradient || '#EEF2FF', overflow: 'hidden' }}>
                   {p.thumbnail_url
@@ -336,7 +337,7 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {items.map(p => (
-              <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
+              <button key={p.id || p.slug} type="button" onClick={() => { const path = postPath(p); if (path) navigate(path); }}
                 style={{ display: 'flex', gap: 12, alignItems: 'flex-start', width: '100%', minWidth: 0, padding: '4px 0', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', background: 'none', border: 'none', borderRadius: 14 }}>
                 <div style={{ flex: '0 0 42%', maxWidth: 230, minWidth: 0, borderRadius: 12, overflow: 'hidden' }}>{rowThumb(p)}</div>
                 <div style={{ minWidth: 0, flex: 1, paddingTop: 2 }}>
@@ -608,7 +609,7 @@ export default function ProfileRedesign({
   // thumbnail, right title + stats. Notes/Articles use the same layout —
   // their preview/thumbnail when available, default icon tile otherwise.
   const listRow = (p, kind = 'deep') => (
-    <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
+    <button key={p.id || p.slug} type="button" onClick={() => { const path = postPath(p); if (path) navigate(path); }}
       style={{ display: 'flex', gap: 12, alignItems: 'flex-start', width: '100%', maxWidth: '100%', minWidth: 0, padding: '4px 0', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', background: 'none', border: 'none', borderRadius: 14 }}>
       <div className="fg-list-thumb" style={{ flex: '0 0 42%', maxWidth: 230, minWidth: 0, borderRadius: 12, overflow: 'hidden' }}>{thumb(p, '16/9', kind)}</div>
       <div style={{ minWidth: 0, flex: 1, paddingTop: 2 }}>
@@ -883,7 +884,7 @@ export default function ProfileRedesign({
                   </div>
                   <div className="fg-grid">
                     {visible('posts', feedPosts, 9).map(p => (
-                      <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
+                      <button key={p.id || p.slug} type="button" onClick={() => { const path = postPath(p); if (path) navigate(path); }}
                         style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 8, overflow: 'hidden', position: 'relative', width: '100%', minWidth: 0 }}>
                         {thumb(p, '1/1')}
                         <span style={{ position: 'absolute', left: 8, bottom: 8, display: 'inline-flex', gap: 4, alignItems: 'center', color: '#fff', fontSize: 12, fontWeight: 800, textShadow: '0 1px 6px rgba(0,0,0,.7)' }}>
@@ -903,7 +904,7 @@ export default function ProfileRedesign({
                     {sectionHead('Quick Bites', 'quick', quickBites.length, 6, quickBites)}
                     <div className="fg-quick">
                       {visible('quick', quickBites, 6).map(p => (
-                        <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
+                        <button key={p.id || p.slug} type="button" onClick={() => { const path = postPath(p); if (path) navigate(path); }}
                           style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 16, overflow: 'hidden', position: 'relative', textAlign: 'left', width: '100%', minWidth: 0 }}>
                           {thumb(p, '9/16')}
                           <span style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: 10, background: 'linear-gradient(transparent 55%, rgba(0,0,0,.65))', color: '#fff' }}>

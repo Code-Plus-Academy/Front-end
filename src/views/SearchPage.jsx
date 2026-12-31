@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import api from '../api/axios';
+import { articlePath } from '../lib/contentLinks';
 import { getGraphQLSearch } from '../api/graphql';
 import { useTheme } from '../context/ThemeContext';
 import { DARK as D, LIGHT as L } from '../styles/tokens';
@@ -223,7 +224,7 @@ function ArticleSearchCard({ article, t }) {
 
   return (
     <div
-      onClick={() => navigate(`/articles/${article.slug || article.id}`)}
+      onClick={() => { const path = articlePath(article); if (path) navigate(path); }}
       style={{
         display: 'flex', gap: 14, padding: '14px 0', background: 'transparent',
         borderBottom: `1px solid ${t.border}`, cursor: 'pointer',

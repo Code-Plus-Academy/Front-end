@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { BookOpen, Trash2, FolderPlus, ExternalLink, Clock, Check, Sparkles, Boxes } from 'lucide-react';
+import { articlePath } from '../../../lib/contentLinks';
 
 export default function SavedArticleCard({
   item,
@@ -13,7 +14,7 @@ export default function SavedArticleCard({
   selectable = false,
   containers = [],
 }) {
-  const articleUrl = `/articles/${item.slug || item.id}`;
+  const articleUrl = articlePath(item) || '#';
   const thumbnail = item.thumbnail_url || item.thumbnail || (item.files?.[0]?.storage_url) || null;
   const authorName = item.author?.name || item.creator_name || item.author_name || 'Code+ Author';
   const assignedContainers = containers.filter(c => c.item_ids?.includes(item.id));
