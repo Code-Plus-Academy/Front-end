@@ -1,5 +1,32 @@
 # Share sheet send-button animation
 
+## REFERENCE REPO — CODING AGENT READ THIS
+
+Founder instruction (2026-12-31): **give this reference code repo to the coding
+agent so it reads it and makes a similar one** for the FocusGram share sheet.
+
+- **Reference repo:** https://github.com/dilums/send-button-animation
+- **Reference source:** https://github.com/dilums/send-button-animation/tree/main/src
+- Read `src/components/SendButton.tsx` and its related components first.
+  Understand the full animation sequence, timing and easing: press scale ->
+  pill morphs to circle -> "Send" text shrinks away -> paper plane flies a
+  curved/looping route leaving a dashed trail -> plane becomes a tick ->
+  circle slides aside -> "Sent!" pill reveals.
+- Then make a **similar original implementation** for the FocusGram share
+  sheet send button (this PR is that web implementation — review/refine it
+  against the reference behaviour, do not start from a blank guess).
+- **Licence:** the reference repo has **no LICENSE file**, so do NOT copy its
+  code, SVG paths, coordinates or assets verbatim. Similar behaviour, own
+  code, FocusGram branding (gradient, official icons). Credit the reference
+  as inspiration in the PR.
+- **Parity:** Mobile spec PR https://github.com/Code-Plus-Academy/Mobile/pull/234
+  defines the same behaviour for Flutter — keep states/timing consistent
+  across web and mobile. Share URL stays public FocusGram slug only, never
+  CDN/backend URL. Draft only, no merge/deploy without founder visual approval.
+
+---
+
+
 Founder reference (2026-12-31): https://github.com/dilums/send-button-animation/tree/main/src
 "use this button animation at the share sheet when someone sends the link to someone"
 
