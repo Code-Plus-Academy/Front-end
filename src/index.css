@@ -78,7 +78,12 @@
 
   html {
     scroll-behavior: smooth;
+    /* clip (not hidden): hidden on html/body creates a scroll container
+       that breaks position:sticky rails (feed Suggested rail scrolled
+       away with the posts). clip keeps the no-horizontal-scroll guard
+       without becoming a scroll container. hidden = old-browser fallback. */
     overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100%;
   }
 
@@ -90,6 +95,7 @@
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100%;
   }
 
