@@ -154,3 +154,24 @@ test('backend suggestions endpoint: defensive shapes + relevance guard', () => {
   assert.deepEqual(normalizeSuggestionsResponse({ data: { suggestions: ['react'] } }, 'webdev').suggestions, []);
   assert.equal(normalizeSuggestionsResponse(['webdev basics'], 'webdev').suggestions.length, 1);
 });
+
+test('backend v2 contract shape: suggestions/videos/people/topics/source', () => {
+  const out = normalizeSuggestionsResponse({
+    suggestions: [{ text: 'webdev tutorial', type: 'query' }, { text: 'css tricks', type: 'query' }],
+    videos: [{ id: '1', slug: 'webdev-road', title: 'Webdev roadmap', thumbnail: 'https://x/t.jpg', duration: 754, creator: 'asha', targetUrl: '/videos/webdev-road' }],
+    people: [{ name: 'Webdev Asha', username: 'asha' }, { name: 'CSS Guru', username: 'cssguru' }],
+    topics: [{ title: 'webdev projects' }, { title: 'css' }],
+    source: 'opensearch',
+  }, 'webdev');
+  const texts = out.suggestions.map((s) => s.text);
+  assert.ok(texts.includes('webdev projects'));
+  assert.ok(!texts.some((t) => /css/i.test(t)));
+  assert.equal(out.videos.length, 1);
+  assert.equal(out.videos[0].duration, '12:34');
+  assert.equal(out.videos[0].creator, 'asha');
+  // Silent unavailable shape
+  assert.deepEqual(
+    normalizeSuggestionsResponse({ suggestions: [], videos: [], people: [], topics: [], source: 'unavailable' }, 'webdev'),
+    { suggestions: [], videos: [] },
+  );
+});

@@ -420,7 +420,7 @@ export default function SearchPage() {
         // is deployed it 404s — that failure is SILENT (no error UI),
         // falling back to strict-relevance local derivation below.
         try {
-          const res = await api.get(`/search/suggestions?q=${encodeURIComponent(q)}&limit=8`, { timeout: 2500 });
+          const res = await api.get(`/v2/search/suggestions?q=${encodeURIComponent(q)}&limit=8`, { timeout: 2500 });
           if (suggestSeq.current !== seq) return;
           const endpoint = normalizeSuggestionsResponse(res.data, q, 8);
           if (endpoint.suggestions.length || endpoint.videos.length) {

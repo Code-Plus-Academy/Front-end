@@ -117,7 +117,7 @@ Main results: relevant items ranked first per section, nothing dropped
 (semantic matches + pagination intact). Tests: relevance cases in
 `tests/searchDiscovery.test.js` (webdev must not show css/html).
 Backend endpoint wiring: dropdown primary source is
-`GET /api/search/suggestions?q=&limit=` (OpenSearch, separate backend
+`GET /api/v2/search/suggestions?q=&limit=` (Back-end PR #221; response suggestions[{text,type}], videos[{id,slug,title,thumbnail,duration,creator,targetUrl}], people, topics, source; silent 200-empty source=unavailable on error) (OpenSearch, separate backend
 PR). Coded defensively (`normalizeSuggestionsResponse` accepts
 {suggestions,videos} / {data:{...}} / {results} / {sections} / array);
 404/network/500 fails silently with no error UI and falls back to the

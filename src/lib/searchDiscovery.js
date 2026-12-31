@@ -246,7 +246,7 @@ export function formatDuration(value) {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
 }
 
-// --- Backend suggestions endpoint (GET /api/search/suggestions?q=&limit=) ---
+// --- Backend suggestions endpoint (GET /api/v2/search/suggestions?q=&limit=) ---
 // Primary dropdown source once deployed. Contract coded defensively:
 // accepts {suggestions, videos}, {data:{...}}, {results:[...]},
 // {sections:[...]} or a bare array. Until the endpoint exists the
@@ -261,7 +261,13 @@ export function normalizeSuggestionsResponse(payload, query = '', limit = 8) {
   if (Array.isArray(root)) {
     rawSuggestions = root;
   } else if (root && typeof root === 'object') {
-    rawSuggestions = root.suggestions || root.queries || root.completions || [];
+    rawSuggestions = [
+      ...(root.suggestions || root.queries || root.completions || []),
+      ...(Array.isArray(root.topics) ? root.topics : []),
+      ...(Array.isArray(root.people) ? root.people.map((person) => (
+        typeof person === 'string' ? person : person?.name || person?.username
+      )) : []),
+    ];
     rawVideos = root.videos || root.video_suggestions || root.videoSuggestions || [];
     if (Array.isArray(root.sections) && !rawVideos.length) {
       return {
