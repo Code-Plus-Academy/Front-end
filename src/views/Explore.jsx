@@ -45,6 +45,7 @@ import { DARK as DARK_T, LIGHT as LIGHT_T } from '../styles/tokens';
 import VideoShortsRow, { ShortCard } from '../components/videos/VideoShortsRow';
 import { columnsFor, pageLimitFor, gridStyle } from '../utils/responsiveGrid';
 import VideoDiscoveryBlock from '../components/videos/VideoDiscoveryBlock';
+import { articlePath } from '../lib/contentLinks';
 import { TopProfileCard, PeopleCard } from '../components/people/PeopleCards';
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -783,7 +784,7 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
             <ClapIcon size={20} width={20} height={20} color="currentColor" filled={liked} />{fmtCount(clapCount)}
           </button>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><CommentIcon size={21} />{fmtCount(article.comments_count || article.comment_count || 0)}</span>
-          <button onClick={(e) => { e.stopPropagation(); const url = `${window.location.origin}/articles/${article.slug || article.id}`; if (navigator.share) navigator.share({ title: article.title, url }).catch(() => {}); else navigator.clipboard?.writeText(url); }}
+          <button onClick={(e) => { e.stopPropagation(); const path = articlePath(article); if (!path) return; const url = `${window.location.origin}${path}`; if (navigator.share) navigator.share({ title: article.title, url }).catch(() => {}); else navigator.clipboard?.writeText(url); }}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.muted, display: 'flex', alignItems: 'center', gap: 6, padding: 0 }}>
             <ShareIcon size={20} />{fmtCount(article.shares_count || article.share_count || 0)}
           </button>
@@ -1784,7 +1785,7 @@ export default function Explore() {
   const [topDevs,     setTopDevs]     = useState([]);
 
   // Navigate helpers
-  const goArticle = (a) => navigate(`/articles/${a.slug}`);
+  const goArticle = (a) => { const path = articlePath(a); if (path) navigate(path); };
   const goPost    = (p) => navigate(`/posts/${p.id}`);
 
   // Called by cards when a guest tries to interact

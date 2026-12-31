@@ -25,6 +25,7 @@ import {
 import { ARTICLE_TYPES, MOCK_NOTES_ITEMS } from '../data/mockData';
 import { ArticleTypeCategory, AcademicResourceType, FileFormatType, OrganizationalScope } from '../models';
 import api from '../api/axios';
+import { articlePath } from '../lib/contentLinks';
 import { useAuth } from '../context/AuthContext';
 import LoginPromptModal from './ui/LoginPromptModal';
 
@@ -560,7 +561,7 @@ export const LearningCluster: React.FC = () => {
                   </div>
 
                   <a
-                    href={`/articles/${currentTrending.slug}`}
+                    href={articlePath(currentTrending) || '#'}
                     className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight max-w-3xl leading-snug hover:text-cyan-300 transition-colors block no-underline"
                   >
                     {currentTrending.title}

@@ -19,6 +19,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { articlePath } from '../lib/contentLinks';
 import { ArrowLeft, Check, X, BookOpen, Search, Trash2, ExternalLink, Eye, ThumbsUp, Download, Shield, Plus, Filter, MoreHorizontal, MessageSquare, Paperclip, Smile, Reply, Loader2, SlidersHorizontal, Pin, Clock, Lock, Users, Zap, Sparkles, Edit3, UserPlus, MessageCircle, Heart, MoreVertical, CheckCheck } from 'lucide-react';
 
 function extractTargetFromSearch(search, pathname = '') {
@@ -3703,7 +3704,7 @@ function SavedArticleCard({ item, onUnsave }) {
 
   return (
     <article
-      onClick={() => navigate(`/articles/${item.slug || item.id}`)}
+      onClick={() => { const path = articlePath(item); if (path) navigate(path); }}
       style={{
         background: 'var(--surface)',
         border: '1px solid var(--border)',
