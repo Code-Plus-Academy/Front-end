@@ -1115,7 +1115,10 @@ export default function Feed() {
           </section>
 
           {/* ── Desktop Right-Side Vertical Rectangle Sidebar (Exact Reference Match) ── */}
-          <aside className="feed-sidebar-desktop" style={{ position: 'sticky', top: 84, maxHeight: 'calc(100dvh - 100px)', overflowY: 'auto', overscrollBehavior: 'contain', scrollbarWidth: 'none', paddingBottom: 76, boxSizing: 'border-box' }}>
+          {/* Static rail: sticky under the header, posts scroll past it.
+              Works only because html/body use overflow-x: clip (see
+              index.css) — overflow-x: hidden broke sticky. */}
+          <aside className="feed-sidebar-desktop" aria-label="Suggested for you" style={{ position: 'sticky', top: 'calc(var(--fg-header-h, 64px) + 20px)', alignSelf: 'start', maxHeight: 'calc(100dvh - var(--fg-header-h, 64px) - 36px)', overflowY: 'auto', overscrollBehavior: 'contain', scrollbarWidth: 'none', paddingBottom: 76, boxSizing: 'border-box' }}>
             <div
               style={{
                 borderRadius: 'var(--fg-radius-card, 20px)',

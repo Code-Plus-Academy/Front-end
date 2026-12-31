@@ -10,7 +10,7 @@ export default function GlobalStyles() {
     <style>{`
       @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
       *,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
-      html, body { -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+      html, body { -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-x: clip; }
       ::-webkit-scrollbar { width: 3px; height: 3px; }
       ::-webkit-scrollbar-track { background: transparent; }
       ::-webkit-scrollbar-thumb { background: ${T.isDark ? 'rgba(138,43,255,0.35)' : 'rgba(123,44,255,0.25)'}; border-radius: 3px; }
