@@ -368,7 +368,7 @@ export default function SearchPage() {
     let isMounted = true;
     (async () => {
       try {
-        const users = await getGraphQLSuggestedCreators(8);
+        const users = await getGraphQLSuggestedCreators(16);
         if (!isMounted) return;
         const list = (Array.isArray(users) ? users : []).filter(u => u?.username);
         setMentors(list);
@@ -804,7 +804,7 @@ export default function SearchPage() {
         ) : mentors.length === 0 ? (
           <p style={{ margin: 0, fontSize: 13.5, color: t.sub }}>{mentorsError ? 'Mentors could not be loaded right now.' : 'No mentors to suggest yet.'}</p>
         ) : (
-          <div className="search-mentor-grid">{mentors.slice(0, 8).map(renderMentorCard)}</div>
+          <div className="search-mentor-grid">{mentors.slice(0, 16).map(renderMentorCard)}</div>
         )}
       </aside>
     </div>
@@ -1246,6 +1246,17 @@ export default function SearchPage() {
           .search-pills-wrap::after { right: 0; background: linear-gradient(270deg, ${t.bg}, transparent); }
         }
         @media (prefers-reduced-motion: reduce) { .search-skeleton { animation: none; } }
+        /* Wider desktop: page fills properly, mentors 2 -> 3 -> 4 columns */
+        @media (min-width: 1600px) {
+          .search-inner-container { max-width: 1560px; }
+          .search-discovery-grid { grid-template-columns: minmax(0, 1.45fr) minmax(560px, 680px); }
+          .search-mentor-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (min-width: 2100px) {
+          .search-inner-container { max-width: 1920px; }
+          .search-discovery-grid { grid-template-columns: minmax(0, 1.35fr) minmax(760px, 920px); }
+          .search-mentor-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
         /* One clear button only: hide native search cancel (double x bug) */
         .search-main-input::-webkit-search-cancel-button, .search-main-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
         .search-suggest-dropdown { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 95; border-radius: 18px; overflow-y: auto; max-height: min(70dvh, 560px); padding: 8px; box-sizing: border-box; }

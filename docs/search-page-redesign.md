@@ -95,3 +95,9 @@ creator fields; items without slug/id are skipped).
 
 Double-clear bug fix: native `::-webkit-search-cancel-button` hidden
 (`.search-main-input`), only the custom clear × remains when typed.
+
+Popular mentors scale with width (founder add-on): 2 columns default
+desktop, 3 columns >=1600px (container 1560px, aside 560–680px),
+4 columns >=2100px ultrawide (container 1920px, aside 760–920px);
+16 real suggested creators fetched so wider grids fill with equal-height
+cards, sticky aside scrolls internally, no dead space/overflow.
