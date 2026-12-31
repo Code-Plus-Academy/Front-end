@@ -1,10 +1,11 @@
 'use client';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import api from '../api/axios';
 import { articlePath } from '../lib/contentLinks';
-import { getGraphQLSearch } from '../api/graphql';
+import { getGraphQLSearch, getGraphQLSuggestedCreators } from '../api/graphql';
+import { shortcutLabel, deriveTrendingTopics, deriveSuggestedTopics, formatPostCount } from '../lib/searchDiscovery';
 import { useTheme } from '../context/ThemeContext';
 import { DARK as D, LIGHT as L } from '../styles/tokens';
 import { useAuth } from '../context/AuthContext';
@@ -25,20 +26,16 @@ import {
   Users,
   Sparkles,
   ChevronRight,
-  TrendingUp,
   User,
   FileText,
   Hash,
   BookOpen,
   Tag,
   Code,
-  Database,
-  Palette,
-  Layers,
-  Paintbrush,
   Brain,
   Check,
   GraduationCap,
+  BadgeCheck,
 } from 'lucide-react';
 
 function useT() {
@@ -68,59 +65,14 @@ const SEARCH_TABS = [
   { id: 'All', label: 'All', icon: null },
   { id: 'People', label: 'People', icon: User },
   { id: 'Posts', label: 'Posts', icon: FileText },
-  { id: 'Notes', label: 'Notes', icon: GraduationCap },
+  { id: 'Notes', label: 'Material', icon: GraduationCap },
   { id: 'Articles', label: 'Articles', icon: BookOpen },
   { id: 'Topics', label: 'Topics', icon: Hash },
   { id: 'Tags', label: 'Tags', icon: Tag },
+  { id: 'Mentors', label: 'Mentors', icon: Users },
 ];
 
-const TRENDING_TOPICS = [
-  { rank: 1, title: 'React Hooks', searches: '12.4K searches', growth: '18%', iconType: 'react', color: '#00D8FF', bg: 'rgba(0, 216, 255, 0.1)' },
-  { rank: 2, title: 'Next.js 14', searches: '9.8K searches', growth: '11%', iconType: 'nextjs', color: '#000000', bg: 'rgba(0, 0, 0, 0.06)' },
-  { rank: 3, title: 'System Design', searches: '8.1K searches', growth: '24%', iconType: 'layers', color: '#10B981', bg: 'rgba(16, 185, 129, 0.1)' },
-  { rank: 4, title: 'Frontend Interviews', searches: '6.7K searches', growth: '15%', iconType: 'users', color: '#8B5CF6', bg: 'rgba(139, 92, 246, 0.1)' },
-  { rank: 5, title: 'CSS Animations', searches: '6.1K searches', growth: '9%', iconType: 'brush', color: '#F97316', bg: 'rgba(249, 115, 22, 0.1)' },
-];
 
-const SUGGESTED_INTERESTS = [
-  { title: 'React Performance', icon: Code, color: '#3B82F6', bg: 'rgba(59, 130, 246, 0.1)' },
-  { title: 'Next.js Server Actions', iconType: 'nextjs', color: '#000000', bg: 'rgba(0, 0, 0, 0.08)' },
-  { title: 'Framer Motion', icon: Palette, color: '#F97316', bg: 'rgba(249, 115, 22, 0.1)' },
-  { title: 'DevOps', icon: Database, color: '#3B82F6', bg: 'rgba(59, 130, 246, 0.1)' },
-  { title: 'AI for Developers', icon: Brain, color: '#8B5CF6', bg: 'rgba(139, 92, 246, 0.1)' },
-];
-
-function TopicIcon({ type, isDark }) {
-  if (type === 'react') {
-    return (
-      <svg width="22" height="22" viewBox="-11.5 -10.23174 23 20.46348" fill="none">
-        <circle cx="0" cy="0" r="2.05" fill="#00D8FF" />
-        <g stroke="#00D8FF" strokeWidth="1" fill="none">
-          <ellipse rx="11" ry="4.2" />
-          <ellipse rx="11" ry="4.2" transform="rotate(60)" />
-          <ellipse rx="11" ry="4.2" transform="rotate(120)" />
-        </g>
-      </svg>
-    );
-  }
-  if (type === 'nextjs') {
-    return (
-      <div style={{
-        width: 20, height: 20, borderRadius: '50%',
-        background: isDark ? '#FFFFFF' : '#000000',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        color: isDark ? '#000000' : '#FFFFFF',
-        fontSize: 11, fontWeight: 900, fontFamily: 'sans-serif'
-      }}>
-        N
-      </div>
-    );
-  }
-  if (type === 'layers') return <Layers size={20} color="#10B981" />;
-  if (type === 'users') return <Users size={20} color="#8B5CF6" />;
-  if (type === 'brush') return <Paintbrush size={20} color="#F97316" />;
-  return <TrendingUp size={20} color="#7A00FF" />;
-}
 
 // Utility for formatting view counts, time, and article covers
 function timeAgo(date) {
@@ -373,44 +325,63 @@ export default function SearchPage() {
     } catch {}
   };
 
-  // Popular Mentors fetched from real database
+  // Popular mentors: real suggested creators only — no hardcoded fallback profiles.
   const [mentors, setMentors] = useState([]);
   const [mentorsLoading, setMentorsLoading] = useState(true);
+  const [mentorsError, setMentorsError] = useState(false);
   const [followingMap, setFollowingMap] = useState({});
+  // Trending topics: derived from tags on real trending posts (no topics API exists).
+  const [trendingTopics, setTrendingTopics] = useState([]);
+  const [trendingLoading, setTrendingLoading] = useState(true);
+  const [trendingError, setTrendingError] = useState(false);
+  const searchInputRef = useRef(null);
 
   useEffect(() => {
     let isMounted = true;
-    const fetchMentors = async () => {
+    (async () => {
       try {
-        const res = await api.get('/users/search', { params: { limit: 10 } });
+        const users = await getGraphQLSuggestedCreators(8);
         if (!isMounted) return;
-        const usersList = res.data?.users || res.data || [];
-        if (Array.isArray(usersList) && usersList.length > 0) {
-          setMentors(usersList);
-        } else {
-          setMentors([
-            { id: '1', username: 'cpa_admin', name: 'CPA Admin', role: 'Platform Architect', avatar_url: 'https://res.cloudinary.com/dw5aqjqur/image/upload/v1779995620/cpa/avatars/hyonbsm8ojekkds5fk9l.png' },
-            { id: '2', username: 'toppers_academy', name: 'Toppers Academy', role: 'Full Stack Mentor', avatar_url: 'https://res.cloudinary.com/dw5aqjqur/image/upload/v1783188153/cpa/avatars/pxcxtx64yxxv3l6fwjoq.png' },
-            { id: '3', username: 'atharva', name: 'Atharva', role: 'UI/UX Designer', avatar_url: 'https://avatars.githubusercontent.com/u/151421166?v=4' },
-            { id: '4', username: 'aliyan', name: 'Aliyan Shaikh', role: 'Mobile Engineer', avatar_url: 'https://res.cloudinary.com/dw5aqjqur/image/upload/v1776922957/cpa/avatars/csajcp0wrv3fkprfikyn.jpg' },
-          ]);
-        }
-      } catch (err) {
-        console.warn('Failed to load mentors:', err);
-        if (isMounted) {
-          setMentors([
-            { id: '1', username: 'cpa_admin', name: 'CPA Admin', role: 'Platform Architect', avatar_url: 'https://res.cloudinary.com/dw5aqjqur/image/upload/v1779995620/cpa/avatars/hyonbsm8ojekkds5fk9l.png' },
-            { id: '2', username: 'toppers_academy', name: 'Toppers Academy', role: 'Full Stack Mentor', avatar_url: 'https://res.cloudinary.com/dw5aqjqur/image/upload/v1783188153/cpa/avatars/pxcxtx64yxxv3l6fwjoq.png' },
-            { id: '3', username: 'atharva', name: 'Atharva', role: 'UI/UX Designer', avatar_url: 'https://avatars.githubusercontent.com/u/151421166?v=4' },
-            { id: '4', username: 'aliyan', name: 'Aliyan Shaikh', role: 'Mobile Engineer', avatar_url: 'https://res.cloudinary.com/dw5aqjqur/image/upload/v1776922957/cpa/avatars/csajcp0wrv3fkprfikyn.jpg' },
-          ]);
-        }
+        const list = (Array.isArray(users) ? users : []).filter(u => u?.username);
+        setMentors(list);
+        setFollowingMap(Object.fromEntries(list.map(u => [u.username, Boolean(u.is_following ?? u.isFollowing)])));
+        if (list.length === 0) setMentorsError(true);
+      } catch {
+        if (isMounted) setMentorsError(true);
       } finally {
         if (isMounted) setMentorsLoading(false);
       }
-    };
-    fetchMentors();
+    })();
+    (async () => {
+      try {
+        const res = await api.get('/posts', { params: { limit: 30, sort: 'trending' } });
+        if (!isMounted) return;
+        const posts = res.data?.posts || res.data?.items || res.data || [];
+        setTrendingTopics(deriveTrendingTopics(Array.isArray(posts) ? posts : [], 5));
+      } catch {
+        if (isMounted) setTrendingError(true);
+      } finally {
+        if (isMounted) setTrendingLoading(false);
+      }
+    })();
     return () => { isMounted = false; };
+  }, []);
+
+  const suggestedTopics = deriveSuggestedTopics(user, trendingTopics, 6);
+
+  // Cmd/Ctrl+K focuses search; Escape closes filters.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      } else if (e.key === 'Escape') {
+        setShowFilters(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const handleFollowToggle = async (username) => {
@@ -543,559 +514,173 @@ export default function SearchPage() {
 
   const handleAuthRequired = () => navigate('/login');
 
-  // Renders the Discovery Dashboard (when query is empty or < 2)
-  const renderDiscoveryDashboard = () => {
+  const sectionCard = {
+    background: t.card, border: `1px solid ${t.cardBorder}`, borderRadius: 20,
+    padding: '20px 22px', boxShadow: t.shadowMd,
+  };
+  const sectionHead = (Icon, bg, color, title, sub, action) => (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+        <div style={{ width: 38, height: 38, borderRadius: '50%', background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <Icon size={19} color={color} />
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <h2 style={{ fontSize: 16.5, fontWeight: 700, margin: 0, color: t.text, fontFamily: "'Geist', sans-serif" }}>{title}</h2>
+          <p style={{ fontSize: 12.5, margin: 0, color: t.sub, fontFamily: "'Inter', sans-serif" }}>{sub}</p>
+        </div>
+      </div>
+      {action}
+    </div>
+  );
+  const seeAll = (tab) => (
+    <button type="button" onClick={() => setActiveTab(tab)} className="search-seeall"
+      style={{ background: 'transparent', border: 'none', color: '#4F46E5', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, fontFamily: "'Inter', sans-serif", flexShrink: 0, minHeight: 44 }}>
+      See all <ChevronRight size={15} aria-hidden />
+    </button>
+  );
+  const skeletonRows = (n, h = 52) => (
+    <div aria-hidden style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {Array.from({ length: n }).map((_, i) => <div key={i} className="search-skeleton" style={{ height: h }} />)}
+    </div>
+  );
+
+  const renderMentorCard = (mentor) => {
+    const username = mentor.username;
+    const name = mentor.name || mentor.displayName || username;
+    const avatar = mentor.avatar_url || mentor.avatarUrl;
+    const isFollowing = !!followingMap[username];
+    const isSelf = Boolean(user?.username && user.username === username);
+    const bio = mentor.headline || mentor.bio || (Array.isArray(mentor.tech_interests) ? mentor.tech_interests.join(' · ') : '');
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {/* 1. RECENT SEARCHES CARD (Moved to top before trending) */}
-        <section style={{
-          background: t.card,
-          border: `1px solid ${t.cardBorder}`,
-          borderRadius: 22,
-          padding: '18px 20px',
-          boxShadow: t.shadowMd,
-          transition: 'box-shadow 0.2s ease',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{
-                width: 36, height: 36, borderRadius: '50%',
-                background: t.purpleTint,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0,
-              }}>
-                <Clock size={19} color={t.purple} />
-              </div>
-              <div>
-                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: t.text, fontFamily: "'Geist', sans-serif" }}>
-                  Recent searches
-                </h2>
-                <p style={{ fontSize: 12, margin: 0, color: t.sub, fontFamily: "'Inter', sans-serif" }}>
-                  Pick up where you left off
-                </p>
-              </div>
-            </div>
+      <article key={mentor.id || username} className="search-mentor-card"
+        style={{ background: t.isDark ? 'rgba(255,255,255,0.03)' : '#FFFFFF', border: `1px solid ${t.border}` }}>
+        <button type="button" onClick={() => navigate(`/u/${username}`)} aria-label={`View ${name}`}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, width: '100%', minWidth: 0 }}>
+          <span className="search-avatar-ring">
+            {avatar
+              ? <img src={avatar} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+              : <span aria-hidden>{String(name).slice(0, 1).toUpperCase()}</span>}
+          </span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 4, maxWidth: '100%', fontSize: 14, fontWeight: 700, color: t.text, fontFamily: "'Geist', sans-serif" }}>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+            {(mentor.is_verified || mentor.isVerified) && <BadgeCheck size={15} color="#0EA5E9" aria-label="Verified" style={{ flexShrink: 0 }} />}
+          </span>
+          <span style={{ fontSize: 12, color: t.sub, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>@{username}</span>
+        </button>
+        {bio ? <p className="search-mentor-bio" style={{ color: t.sub }}>{bio}</p> : <p className="search-mentor-bio" aria-hidden />}
+        {isSelf ? (
+          <span style={{ marginTop: 'auto', width: '100%', textAlign: 'center', padding: '9px 0', borderRadius: 9999, background: t.isDark ? 'rgba(255,255,255,0.06)' : '#F1F5F9', color: t.sub, fontSize: 13, fontWeight: 600 }}>You</span>
+        ) : (
+          <button type="button" aria-pressed={isFollowing}
+            onClick={() => handleFollowToggle(username)}
+            style={{ marginTop: 'auto', width: '100%', minHeight: 40, padding: '9px 0', borderRadius: 9999, cursor: 'pointer', fontSize: 13, fontWeight: 700, fontFamily: "'Inter', sans-serif", display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, border: `1px solid ${t.border}`, background: isFollowing ? t.purpleTint : (t.isDark ? 'rgba(255,255,255,0.06)' : '#F8FAFC'), color: isFollowing ? t.purple : t.text }}>
+            {isFollowing ? <><Check size={14} aria-hidden /> Following</> : 'Follow'}
+          </button>
+        )}
+      </article>
+    );
+  };
 
-            {recentSearches.length > 0 && (
-              <button
-                onClick={clearAllRecentSearches}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: t.purple,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  fontFamily: "'Inter', sans-serif",
-                  padding: '4px 6px',
-                }}
-              >
-                Clear all
-              </button>
-            )}
-          </div>
-
+  const renderDiscoveryDashboard = () => (
+    <div className="search-discovery-grid">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
+        <section aria-labelledby="recent-searches-heading" style={sectionCard}>
+          {sectionHead(Clock, t.purpleTint, t.purple, 'Recent searches', 'Pick up where you left off',
+            recentSearches.length > 0 ? (
+              <button type="button" onClick={clearAllRecentSearches} style={{ background: 'transparent', border: 'none', color: '#4F46E5', fontSize: 13, fontWeight: 600, cursor: 'pointer', minHeight: 44 }}>Clear all</button>
+            ) : null)}
+          <span id="recent-searches-heading" hidden>Recent searches</span>
           {recentSearches.length === 0 ? (
-            <div style={{
-              padding: '20px 14px',
-              textAlign: 'center',
-              color: t.muted,
-              fontSize: 13,
-              fontFamily: "'Inter', sans-serif",
-              background: t.isDark ? 'rgba(255,255,255,0.02)' : '#F8FAFC',
-              borderRadius: 14,
-              border: `1px dashed ${t.border}`,
-            }}>
-              Your recent searches will appear here.
+            <div style={{ padding: '26px 16px', textAlign: 'center', borderRadius: 14, border: `1.5px dashed ${t.border}`, background: t.isDark ? 'rgba(255,255,255,0.02)' : '#FAFAFF' }}>
+              <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: t.text }}>Your recent searches will appear here.</p>
+              <p style={{ margin: '8px 0 0', fontSize: 13, color: t.sub }}>
+                Suggested:{' '}
+                {['React', 'Next.js', 'System Design'].map((label, i) => (
+                  <span key={label}>
+                    {i > 0 && ', '}
+                    <button type="button" onClick={() => handleSelectQuery(label)} style={{ background: 'none', border: 'none', padding: 0, color: '#4F46E5', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}>{label}</button>
+                  </span>
+                ))}
+              </p>
             </div>
           ) : (
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-              gap: 10,
-              marginTop: 10,
-            }}>
-              {recentSearches.map((item, idx) => (
-                <div
-                  key={idx}
-                  onClick={() => handleSelectQuery(item)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 14px',
-                    borderRadius: 9999,
-                    background: t.isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC',
-                    border: `1px solid ${t.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(226, 232, 240, 0.8)'}`,
-                    cursor: 'pointer',
-                    transition: 'all 0.18s ease',
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.borderColor = t.purple;
-                    e.currentTarget.style.background = t.purpleTint;
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.borderColor = t.isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(226, 232, 240, 0.8)';
-                    e.currentTarget.style.background = t.isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC';
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                    <Search size={14} color={t.muted} />
-                    <span style={{
-                      fontSize: 13,
-                      fontWeight: 500,
-                      color: t.text,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      fontFamily: "'Inter', sans-serif",
-                    }}>
-                      {item}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${item}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeRecentSearch(item);
-                    }}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      padding: 2,
-                      cursor: 'pointer',
-                      color: t.muted,
-                      display: 'flex',
-                      alignItems: 'center',
-                      marginLeft: 6,
-                    }}
-                  >
-                    <X size={14} />
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 9 }}>
+              {recentSearches.map((item) => (
+                <span key={item} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '7px 8px 7px 14px', borderRadius: 9999, background: t.isDark ? 'rgba(255,255,255,0.04)' : '#F8FAFC', border: `1px solid ${t.border}`, maxWidth: '100%' }}>
+                  <button type="button" onClick={() => handleSelectQuery(item)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 7, color: t.text, fontSize: 13.5, fontWeight: 500, minWidth: 0 }}>
+                    <Search size={14} color={t.muted} aria-hidden />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item}</span>
                   </button>
-                </div>
+                  <button type="button" aria-label={`Remove ${item} from recent searches`} onClick={() => removeRecentSearch(item)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.muted, display: 'flex', padding: 4 }}>
+                    <X size={14} aria-hidden />
+                  </button>
+                </span>
               ))}
             </div>
           )}
         </section>
 
-        {/* 2. TRENDING TOPICS CARD */}
-        <section style={{
-          background: t.card,
-          border: `1px solid ${t.cardBorder}`,
-          borderRadius: 22,
-          padding: '18px 20px',
-          boxShadow: t.shadowMd,
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{
-                width: 36, height: 36, borderRadius: '50%',
-                background: 'rgba(239, 68, 68, 0.1)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0,
-              }}>
-                <Flame size={20} color="#EF4444" fill="#EF4444" />
-              </div>
-              <div>
-                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: t.text, fontFamily: "'Geist', sans-serif" }}>
-                  Trending topics
-                </h2>
-                <p style={{ fontSize: 12, margin: 0, color: t.sub, fontFamily: "'Inter', sans-serif" }}>
-                  What people are searching for right now
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setActiveTab('Topics')}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: t.purple,
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-                fontFamily: "'Inter', sans-serif",
-              }}
-            >
-              See all <ChevronRight size={15} />
-            </button>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {TRENDING_TOPICS.map((topic, index) => (
-              <div
-                key={topic.rank}
-                onClick={() => handleSelectQuery(topic.title)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  padding: '12px 10px',
-                  borderRadius: 14,
-                  cursor: 'pointer',
-                  borderBottom: index < TRENDING_TOPICS.length - 1 ? `1px solid ${t.border}` : 'none',
-                  transition: 'background 0.15s ease',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.background = t.cardHover; }}
-                onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
-              >
-                {/* Ranking Number */}
-                <span style={{
-                  width: 26,
-                  fontSize: 16,
-                  fontWeight: 800,
-                  color: t.purple,
-                  fontFamily: "'Geist', sans-serif",
-                }}>
-                  {topic.rank}
-                </span>
-
-                {/* Topic Icon */}
-                <div style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: 12,
-                  background: topic.bg,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginRight: 14,
-                  flexShrink: 0,
-                }}>
-                  <TopicIcon type={topic.iconType} isDark={t.isDark} />
-                </div>
-
-                {/* Topic Info */}
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: t.text,
-                    fontFamily: "'Geist', sans-serif",
-                    lineHeight: 1.3,
-                  }}>
-                    {topic.title}
-                  </div>
-                  <div style={{
-                    fontSize: 12,
-                    color: t.sub,
-                    fontFamily: "'Inter', sans-serif",
-                    marginTop: 2,
-                  }}>
-                    {topic.searches}
-                  </div>
-                </div>
-
-                {/* Growth Percentage */}
-                <div style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 3,
-                  fontSize: 13,
-                  fontWeight: 700,
-                  color: '#10B981',
-                  fontFamily: "'Inter', sans-serif",
-                  marginRight: 10,
-                }}>
-                  <span>↑</span>
-                  <span>{topic.growth}</span>
-                </div>
-
-                {/* Chevron */}
-                <ChevronRight size={18} color={t.muted} />
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 3. POPULAR MENTORS / EXPERTS CARD */}
-        <section style={{
-          background: t.card,
-          border: `1px solid ${t.cardBorder}`,
-          borderRadius: 22,
-          padding: '18px 20px',
-          boxShadow: t.shadowMd,
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{
-                width: 36, height: 36, borderRadius: '50%',
-                background: 'rgba(59, 130, 246, 0.1)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0,
-              }}>
-                <Users size={20} color="#3B82F6" />
-              </div>
-              <div>
-                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: t.text, fontFamily: "'Geist', sans-serif" }}>
-                  Popular mentors
-                </h2>
-                <p style={{ fontSize: 12, margin: 0, color: t.sub, fontFamily: "'Inter', sans-serif" }}>
-                  Learn from the experts in the community
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setActiveTab('People')}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: t.purple,
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-                fontFamily: "'Inter', sans-serif",
-              }}
-            >
-              See all <ChevronRight size={15} />
-            </button>
-          </div>
-
-          <div
-            className="hide-scrollbar"
-            style={{
-              display: 'flex',
-              gap: 12,
-              overflowX: 'auto',
-              paddingBottom: 6,
-              WebkitOverflowScrolling: 'touch',
-            }}
-          >
-            {mentors.map((mentor) => {
-              const username = mentor.username || mentor.creator_username || 'mentor';
-              const name = mentor.name || mentor.creator_name || `@${username}`;
-              const avatar = mentor.avatar_url || mentor.avatar || mentor.creator_avatar;
-              const isFollowing = !!followingMap[username];
-              const role = mentor.role || (mentor.bio ? mentor.bio.split('\n')[0].replace(/[@#]/g, '').slice(0, 28) : 'Community Specialist');
-
-              return (
-                <div
-                  key={mentor.id || username}
-                  onClick={() => navigate(`/u/${username}`)}
-                  style={{
-                    width: 'clamp(145px, 34vw, 170px)',
-                    flexShrink: 0,
-                    background: t.isDark ? 'rgba(255, 255, 255, 0.03)' : '#F8FAFC',
-                    border: `1px solid ${t.border}`,
-                    borderRadius: 18,
-                    padding: '16px 12px 14px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    textAlign: 'center',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease',
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.borderColor = t.purple;
-                    e.currentTarget.style.transform = 'translateY(-2px)';
-                    e.currentTarget.style.boxShadow = t.shadowSm;
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.borderColor = t.border;
-                    e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.boxShadow = 'none';
-                  }}
-                >
-                  <img
-                    src={avatar || '/default-profile.svg'}
-                    alt={name}
-                    onError={(e) => {
-                      e.target.onerror = null;
-                      e.target.src = '/default-profile.svg';
-                    }}
-                    style={{
-                      width: 50,
-                      height: 50,
-                      borderRadius: '50%',
-                      objectFit: 'cover',
-                      border: `2px solid ${t.border}`,
-                      marginBottom: 10,
-                    }}
-                  />
-                  <div style={{
-                    fontSize: 13,
-                    fontWeight: 700,
-                    color: t.text,
-                    fontFamily: "'Geist', sans-serif",
-                    maxWidth: '100%',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}>
-                    @{username}
-                  </div>
-                  <div style={{
-                    fontSize: 11,
-                    color: t.sub,
-                    fontFamily: "'Inter', sans-serif",
-                    margin: '2px 0 12px',
-                    maxWidth: '100%',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}>
-                    {role}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleFollowToggle(username);
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '6px 0',
-                      borderRadius: 9999,
-                      border: isFollowing ? `1px solid ${t.border}` : 'none',
-                      background: isFollowing ? (t.isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0') : t.purpleTint,
-                      color: isFollowing ? t.text : t.purple,
-                      fontSize: 12,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 4,
-                      transition: 'all 0.2s ease',
-                      fontFamily: "'Inter', sans-serif",
-                    }}
-                  >
-                    {isFollowing ? (
-                      <>
-                        <Check size={13} />
-                        <span>Following</span>
-                      </>
-                    ) : (
-                      'Follow'
-                    )}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 4. SUGGESTED FOR YOU CARD */}
-        <section style={{
-          background: t.card,
-          border: `1px solid ${t.cardBorder}`,
-          borderRadius: 22,
-          padding: '18px 20px',
-          boxShadow: t.shadowMd,
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{
-                width: 36, height: 36, borderRadius: '50%',
-                background: t.purpleTint,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0,
-              }}>
-                <Sparkles size={20} color={t.purple} fill={t.purple} />
-              </div>
-              <div>
-                <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: t.text, fontFamily: "'Geist', sans-serif" }}>
-                  Suggested for you
-                </h2>
-                <p style={{ fontSize: 12, margin: 0, color: t.sub, fontFamily: "'Inter', sans-serif" }}>
-                  Based on your activity and interests
-                </p>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setActiveTab('Tags')}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: t.purple,
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-                fontFamily: "'Inter', sans-serif",
-              }}
-            >
-              See all <ChevronRight size={15} />
-            </button>
-          </div>
-
-          <div
-            className="hide-scrollbar"
-            style={{
-              display: 'flex',
-              gap: 10,
-              overflowX: 'auto',
-              paddingBottom: 4,
-              WebkitOverflowScrolling: 'touch',
-            }}
-          >
-            {SUGGESTED_INTERESTS.map((item, idx) => {
-              const Icon = item.icon;
-              return (
-                <div
-                  key={idx}
-                  onClick={() => handleSelectQuery(item.title)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '8px 14px',
-                    borderRadius: 14,
-                    background: t.isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC',
-                    border: `1px solid ${t.border}`,
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0,
-                    transition: 'all 0.18s ease',
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.borderColor = t.purple;
-                    e.currentTarget.style.background = t.purpleTint;
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.borderColor = t.border;
-                    e.currentTarget.style.background = t.isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC';
-                  }}
-                >
-                  <div style={{
-                    width: 28, height: 28, borderRadius: 8,
-                    background: item.bg,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  }}>
-                    {item.iconType === 'nextjs' ? (
-                      <TopicIcon type="nextjs" isDark={t.isDark} />
-                    ) : Icon ? (
-                      <Icon size={16} color={item.color} />
-                    ) : null}
-                  </div>
-                  <span style={{
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: t.text,
-                    fontFamily: "'Inter', sans-serif",
-                  }}>
-                    {item.title}
+        <section aria-label="Trending topics" style={sectionCard}>
+          {sectionHead(Flame, 'rgba(239,68,68,0.1)', '#EF4444', 'Trending topics', 'What people are searching for right now', seeAll('Topics'))}
+          {trendingLoading ? skeletonRows(5) : trendingTopics.length === 0 ? (
+            <p style={{ margin: 0, fontSize: 13.5, color: t.sub }}>{trendingError ? 'Trending topics could not be loaded right now.' : 'No trending topics yet — check back soon.'}</p>
+          ) : (
+            <div>
+              {trendingTopics.map((topic, index) => (
+                <button key={topic.title} type="button" onClick={() => handleSelectQuery(topic.title)} className="search-topic-row"
+                  style={{ borderBottom: index < trendingTopics.length - 1 ? `1px solid ${t.border}` : 'none' }}>
+                  <span style={{ width: 26, flexShrink: 0, fontSize: 16, fontWeight: 800, color: '#4F46E5', fontVariantNumeric: 'tabular-nums' }}>{topic.rank}</span>
+                  <span style={{ width: 40, height: 40, borderRadius: 12, background: t.purpleTint, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Hash size={18} color={t.purple} aria-hidden />
                   </span>
-                </div>
-              );
-            })}
-          </div>
+                  <span style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+                    <span style={{ display: 'block', fontSize: 14.5, fontWeight: 700, color: t.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{topic.title}</span>
+                    {formatPostCount(topic.postCount) && (
+                      <span style={{ display: 'block', fontSize: 12.5, color: t.sub, marginTop: 1 }}>{formatPostCount(topic.postCount)} trending</span>
+                    )}
+                  </span>
+                  <ChevronRight size={18} color={t.muted} aria-hidden style={{ flexShrink: 0 }} />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section aria-label="Suggested for you" style={sectionCard}>
+          {sectionHead(Sparkles, t.purpleTint, t.purple, 'Suggested for you', 'Based on your activity and interests', seeAll('Tags'))}
+          {trendingLoading && suggestedTopics.length === 0 ? skeletonRows(2, 46) : suggestedTopics.length === 0 ? (
+            <p style={{ margin: 0, fontSize: 13.5, color: t.sub }}>Suggestions will appear as you explore FocusGram.</p>
+          ) : (
+            <div className="search-suggested-grid">
+              {suggestedTopics.map((item) => (
+                <button key={item.title} type="button" onClick={() => handleSelectQuery(item.title)} className="search-suggested-chip"
+                  style={{ border: `1px solid ${t.border}`, background: t.isDark ? 'rgba(255,255,255,0.03)' : '#FFFFFF', color: t.text }}>
+                  <span style={{ width: 30, height: 30, borderRadius: 9, background: t.purpleTint, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Code size={15} color={t.purple} aria-hidden />
+                  </span>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       </div>
-    );
-  };
+
+      <aside aria-label="Popular mentors" className="search-mentors-aside" style={sectionCard}>
+        {sectionHead(Users, 'rgba(79,70,229,0.1)', '#4F46E5', 'Popular mentors', 'Learn from the experts in the community', seeAll('Mentors'))}
+        {mentorsLoading ? (
+          <div className="search-mentor-grid" aria-hidden>
+            {Array.from({ length: 6 }).map((_, i) => <div key={i} className="search-skeleton" style={{ height: 190 }} />)}
+          </div>
+        ) : mentors.length === 0 ? (
+          <p style={{ margin: 0, fontSize: 13.5, color: t.sub }}>{mentorsError ? 'Mentors could not be loaded right now.' : 'No mentors to suggest yet.'}</p>
+        ) : (
+          <div className="search-mentor-grid">{mentors.slice(0, 8).map(renderMentorCard)}</div>
+        )}
+      </aside>
+    </div>
+  );
 
   // Filter sections by tab when query is active
   const renderSearchResultsContent = () => {
@@ -1193,7 +778,7 @@ export default function SearchPage() {
             const sectionTitles = {
               'people': 'People',
               'articles': 'Articles',
-              'notes': 'Notes & Study Material',
+              'notes': 'Material',
               'posts': 'Posts'
             };
             const displayTitle = sectionTitles[sec.type] || sec.type;
@@ -1301,7 +886,7 @@ export default function SearchPage() {
     }
 
     // Specific Tabs Rendering
-    const typeMap = { 'Posts': 'posts', 'People': 'people', 'Articles': 'articles', 'Notes': 'notes' };
+    const typeMap = { 'Posts': 'posts', 'People': 'people', 'Mentors': 'people', 'Articles': 'articles', 'Notes': 'notes' };
     const tabType = typeMap[activeTab];
     const section = results.sections.find(s => (
       s.type === tabType ||
@@ -1379,7 +964,7 @@ export default function SearchPage() {
       );
     }
 
-    if (activeTab === 'People') {
+    if (activeTab === 'People' || activeTab === 'Mentors') {
       return (
         <div style={{ background: t.card, borderRadius: 20, padding: 18, border: `1px solid ${t.cardBorder}` }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
@@ -1419,7 +1004,7 @@ export default function SearchPage() {
             Matching {activeTab}
           </h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            {['React', 'TypeScript', 'Next.js', 'Web Development', 'Design Systems', 'CSS', 'JavaScript', 'APIs'].map(tag => (
+            {(trendingTopics.length ? trendingTopics.map(topic => topic.title) : suggestedTopics.map(topic => topic.title)).map(tag => (
               <button
                 key={tag}
                 onClick={() => handleSelectQuery(tag)}
@@ -1458,7 +1043,7 @@ export default function SearchPage() {
       background: t.bg,
       color: t.text,
       fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
-      padding: '24px 16px 60px',
+      padding: '28px clamp(14px, 3vw, 36px) 64px',
       boxSizing: 'border-box',
     }}>
       <Helmet>
@@ -1478,13 +1063,32 @@ export default function SearchPage() {
           -ms-overflow-style: none !important;
         }
 
-        .search-inner-container {
-          max-width: 680px;
-          margin: 0 auto;
-          width: 100%;
-          display: flex;
-          flex-direction: column;
+        .search-inner-container { max-width: 1320px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; }
+        .search-discovery-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(340px, 430px); gap: 22px; align-items: start; }
+        .search-mentors-aside { position: sticky; top: 84px; max-height: calc(100dvh - 100px); overflow-y: auto; scrollbar-width: thin; }
+        .search-mentor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .search-mentor-card { border-radius: 16px; padding: 18px 14px 14px; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; height: 100%; box-sizing: border-box; }
+        .search-avatar-ring { width: 60px; height: 60px; border-radius: 50%; padding: 2.5px; background: linear-gradient(135deg,#22C3EE,#8B3DFF,#FF3DA6); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; color: #fff; font-weight: 800; font-size: 22px; overflow: hidden; }
+        .search-avatar-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+        .search-mentor-bio { font-size: 12px; line-height: 1.45; margin: 6px 0 14px; min-height: 35px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .search-suggested-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        .search-suggested-chip { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; cursor: pointer; font-size: 13.5px; font-weight: 600; min-height: 52px; text-align: left; min-width: 0; }
+        .search-topic-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 8px; background: transparent; border: none; cursor: pointer; border-radius: 12px; min-height: 64px; box-sizing: border-box; }
+        .search-topic-row:hover, .search-suggested-chip:hover { background: rgba(79,70,229,0.05); }
+        .search-skeleton { border-radius: 14px; background: linear-gradient(90deg, rgba(148,163,184,0.14), rgba(148,163,184,0.28), rgba(148,163,184,0.14)); background-size: 200% 100%; animation: searchShimmer 1.4s infinite; }
+        @keyframes searchShimmer { to { background-position: -200% 0; } }
+        .search-inner-container button:focus-visible, .search-inner-container input:focus-visible { outline: 2px solid #4F46E5; outline-offset: 2px; }
+        @media (max-width: 1023px) {
+          .search-discovery-grid { grid-template-columns: minmax(0, 1fr); }
+          .search-mentors-aside { position: static; max-height: none; overflow: visible; }
+          .search-suggested-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
+        @media (max-width: 480px) {
+          .search-suggested-grid { grid-template-columns: minmax(0, 1fr); }
+          .search-mentor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+          .search-shortcut-badge { display: none !important; }
+        }
+        @media (prefers-reduced-motion: reduce) { .search-skeleton { animation: none; } }
       `}</style>
 
       <div className="search-inner-container">
@@ -1503,7 +1107,10 @@ export default function SearchPage() {
             }}
           />
           <input
-            type="text"
+            ref={searchInputRef}
+            type="search"
+            role="searchbox"
+            aria-label="Search in FocusGram"
             value={inputVal}
             onChange={e => setInputVal(clampInput(e.target.value, INPUT_LIMITS.searchQuery))}
             maxLength={INPUT_LIMITS.searchQuery}
@@ -1513,7 +1120,7 @@ export default function SearchPage() {
             style={{
               width: '100%',
               boxSizing: 'border-box',
-              padding: '14px 78px 14px 48px',
+              padding: '15px 150px 15px 50px',
               borderRadius: 9999,
               background: t.card,
               border: `1.5px solid ${isFocused ? t.purple : t.border}`,
@@ -1585,6 +1192,9 @@ export default function SearchPage() {
             >
               <SlidersHorizontal size={18} />
             </button>
+            <kbd className="search-shortcut-badge" aria-hidden style={{ fontSize: 11.5, fontWeight: 600, color: t.sub, background: t.isDark ? 'rgba(255,255,255,0.08)' : '#F1F5F9', border: `1px solid ${t.border}`, borderRadius: 7, padding: '3px 7px', fontFamily: "'Inter', sans-serif", whiteSpace: 'nowrap' }}>
+              {shortcutLabel(typeof navigator !== 'undefined' ? navigator.platform : '')}
+            </kbd>
           </div>
         </form>
 
@@ -1613,16 +1223,16 @@ export default function SearchPage() {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
-                  padding: '8px 18px',
+                  padding: '10px 18px', minHeight: 44,
                   borderRadius: 9999,
                   border: isActive ? 'none' : `1px solid ${t.border}`,
-                  background: isActive ? t.gradient : t.card,
+                  background: isActive ? '#4F46E5' : t.card,
                   color: isActive ? '#FFFFFF' : t.text,
                   fontSize: '13.5px',
                   fontWeight: 600,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
-                  boxShadow: isActive ? '0 4px 14px rgba(122, 0, 255, 0.25)' : t.shadowSm,
+                  boxShadow: isActive ? '0 4px 14px rgba(79, 70, 229, 0.3)' : t.shadowSm,
                   transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
                   fontFamily: "'Inter', sans-serif",
                   flexShrink: 0,
@@ -1694,8 +1304,18 @@ export default function SearchPage() {
             </div>
             {renderSearchResultsContent()}
           </div>
+        ) : activeTab === 'Mentors' ? (
+          <section aria-label="Popular mentors" style={sectionCard}>
+            <h1 style={{ fontSize: 18, fontWeight: 700, color: t.text, margin: '0 0 16px', fontFamily: "'Geist', sans-serif" }}>Popular mentors</h1>
+            {mentorsLoading ? skeletonRows(3, 120) : mentors.length === 0
+              ? <p style={{ margin: 0, fontSize: 13.5, color: t.sub }}>No mentors to suggest yet.</p>
+              : <div className="search-mentor-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))' }}>{mentors.map(renderMentorCard)}</div>}
+          </section>
         ) : (
-          renderDiscoveryDashboard()
+          <>
+            <h1 className="search-visually-hidden" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Search and discover</h1>
+            {renderDiscoveryDashboard()}
+          </>
         )}
       </div>
     </div>

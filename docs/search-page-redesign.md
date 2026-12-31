@@ -1,0 +1,41 @@
+# Search page redesign (2027-01-01)
+
+Reference mockup used as layout blueprint only. No placeholder profiles,
+garbled labels, or invented stats are rendered.
+
+## Audit findings (before)
+- Route `/search`, `src/views/SearchPage.jsx`, single 680px column.
+- Recent searches: real, localStorage `focusgram_recent_searches`.
+- Trending topics: hardcoded list with invented search counts/growth.
+- Suggested: hardcoded interest chips in a clipped horizontal strip.
+- Popular mentors: `/users/search` with hardcoded fallback profiles on
+  empty/error, horizontal scroll row, no verified/You state.
+- No Cmd/Ctrl+K shortcut or badge. Tab label "Notes".
+
+## Data mapping (after)
+- Recent searches: localStorage, removable pills, Clear all, empty state
+  with correct quick links (React, Next.js, System Design).
+- Trending topics: no topics API exists in Front-end/Back-end (verified by
+  code search). Derived from tags/categories of real trending posts
+  (`GET /posts?sort=trending&limit=30`); count shown is honest post count,
+  no growth percentage invented. Backend gap: a real
+  `/search/trending-topics` endpoint with search volume would replace this.
+- Suggested for you: signed-in user's tech interests first, then trending
+  topics; wrapped 3-column chip grid, honest empty state.
+- Popular mentors: `getGraphQLSuggestedCreators(8)` (GraphQL searchCreators
+  with existing fallbacks), 2-column grid, gradient avatar ring, verified
+  badge, bio clamp, Follow/Following optimistic with rollback, "You" for
+  own account, skeleton + per-section error/empty. No fake fallback.
+- Active search: existing GraphQL search + REST fallback, sections and
+  load-more unchanged, same 1320px container and filter pills.
+- Tabs: All, People, Posts, Material (id `Notes`, route/section unchanged),
+  Articles, Topics, Tags, Mentors. Topics/Tags chips now come from real
+  trending/suggested topics instead of a hardcoded tag list.
+
+## Layout
+Centered 1320px container, pill search bar with filter button and OS-aware
+⌘K / Ctrl+K badge (shortcut focuses input, Escape closes filters), indigo
+active pill, discovery grid 1.65fr + sticky 340–430px mentors aside,
+single column under 1024px, mentor grid stays 2-column at 320px with
+full-width Follow buttons, skeletons mirror geometry, focus-visible rings,
+semantic headings/aria labels, reduced-motion respected, dark theme tokens.
