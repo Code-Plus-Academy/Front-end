@@ -18,6 +18,8 @@ import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { classifyMediaUrl } from '../utils/mediaClassifier';
 import { INPUT_LIMITS, clampInput } from '../lib/inputLimits';
+import { OfficialTypeIcon } from '../components/icons/OfficialIcons';
+import { visibleCreateTypes, resolveCreateType, nextPillIndex } from '../lib/createContentTypes';
 
 // ─── Custom Responsive Hook ───────────────────────────────────────────────────
 function useMediaQuery(query) {
@@ -290,6 +292,14 @@ export default function NewPost() {
   }, [isPersonal]);
 
   const fileInputRef = useRef(null);
+  const pillRefs = useRef({});
+  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  useEffect(() => {
+    pillRefs.current[createType]?.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      inline: 'nearest', block: 'nearest',
+    });
+  }, [createType, prefersReducedMotion]);
 
   const setV = (key, value) => setVideoForm(prev => ({ ...prev, [key]: value }));
 
@@ -935,7 +945,18 @@ export default function NewPost() {
     <>
       <Helmet><title>Create — FocusGram</title></Helmet>
       <NoIndex />
-      <PageWrapper style={{ maxWidth: 1160, paddingLeft: isMobile ? 12 : 24, paddingRight: isMobile ? 12 : 24 }}>
+      <PageWrapper style={{ maxWidth: 1160, width: '100%', boxSizing: 'border-box', minHeight: '100dvh', paddingLeft: isMobile ? 12 : 24, paddingRight: isMobile ? 12 : 24, paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }}>
+        <style>{`
+          .np-pill-row { scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+          .np-pill-row::-webkit-scrollbar { display: none; }
+          .np-pill { transition: border-color .18s ease, background-color .18s ease, transform .18s ease; }
+          .np-pill:active { transform: scale(.97); }
+          .np-pill:focus-visible { outline: 3px solid ${T.accent}; outline-offset: 2px; }
+          @media (prefers-reduced-motion: reduce) {
+            .np-pill { transition: none; }
+            .np-pill:active { transform: none; }
+          }
+        `}</style>
 
         {/* ── Top Navigation Bar ── */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', marginBottom: 12 }}>
@@ -965,7 +986,7 @@ export default function NewPost() {
         <div className="np-header" style={{ textAlign: isMobile ? 'left' : 'center', marginBottom: isMobile ? 14 : 24 }}>
           <h1 className="np-title" style={{
             fontFamily: T.fontHead,
-            fontSize: isMobile ? 26 : 'clamp(1.75rem, 5vw, 2.25rem)',
+            fontSize: 'clamp(1.625rem, 6vw, 2.25rem)',
             fontWeight: 800,
             margin: '0 0 6px',
             color: T.text,
@@ -974,7 +995,7 @@ export default function NewPost() {
           }}>
             Create New Content
           </h1>
-          <p style={{ fontFamily: T.fontBody, fontSize: 14, color: T.textMuted, margin: 0, fontWeight: 500 }}>
+          <p style={{ fontFamily: T.fontBody, fontSize: 'clamp(0.875rem, 2.5vw, 1rem)', color: T.textMuted, margin: isMobile ? 0 : '0 auto', fontWeight: 500, maxWidth: '42rem', lineHeight: 1.55, textWrap: 'balance' }}>
             {isPersonal
               ? 'Share your ideas, progress and knowledge with the community.'
               : 'Choose what you want to share. Publish once — uploading continues in the background.'}
@@ -1023,56 +1044,85 @@ export default function NewPost() {
           </div>
         ) : (
         <>
-        {/* ── Content-type chooser (Mobile PR #181 designs, web) — Professional only ── */}
-        <div role="tablist" aria-label="Content type" style={{
-          display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 6,
-          marginBottom: isMobile ? 14 : 22, WebkitOverflowScrolling: 'touch',
-          justifyContent: isMobile ? 'flex-start' : 'center',
-        }}>
-          {[
-            { key: 'post', icon: FileImage, label: 'Post', hint: 'Photos, video, code' },
-            { key: 'quick', icon: Film, label: 'Quick Bites', hint: 'Short vertical video' },
-            { key: 'deep', icon: Play, label: 'Deep Bites', hint: 'Long video, chapters' },
-            { key: 'material', icon: Layers, label: 'Material', hint: 'PDF & long material' },
-            { key: 'article', icon: Edit3, label: 'Article', hint: 'Opens Creator Studio' },
-          ].map(t => {
-            const active = createType === t.key;
+        {/* ── Content-type pills — Explore pill pattern (founder screenshots
+             2026-12-31): official icons, selected = brand-gradient border.
+             Professional only; Personal never sees these options. ── */}
+        <div
+          className="np-pill-row"
+          role="group"
+          aria-label="Content type"
+          style={{
+            display: 'flex', gap: 8, overflowX: 'auto', padding: '6px 2px 10px',
+            marginBottom: isMobile ? 8 : 12,
+            justifyContent: isMobile ? 'flex-start' : 'center',
+            maxWidth: '100%', boxSizing: 'border-box',
+          }}
+        >
+          {visibleCreateTypes(isProfessional).map((t, idx, arr) => {
+            const active = createType === t.key && t.action === 'select';
             return (
               <button
                 key={t.key}
+                ref={el => { pillRefs.current[t.key] = el; }}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                className="np-pill"
+                aria-pressed={t.action === 'select' ? active : undefined}
+                aria-label={`${t.label} — ${t.hint}`}
+                title={t.hint}
+                onKeyDown={e => {
+                  const next = nextPillIndex(idx, e.key, arr.length);
+                  if (next !== idx) { e.preventDefault(); pillRefs.current[arr[next].key]?.focus(); }
+                }}
                 onClick={() => {
-                  if (t.key === 'article') {
+                  const resolved = resolveCreateType(t.key, isProfessional);
+                  if (!resolved) return;
+                  if (resolved.action === 'open-studio') {
                     window.open('https://studio.codeplusacademy.in', '_blank', 'noopener');
                     return;
                   }
-                  if (t.key === 'material') {
+                  if (resolved.action === 'material-soon') {
                     toast('Material upload is coming to web soon. For now, upload Material from the app.');
                     return;
                   }
-                  setCreateType(t.key);
-                  if (t.key === 'post') setTab('social');
-                  if (t.key === 'quick') { setTab('video'); setV('content_type', 'short'); }
-                  if (t.key === 'deep') { setTab('video'); setV('content_type', 'long'); }
+                  setCreateType(resolved.key);
+                  setTab(resolved.tab);
+                  if (resolved.contentType) setV('content_type', resolved.contentType);
                 }}
                 style={{
-                  flex: '0 0 auto', minWidth: isMobile ? 118 : 150, textAlign: 'left',
-                  padding: '14px 16px', borderRadius: 18, cursor: 'pointer',
-                  border: `1.5px solid ${active ? T.accent : T.border}`,
-                  background: active ? T.accentSoft : '#FFFFFF',
-                  color: T.text, fontFamily: T.fontBody,
-                  boxShadow: active ? `0 6px 18px ${T.accentGlow}` : '0 1px 4px rgba(11,8,48,0.06)',
+                  flexShrink: 0, whiteSpace: 'nowrap', cursor: 'pointer',
+                  display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 48,
+                  fontFamily: "'Manrope',sans-serif", fontSize: 'clamp(0.9375rem, 2.5vw, 1rem)',
+                  fontWeight: active ? 800 : 600,
+                  padding: '9px 20px 9px 12px', borderRadius: 999,
+                  color: T.text,
+                  border: '1.5px solid transparent',
+                  background: active
+                    ? 'linear-gradient(var(--surface, #FFFFFF), var(--surface, #FFFFFF)) padding-box, linear-gradient(90deg,#FF3DA6,#8B3DFF,#22C3EE) border-box'
+                    : 'transparent',
                 }}
               >
-                <t.icon size={20} color={active ? T.accent : T.textMuted} />
-                <div style={{ fontFamily: T.fontHead, fontSize: 15, fontWeight: 700, marginTop: 8 }}>{t.label}</div>
-                <div style={{ fontSize: 12, color: T.textMuted, marginTop: 2 }}>{t.hint}</div>
+                {t.iconType
+                  ? <OfficialTypeIcon type={t.iconType} size={28} />
+                  : (
+                    <span aria-hidden="true" style={{
+                      width: 28, height: 28, borderRadius: 8, flexShrink: 0,
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                      background: 'linear-gradient(135deg,#22C3EE,#8B3DFF 55%,#FF3DA6)', color: '#FFFFFF',
+                    }}>
+                      <FileImage size={16} />
+                    </span>
+                  )}
+                {t.label}
               </button>
             );
           })}
         </div>
+        <p aria-live="polite" style={{
+          textAlign: isMobile ? 'left' : 'center', fontFamily: T.fontBody,
+          fontSize: 13, color: T.textMuted, margin: '0 0 18px', fontWeight: 500,
+        }}>
+          {visibleCreateTypes(isProfessional).find(t => t.key === createType)?.hint}
+        </p>
         </>
         )}
 
