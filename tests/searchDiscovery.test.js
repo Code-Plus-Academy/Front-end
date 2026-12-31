@@ -78,3 +78,59 @@ test('duration formatting', () => {
   assert.equal(formatDuration('abc'), null);
   assert.equal(formatDuration(3661), '1:01:01');
 });
+
+import { relevanceScore } from '../src/lib/searchDiscovery.js';
+
+test('strict relevance: webdev never shows css/html filler', () => {
+  const out = mergeSuggestions({
+    query: 'webdev',
+    recent: ['css tricks', 'webdev tutorial for beginners'],
+    trending: [{ title: 'css' }, { title: 'html' }, { title: 'Web Development' }],
+    sections: [{ type: 'videos', items: [
+      { title: 'CSS animations masterclass', tags: ['css'] },
+      { title: 'Webdev roadmap 2027', tags: ['webdev'] },
+      { title: 'HTML full course' },
+    ] }],
+  });
+  const texts = out.map((s) => s.text.toLowerCase());
+  assert.ok(texts.length > 0);
+  assert.ok(!texts.some((t) => t.includes('css') || t.includes('html')));
+  assert.ok(texts.some((t) => t.includes('webdev')));
+  assert.ok(texts.some((t) => t.includes('web development')));
+});
+
+test('strict relevance: short query hi does not substring-match this/machine', () => {
+  assert.equal(relevanceScore('hi', 'This machine learning video'), 0);
+  assert.ok(relevanceScore('hi', 'Hindi tutorial') > 0);
+  const out = mergeSuggestions({
+    query: 'hi',
+    sections: [{ type: 'videos', items: [{ title: 'This is machine learning' }, { title: 'Hindi webdev' }] }],
+  });
+  assert.deepEqual(out.map((s) => s.text), ['Hindi webdev']);
+});
+
+test('strict relevance: multi-token AND + prefix + fuzzy typo', () => {
+  assert.ok(relevanceScore('web dev', 'Webdev roadmap') > 0);
+  assert.ok(relevanceScore('webdev', 'Web Development full course') > 0);
+  assert.equal(relevanceScore('web dev', 'Web design basics'), 0);
+  assert.ok(relevanceScore('javscript', 'JavaScript basics') > 0);
+  assert.equal(relevanceScore('react', 'Angular tutorial'), 0);
+});
+
+test('video suggestions filter irrelevant API filler, rank title first', () => {
+  const vids = extractVideoSuggestions([
+    { type: 'videos', items: [
+      { slug: 'css-anim', title: 'CSS animations', tags: ['css'] },
+      { slug: 'html-course', title: 'HTML full course' },
+      { slug: 'tagged', title: 'Build projects', tags: ['webdev'] },
+      { slug: 'webdev-road', title: 'Webdev roadmap' },
+      { slug: 'creator', title: 'Random vlog', creator_username: 'webdev' },
+    ] },
+    { type: 'shorts', items: [{ slug: 'css-tip', title: 'CSS tip' }] },
+  ], 5, 'webdev');
+  assert.deepEqual(vids.map((v) => v.title), ['Webdev roadmap', 'Build projects', 'Random vlog']);
+  // No relevant videos = empty, never filler.
+  assert.deepEqual(extractVideoSuggestions([
+    { type: 'videos', items: [{ slug: 'css', title: 'CSS only' }] },
+  ], 5, 'webdev'), []);
+});

@@ -5,7 +5,7 @@ import { Helmet } from 'react-helmet-async';
 import api from '../api/axios';
 import { articlePath, contentPath } from '../lib/contentLinks';
 import { getGraphQLSearch, getGraphQLSuggestedCreators } from '../api/graphql';
-import { shortcutLabel, deriveTrendingTopics, deriveSuggestedTopics, formatPostCount, mergeSuggestions, extractVideoSuggestions } from '../lib/searchDiscovery';
+import { shortcutLabel, deriveTrendingTopics, deriveSuggestedTopics, formatPostCount, mergeSuggestions, extractVideoSuggestions, searchItemRelevance } from '../lib/searchDiscovery';
 import { useTheme } from '../context/ThemeContext';
 import { DARK as D, LIGHT as L } from '../styles/tokens';
 import { useAuth } from '../context/AuthContext';
@@ -404,10 +404,12 @@ export default function SearchPage() {
     const q = inputVal.trim();
     if (!isFocused || q.length < 1) { setSuggestOpen(false); return undefined; }
     // Instant local suggestions (recent + trending) while API loads.
-    setSuggestData((prev) => ({
+    // Strict relevance: clear previous query's videos immediately —
+    // stale videos from an earlier query must never show for a new one.
+    setSuggestData({
       suggestions: mergeSuggestions({ query: q, recent: recentSearches, trending: trendingTopics, sections: [] }),
-      videos: prev.videos,
-    }));
+      videos: [],
+    });
     setSuggestOpen(true);
     setHighlight(-1);
     if (q.length < 2) { setSuggestLoading(false); return undefined; }
@@ -426,7 +428,7 @@ export default function SearchPage() {
         const sections = data?.sections || [];
         setSuggestData({
           suggestions: mergeSuggestions({ query: q, recent: recentSearches, trending: trendingTopics, sections }),
-          videos: extractVideoSuggestions(sections, 5),
+          videos: extractVideoSuggestions(sections, 5, q),
         });
         setSuggestError(false);
       } catch {
@@ -572,6 +574,19 @@ export default function SearchPage() {
           console.warn('[SearchPage GraphQL] Falling back to REST:', gqlErr?.message);
           const res = await api.get(`/search?q=${encodeURIComponent(query)}&limit=12`);
           data = res.data;
+        }
+        // Rank strictly-relevant items first within each section.
+        // Nothing is dropped: semantic backend matches and pagination
+        // (offset = items.length) stay intact.
+        if (data?.sections) {
+          const rq = query.trim();
+          data = { ...data, sections: data.sections.map((sec) => ({
+            ...sec,
+            items: [...(sec.items || [])]
+              .map((item, i) => ({ item, i, score: searchItemRelevance(rq, item) }))
+              .sort((a, b) => b.score - a.score || a.i - b.i)
+              .map(({ item }) => item),
+          })) };
         }
         setResults(data || { topProfileCard: null, sections: [] });
       } catch (err) {
@@ -1432,7 +1447,7 @@ export default function SearchPage() {
                 </p>
               )}
               {suggestError && suggestItems.length > 0 && (
-                <p style={{ margin: 0, padding: '8px 12px', fontSize: 12, color: t.sub }}>Live suggestions unavailable — showing your recent and trending searches.</p>
+                <p style={{ margin: 0, padding: '8px 12px', fontSize: 12, color: t.sub }}>Live suggestions unavailable — showing matching recent searches only.</p>
               )}
             </div>
           )}

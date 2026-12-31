@@ -101,3 +101,18 @@ desktop, 3 columns >=1600px (container 1560px, aside 560–680px),
 4 columns >=2100px ultrawide (container 1920px, aside 760–920px);
 16 real suggested creators fetched so wider grids fill with equal-height
 cards, sticky aside scrolls internally, no dead space/overflow.
+
+## Strict relevance fix (2027-01-01, founder bug: irrelevant suggestions)
+
+Root causes: (1) video suggestions had no relevance filter — first 5
+shorts/videos from broad API sections showed for any query; (2) stale
+videos from the previous query stayed visible while typing a new one;
+(3) suggestions used raw substring matching, so "hi" matched
+"this"/"machine". Fix in `src/lib/searchDiscovery.js`: every query
+token must match a candidate token (exact / prefix / joined-form
+webdev~web development / edit-distance-1 fuzzy for tokens >= 5 chars);
+recent/trending only when matching; videos filtered + ranked
+title > tag > creator; no match = honest empty state, never filler.
+Main results: relevant items ranked first per section, nothing dropped
+(semantic matches + pagination intact). Tests: relevance cases in
+`tests/searchDiscovery.test.js` (webdev must not show css/html).

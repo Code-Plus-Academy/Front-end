@@ -71,38 +71,137 @@ function cleanSuggestion(value) {
   return s;
 }
 
+// --- Strict relevance (founder bug 2027-01-01: irrelevant suggestions) ---
+// Root causes fixed here:
+//  1. Videos had NO relevance filter — first 5 shorts/videos from broad
+//     API sections were shown whatever the query was.
+//  2. Suggestions used raw substring includes(): "hi" matched
+//     "this"/"machine", so unrelated titles appeared.
+//  3. Trending/recent could surface without a real token match.
+// Rule now: every query token must match a candidate token by exact /
+// prefix / joined-form (webdev ~ web development) / fuzzy-close
+// (edit distance 1, tokens >= 5 chars). No match = not shown, ever.
+// No filler: empty result stays empty.
+
+export function normalizeSearchText(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[#@_]+/g, ' ')
+    .replace(/[^a-z0-9\s.+-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function searchTokens(value) {
+  return normalizeSearchText(value).split(' ').filter(Boolean);
+}
+
+function joinedForm(value) {
+  return searchTokens(value).join('');
+}
+
+function editDistanceAtMost1(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; let j = 0; let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i += 1; j += 1; continue; }
+    edits += 1;
+    if (edits > 1) return false;
+    if (a.length > b.length) i += 1;
+    else if (b.length > a.length) j += 1;
+    else { i += 1; j += 1; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+function tokenMatches(queryToken, candidateToken) {
+  if (!queryToken || !candidateToken) return false;
+  if (candidateToken === queryToken) return true;
+  // Prefix completion: "web" -> "webdev", "hi" -> "hindi" (never "this").
+  if (candidateToken.startsWith(queryToken)) return true;
+  // Joined/spaced variants handled by caller via joined forms.
+  // Fuzzy-close for typos on longer tokens: "javscript" ~ "javascript".
+  if (queryToken.length >= 5 && candidateToken.length >= 5
+    && editDistanceAtMost1(queryToken, candidateToken)) return true;
+  return false;
+}
+
+// Score one candidate text against the query. 0 = irrelevant (drop).
+// Higher = more relevant: exact phrase > phrase prefix > all-token
+// title match > partial-field match (caller weights fields).
+export function relevanceScore(query, candidate) {
+  const qTokens = searchTokens(query);
+  const cTokens = searchTokens(candidate);
+  if (!qTokens.length || !cTokens.length) return 0;
+  const qJoined = qTokens.join('');
+  const cJoined = cTokens.join('');
+  if (cJoined === qJoined) return 100;
+  if (cJoined.startsWith(qJoined)) return 90;
+  // Every query token must match some candidate token (AND semantics),
+  // or the joined query must prefix-match the joined candidate
+  // ("webdev" ~ "web development" -> "webdevelopment").
+  const allMatch = qTokens.every((qt) => cTokens.some((ct) => tokenMatches(qt, ct)));
+  if (!allMatch) return 0;
+  let score = 60;
+  if (cTokens[0] && tokenMatches(qTokens[0], cTokens[0])) score += 10;
+  if (qTokens.every((qt) => cTokens.includes(qt))) score += 10;
+  return score;
+}
+
+// Exported for main-results ranking: relevant items first, nothing
+// dropped (backend semantic matches + pagination stay intact).
+export function searchItemRelevance(query, item) { return fieldScore(query, item); }
+
+function fieldScore(query, item) {
+  // Rank: title > tags/topics > creator > category/description.
+  const title = relevanceScore(query, item?.title || item?.name || item?.caption);
+  if (title) return title + 40;
+  const tags = [...(Array.isArray(item?.tags) ? item.tags : []), ...(Array.isArray(item?.topics) ? item.topics : [])];
+  for (const tag of tags) {
+    const s = relevanceScore(query, typeof tag === 'string' ? tag : tag?.name || tag?.title);
+    if (s) return s + 20;
+  }
+  const creator = relevanceScore(query,
+    item?.creator_name || item?.author_name || item?.creator_username || item?.username
+    || item?.user?.name || item?.user?.username);
+  if (creator) return creator + 10;
+  return relevanceScore(query, item?.category || item?.description || item?.bio);
+}
+
 export function mergeSuggestions({ query = '', recent = [], trending = [], sections = [] } = {}, limit = 8) {
-  const q = String(query || '').trim().toLowerCase();
+  const q = String(query || '').trim();
   if (!q) return [];
-  const out = [];
-  const seen = new Set();
-  const push = (value, source) => {
+  const byKey = new Map();
+  const push = (value, source, weight) => {
     const text = cleanSuggestion(value);
     if (!text) return;
-    const key = text.toLowerCase();
-    if (key === q || seen.has(key)) return;
-    if (!key.includes(q)) return;
-    seen.add(key);
-    out.push({ text, source });
+    const key = normalizeSearchText(text);
+    if (!key || key === normalizeSearchText(q)) return;
+    const score = relevanceScore(q, text);
+    if (!score) return; // strict: no token match, never shown
+    const total = score + weight;
+    const prev = byKey.get(key);
+    if (!prev || total > prev.score) byKey.set(key, { text, source, score: total });
   };
-  (Array.isArray(recent) ? recent : []).forEach((r) => push(r, 'recent'));
+  // Recent/trending only when they actually match the query.
+  (Array.isArray(recent) ? recent : []).forEach((r) => push(r, 'recent', 6));
   for (const sec of Array.isArray(sections) ? sections : []) {
     for (const item of Array.isArray(sec?.items) ? sec.items : []) {
-      push(item?.title || item?.name, 'result');
+      push(item?.title || item?.name, 'result', 4);
       const tags = [...(Array.isArray(item?.tags) ? item.tags : []), ...(Array.isArray(item?.topics) ? item.topics : [])];
-      tags.forEach((tag) => push(typeof tag === 'string' ? tag : tag?.name || tag?.title, 'tag'));
+      tags.forEach((tag) => push(typeof tag === 'string' ? tag : tag?.name || tag?.title, 'tag', 2));
     }
   }
-  (Array.isArray(trending) ? trending : []).forEach((t) => push(t?.title || t, 'trending'));
-  // Prefix matches first (YouTube completion feel), stable within group.
-  return out
-    .map((s, i) => ({ ...s, i, prefix: s.text.toLowerCase().startsWith(q) ? 0 : 1 }))
-    .sort((a, b) => a.prefix - b.prefix || a.i - b.i)
+  (Array.isArray(trending) ? trending : []).forEach((t) => push(t?.title || t, 'trending', 0));
+  return [...byKey.values()]
+    .sort((a, b) => b.score - a.score || a.text.length - b.text.length || a.text.localeCompare(b.text))
     .slice(0, limit)
     .map(({ text, source }) => ({ text, source }));
 }
 
-export function extractVideoSuggestions(sections = [], limit = 5) {
+export function extractVideoSuggestions(sections = [], limit = 5, query = '') {
+  const q = String(query || '').trim();
   const out = [];
   const seen = new Set();
   for (const sec of Array.isArray(sections) ? sections : []) {
@@ -112,21 +211,28 @@ export function extractVideoSuggestions(sections = [], limit = 5) {
       const title = cleanSuggestion(item?.title || item?.name || item?.caption);
       const seg = item?.slug || item?.metadata?.slug || item?.id || item?._id;
       if (!title || !seg || /^(undefined|null)$/i.test(String(seg))) continue;
-      const key = `${kind}:${seg}`;
+      const key = String(seg);
       if (seen.has(key)) continue;
+      // Strict relevance when a query is given: irrelevant API filler
+      // (broad/trending sections) is dropped, never shown.
+      const score = q ? fieldScore(q, item) : 1;
+      if (!score) continue;
       seen.add(key);
       out.push({
         kind,
         item,
         title,
+        score,
         thumbnail: item.thumbnail_url || item.thumbnail || item.cover_image || item.poster_url || null,
         duration: item.duration_formatted || formatDuration(item.duration_seconds ?? item.duration),
         creator: item.creator_name || item.author_name || item.creator_username || item.username || item.user?.name || item.user?.username || null,
       });
-      if (out.length >= limit) return out;
     }
   }
-  return out;
+  return out
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(({ score, ...rest }) => rest);
 }
 
 export function formatDuration(value) {
