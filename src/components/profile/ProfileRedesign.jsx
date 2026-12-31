@@ -7,11 +7,12 @@ import {
   MapPin, CalendarDays, BadgeCheck, Settings, Share2, Check, Play,
   Eye, Heart, FileText, Newspaper, ShieldCheck, ChevronRight, FolderOpen,
   Star, GitFork, ExternalLink, Briefcase, Search, SlidersHorizontal,
-  ArrowLeft, X, Download, Bookmark, Github, Link2, Code2, Sparkles, Plus,
+  ArrowLeft, X, Download, Bookmark, Link2, Code2, Sparkles, Plus,
 } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
-import { safeHttpHref } from '../../lib/inputLimits';
+import { LINK_PLATFORMS, validatePlatformLink } from '../../lib/inputLimits';
+import BrandIcon, { BRAND_LABELS } from './BrandIcon';
 // Offloaded chunks: Snippet Highlights sit below the identity block and
 // the lock/drawer only render on demand, so none of them should block
 // first paint of the profile header (founder 2026-12-26).
@@ -38,39 +39,28 @@ const TABS = [
 ];
 
 function socialLinks(user) {
-  const fmt = (platform, val) => {
-    if (!val) return '';
-    if (/^https?:\/\//.test(val)) return val;
-    const clean = String(val).replace(/^@/, '');
-    if (platform === 'website') return `https://${val}`;
-    if (platform === 'github') return `https://github.com/${clean}`;
-    if (platform === 'linkedin') return `https://linkedin.com/in/${clean}`;
-    if (platform === 'twitter') return `https://twitter.com/${clean}`;
-    if (platform === 'instagram') return `https://instagram.com/${clean}`;
-    if (platform === 'youtube') return String(val).startsWith('@') ? `https://youtube.com/${val}` : `https://youtube.com/c/${clean}`;
-    return val;
-  };
-  const label = (platform, val) => {
-    const clean = String(val).replace(/^https?:\/\/(www\.)?/, '');
-    if (platform === 'website') return clean;
-    if (platform === 'github') return `github.com/${clean.replace(/^github\.com\//, '').replace(/^@/, '')}`;
-    if (platform === 'linkedin') return `linkedin.com/in/${clean.replace(/^linkedin\.com\/in\//, '').replace(/^@/, '')}`;
-    if (platform === 'twitter') return `twitter.com/${clean.replace(/^twitter\.com\//, '').replace(/^@/, '')}`;
-    if (platform === 'instagram') return `instagram.com/${clean.replace(/^instagram\.com\//, '').replace(/^@/, '')}`;
-    if (platform === 'youtube') return `youtube.com/${clean.replace(/^youtube\.com\/(c\/)?/, '')}`;
-    return clean;
-  };
+  // Canonical per-platform checking (founder 2026-12-31): stored handles or
+  // URLs normalize to the platform's own https URL; anything that does not
+  // validate for its platform (wrong domain, dangerous scheme) is dropped,
+  // never rendered as a link.
   const links = user.social_links || {};
-  return [
-    ['website', user.website_url],
-    ['github', user.github_username],
-    ['linkedin', links.linkedin],
-    ['twitter', links.twitter],
-    ['youtube', links.youtube],
-    ['instagram', links.instagram],
-  ].filter(([, v]) => v).map(([platform, v]) => ({
-    platform, label: label(platform, v), url: safeHttpHref(fmt(platform, v)),
-  })).filter(l => l.url);
+  const values = {
+    website: user.website_url,
+    github: user.github_username,
+    linkedin: links.linkedin,
+    twitter: links.twitter,
+    youtube: links.youtube,
+    instagram: links.instagram,
+  };
+  return LINK_PLATFORMS
+    .map(meta => ({ meta, check: validatePlatformLink(meta.key, values[meta.key] || '') }))
+    .filter(({ check }) => check.ok && check.value)
+    .map(({ meta, check }) => ({
+      platform: meta.key,
+      name: BRAND_LABELS[meta.key],
+      label: check.label,
+      url: check.value,
+    }));
 }
 
 function postPath(p) {
@@ -436,11 +426,11 @@ function LinksSheet({ links, user, C, isDark, onClose }) {
                     background: isDark ? 'rgba(139,61,255,0.16)' : '#EDE9FE',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
-                    <ExternalLink size={19} color="#8B3DFF" />
+                    <BrandIcon platform={l.platform} size={24} isDark={isDark} />
                   </span>
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontWeight: 800, fontSize: 15, textTransform: 'capitalize' }}>{l.platform}</span>
-                    <span title={l.label} style={{ display: 'block', fontSize: 13.5, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.label}</span>
+                    <span style={{ display: 'block', fontWeight: 800, fontSize: 15 }}>{l.name}</span>
+                    <span title={l.url} style={{ display: 'block', fontSize: 13.5, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.label}</span>
                   </span>
                   <ChevronRight size={18} color={C.textMuted} />
                 </a>
@@ -775,8 +765,9 @@ export default function ProfileRedesign({
                 bottom sheet madhe, user ne attach kelelya saglya. */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {links.slice(0, 2).map(l => (
-                <a key={l.platform} className="fg-link-chip" href={l.url} target="_blank" rel="noreferrer" style={{ ...chip, maxWidth: '100%', minWidth: 0, overflow: 'hidden' }}>
-                  <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
+                <a key={l.platform} className="fg-link-chip" href={l.url} target="_blank" rel="noreferrer" title={l.url} aria-label={`${l.name}: ${l.label}`} style={{ ...chip, maxWidth: '100%', minWidth: 0, overflow: 'hidden' }}>
+                  <BrandIcon platform={l.platform} size={16} isDark={isDark} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
                 </a>
               ))}
             </div>
@@ -964,7 +955,7 @@ export default function ProfileRedesign({
                     <span style={{ fontSize: 11.5, fontWeight: 800, letterSpacing: 1, padding: '5px 12px', borderRadius: 999, background: '#EDE9FE', color: '#7C3AED' }}>NOT LINKED</span>
                   </div>
                   <div style={{ width: 92, height: 92, margin: '18px auto 6px', borderRadius: '50%', border: '2px solid #DDD6FE', background: '#F5F3FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Github size={46} color={C.text} />
+                    <BrandIcon platform="github" size={46} isDark={isDark} />
                   </div>
                   <h3 style={{ margin: '10px 0 8px', fontSize: 24, fontWeight: 900, color: C.text }}>Connect Your GitHub Account</h3>
                   <p style={{ margin: '0 auto', maxWidth: 460, fontSize: 14.5, lineHeight: 1.55, color: C.textSec }}>
@@ -1158,9 +1149,12 @@ export default function ProfileRedesign({
                   {links.length ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       {links.slice(0, 2).map(l => (
-                        <a key={l.platform} href={l.url} target="_blank" rel="noreferrer"
-                          style={{ ...chip, justifyContent: 'space-between', padding: '12px 16px', borderRadius: 14 }}>
-                          <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
+                        <a key={l.platform} href={l.url} target="_blank" rel="noreferrer" title={l.url} aria-label={`${l.name}: ${l.label}`}
+                          style={{ ...chip, justifyContent: 'space-between', padding: '12px 16px', borderRadius: 14, minWidth: 0, overflow: 'hidden' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
+                            <BrandIcon platform={l.platform} size={18} isDark={isDark} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
+                          </span>
                           <ChevronRight size={16} />
                         </a>
                       ))}

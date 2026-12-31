@@ -24,6 +24,7 @@ export const INPUT_LIMITS = Object.freeze({
   supportMessage: 2000,
   phone: 13, // +91 + 10 digits
   otp: 6,
+  maxLinks: 6, // one slot per supported platform (website + 5 socials)
 });
 
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
@@ -81,6 +82,8 @@ export function validateHttpUrl(value, limit = INPUT_LIMITS.websiteUrl) {
       return { ok: false, error: 'Only http:// or https:// links are allowed' };
     }
     if (!url.hostname.includes('.')) return { ok: false, error: 'Enter a valid website link' };
+    if (url.username || url.password) return { ok: false, error: 'Links with embedded credentials are not allowed' };
+    stripTrackingParams(url);
     return { ok: true, value: url.toString() };
   } catch {
     return { ok: false, error: 'Enter a valid website link' };
@@ -132,4 +135,123 @@ export function validateIndianMobile(value) {
 
 export function sanitizeOtp(value, length = INPUT_LIMITS.otp) {
   return String(value ?? '').replace(/\D/g, '').slice(0, length);
+}
+
+
+// ─── Profile links: per-platform URL checking ────────────────────────────────
+// Founder 2026-12-31: "Use official icons. Use full screen to accept urls
+// with proper url checking." One slot per platform; max INPUT_LIMITS.maxLinks.
+export const LINK_PLATFORMS = Object.freeze([
+  { key: 'github', label: 'GitHub', hosts: ['github.com'], placeholder: '@username or https://github.com/username' },
+  { key: 'linkedin', label: 'LinkedIn', hosts: ['linkedin.com'], placeholder: 'username or https://linkedin.com/in/username' },
+  { key: 'instagram', label: 'Instagram', hosts: ['instagram.com'], placeholder: '@username or https://instagram.com/username' },
+  { key: 'twitter', label: 'X', hosts: ['x.com', 'twitter.com'], placeholder: '@handle or https://x.com/handle' },
+  { key: 'youtube', label: 'YouTube', hosts: ['youtube.com'], placeholder: '@handle or https://youtube.com/@handle' },
+  { key: 'website', label: 'Personal Website', hosts: [], placeholder: 'https://yoursite.com' },
+]);
+
+const TRACKING_PARAMS = /^(utm_.+|igsh|igshid|si|feature|fbclid|gclid|mc_cid|mc_eid|ref_src|ref_url)$/i;
+export function stripTrackingParams(url) {
+  for (const key of [...url.searchParams.keys()]) {
+    if (TRACKING_PARAMS.test(key)) url.searchParams.delete(key);
+  }
+  return url;
+}
+
+const HANDLE_RULES = {
+  // [regex, min, max, hint]
+  github: [/^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/, 'GitHub username: letters, numbers and single hyphens, max 39 characters'],
+  instagram: [/^(?!.*\.\.)[a-zA-Z0-9._]{1,30}$/, 'Instagram username: letters, numbers, dots and underscores, max 30 characters'],
+  twitter: [/^[a-zA-Z0-9_]{1,15}$/, 'X handle: letters, numbers and underscores, max 15 characters'],
+  linkedin: [/^[a-zA-Z0-9][a-zA-Z0-9-]{2,99}$/, 'LinkedIn slug: letters, numbers and hyphens'],
+  youtubeHandle: [/^[a-zA-Z0-9._-]{3,30}$/, 'YouTube handle: 3-30 letters, numbers, dots, hyphens or underscores'],
+};
+
+function linkError(platform, msg) { return { ok: false, platform, error: msg }; }
+function linkOk(platform, value, handle) {
+  return { ok: true, platform, value, handle, label: value.replace(/^https:\/\/(www\.)?/, '') };
+}
+
+/**
+ * Validate + normalize a profile link for one platform. Accepts a bare
+ * username/handle OR a full URL on that platform's own domain; returns the
+ * canonical https URL. Wrong-platform domains, dangerous schemes, embedded
+ * credentials, spaces/control chars and >200 chars are rejected. Tracking
+ * params (igsh, utm_*, si, feature, ...) are stripped. Empty => ok, value ''.
+ */
+export function validatePlatformLink(platform, value) {
+  const meta = LINK_PLATFORMS.find(p => p.key === platform);
+  if (!meta) return { ok: false, platform, error: 'Unknown link platform' };
+  const raw = String(value ?? '').trim();
+  if (!raw) return { ok: true, platform, value: '', handle: '', label: '' };
+  if (raw.length > INPUT_LIMITS.websiteUrl) return linkError(platform, `Link must be at most ${INPUT_LIMITS.websiteUrl} characters`);
+  if (/[\s<>"'\u0000-\u001F\u007F]/.test(raw)) return linkError(platform, 'Link contains invalid characters');
+  const scheme = raw.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
+  if (scheme && !/^https?$/i.test(scheme[1])) return linkError(platform, 'Only http:// or https:// links are allowed');
+  if (platform === 'website') {
+    const r = validateHttpUrl(raw);
+    return r.ok ? linkOk(platform, r.value, '') : linkError(platform, r.error);
+  }
+
+  // URL form: has a scheme, or starts with a domain-like host.
+  const looksLikeUrl = Boolean(scheme) || /^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(\/|$)/.test(raw);
+  let segments = null;
+  if (looksLikeUrl) {
+    let url;
+    try { url = new URL(scheme ? raw : `https://${raw}`); } catch { return linkError(platform, `Enter a valid ${meta.label} link`); }
+    if (url.username || url.password) return linkError(platform, 'Links with embedded credentials are not allowed');
+    const host = url.hostname.toLowerCase().replace(/^(www\.|m\.)/, '');
+    if (!meta.hosts.includes(host)) return linkError(platform, `This must be a ${meta.hosts[0]} link`);
+    stripTrackingParams(url);
+    segments = url.pathname.split('/').filter(Boolean).map(s => { try { return decodeURIComponent(s); } catch { return s; } });
+    if (platform === 'youtube' && url.searchParams.get('channel_id')) segments = ['channel', url.searchParams.get('channel_id')];
+  } else {
+    segments = [raw.replace(/^@/, '')];
+    if (platform === 'youtube' && raw.startsWith('@')) segments = [raw]; // keep @handle marker
+    if (platform === 'linkedin' && /^(in|company)\//i.test(raw)) segments = raw.split('/').filter(Boolean);
+  }
+
+  const bad = (hint) => linkError(platform, hint);
+  if (platform === 'github') {
+    if (segments.length !== 1 || !HANDLE_RULES.github[0].test(segments[0])) return bad(HANDLE_RULES.github[1]);
+    return linkOk(platform, `https://github.com/${segments[0]}`, segments[0]);
+  }
+  if (platform === 'instagram') {
+    const h = segments[0]?.replace(/^@/, '');
+    if (segments.length !== 1 || !HANDLE_RULES.instagram[0].test(h) || h.startsWith('.') || h.endsWith('.')) return bad(HANDLE_RULES.instagram[1]);
+    return linkOk(platform, `https://instagram.com/${h}`, h);
+  }
+  if (platform === 'twitter') {
+    const h = segments[0]?.replace(/^@/, '');
+    if (segments.length !== 1 || !HANDLE_RULES.twitter[0].test(h)) return bad(HANDLE_RULES.twitter[1]);
+    return linkOk(platform, `https://x.com/${h}`, h); // twitter.com normalizes to x.com
+  }
+  if (platform === 'linkedin') {
+    // Bare slug => /in/<slug>; a URL must carry /in/ or /company/ explicitly
+    // (so linkedin.com/feed/ is not mistaken for a profile).
+    const [kind, slug] = segments.length === 1 && !looksLikeUrl ? ['in', segments[0]] : segments;
+    if (!['in', 'company'].includes(kind?.toLowerCase()) || !slug || segments.length > 2 || !HANDLE_RULES.linkedin[0].test(slug)) {
+      return bad('Use linkedin.com/in/your-name (or /company/name)');
+    }
+    return linkOk(platform, `https://linkedin.com/${kind.toLowerCase()}/${slug}`, slug);
+  }
+  if (platform === 'youtube') {
+    const [first, second] = segments;
+    if (first?.startsWith('@')) {
+      const h = first.slice(1);
+      if (segments.length !== 1 || !HANDLE_RULES.youtubeHandle[0].test(h)) return bad(HANDLE_RULES.youtubeHandle[1]);
+      return linkOk(platform, `https://youtube.com/@${h}`, `@${h}`);
+    }
+    if (first === 'channel' && /^UC[a-zA-Z0-9_-]{20,}$/.test(second || '') && segments.length === 2) {
+      return linkOk(platform, `https://youtube.com/channel/${second}`, second);
+    }
+    if ((first === 'c' || first === 'user') && second && segments.length === 2 && HANDLE_RULES.youtubeHandle[0].test(second)) {
+      return linkOk(platform, `https://youtube.com/${first}/${second}`, second);
+    }
+    if (segments.length === 1 && HANDLE_RULES.youtubeHandle[0].test(first)) {
+      return linkOk(platform, `https://youtube.com/@${first}`, `@${first}`);
+    }
+    return bad('Use youtube.com/@handle, /channel/UC... or /c/name');
+  }
+  return linkError(platform, `Enter a valid ${meta.label} link`);
 }

@@ -22,10 +22,6 @@ import {
   Check,
   Layers,
   Plus,
-  Github,
-  Linkedin,
-  Twitter,
-  Youtube,
   Star
 } from 'lucide-react';
 import TwoFactorModal from '../components/auth/TwoFactorModal';
@@ -33,7 +29,9 @@ import { enrollMFA, unenrollMFA, getMFAFactors, regenerateRecoveryCodes } from '
 import Cropper from 'react-easy-crop';
 import AutosuggestInput from '../components/shared/AutosuggestInput';
 import { validateEducation, validateCertification } from '../utils/validation';
-import { INPUT_LIMITS, clampInput, sanitizeBio, sanitizeSkills, validateHttpUrl, validateUsername } from '../lib/inputLimits';
+import { INPUT_LIMITS, LINK_PLATFORMS, clampInput, sanitizeBio, sanitizeSkills, validatePlatformLink, validateUsername } from '../lib/inputLimits';
+import BrandIcon from '../components/profile/BrandIcon';
+import LinkEditorSheet from '../components/profile/LinkEditorSheet';
 
 // ─── CPA BRAND THEME ─────────────────────────────────────────────────────────
 // Extracted from Code Plus Academy login screen reference
@@ -781,6 +779,7 @@ const [form, setForm] = useState({
   linkedin: user?.social_links?.linkedin || '',
   twitter: user?.social_links?.twitter || '',
   youtube: user?.social_links?.youtube || '',
+  instagram: user?.social_links?.instagram || '',
 });
 const [skills, setSkills] = useState(() => {
   const raw = user?.tech_interests;
@@ -889,8 +888,16 @@ const handleCropConfirm = async () => {
   const save = async () => {
     const usernameCheck = validateUsername(form.username);
     if (!usernameCheck.ok) { showToast(usernameCheck.error, 'error'); return; }
-    const websiteCheck = validateHttpUrl(form.website);
-    if (!websiteCheck.ok) { showToast(websiteCheck.error, 'error'); return; }
+    // Per-platform URL checking (founder 2026-12-31): every link must be a
+    // bare handle or a URL on that platform's own domain; canonical https
+    // is stored. GitHub keeps the bare username (showcase expects it).
+    const linkChecks = {};
+    for (const meta of LINK_PLATFORMS) {
+      const check = validatePlatformLink(meta.key, form[meta.key] || '');
+      if (!check.ok) { showToast(`${meta.label}: ${check.error}`, 'error'); return; }
+      linkChecks[meta.key] = check;
+    }
+    const websiteCheck = linkChecks.website;
     setSaving(true);
     try {
       const targetPrivate = isProfessional ? false : !visibility;
@@ -899,13 +906,14 @@ const handleCropConfirm = async () => {
         username: usernameCheck.value,
         bio: sanitizeBio(form.bio).trim(),
         location: clampInput(form.location, INPUT_LIMITS.location).trim(),
-        github_username: clampInput(form.github, INPUT_LIMITS.socialHandle).trim(),
+        github_username: linkChecks.github.handle || '',
         website_url: websiteCheck.value,
         tech_interests: sanitizeSkills(skills),
         social_links: {
-          linkedin: clampInput(form.linkedin, INPUT_LIMITS.socialHandle).trim(),
-          twitter: clampInput(form.twitter, INPUT_LIMITS.socialHandle).trim(),
-          youtube: clampInput(form.youtube, INPUT_LIMITS.socialHandle).trim(),
+          linkedin: linkChecks.linkedin.value,
+          twitter: linkChecks.twitter.value,
+          youtube: linkChecks.youtube.value,
+          instagram: linkChecks.instagram.value,
         },
         is_private: targetPrivate,
       });
@@ -922,6 +930,14 @@ const handleCropConfirm = async () => {
 
   const [isAddingSkill, setIsAddingSkill] = useState(false);
   const [bioFocused, setBioFocused] = useState(false);
+  // Links & Socials: full-screen editor (founder 2026-12-31).
+  const [linkEditor, setLinkEditor] = useState(null); // { platform } | null
+  const connectedLinks = LINK_PLATFORMS.filter(m => String(form[m.key] || '').trim());
+  const openAddLink = () => {
+    const empty = LINK_PLATFORMS.find(m => !String(form[m.key] || '').trim());
+    if (!empty) { showToast(`Maximum ${INPUT_LIMITS.maxLinks} links — one per platform`, 'error'); return; }
+    setLinkEditor({ platform: empty.key });
+  };
 
   const handleDiscard = () => {
     setForm({
@@ -934,6 +950,7 @@ const handleCropConfirm = async () => {
       linkedin: user?.social_links?.linkedin || '',
       twitter: user?.social_links?.twitter || '',
       youtube: user?.social_links?.youtube || '',
+      instagram: user?.social_links?.instagram || '',
     });
     const raw = user?.tech_interests;
     let initialSkills = [];
@@ -1281,7 +1298,7 @@ const handleCropConfirm = async () => {
           </div>
         </div>
 
-        {/* Row 2: Location & Website */}
+        {/* Row 2: Location (website lives in Links & Socials below) */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 14 }}>
           <CapsuleInput
             icon={MapPin}
@@ -1293,78 +1310,75 @@ const handleCropConfirm = async () => {
             placeholder="City, Country"
             t={t}
           />
-          <CapsuleInput
-            icon={Link2}
-            label="Website"
-            value={form.website}
-            onChange={v => setForm(f => ({ ...f, website: clampInput(v, INPUT_LIMITS.websiteUrl) }))}
-            maxLength={INPUT_LIMITS.websiteUrl}
-            onClear={() => setForm(f => ({ ...f, website: "" }))}
-            placeholder="https://yoursite.com"
-            t={t}
-          />
         </div>
 
         {/* Divider */}
         <div style={{ height: 1, background: t.isDark ? "rgba(255,255,255,0.06)" : "#eef0f2", margin: "4px 0" }} />
 
-        {/* Social Links Stack */}
+        {/* Links & Socials — official brand icons, full-screen editor
+            (founder 2026-12-31). One slot per platform, max 6. */}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Link2 size={16} color={t.accent} />
-            <h3 style={{
-              fontSize: 14,
-              fontWeight: 700,
-              color: t.text,
-              fontFamily: "'Space Grotesk', sans-serif",
-              margin: 0,
-              letterSpacing: "-0.01em"
-            }}>
-              Social Links
-            </h3>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span style={{ width: 38, height: 38, borderRadius: "50%", background: t.accentSoft, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <Link2 size={18} color={t.accent} />
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <h3 style={{ fontSize: 15, fontWeight: 800, color: t.text, fontFamily: "'Space Grotesk', sans-serif", margin: 0 }}>Links &amp; Socials</h3>
+              <div style={{ fontSize: 12.5, color: t.text2 }}>{connectedLinks.length} of {INPUT_LIMITS.maxLinks} links connected</div>
+            </div>
+            <button type="button" onClick={openAddLink}
+              style={{ display: "inline-flex", alignItems: "center", gap: 5, minHeight: 40, padding: "0 16px", borderRadius: 999, border: "none", background: t.accentSoft, color: t.accent, fontWeight: 800, fontSize: 13.5, cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}>
+              <Plus size={16} /> Add Link
+            </button>
           </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <CapsuleInput
-              icon={() => <Github size={16} color={t.isDark ? "#ffffff" : "#24292e"} />}
-              label="GitHub"
-              value={form.github}
-              onChange={v => setForm(f => ({ ...f, github: clampInput(v, INPUT_LIMITS.socialHandle) }))}
-              maxLength={INPUT_LIMITS.socialHandle}
-              onClear={() => setForm(f => ({ ...f, github: "" }))}
-              placeholder="@username or https://github.com/..."
-              t={t}
-            />
-            <CapsuleInput
-              icon={() => <Linkedin size={16} color="#0a66c2" />}
-              label="LinkedIn"
-              value={form.linkedin}
-              onChange={v => setForm(f => ({ ...f, linkedin: clampInput(v, INPUT_LIMITS.socialHandle) }))}
-              maxLength={INPUT_LIMITS.socialHandle}
-              onClear={() => setForm(f => ({ ...f, linkedin: "" }))}
-              placeholder="linkedin.com/in/username"
-              t={t}
-            />
-            <CapsuleInput
-              icon={() => <Twitter size={16} color={t.isDark ? "#ffffff" : "#1da1f2"} />}
-              label="X / Twitter"
-              value={form.twitter}
-              onChange={v => setForm(f => ({ ...f, twitter: clampInput(v, INPUT_LIMITS.socialHandle) }))}
-              maxLength={INPUT_LIMITS.socialHandle}
-              onClear={() => setForm(f => ({ ...f, twitter: "" }))}
-              placeholder="@handle"
-              t={t}
-            />
-            <CapsuleInput
-              icon={() => <Youtube size={16} color="#ff0000" />}
-              label="YouTube"
-              value={form.youtube}
-              onChange={v => setForm(f => ({ ...f, youtube: clampInput(v, INPUT_LIMITS.socialHandle) }))}
-              maxLength={INPUT_LIMITS.socialHandle}
-              onClear={() => setForm(f => ({ ...f, youtube: "" }))}
-              placeholder="youtube.com/@channel"
-              t={t}
-            />
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {LINK_PLATFORMS.map(meta => {
+              const raw = String(form[meta.key] || '').trim();
+              const check = raw ? validatePlatformLink(meta.key, raw) : null;
+              const display = check?.ok && check.value ? check.label : raw;
+              return (
+                <div key={meta.key} style={{
+                  display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 16, minWidth: 0,
+                  background: t.isDark ? "rgba(255,255,255,0.04)" : "#eef0ff",
+                  border: `1px solid ${check && !check.ok ? t.danger : t.cardBorder}`,
+                }}>
+                  <span style={{ width: 44, height: 44, borderRadius: "50%", background: t.isDark ? "rgba(255,255,255,0.08)" : "#ffffff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <BrandIcon platform={meta.key} size={22} isDark={t.isDark} />
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14.5, fontWeight: 800, color: t.text }}>{meta.label}</div>
+                    <div title={check?.ok && check.value ? check.value : raw || undefined}
+                      style={{ fontSize: 13, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: check && !check.ok ? t.danger : t.accent }}>
+                      {raw ? (check && !check.ok ? check.error : display) : "Not connected"}
+                    </div>
+                  </div>
+                  <button type="button" aria-label={`Edit ${meta.label} link`} onClick={() => setLinkEditor({ platform: meta.key })}
+                    style={{ width: 40, height: 40, borderRadius: "50%", border: "none", background: "transparent", color: t.text2, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <Ic p={I.edit} s={17} c={t.text2} />
+                  </button>
+                  {raw && (
+                    <button type="button" aria-label={`Remove ${meta.label} link`}
+                      onClick={() => setForm(f => ({ ...f, [meta.key]: "" }))}
+                      style={{ width: 40, height: 40, borderRadius: "50%", border: "none", background: "transparent", color: t.danger, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      <X size={18} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
+          <LinkEditorSheet
+            open={Boolean(linkEditor)}
+            platform={linkEditor?.platform}
+            value={linkEditor ? form[linkEditor.platform] : ''}
+            isDark={t.isDark}
+            onClose={() => setLinkEditor(null)}
+            onSave={(platform, result) => {
+              // Store canonical URL (GitHub: bare username for showcase).
+              setForm(f => ({ ...f, [platform]: platform === 'github' ? (result.handle || '') : result.value }));
+              setLinkEditor(null);
+            }}
+          />
         </div>
 
         {/* Divider */}
