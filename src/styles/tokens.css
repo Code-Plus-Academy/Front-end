@@ -33,6 +33,15 @@
   --color-brand-teal: #3B7CFF;
   --color-brand-purple: #9333EA;
   --gradient-brand: linear-gradient(90deg, #3B7CFF, #9333EA);
+  /* Mobile-app sync tokens (feed/explore/sidebar): brand gradient from the
+     app tab pill + logo, lavender icon tiles from the app sidebar. */
+  --fg-brand-gradient: linear-gradient(90deg, #FF3DA6, #8B3DFF, #22C3EE);
+  --fg-accent: #A78BFA;
+  --fg-tile-bg: rgba(139, 61, 255, 0.16);
+  --fg-active-bg: rgba(139, 61, 255, 0.14);
+  --fg-space-1: 4px; --fg-space-2: 8px; --fg-space-3: 12px;
+  --fg-space-4: 16px; --fg-space-5: 24px; --fg-space-6: 32px;
+  --fg-radius-card: 20px; --fg-radius-tile: 14px; --fg-radius-pill: 999px;
 
   /* Borders */
   --border: rgba(255, 255, 255, 0.08);
@@ -106,6 +115,9 @@ html[data-theme="light"] body {
   --color-brand-teal: #2563EB;
   --color-brand-purple: #7C3AED;
   --gradient-brand: linear-gradient(90deg, #2563EB, #7C3AED);
+  --fg-accent: #7C3AED;
+  --fg-tile-bg: #EFE9FF;
+  --fg-active-bg: #F1EBFF;
   --gradient-premium: linear-gradient(135deg, #2563EB 0%, #059669 100%);
   --glow-premium: 0 0 25px rgba(37, 99, 235, 0.2);
 

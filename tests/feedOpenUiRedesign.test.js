@@ -74,6 +74,6 @@ test('sidebar: single tab stop per item, offset variable consumed', () => {
   assert.doesNotMatch(sidebar, /tabIndex=\{0\}/);
   assert.doesNotMatch(sidebar, /id="items"/);
   assert.doesNotMatch(sidebar, /id="endpoint"/);
-  assert.match(wrappers, /var\(--fg-sidebar-offset, 232px\)/);
+  assert.match(wrappers, /var\(--fg-sidebar-offset, 248px\)/);
   assert.doesNotMatch(responsive, /margin-left: 92px !important/);
 });
