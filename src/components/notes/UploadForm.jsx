@@ -8,6 +8,7 @@ import api from '../../api/axios';
 import { isCanonicalSurfaceEnabled, uploadViaCanonicalLifecycle } from '../../lib/mediaAssetClient';
 import { resolveUploadMimeType } from './uploadMime';
 import CollegeAutocomplete from './CollegeAutocomplete';
+import { INPUT_LIMITS, clampInput } from '../../lib/inputLimits';
 
 export default function UploadForm({ action, initialNote }) {
   const router = useRouter();
@@ -594,7 +595,8 @@ title: title.trim(),
               type="text" 
               placeholder="e.g. DBMS Semester 2 Previous Year Papers 2025" 
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              onChange={(e) => setTitle(clampInput(e.target.value, INPUT_LIMITS.materialTitle))}
+              maxLength={INPUT_LIMITS.materialTitle}
               required
             />
           </div>
@@ -604,7 +606,8 @@ title: title.trim(),
             <textarea 
               placeholder="Describe what is inside this note..."
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => setDescription(clampInput(e.target.value, INPUT_LIMITS.materialDescription, { multiline: true }))}
+              maxLength={INPUT_LIMITS.materialDescription}
               rows={4}
               style={{ width: '100%' }}
             />

@@ -8,6 +8,7 @@ import { useTheme } from '../context/ThemeContext';
 import { DARK as D, LIGHT as L } from '../styles/tokens';
 import { useAuth } from '../context/AuthContext';
 import { TopProfileCard, PeopleCard } from '../components/people/PeopleCards';
+import { INPUT_LIMITS, clampInput } from '../lib/inputLimits';
 import VideoCard from '../components/videos/VideoCard';
 import VideoDiscoveryBlock from '../components/videos/VideoDiscoveryBlock';
 import { ShortCard } from '../components/videos/VideoShortsRow';
@@ -1503,7 +1504,8 @@ export default function SearchPage() {
           <input
             type="text"
             value={inputVal}
-            onChange={e => setInputVal(e.target.value)}
+            onChange={e => setInputVal(clampInput(e.target.value, INPUT_LIMITS.searchQuery))}
+            maxLength={INPUT_LIMITS.searchQuery}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             placeholder="Search in FocusGram..."

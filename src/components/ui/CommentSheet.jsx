@@ -36,6 +36,7 @@ import {
   formatCompactCommentCount,
   normalizeCommentAuthor,
 } from './CommentThreadPrimitives';
+import { INPUT_LIMITS, clampInput } from '../../lib/inputLimits';
 
 const MAX_VISUAL_DEPTH = 3;
 
@@ -1581,7 +1582,8 @@ export default function CommentSheet({
               <textarea
                 ref={textareaRef}
                 value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
+                onChange={(e) => setNewComment(clampInput(e.target.value, INPUT_LIMITS.comment, { multiline: true }))}
+                maxLength={INPUT_LIMITS.comment}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
