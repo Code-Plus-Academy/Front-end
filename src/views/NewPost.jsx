@@ -17,6 +17,7 @@ import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import { classifyMediaUrl } from '../utils/mediaClassifier';
+import { INPUT_LIMITS, clampInput } from '../lib/inputLimits';
 
 // ─── Custom Responsive Hook ───────────────────────────────────────────────────
 function useMediaQuery(query) {
@@ -34,7 +35,7 @@ function useMediaQuery(query) {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const MAX_FILES = 30;
-const MAX_CAPTION_LENGTH = 2200;
+const MAX_CAPTION_LENGTH = INPUT_LIMITS.postCaption;
 
 const CATEGORIES = [
   'AI & ML', 'Web Dev', 'Blockchain', 'Cybersecurity',
@@ -1544,7 +1545,8 @@ export default function NewPost() {
                   }}>
                     <textarea
                       value={caption}
-                      onChange={e => setCaption(e.target.value.slice(0, MAX_CAPTION_LENGTH))}
+                      onChange={e => setCaption(clampInput(e.target.value, MAX_CAPTION_LENGTH, { multiline: true }))}
+                      maxLength={MAX_CAPTION_LENGTH}
                       placeholder="Write a caption... (Markdown supported)"
                       rows={4}
                       style={{
@@ -2180,7 +2182,8 @@ export default function NewPost() {
                     <span style={labelStyle}>title *</span>
                     <input
                       value={videoForm.title}
-                      onChange={e => setV('title', e.target.value.slice(0, 200))}
+                      onChange={e => setV('title', clampInput(e.target.value, INPUT_LIMITS.videoTitle))}
+                      maxLength={INPUT_LIMITS.videoTitle}
                       placeholder="Enter your video title…"
                       style={inputStyle}
                       onFocus={e => { e.target.style.borderColor = T.accent; e.target.style.boxShadow = `0 0 0 3px ${T.accentGlow}`; }}
@@ -2193,7 +2196,8 @@ export default function NewPost() {
                     <span style={labelStyle}>description</span>
                     <textarea
                       value={videoForm.description}
-                      onChange={e => setV('description', e.target.value)}
+                      onChange={e => setV('description', clampInput(e.target.value, INPUT_LIMITS.videoDescription, { multiline: true }))}
+                      maxLength={INPUT_LIMITS.videoDescription}
                       placeholder="Describe your video content…"
                       rows={3}
                       style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.6 }}

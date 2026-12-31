@@ -33,6 +33,7 @@ import { enrollMFA, unenrollMFA, getMFAFactors, regenerateRecoveryCodes } from '
 import Cropper from 'react-easy-crop';
 import AutosuggestInput from '../components/shared/AutosuggestInput';
 import { validateEducation, validateCertification } from '../utils/validation';
+import { INPUT_LIMITS, clampInput, sanitizeBio, sanitizeSkills, validateHttpUrl, validateUsername } from '../lib/inputLimits';
 
 // ─── CPA BRAND THEME ─────────────────────────────────────────────────────────
 // Extracted from Code Plus Academy login screen reference
@@ -668,6 +669,7 @@ const CapsuleInput = ({
   placeholder,
   rightElement,
   disabled,
+  maxLength,
   t
 }) => {
   const [focused, setFocused] = useState(false);
@@ -721,6 +723,7 @@ const CapsuleInput = ({
           onBlur={() => setFocused(false)}
           placeholder={placeholder}
           disabled={disabled}
+          maxLength={maxLength}
           style={{
             flex: 1,
             width: "100%",
@@ -877,27 +880,32 @@ const handleCropConfirm = async () => {
 };
 
   const checkUsername = (v) => {
-    setForm(f => ({ ...f, username: v }));
+    const clean = clampInput(v, INPUT_LIMITS.username).replace(/^@/, '');
+    setForm(f => ({ ...f, username: clean }));
     setUChecking(true);
-    setTimeout(() => { setUsernameOk(v.length > 3 && !["@admin", "@cpa"].includes(v)); setUChecking(false); }, 700);
+    setTimeout(() => { setUsernameOk(validateUsername(clean).ok && !["admin", "cpa"].includes(clean)); setUChecking(false); }, 700);
   };
 
   const save = async () => {
+    const usernameCheck = validateUsername(form.username);
+    if (!usernameCheck.ok) { showToast(usernameCheck.error, 'error'); return; }
+    const websiteCheck = validateHttpUrl(form.website);
+    if (!websiteCheck.ok) { showToast(websiteCheck.error, 'error'); return; }
     setSaving(true);
     try {
       const targetPrivate = isProfessional ? false : !visibility;
       const res = await api.patch('/account/profile', {
-        name: form.name,
-        username: form.username,
-        bio: form.bio,
-        location: form.location,
-        github_username: form.github,
-        website_url: form.website,
-        tech_interests: skills,
+        name: clampInput(form.name, INPUT_LIMITS.displayName).trim(),
+        username: usernameCheck.value,
+        bio: sanitizeBio(form.bio).trim(),
+        location: clampInput(form.location, INPUT_LIMITS.location).trim(),
+        github_username: clampInput(form.github, INPUT_LIMITS.socialHandle).trim(),
+        website_url: websiteCheck.value,
+        tech_interests: sanitizeSkills(skills),
         social_links: {
-          linkedin: form.linkedin,
-          twitter: form.twitter,
-          youtube: form.youtube,
+          linkedin: clampInput(form.linkedin, INPUT_LIMITS.socialHandle).trim(),
+          twitter: clampInput(form.twitter, INPUT_LIMITS.socialHandle).trim(),
+          youtube: clampInput(form.youtube, INPUT_LIMITS.socialHandle).trim(),
         },
         is_private: targetPrivate,
       });
@@ -944,7 +952,7 @@ const handleCropConfirm = async () => {
     showToast('Changes discarded', 'info');
   };
 
-  const addSkill = () => { if (newSkill.trim() && !skills.includes(newSkill.trim())) { setSkills([...skills, newSkill.trim()]); setNewSkill(""); } };
+  const addSkill = () => { const clean = clampInput(newSkill, INPUT_LIMITS.skill).trim(); if (clean && skills.length < INPUT_LIMITS.maxSkills && !skills.some(s => s.toLowerCase() === clean.toLowerCase())) { setSkills([...skills, clean]); } setNewSkill(""); };
 
   return (
     <div style={{ maxWidth: 680, margin: "0 auto", paddingBottom: 40 }}>
@@ -1184,7 +1192,8 @@ const handleCropConfirm = async () => {
             icon={User}
             label="Display Name"
             value={form.name}
-            onChange={v => setForm(f => ({ ...f, name: v }))}
+            onChange={v => setForm(f => ({ ...f, name: clampInput(v, INPUT_LIMITS.displayName) }))}
+            maxLength={INPUT_LIMITS.displayName}
             onClear={() => setForm(f => ({ ...f, name: "" }))}
             placeholder="Your name"
             t={t}
@@ -1196,6 +1205,7 @@ const handleCropConfirm = async () => {
             onChange={checkUsername}
             onClear={() => checkUsername("")}
             placeholder="username"
+            maxLength={INPUT_LIMITS.username}
             t={t}
             rightElement={
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 20, height: 20 }}>
@@ -1228,11 +1238,11 @@ const handleCropConfirm = async () => {
             </label>
             <span style={{
               fontSize: 11,
-              color: form.bio.length > 280 ? (t.danger || "#ef4444") : t.text2,
+              color: form.bio.length > INPUT_LIMITS.bio - 20 ? (t.danger || "#ef4444") : t.text2,
               fontWeight: 500,
               fontFamily: "'Space Grotesk', sans-serif"
             }}>
-              {form.bio.length}/300
+              {form.bio.length}/{INPUT_LIMITS.bio}
             </span>
           </div>
           <div style={{
@@ -1250,7 +1260,8 @@ const handleCropConfirm = async () => {
           }}>
             <textarea
               value={form.bio}
-              onChange={e => setForm(f => ({ ...f, bio: e.target.value.slice(0, 300) }))}
+              onChange={e => setForm(f => ({ ...f, bio: sanitizeBio(e.target.value) }))}
+              maxLength={INPUT_LIMITS.bio}
               onFocus={() => setBioFocused(true)}
               onBlur={() => setBioFocused(false)}
               rows={3}
@@ -1276,7 +1287,8 @@ const handleCropConfirm = async () => {
             icon={MapPin}
             label="Location"
             value={form.location}
-            onChange={v => setForm(f => ({ ...f, location: v }))}
+            onChange={v => setForm(f => ({ ...f, location: clampInput(v, INPUT_LIMITS.location) }))}
+            maxLength={INPUT_LIMITS.location}
             onClear={() => setForm(f => ({ ...f, location: "" }))}
             placeholder="City, Country"
             t={t}
@@ -1285,7 +1297,8 @@ const handleCropConfirm = async () => {
             icon={Link2}
             label="Website"
             value={form.website}
-            onChange={v => setForm(f => ({ ...f, website: v }))}
+            onChange={v => setForm(f => ({ ...f, website: clampInput(v, INPUT_LIMITS.websiteUrl) }))}
+            maxLength={INPUT_LIMITS.websiteUrl}
             onClear={() => setForm(f => ({ ...f, website: "" }))}
             placeholder="https://yoursite.com"
             t={t}
@@ -1315,7 +1328,8 @@ const handleCropConfirm = async () => {
               icon={() => <Github size={16} color={t.isDark ? "#ffffff" : "#24292e"} />}
               label="GitHub"
               value={form.github}
-              onChange={v => setForm(f => ({ ...f, github: v }))}
+              onChange={v => setForm(f => ({ ...f, github: clampInput(v, INPUT_LIMITS.socialHandle) }))}
+              maxLength={INPUT_LIMITS.socialHandle}
               onClear={() => setForm(f => ({ ...f, github: "" }))}
               placeholder="@username or https://github.com/..."
               t={t}
@@ -1324,7 +1338,8 @@ const handleCropConfirm = async () => {
               icon={() => <Linkedin size={16} color="#0a66c2" />}
               label="LinkedIn"
               value={form.linkedin}
-              onChange={v => setForm(f => ({ ...f, linkedin: v }))}
+              onChange={v => setForm(f => ({ ...f, linkedin: clampInput(v, INPUT_LIMITS.socialHandle) }))}
+              maxLength={INPUT_LIMITS.socialHandle}
               onClear={() => setForm(f => ({ ...f, linkedin: "" }))}
               placeholder="linkedin.com/in/username"
               t={t}
@@ -1333,7 +1348,8 @@ const handleCropConfirm = async () => {
               icon={() => <Twitter size={16} color={t.isDark ? "#ffffff" : "#1da1f2"} />}
               label="X / Twitter"
               value={form.twitter}
-              onChange={v => setForm(f => ({ ...f, twitter: v }))}
+              onChange={v => setForm(f => ({ ...f, twitter: clampInput(v, INPUT_LIMITS.socialHandle) }))}
+              maxLength={INPUT_LIMITS.socialHandle}
               onClear={() => setForm(f => ({ ...f, twitter: "" }))}
               placeholder="@handle"
               t={t}
@@ -1342,7 +1358,8 @@ const handleCropConfirm = async () => {
               icon={() => <Youtube size={16} color="#ff0000" />}
               label="YouTube"
               value={form.youtube}
-              onChange={v => setForm(f => ({ ...f, youtube: v }))}
+              onChange={v => setForm(f => ({ ...f, youtube: clampInput(v, INPUT_LIMITS.socialHandle) }))}
+              maxLength={INPUT_LIMITS.socialHandle}
               onClear={() => setForm(f => ({ ...f, youtube: "" }))}
               placeholder="youtube.com/@channel"
               t={t}
@@ -1426,7 +1443,7 @@ const handleCropConfirm = async () => {
                     endpoint="/suggestions/skills"
                     placeholder="Skill name..."
                     value={newSkill}
-                    onChange={setNewSkill}
+                    onChange={v => setNewSkill(clampInput(v, INPUT_LIMITS.skill))}
                     theme={t}
                   />
                 </div>

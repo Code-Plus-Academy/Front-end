@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
-// Offloaded chunks: Snipit Highlights sit below the identity block and
+import { safeHttpHref } from '../../lib/inputLimits';
+// Offloaded chunks: Snippet Highlights sit below the identity block and
 // the lock/drawer only render on demand, so none of them should block
 // first paint of the profile header (founder 2026-12-26).
 const ProfileSnippets = lazy(() => import('./ProfileSnippets'));
@@ -19,7 +20,7 @@ const PrivateProfileLock = lazy(() => import('./PrivateProfileLock'));
 const SettingsDrawer = lazy(() => import('./SettingsDrawer'));
 
 // Unified responsive profile — mirrors the mobile app profile structure
-// (cover, avatar + stats cards, identity, link/skill chips, Snipit
+// (cover, avatar + stats cards, identity, link/skill chips, Snippet
 // Highlights, icon tabs) and widens gracefully on desktop.
 // One component for all widths; replaces the Desktop/Mobile split.
 
@@ -68,8 +69,8 @@ function socialLinks(user) {
     ['youtube', links.youtube],
     ['instagram', links.instagram],
   ].filter(([, v]) => v).map(([platform, v]) => ({
-    platform, label: label(platform, v), url: fmt(platform, v),
-  }));
+    platform, label: label(platform, v), url: safeHttpHref(fmt(platform, v)),
+  })).filter(l => l.url);
 }
 
 function postPath(p) {
@@ -462,6 +463,7 @@ export default function ProfileRedesign({
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState({});
   const [linksSheetOpen, setLinksSheetOpen] = useState(false);
+  const [bioExpanded, setBioExpanded] = useState(false);
   const [cw, setCw] = useState(null); // content window {key,title,apiType,localItems}
   const [settingsOpen, setSettingsOpen] = useState(false);
   const toggleExpanded = (key) => setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
@@ -755,17 +757,25 @@ export default function ProfileRedesign({
           </div>
         )}
         {user.bio && (
-          <p className="fg-bio" style={{ margin: '7px 0 0', fontSize: 14.5, lineHeight: 1.42, color: C.text, whiteSpace: 'pre-line', maxWidth: 640, overflowWrap: 'anywhere' }}>{user.bio}</p>
+          <>
+            <p className="fg-bio" style={{ margin: '7px 0 0', fontSize: 14.5, lineHeight: 1.42, color: C.text, whiteSpace: 'pre-line', maxWidth: 640, overflowWrap: 'anywhere', wordBreak: 'break-word', ...(bioExpanded ? {} : { display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>{user.bio}</p>
+            {(String(user.bio).length > 180 || String(user.bio).split('\n').length > 3) && (
+              <button type="button" onClick={() => setBioExpanded(v => !v)} aria-expanded={bioExpanded}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', padding: '2px 0', fontSize: 13, fontWeight: 700, color: '#8B3DFF' }}>
+                {bioExpanded ? 'See less' : 'See more'}
+              </button>
+            )}
+          </>
         )}
 
         {links.length > 0 && (
-          <div style={{ marginTop: 8, maxWidth: 480 }}>
+          <div style={{ marginTop: 8, maxWidth: 'min(480px, 100%)', minWidth: 0 }}>
             {/* Fakt 2 links aadhi — khup links mule space jau naye
                 (founder 2026-12-24). Bakichya saglya links More
                 bottom sheet madhe, user ne attach kelelya saglya. */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {links.slice(0, 2).map(l => (
-                <a key={l.platform} className="fg-link-chip" href={l.url} target="_blank" rel="noreferrer" style={chip}>
+                <a key={l.platform} className="fg-link-chip" href={l.url} target="_blank" rel="noreferrer" style={{ ...chip, maxWidth: '100%', minWidth: 0, overflow: 'hidden' }}>
                   <span title={l.label} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
                 </a>
               ))}
@@ -847,9 +857,9 @@ export default function ProfileRedesign({
         </div>
       ) : (
         <>
-          {/* ── Snipit Highlights ── */}
+          {/* ── Snippet Highlights ── */}
           <div style={{ marginTop: 10 }}>
-            <h2 className="fg-section-title" style={{ margin: '0 0 2px', fontSize: 15, fontWeight: 900, color: C.text }}>Snipit Highlights</h2>
+            <h2 className="fg-section-title" style={{ margin: '0 0 2px', fontSize: 15, fontWeight: 900, color: C.text }}>Snippet Highlights</h2>
             <Suspense fallback={<div style={{ height: 96 }} aria-hidden="true" />}><ProfileSnippets username={user.username} isOwnProfile={isOwnProfile} /></Suspense>
           </div>
 
