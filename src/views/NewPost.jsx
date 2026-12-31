@@ -20,6 +20,7 @@ import { classifyMediaUrl } from '../utils/mediaClassifier';
 import { INPUT_LIMITS, clampInput } from '../lib/inputLimits';
 import { OfficialTypeIcon } from '../components/icons/OfficialIcons';
 import { visibleCreateTypes, resolveCreateType, nextPillIndex } from '../lib/createContentTypes';
+import { validateThumbnailFile, validateThumbnailUrl, THUMBNAIL_ACCEPT } from '../lib/thumbnailInput';
 
 // ─── Custom Responsive Hook ───────────────────────────────────────────────────
 function useMediaQuery(query) {
@@ -270,6 +271,14 @@ export default function NewPost() {
   const [urlInput, setUrlInput] = useState('');
   const [fetchingMeta, setFetchingMeta] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  // Thumbnail: uploaded image OR pasted URL (issue #163)
+  const [thumbMode, setThumbMode] = useState('upload'); // 'upload' | 'url'
+  const [thumbUploading, setThumbUploading] = useState(false);
+  const [thumbError, setThumbError] = useState('');
+  const [thumbFileName, setThumbFileName] = useState('');
+  const [thumbDrag, setThumbDrag] = useState(false);
+  const thumbInputRef = useRef(null);
+  const visibilityRefs = useRef({});
 
   // ── Instagram Job Status Tracking State ──
   const [showStatusModal, setShowStatusModal] = useState(false);
@@ -302,6 +311,33 @@ export default function NewPost() {
   }, [createType, prefersReducedMotion]);
 
   const setV = (key, value) => setVideoForm(prev => ({ ...prev, [key]: value }));
+
+  // ── Thumbnail image upload (existing POST /api/upload/media) ──
+  const uploadThumbnail = async (file) => {
+    const check = validateThumbnailFile(file);
+    if (!check.ok) { setThumbError(check.error); toast.error(check.error); return; }
+    setThumbError('');
+    setThumbUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'media');
+      const res = await api.post('/upload/media', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      const url = res.data?.url;
+      if (!url) throw new Error('Upload did not return a thumbnail URL');
+      setV('thumbnail_url', url);
+      setThumbFileName(file.name);
+      toast.success('Thumbnail uploaded');
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Thumbnail upload failed';
+      setThumbError(msg);
+      toast.error(msg);
+    } finally {
+      setThumbUploading(false);
+    }
+  };
 
   // ── File Helpers for Social ──
   const handleSocialFileChange = (e) => {
@@ -841,6 +877,9 @@ export default function NewPost() {
 
       if (!videoForm.title.trim()) { toast.error('Title is required'); return; }
       if (!videoForm.video_url.trim()) { toast.error('Upload or import a video first'); return; }
+      if (thumbUploading) { toast.error('Thumbnail is still uploading'); return; }
+      const thumbCheck = validateThumbnailUrl(videoForm.thumbnail_url);
+      if (!thumbCheck.ok) { setThumbError(thumbCheck.error); toast.error(thumbCheck.error); return; }
       if (!finalCategory) { toast.error('Please select or specify a category'); return; }
 
       setLoading(true);
@@ -2343,17 +2382,104 @@ export default function NewPost() {
                     </div>
                   </div>
 
-                  {/* Thumbnail URL */}
+                  {/* Thumbnail — upload image OR paste URL (issue #163).
+                      Neither provided = auto snapshot thumbnail. */}
                   <div>
-                    <span style={labelStyle}>thumbnail url</span>
-                    <input
-                      value={videoForm.thumbnail_url}
-                      onChange={e => setV('thumbnail_url', e.target.value)}
-                      placeholder="https://…/thumbnail.jpg"
-                      style={inputStyle}
-                      onFocus={e => { e.target.style.borderColor = T.accent; }}
-                      onBlur={e => { e.target.style.borderColor = T.border; }}
-                    />
+                    <span style={labelStyle}>thumbnail</span>
+                    <div role="group" aria-label="Thumbnail source" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+                      {[{ key: 'upload', label: 'Upload image', icon: Upload }, { key: 'url', label: 'Paste URL', icon: LinkIcon }].map(m => {
+                        const active = thumbMode === m.key;
+                        return (
+                          <button
+                            key={m.key}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => { setThumbMode(m.key); setThumbError(''); }}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44,
+                              padding: '8px 18px', borderRadius: 999, cursor: 'pointer',
+                              fontFamily: T.fontBody, fontSize: 14, fontWeight: active ? 800 : 600,
+                              color: T.text, border: '1.5px solid transparent',
+                              background: active
+                                ? 'linear-gradient(var(--surface, #FFFFFF), var(--surface, #FFFFFF)) padding-box, linear-gradient(90deg,#FF3DA6,#8B3DFF,#22C3EE) border-box'
+                                : 'transparent',
+                              transition: prefersReducedMotion ? 'none' : 'all 0.2s',
+                            }}
+                          >
+                            <m.icon size={16} aria-hidden="true" /> {m.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {thumbMode === 'upload' ? (
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        aria-label="Upload thumbnail image, JPG PNG or WebP up to 10 MB"
+                        onClick={() => !thumbUploading && thumbInputRef.current?.click()}
+                        onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && !thumbUploading) { e.preventDefault(); thumbInputRef.current?.click(); } }}
+                        onDragOver={e => { e.preventDefault(); setThumbDrag(true); }}
+                        onDragLeave={() => setThumbDrag(false)}
+                        onDrop={e => { e.preventDefault(); setThumbDrag(false); uploadThumbnail(e.dataTransfer.files?.[0]); }}
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 14, padding: 14,
+                          borderRadius: 16, cursor: thumbUploading ? 'wait' : 'pointer',
+                          border: `1.5px dashed ${thumbDrag ? T.accent : T.border}`,
+                          background: thumbDrag ? T.accentSoft : 'transparent',
+                          transition: prefersReducedMotion ? 'none' : 'all 0.2s',
+                        }}
+                      >
+                        <input
+                          ref={thumbInputRef}
+                          type="file"
+                          accept={THUMBNAIL_ACCEPT}
+                          aria-label="Choose thumbnail image"
+                          style={{ display: 'none' }}
+                          onChange={e => { uploadThumbnail(e.target.files?.[0]); e.target.value = ''; }}
+                        />
+                        {videoForm.thumbnail_url ? (
+                          <img src={videoForm.thumbnail_url} alt="Thumbnail preview" style={{ width: 96, aspectRatio: '16/9', objectFit: 'cover', borderRadius: 10, flexShrink: 0 }} />
+                        ) : (
+                          <span aria-hidden="true" style={{ width: 96, aspectRatio: '16/9', borderRadius: 10, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: T.elevated, color: T.textMuted }}>
+                            <FileImage size={24} />
+                          </span>
+                        )}
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span style={{ display: 'block', fontFamily: T.fontBody, fontSize: 14, fontWeight: 700, color: T.text }}>
+                            {thumbUploading ? 'Uploading thumbnail…' : videoForm.thumbnail_url ? 'Replace thumbnail image' : 'Attach thumbnail image'}
+                          </span>
+                          <span style={{ display: 'block', fontFamily: T.fontBody, fontSize: 12, color: T.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {thumbFileName || 'Tap or drop JPG, PNG or WebP · up to 10 MB · optional, auto thumbnail if skipped'}
+                          </span>
+                        </span>
+                        {thumbUploading && <Loader2 size={18} aria-hidden="true" style={{ animation: prefersReducedMotion ? 'none' : 'spin 1s linear infinite', flexShrink: 0 }} />}
+                        {videoForm.thumbnail_url && !thumbUploading && (
+                          <button
+                            type="button"
+                            aria-label="Remove thumbnail"
+                            onClick={e => { e.stopPropagation(); setV('thumbnail_url', ''); setThumbFileName(''); setThumbError(''); }}
+                            style={{ minWidth: 44, minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, border: `1px solid ${T.border}`, background: 'transparent', color: T.textMuted, cursor: 'pointer', flexShrink: 0 }}
+                          >
+                            <X size={16} />
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <input
+                        value={videoForm.thumbnail_url}
+                        aria-label="Thumbnail URL"
+                        aria-invalid={!!thumbError}
+                        onChange={e => { setV('thumbnail_url', e.target.value); setThumbFileName(''); setThumbError(validateThumbnailUrl(e.target.value).error); }}
+                        placeholder="https://…/thumbnail.jpg"
+                        style={inputStyle}
+                        onFocus={e => { e.target.style.borderColor = T.accent; }}
+                        onBlur={e => { e.target.style.borderColor = T.border; }}
+                      />
+                    )}
+                    {thumbError && (
+                      <p role="alert" style={{ fontFamily: T.fontBody, fontSize: 12, color: T.danger, margin: '8px 0 0' }}>{thumbError}</p>
+                    )}
                   </div>
 
                   {/* Tags */}
@@ -2393,29 +2519,58 @@ export default function NewPost() {
                     </div>
                   </div>
 
-                  {/* Visibility */}
+                  {/* Visibility — Explore-style pills (founder redesign
+                      2027-01-01), values/behaviour unchanged. */}
                   <div>
                     <span style={labelStyle}>visibility</span>
-                    <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 10 }}>
-                      {VISIBILITY_OPTIONS.map(v => (
-                        <button
-                          key={v.value}
-                          type="button"
-                          onClick={() => setV('visibility', v.value)}
-                          style={{
-                            flex: 1, display: 'flex', flexDirection: isMobile ? 'row' : 'column', alignItems: 'center', gap: 8,
-                            padding: '12px 14px', borderRadius: 12, cursor: 'pointer', transition: 'all 0.2s',
-                            border: `1px solid ${videoForm.visibility === v.value ? T.accent : T.border}`,
-                            background: videoForm.visibility === v.value ? T.accentSoft : 'transparent',
-                          }}
-                        >
-                          <v.icon size={18} color={videoForm.visibility === v.value ? T.accentLight : T.textMuted} />
-                          <span style={{ fontFamily: T.fontBody, fontSize: 13, fontWeight: 600, color: videoForm.visibility === v.value ? T.accentLight : T.textMuted }}>
+                    <div
+                      role="radiogroup"
+                      aria-label="Visibility"
+                      style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
+                    >
+                      {VISIBILITY_OPTIONS.map((v, idx, arr) => {
+                        const active = videoForm.visibility === v.value;
+                        return (
+                          <button
+                            key={v.value}
+                            ref={el => { visibilityRefs.current[v.value] = el; }}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            aria-label={`${v.label} — ${v.desc}`}
+                            title={v.desc}
+                            onClick={() => setV('visibility', v.value)}
+                            onKeyDown={e => {
+                              const next = nextPillIndex(idx, e.key, arr.length);
+                              if (next !== idx) {
+                                e.preventDefault();
+                                setV('visibility', arr[next].value);
+                                visibilityRefs.current[arr[next].value]?.focus();
+                              }
+                            }}
+                            style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 48,
+                              padding: '9px 20px', borderRadius: 999, cursor: 'pointer',
+                              fontFamily: T.fontBody, fontSize: 15,
+                              fontWeight: active ? 800 : 600,
+                              color: active ? T.accentLight : T.textMuted,
+                              border: '1.5px solid transparent',
+                              background: active
+                                ? 'linear-gradient(var(--surface, #FFFFFF), var(--surface, #FFFFFF)) padding-box, linear-gradient(90deg,#FF3DA6,#8B3DFF,#22C3EE) border-box'
+                                : 'transparent',
+                              boxShadow: active ? `inset 0 0 0 999px ${T.accentSoft}` : 'none',
+                              transition: prefersReducedMotion ? 'none' : 'all 0.2s',
+                            }}
+                          >
+                            <v.icon size={18} aria-hidden="true" />
                             {v.label}
-                          </span>
-                        </button>
-                      ))}
+                          </button>
+                        );
+                      })}
                     </div>
+                    <p aria-live="polite" style={{ fontFamily: T.fontBody, fontSize: 13, color: T.textMuted, margin: '8px 0 0', fontWeight: 500 }}>
+                      {VISIBILITY_OPTIONS.find(v => v.value === videoForm.visibility)?.desc}
+                    </p>
                   </div>
 
                   {/* Original Creator Attribution (If set) */}
