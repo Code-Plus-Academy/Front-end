@@ -1,5 +1,29 @@
 # Chat media rendering — instructions for code agent / reviewer
 
+## FOR THE CODING AGENT — READ FIRST
+
+**Counterpart (parity):** Mobile PR #229 — https://github.com/Code-Plus-Academy/Mobile/pull/229 (`docs/chat-media-rendering-spec.md` + redacted references `docs/assets/chat-references/ref-01.svg … ref-08.svg`). Read it before coding/reviewing: shared layout rules below are **identical** on web and mobile; only the implementation is platform-native (React/Next here, Flutter there). If web and mobile behaviour would differ, flag it in your PR instead of silently diverging.
+
+**Use the open-ui skill — mandatory.** Skill: `open_ui_21ar` at `~/workspace/custom-skills/open-ui-21ar/SKILL.md` (21ar/Open UI interaction-reference library; NOT the Thesys OpenUI skill, no OpenUI runtime/packages). Before changing gestures/motion: read `SKILL.md` and the local reference `AI.md`; fetch **2 guides** on demand (one close match — chat media viewer / swipe-to-reply; one different constraint — reduced-motion or keyboard alternative); cite their **ten-digit reference codes** in your PR; establish the AI.md decision table for each interaction — **state, layout, motion, visual, accessibility, resilience**. Report honestly exactly what you inspected; never claim recordings were scrubbed if you only read text. Adapt behaviour/layout only — never WhatsApp branding, colours, icons or copy; FocusGram tokens/theme win; never modify the feed/explore video-card design.
+
+**UI/UX requirements checklist (all mandatory):**
+
+- [ ] Images: 1 = full-width native aspect; 2 = side-by-side; 3 = 1 large + 2 stacked; 4 = 2×2; 5+ = 4 tiles + `+N` overlay; 2px gaps, outer corners rounded only, aspect reserved before load (zero layout jump)
+- [ ] Caption inside same bubble below media; time+ticks inline after caption, or overlaid bottom-right on media with scrim when no caption; HD badge bottom-left when original is high-resolution
+- [ ] Video: thumbnail, centred play, duration badge, mute state; shared external video link = link-preview card with play + platform icon, never raw URL; chunked streaming always, never bypass chunking
+- [ ] Link preview: image, real registrable domain prominent, platform icon, title ≤2 lines, description ≤3 lines, whole card tappable; http/https only (dangerous schemes never open); anti-phishing domain display; share/copy = public FocusGram slug only, never CDN/backend/signed URL
+- [ ] Quoted reply (accent bar, sender, media label + thumbnail, click scrolls to original + highlight), forwarded label, deleted italic state, location card (map, place, address), unread divider pill, date dividers
+- [ ] Group sender name header with stable per-user colour — **phone number never rendered anywhere**; 1:1 = no name header
+- [ ] Bubble: max-width ~78%, own/other alignment + tokens, grouped consecutive messages (reduced adjoining radius, header once), ticks, reactions, context menu, swipe/hover reply affordance with commit/cancel
+- [ ] Viewer/lightbox: opens at tapped index, prev/next + counter, keyboard Esc/arrows, zoom, caption/sender bar, video controls, focus returns to bubble on close
+- [ ] Placeholders/errors: skeleton/blur while loading, broken-media icon + retry, same bubble size in every state; upload/download progress + retry
+- [ ] Light + dark, narrow + wide widths; accessibility: aria labels, ≥44px tap targets, keyboard alternative for every gesture, reduced-motion paths, visible focus
+- [ ] Performance: sized thumbnails, lazy load, no video init in list tiles, low-network behaviour
+- [ ] Acceptance: checklist at end of this doc passes; **attach screenshots** (light+dark, each image count, video, link, quote/forwarded/deleted/location, dividers) to your PR; report backend gaps instead of faking data
+- [ ] **Draft PR only — no merge/deploy without founder visual approval**
+
+**Privacy:** redacted reference crops only (sender headers/phone numbers removed, visually verified; Mobile PR #229 holds the embedded redacted copies). Never commit or upload unredacted chat screenshots; never render a phone number as sender identity.
+
 Founder Sayaji, 2026-12-31: WhatsApp screenshots are **layout/behaviour
 references only** for how images, links and videos render in FocusGram chat.
 Adapt to FocusGram branding/colours; do not copy WhatsApp branding, icons or
@@ -73,3 +97,5 @@ commit unredacted chat screenshots.
 - [ ] Quoted/forwarded/deleted/location/unread states as references
 - [ ] Light + dark, narrow + wide, keyboard, reduced motion
 - [ ] No phone number ever rendered as sender name
+- [ ] Grouped bubbles, date dividers, caption/time placement, placeholders/errors keep bubble size
+- [ ] Screenshots attached: light+dark, 1/2/3/4/6 photos, video, link, quote/forwarded/deleted/location, unread+date dividers
