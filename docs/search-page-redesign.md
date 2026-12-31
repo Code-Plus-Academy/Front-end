@@ -69,3 +69,29 @@ which autofocuses the sticky input. Cmd/Ctrl+K elsewhere opens Search
 with focus; on `/search` it focuses the input. Network keeps its own
 chat search (no duplicate header icon). Header suggestions dropdown
 removed with the input; search suggestions live on the Search page.
+
+## Typing suggestions dropdown (2027-01-01, founder screenshot)
+
+YouTube-style dropdown under the sticky search bar while typing:
+query suggestions (history icon for matching recent searches, search icon
+otherwise, bold completion like YouTube) plus a Videos section with
+4–6 real Quick/Deep Bites (thumbnail, duration badge when available,
+2-line title, creator) opening the public slug page only
+(`contentPath`, never CDN/backend URLs). Keyboard up/down/enter/esc,
+aria combobox/listbox/option + aria-activedescendant, hover highlight,
+outside-click close, skeleton rows, honest empty state, graceful error
+(local recent/trending suggestions still show).
+
+APIs used: debounced (250ms) `getGraphQLSearch({query, limit:8})` with
+REST `/search?q=&limit=8` fallback — the same real search sections as
+results. Backend gap: no query-suggestion/autocomplete endpoint exists
+(verified by code search); suggestions are derived in
+`mergeSuggestions` from matching recent searches (localStorage),
+trending topics, and titles/tags of real result sections, deduped,
+prefix matches first. A real `/search/suggestions?q=` endpoint would
+replace the derivation. Video rows come from `shorts`/`videos` sections
+via `extractVideoSuggestions` (thumbnail_url/thumbnail, duration fields,
+creator fields; items without slug/id are skipped).
+
+Double-clear bug fix: native `::-webkit-search-cancel-button` hidden
+(`.search-main-input`), only the custom clear × remains when typed.

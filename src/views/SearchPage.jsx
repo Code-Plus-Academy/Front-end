@@ -3,9 +3,9 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import api from '../api/axios';
-import { articlePath } from '../lib/contentLinks';
+import { articlePath, contentPath } from '../lib/contentLinks';
 import { getGraphQLSearch, getGraphQLSuggestedCreators } from '../api/graphql';
-import { shortcutLabel, deriveTrendingTopics, deriveSuggestedTopics, formatPostCount } from '../lib/searchDiscovery';
+import { shortcutLabel, deriveTrendingTopics, deriveSuggestedTopics, formatPostCount, mergeSuggestions, extractVideoSuggestions } from '../lib/searchDiscovery';
 import { useTheme } from '../context/ThemeContext';
 import { DARK as D, LIGHT as L } from '../styles/tokens';
 import { useAuth } from '../context/AuthContext';
@@ -36,6 +36,8 @@ import {
   BadgeCheck,
   LayoutGrid,
   Images,
+  Play,
+  History,
   UserCheck,
 } from 'lucide-react';
 
@@ -295,6 +297,14 @@ export default function SearchPage() {
   }, [activeTab]);
   const [isFocused, setIsFocused] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  // Typing suggestions dropdown (YouTube-style): real data only.
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [suggestError, setSuggestError] = useState(false);
+  const [suggestData, setSuggestData] = useState({ suggestions: [], videos: [] });
+  const [highlight, setHighlight] = useState(-1);
+  const suggestSeq = useRef(0);
+  const searchWrapRef = useRef(null);
   
   // Recent Searches state (strictly loaded from localStorage without artificial defaults)
   const [recentSearches, setRecentSearches] = useState([]);
@@ -386,6 +396,93 @@ export default function SearchPage() {
   }, []);
 
   const suggestedTopics = deriveSuggestedTopics(user, trendingTopics, 6);
+
+  // Debounced live suggestions from real search sections + recent/trending.
+  // No autocomplete endpoint exists; mergeSuggestions derives from real
+  // result titles/tags only (documented in docs/search-page-redesign.md).
+  useEffect(() => {
+    const q = inputVal.trim();
+    if (!isFocused || q.length < 1) { setSuggestOpen(false); return undefined; }
+    // Instant local suggestions (recent + trending) while API loads.
+    setSuggestData((prev) => ({
+      suggestions: mergeSuggestions({ query: q, recent: recentSearches, trending: trendingTopics, sections: [] }),
+      videos: prev.videos,
+    }));
+    setSuggestOpen(true);
+    setHighlight(-1);
+    if (q.length < 2) { setSuggestLoading(false); return undefined; }
+    const seq = ++suggestSeq.current;
+    setSuggestLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        let data;
+        try {
+          data = await getGraphQLSearch({ query: q, limit: 8 });
+        } catch {
+          const res = await api.get(`/search?q=${encodeURIComponent(q)}&limit=8`);
+          data = res.data;
+        }
+        if (suggestSeq.current !== seq) return;
+        const sections = data?.sections || [];
+        setSuggestData({
+          suggestions: mergeSuggestions({ query: q, recent: recentSearches, trending: trendingTopics, sections }),
+          videos: extractVideoSuggestions(sections, 5),
+        });
+        setSuggestError(false);
+      } catch {
+        if (suggestSeq.current !== seq) return;
+        // Graceful: local recent/trending suggestions still show.
+        setSuggestError(true);
+        setSuggestData((prev) => ({ suggestions: prev.suggestions, videos: [] }));
+      } finally {
+        if (suggestSeq.current === seq) setSuggestLoading(false);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inputVal, isFocused]);
+
+  // Close suggestions on outside click.
+  useEffect(() => {
+    if (!suggestOpen) return undefined;
+    const onDown = (e) => {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target)) setSuggestOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [suggestOpen]);
+
+  const suggestItems = [
+    ...suggestData.suggestions.map((sug) => ({ type: 'suggestion', ...sug })),
+    ...suggestData.videos.map((vid) => ({ type: 'video', ...vid })),
+  ];
+  const closeSuggest = () => { setSuggestOpen(false); setHighlight(-1); };
+  const pickSuggestion = (text) => { closeSuggest(); handleSelectQuery(text); };
+  const pickVideo = (vid) => {
+    const path = contentPath(vid.kind, vid.item);
+    closeSuggest();
+    if (path) navigate(path);
+  };
+  const onSearchKeyDown = (e) => {
+    if (!suggestOpen || suggestItems.length === 0) {
+      if (e.key === 'Escape') closeSuggest();
+      return;
+    }
+    if (e.key === 'ArrowDown') { e.preventDefault(); setHighlight((h) => (h + 1) % suggestItems.length); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setHighlight((h) => (h - 1 + suggestItems.length) % suggestItems.length); }
+    else if (e.key === 'Enter' && highlight >= 0) {
+      e.preventDefault();
+      const item = suggestItems[highlight];
+      if (item.type === 'video') pickVideo(item); else pickSuggestion(item.text);
+    } else if (e.key === 'Escape') { e.preventDefault(); closeSuggest(); }
+  };
+  const renderSuggestionText = (text) => {
+    const q = inputVal.trim();
+    const idx = text.toLowerCase().indexOf(q.toLowerCase());
+    if (!q || idx < 0) return text;
+    if (idx === 0) return <>{text.slice(0, q.length)}<strong>{text.slice(q.length)}</strong></>;
+    return <>{text.slice(0, idx)}<strong>{text.slice(idx, idx + q.length)}</strong>{text.slice(idx + q.length)}</>;
+  };
 
   // Cmd/Ctrl+K focuses search; Escape closes filters.
   useEffect(() => {
@@ -1149,12 +1246,21 @@ export default function SearchPage() {
           .search-pills-wrap::after { right: 0; background: linear-gradient(270deg, ${t.bg}, transparent); }
         }
         @media (prefers-reduced-motion: reduce) { .search-skeleton { animation: none; } }
+        /* One clear button only: hide native search cancel (double x bug) */
+        .search-main-input::-webkit-search-cancel-button, .search-main-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+        .search-suggest-dropdown { position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 95; border-radius: 18px; overflow-y: auto; max-height: min(70dvh, 560px); padding: 8px; box-sizing: border-box; }
+        .search-suggest-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: none; background: transparent; cursor: pointer; border-radius: 12px; text-align: left; box-sizing: border-box; min-width: 0; }
+        .search-suggest-row[aria-selected="true"] { background: rgba(79,70,229,0.08); }
+        .search-suggest-thumb { position: relative; width: 112px; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; flex-shrink: 0; background: linear-gradient(145deg,#1a1060,#0a0830); }
+        .search-suggest-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .search-suggest-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        @media (max-width: 480px) { .search-suggest-thumb { width: 88px; } }
       `}</style>
 
       <div className="search-inner-container">
         <div className="search-sticky-controls">
         {/* 1. SEARCH BAR — TOP PRIORITY (sticky below header) */}
-        <form onSubmit={handleSearchSubmit} style={{ position: 'relative', width: '100%', marginBottom: 12 }}>
+        <form ref={searchWrapRef} onSubmit={(e) => { closeSuggest(); handleSearchSubmit(e); }} style={{ position: 'relative', width: '100%', marginBottom: 12 }}>
           <Search
             size={19}
             style={{
@@ -1169,8 +1275,15 @@ export default function SearchPage() {
           />
           <input
             ref={searchInputRef}
+            className="search-main-input"
             type="search"
-            role="searchbox"
+            role="combobox"
+            aria-expanded={suggestOpen}
+            aria-controls="search-suggestions-listbox"
+            aria-activedescendant={highlight >= 0 ? `search-suggest-${highlight}` : undefined}
+            aria-autocomplete="list"
+            autoComplete="off"
+            onKeyDown={onSearchKeyDown}
             aria-label="Search in FocusGram"
             value={inputVal}
             onChange={e => setInputVal(clampInput(e.target.value, INPUT_LIMITS.searchQuery))}
@@ -1257,6 +1370,61 @@ export default function SearchPage() {
               {shortcutLabel(typeof navigator !== 'undefined' ? navigator.platform : '')}
             </kbd>
           </div>
+
+          {suggestOpen && inputVal.trim().length >= 1 && (
+            <div id="search-suggestions-listbox" role="listbox" aria-label="Search suggestions" className="search-suggest-dropdown"
+              style={{ background: t.card, border: `1px solid ${t.cardBorder}`, boxShadow: t.shadowMd }}>
+              {suggestLoading && suggestItems.length === 0 && (
+                <div aria-hidden style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 4 }}>
+                  {Array.from({ length: 4 }).map((_, i) => <div key={i} className="search-skeleton" style={{ height: 40 }} />)}
+                </div>
+              )}
+              {suggestData.suggestions.map((sug, i) => (
+                <button key={`sug-${sug.text}`} id={`search-suggest-${i}`} type="button" role="option" aria-selected={highlight === i}
+                  className="search-suggest-row" onMouseEnter={() => setHighlight(i)} onClick={() => pickSuggestion(sug.text)}
+                  style={{ color: t.text, fontSize: 14.5, fontFamily: "'Inter', sans-serif" }}>
+                  {sug.source === 'recent'
+                    ? <History size={17} color={t.sub} aria-hidden style={{ flexShrink: 0 }} />
+                    : <Search size={17} color={t.sub} aria-hidden style={{ flexShrink: 0 }} />}
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{renderSuggestionText(sug.text)}</span>
+                </button>
+              ))}
+              {suggestData.videos.length > 0 && (
+                <div aria-hidden style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', color: t.sub, padding: '10px 12px 4px', textTransform: 'uppercase' }}>Videos</div>
+              )}
+              {suggestData.videos.map((vid, vi) => {
+                const i = suggestData.suggestions.length + vi;
+                return (
+                  <button key={`vid-${vid.kind}-${vid.item?.slug || vid.item?.id || vi}`} id={`search-suggest-${i}`} type="button" role="option" aria-selected={highlight === i}
+                    className="search-suggest-row" onMouseEnter={() => setHighlight(i)} onClick={() => pickVideo(vid)}
+                    style={{ color: t.text, fontFamily: "'Inter', sans-serif", alignItems: 'flex-start' }}>
+                    <span className="search-suggest-thumb">
+                      {vid.thumbnail
+                        ? <img src={vid.thumbnail} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+                        : <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.7)' }}><Play size={20} aria-hidden /></span>}
+                      {vid.duration && (
+                        <span style={{ position: 'absolute', right: 4, bottom: 4, background: 'rgba(0,0,0,0.78)', color: '#fff', fontSize: 10.5, fontWeight: 600, borderRadius: 5, padding: '1px 5px' }}>{vid.duration}</span>
+                      )}
+                    </span>
+                    <span style={{ minWidth: 0, flex: 1 }}>
+                      <span className="search-suggest-title" style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.35 }}>{vid.title}</span>
+                      <span style={{ display: 'block', fontSize: 12, color: t.sub, marginTop: 3 }}>
+                        {vid.kind === 'shorts' ? 'Quick Bites' : 'Deep Bites'}{vid.creator ? ` · ${vid.creator}` : ''}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+              {!suggestLoading && suggestItems.length === 0 && (
+                <p style={{ margin: 0, padding: '12px', fontSize: 13.5, color: t.sub }}>
+                  {suggestError ? 'Suggestions could not be loaded right now.' : `No suggestions for "${inputVal.trim()}" yet.`}
+                </p>
+              )}
+              {suggestError && suggestItems.length > 0 && (
+                <p style={{ margin: 0, padding: '8px 12px', fontSize: 12, color: t.sub }}>Live suggestions unavailable — showing your recent and trending searches.</p>
+              )}
+            </div>
+          )}
         </form>
 
         {/* 2. FILTER PILLS — 10, one row desktop, scroll + edge fades compact */}
