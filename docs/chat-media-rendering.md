@@ -14,16 +14,24 @@ commit unredacted chat screenshots.
 
 ## References (redacted)
 
+> Attachment note: 8 redacted crops were prepared and visually verified (no
+> phone number readable), but the GitHub connector here pushes UTF-8 text
+> only — a binary upload attempt double-encoded the JPEGs and was reverted.
+> Upload the redacted copies to `docs/assets/chat-references/` (names
+> `ref-01-collage-3.jpg` … `ref-08-deleted-collage-caption.jpg`) via GitHub
+> web upload to embed them; the table below describes each reference so the
+> code agent can implement without them. Never upload unredacted originals.
+
 | Ref | Shows | Required behaviour |
 | --- | --- | --- |
-| ![3-photo collage](assets/chat-references/ref-01-collage-3.jpg) | 3 photos, 1 large + 2 stacked, time bottom-right | Collage in one bubble, 2px gaps, outer radius |
-| ![4-photo +2](assets/chat-references/ref-02-collage-4-plus2.jpg) | 4-grid, `+2` overlay, caption text after | 5+ → 2×2 + `+N`; caption inside bubble |
-| ![Reel link card](assets/chat-references/ref-03-link-reel-card.jpg) | Thumbnail, centre play, platform icon, views/title caption | Link/video preview card, whole card tappable |
-| ![Forwarded](assets/chat-references/ref-04-forwarded-poster.jpg) | Forwarded label above media | Italic forwarded label |
-| ![Quoted](assets/chat-references/ref-05-quoted-reply.jpg) | Accent bar, name, Photo label, thumbnail | Quoted reply card, click jumps to original |
-| ![Location](assets/chat-references/ref-06-location-card.jpg) | Map, pin, place name, address | Location card |
-| ![Unread HD](assets/chat-references/ref-07-unread-hd.jpg) | Unread divider pill, HD badge, forwarded | Divider pill, HD badge |
-| ![Deleted + caption](assets/chat-references/ref-08-deleted-collage-caption.jpg) | Deleted message, collage + caption same bubble | Deleted italic state, caption in bubble |
+| `3-photo collage` | 3 photos, 1 large + 2 stacked, time bottom-right | Collage in one bubble, 2px gaps, outer radius |
+| `4-photo +2` | 4-grid, `+2` overlay, caption text after | 5+ → 2×2 + `+N`; caption inside bubble |
+| `Reel link card` | Thumbnail, centre play, platform icon, views/title caption | Link/video preview card, whole card tappable |
+| `Forwarded` | Forwarded label above media | Italic forwarded label |
+| `Quoted` | Accent bar, name, Photo label, thumbnail | Quoted reply card, click jumps to original |
+| `Location` | Map, pin, place name, address | Location card |
+| `Unread HD` | Unread divider pill, HD badge, forwarded | Divider pill, HD badge |
+| `Deleted + caption` | Deleted message, collage + caption same bubble | Deleted italic state, caption in bubble |
 
 ## Implemented in this PR (web)
 
