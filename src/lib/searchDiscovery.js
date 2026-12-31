@@ -225,7 +225,7 @@ export function extractVideoSuggestions(sections = [], limit = 5, query = '') {
         score,
         thumbnail: item.thumbnail_url || item.thumbnail || item.cover_image || item.poster_url || null,
         duration: item.duration_formatted || formatDuration(item.duration_seconds ?? item.duration),
-        creator: item.creator_name || item.author_name || item.creator_username || item.username || item.user?.name || item.user?.username || null,
+        creator: (typeof item.creator === 'string' ? item.creator : item.creator?.name || item.creator?.username) || item.creator_name || item.author_name || item.creator_username || item.username || item.user?.name || item.user?.username || null,
       });
     }
   }
