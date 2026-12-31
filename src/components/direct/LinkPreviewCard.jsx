@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Play, FileText, Video, Film, Globe, ExternalLink, BookOpen } from 'lucide-react';
+import { safeHttpUrl, domainOf, platformFromUrl } from '../../lib/chatMediaLayout';
 
 export default function LinkPreviewCard({ preview, isMine = false }) {
   const [imageError, setImageError] = useState(false);
@@ -10,7 +11,7 @@ export default function LinkPreviewCard({ preview, isMine = false }) {
 
   const {
     url,
-    domain = 'www.codeplusacademy.in',
+    domain = '',
     favicon = '',
     title = '',
     description = '',
@@ -25,9 +26,10 @@ export default function LinkPreviewCard({ preview, isMine = false }) {
   const isNotes = contentType === 'notes';
   const isArticle = contentType === 'article';
 
+  const safeUrl = safeHttpUrl(url) || (isInternal && url?.startsWith('/') ? url : null);
   const handleClick = (e) => {
     e.stopPropagation();
-    if (!url) return;
+    if (!safeUrl) return;
     if (isInternal && typeof window !== 'undefined') {
       try {
         const parsed = new URL(url, window.location.origin);
@@ -37,7 +39,7 @@ export default function LinkPreviewCard({ preview, isMine = false }) {
         }
       } catch {}
     }
-    window.open(url, '_blank', 'noopener,noreferrer');
+    window.open(safeUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleKeyDown = (e) => {
@@ -51,7 +53,9 @@ export default function LinkPreviewCard({ preview, isMine = false }) {
   const effectiveImage = image || (isNotes ? 'https://codeplusacademy.in/notes-arena-og.jpg' : null);
   const hasValidImage = Boolean(effectiveImage && !imageError);
 
-  const cleanDomain = (domain || 'www.codeplusacademy.in').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const cleanDomain = domainOf(url) || (domain || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const platform = platformFromUrl(url);
+  const viewsLabel = preview.views ? `${preview.views} views` : (badge || '');
 
   return (
     <div
@@ -234,7 +238,7 @@ export default function LinkPreviewCard({ preview, isMine = false }) {
             whiteSpace: 'nowrap',
           }}
         >
-          {cleanDomain}
+          {[platform, cleanDomain, viewsLabel].filter(Boolean).join(' · ')}
         </span>
       </div>
     </div>

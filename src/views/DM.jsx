@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { Send, ArrowLeft, MessageSquare, Check, X, Search, MoreVertical, Trash2, ShieldAlert, ShieldCheck, Reply, Loader2, Pin, Clock, Lock, Users, Zap, Sparkles, Heart, Filter, Plus, Video, Phone, CheckCheck } from 'lucide-react';
+import { Send, ArrowLeft, MessageSquare, Check, X, Search, MoreVertical, Trash2, ShieldAlert, ShieldCheck, Reply, Loader2, Pin, Clock, Lock, Users, Zap, Sparkles, Heart, Filter, Plus, Video, Phone, CheckCheck, Forward, MapPin, Ban } from 'lucide-react';
 import { Skeleton } from '../components/ui/Skeleton';
 import NoIndex from '../components/seo/NoIndex';
 import api from '../api/axios';
@@ -30,6 +30,7 @@ import MediaMessageCard from '../components/direct/cards/MediaMessageCard';
 import CodeMessageCard from '../components/direct/cards/CodeMessageCard';
 import PollMessageCard from '../components/direct/cards/PollMessageCard';
 import { getMessageMediaType } from '../utils/mediaDetector';
+import { senderLabel, senderColor, safeHttpUrl } from '../lib/chatMediaLayout';
 import { saveRecentSticker, saveRecentGif } from '../utils/s3MediaClient';
 import { toast } from 'react-hot-toast';
 import useAnalytics from '../hooks/useAnalytics';
@@ -85,6 +86,9 @@ function QuotedReplyCard({ replyTo, isMine, onJumpToMessage }) {
         <Reply size={11} />
         <span>{authorName}</span>
       </div>
+      {(replyTo.thumbnail_url || replyTo.media_url) && (
+        <img src={replyTo.thumbnail_url || replyTo.media_url} alt="" style={{ width: 44, height: 44, borderRadius: 6, objectFit: 'cover', alignSelf: 'flex-end', marginTop: -18 }} />
+      )}
       <div style={{
         fontSize: 11.5,
         color: isMine ? 'rgba(255, 255, 255, 0.85)' : '#cbd5e1',
@@ -1215,6 +1219,10 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
           const isCode = attachment?.type === 'code_snippet';
           const isPoll = attachment?.type === 'poll';
           const isCustomAttachment = isDocument || isMedia || isCode || isPoll;
+          const isForwarded = Boolean(attachment?.forwarded || attachment?.is_forwarded || msg.is_forwarded);
+          const isDeleted = Boolean(msg.is_deleted || msg.deleted_at || attachment?.deleted);
+          const isLocation = attachment?.type === 'location' && (attachment.latitude != null || attachment.address || attachment.name);
+          const groupSender = !isMine ? senderLabel(msg) : '';
 
           const isStoryReply = msg.type === 'story_reply' && Boolean(attachment?.media_snapshot_url);
           const isSharedContent = (
@@ -1260,6 +1268,13 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
                 </div>
               </div>
             )}
+            {(msg.is_first_unread || attachment?.is_first_unread) && (
+              <div style={{ display: 'flex', justifyContent: 'center', margin: '6px 0', width: '100%' }}>
+                <span style={{ padding: '4px 14px', borderRadius: 20, background: isDark ? 'rgba(30,41,59,0.9)' : '#fff', fontSize: 11, fontWeight: 700, color: isDark ? '#cbd5e1' : '#475569', boxShadow: '0 2px 6px rgba(0,0,0,0.08)' }}>
+                  Unread messages
+                </span>
+              </div>
+            )}
             <SwipeableMessageRow msg={msg} isMine={isMine} onReply={handleReply}>
               {!isMine && (
                 <img
@@ -1292,6 +1307,32 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
                   : (isMine ? '0 4px 22px rgba(110,0,255,0.32), inset 0 1px 0 rgba(255,255,255,0.2)' : '0 2px 8px rgba(0,0,0,0.18)'),
                 overflow: isSticker ? 'visible' : 'hidden',
               }}>
+                {groupSender && (
+                  <div style={{ fontSize: 12, fontWeight: 700, color: senderColor(groupSender), marginBottom: 2 }}>{groupSender}</div>
+                )}
+                {isForwarded && !isDeleted && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, fontStyle: 'italic', opacity: 0.75, marginBottom: 4 }}>
+                    <Forward size={12} /> Forwarded
+                  </div>
+                )}
+                {isDeleted ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontStyle: 'italic', opacity: 0.8, fontSize: 13.5 }}>
+                    <Ban size={14} /> This message was deleted
+                  </div>
+                ) : isLocation ? (
+                  <a href={safeHttpUrl(attachment.url) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(attachment.latitude != null ? `${attachment.latitude},${attachment.longitude}` : (attachment.address || attachment.name))}`}
+                    target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
+                    style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
+                    {attachment.map_image_url && <img src={attachment.map_image_url} alt="" style={{ width: '100%', height: 140, objectFit: 'cover', borderRadius: 10, display: 'block' }} />}
+                    <div style={{ display: 'flex', gap: 6, padding: '7px 2px 2px' }}>
+                      <MapPin size={16} style={{ flexShrink: 0, marginTop: 1 }} />
+                      <span>
+                        <strong style={{ display: 'block', fontSize: 13.5 }}>{attachment.name || 'Location'}</strong>
+                        {attachment.address && <span style={{ fontSize: 12, opacity: 0.8 }}>{attachment.address}</span>}
+                      </span>
+                    </div>
+                  </a>
+                ) : null}
                 {/* Quoted Message Card (if this message is a reply to an earlier message) */}
                 {attachment?.reply_to && (
                   <QuotedReplyCard
@@ -1302,7 +1343,7 @@ function ThreadPanel({ conversationId, onBack, onConversationDeleted }) {
                 )}
 
                 {/* 1. Custom Attachment Cards */}
-                {isDocument ? (
+                {(isDeleted || isLocation) ? null : isDocument ? (
                   <DocumentMessageCard attachment={attachment} isMine={isMine} />
                 ) : isMedia ? (
                   <MediaMessageCard attachment={attachment} isMine={isMine} />
