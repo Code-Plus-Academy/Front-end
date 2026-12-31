@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useNotifications } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
+import { OfficialTypeIcon } from '../icons/OfficialIcons';
+import { MATERIAL_EXPLORE_PATH, isExploreMaterialLocation } from '../../lib/exploreTab';
 
 const ICONS = {
   home: (isActive) => (
@@ -157,7 +159,7 @@ export default function SidebarRail() {
       { id: 'home', path: '/feed', icon: 'home', label: 'Home', short: 'Home' },
       { id: 'explore', path: '/explore', icon: 'pageview', label: 'Explore', short: 'Explore' },
       { id: 'create', path: '/posts/new', icon: 'create', label: 'Create', short: 'Create' },
-      { id: 'notes', path: '/notes', icon: 'notes', label: 'Material', short: 'Material' },
+      { id: 'notes', path: MATERIAL_EXPLORE_PATH, icon: 'notes', official: 'material', label: 'Material', short: 'Material' },
       { id: 'saved', path: '/saved', icon: 'bookmark', label: 'Saved', short: 'Saved' },
       { id: 'messages', path: '/network', icon: 'chat_bubble', label: 'Messages', short: 'Messages' },
       { id: 'notifications', path: '/notifications', icon: 'notifications', label: 'Notifications', short: 'Alerts' },
@@ -291,7 +293,7 @@ export default function SidebarRail() {
           flex-shrink: 0;
         }
         
-        yt-formatted-string.title {
+        yt-formatted-string.title { flex: 1; min-width: 0;
           font-family: 'Manrope', system-ui, sans-serif;
           font-size: 14.5px;
           font-weight: 600;
@@ -379,6 +381,7 @@ export default function SidebarRail() {
            mini-sidebar media query: it fought the pinned/hover states. */
 
         /* Grouped sections: hairline divider + quiet heading (expanded) */
+        .hub-official-tile { padding: 5px !important; background: transparent !important; }
         .hub-sidebar-scroll { overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; width: 100%; scrollbar-width: none; }
         .hub-sidebar-scroll::-webkit-scrollbar { display: none; }
         .hub-sidebar-divider { height: 1px; margin: 6px 12px; background: rgba(127,127,127,0.22); border: none; }
@@ -386,7 +389,7 @@ export default function SidebarRail() {
         .hub-sidebar-chevron { margin-left: auto; font-size: 16px; line-height: 1; opacity: 0.45; flex-shrink: 0; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-chevron { display: none; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) yt-icon { width: 34px; height: 34px; padding: 8px; }
-        .hub-sidebar-profile { padding: 2px 10px 8px; }
+        .hub-sidebar-profile { padding: 2px 10px 8px; flex-shrink: 0; width: 100%; box-sizing: border-box; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-profile { padding: 2px 0 8px; display: flex; justify-content: center; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-profile-text { display: none; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-heading { display: none; }
@@ -398,7 +401,7 @@ export default function SidebarRail() {
           font-size: 9px; font-weight: 600; line-height: 1; white-space: nowrap;
           overflow: hidden; text-overflow: ellipsis; max-width: 56px;
         }
-        .hub-sidebar-footer { width: 100%; padding: 4px 4px 0; }
+        .hub-sidebar-footer { width: 100%; padding: 4px 4px 0; flex-shrink: 0; box-sizing: border-box; }
         .hub-sidebar-footer-row { display: flex; gap: 6px; }
         .hub-sidebar-footer a {
           flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -412,9 +415,9 @@ export default function SidebarRail() {
           background: var(--fg-tile-bg, rgba(139,61,255,0.14)); color: var(--fg-accent, #7C3AED);
           display: inline-flex; align-items: center; justify-content: center; fill: currentColor; flex-shrink: 0;
         }
-        .hub-sidebar-bottom { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 4px 0; box-sizing: border-box; }
-        .hub-sidebar-legal { display: flex; flex-wrap: nowrap; gap: 2px 5px; align-items: center; padding: 0 6px; font-size: 11px; min-width: 0; }
-        .hub-sidebar-legal a { min-height: 32px; padding: 4px 1px; display: inline-flex; align-items: center; white-space: nowrap; color: var(--sub); text-decoration: none; }
+        .hub-sidebar-bottom { flex-shrink: 0; display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 4px 0; box-sizing: border-box; }
+        .hub-sidebar-legal { display: flex; flex-wrap: wrap; gap: 0 5px; align-items: center; padding: 0 2px; font-size: 10.5px; min-width: 0; flex: 1; }
+        .hub-sidebar-legal a { min-height: 36px; padding: 4px 1px; display: inline-flex; align-items: center; white-space: nowrap; color: var(--sub); text-decoration: none; }
         .hub-sidebar-legal a:hover { color: var(--text); }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer { display: none; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-legal { display: none; }
@@ -424,7 +427,7 @@ export default function SidebarRail() {
            profile so MAIN + EXPLORE + PREFERENCES all fit, no clipped rows. */
         @media (max-height: 780px) {
           .hub-sidebar { padding: 8px; }
-          tp-yt-paper-item { height: 39px; }
+          tp-yt-paper-item { height: 44px; }
           yt-icon { width: 31px; height: 31px; padding: 7px; }
           .hub-sidebar-heading { padding: 5px 14px 2px; }
           .hub-sidebar-divider { margin: 4px 12px; }
@@ -469,7 +472,6 @@ export default function SidebarRail() {
           zIndex: 105,
         }}
       >
-        <div className="hub-sidebar-scroll">
         {user && (
           <div className="hub-sidebar-profile">
             <a href={user.username ? `/u/${user.username}` : '/settings'} aria-label="Manage your profile"
@@ -482,19 +484,24 @@ export default function SidebarRail() {
               <span className="hub-sidebar-profile-text" style={{ minWidth: 0 }}>
                 <span style={{ display: 'block', fontFamily: "'Manrope', system-ui, sans-serif", fontSize: 15.5, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
                 {user.username && <span style={{ display: 'block', fontSize: 13, color: 'var(--sub)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>}
-                <span className="hub-sidebar-manage" style={{ display: 'inline-block', marginTop: 5, fontSize: 12, fontWeight: 700, color: 'var(--fg-accent, #7C3AED)', border: '1px solid var(--fg-accent, #7C3AED)', borderRadius: 999, padding: '4px 10px', whiteSpace: 'nowrap' }}>Manage your profile →</span>
+                <span className="hub-sidebar-manage" style={{ display: 'inline-block', marginTop: 5, fontSize: 12, fontWeight: 700, color: 'var(--fg-accent, #7C3AED)', border: '1px solid var(--fg-accent, #7C3AED)', borderRadius: 999, padding: '4px 10px', whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', boxSizing: 'border-box' }}>Manage your profile →</span>
               </span>
             </a>
           </div>
         )}
+        <div className="hub-sidebar-scroll">
         {navSections.map((section, sectionIndex) => (
         <ytd-guide-section-renderer key={section.id} className="style-scope ytd-guide-renderer" guide-persistent-and-visible="">
           {sectionIndex > 0 && <hr className="hub-sidebar-divider" aria-hidden="true" />}
           {section.heading && <div className="hub-sidebar-heading" aria-hidden="true">✦ {section.heading}</div>}
           <div className="hub-sidebar-items style-scope ytd-guide-section-renderer">
             {section.items.map(item => {
-              const isActive = location.pathname === item.path
-                || (item.path !== '/' && location.pathname.startsWith(item.path + '/'));
+              const isActive = item.id === 'notes'
+                ? isExploreMaterialLocation(location.pathname, location.search)
+                : item.id === 'explore'
+                  ? location.pathname === '/explore' && !isExploreMaterialLocation(location.pathname, location.search)
+                  : location.pathname === item.path
+                    || (item.path !== '/' && location.pathname.startsWith(item.path + '/'));
               return (
                 <ytd-guide-entry-renderer
                   key={item.id}
@@ -521,10 +528,10 @@ export default function SidebarRail() {
                       aria-hidden="true"
                     >
                       <div className="active-indicator" />
-                      <yt-icon className="guide-icon style-scope ytd-guide-entry-renderer">
+                      <yt-icon className={`guide-icon style-scope ytd-guide-entry-renderer${item.official ? ' hub-official-tile' : ''}`}>
                         <span className="yt-icon-shape style-scope yt-icon ytSpecIconShapeHost">
                           <div style={{ width: '100%', height: '100%', display: 'block', fill: 'currentColor', position: 'relative' }}>
-                            {ICONS[item.icon] ? ICONS[item.icon](isActive) : null}
+                            {item.official ? <OfficialTypeIcon type={item.official} size={24} style={{ margin: 'auto' }} /> : (ICONS[item.icon] ? ICONS[item.icon](isActive) : null)}
                             {item.id === 'messages' && unreadMessages > 0 && (
                               <span className="badge-pop" style={{
                                 position: 'absolute', top: -4, right: -4, minWidth: 14, height: 14,

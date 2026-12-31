@@ -16,6 +16,8 @@ const cpaIconLight = '/cpa-icon-light.png';
 import api from '../../api/axios';
 import NotificationsPanel from '../notifications/NotificationsPanel';
 import { getGraphQLSearchSuggestions } from '../../api/graphql';
+import { OfficialTypeIcon } from '../icons/OfficialIcons';
+import { MATERIAL_EXPLORE_PATH, isExploreMaterialLocation } from '../../lib/exploreTab';
 
 export default function Navbar({ notifCount = 0 }) {
   const { user, logout } = useAuth();
@@ -87,7 +89,7 @@ export default function Navbar({ notifCount = 0 }) {
     {
       id: 'main', title: 'MAIN',
       items: [
-        { id: 'notes', path: '/notes', icon: BookOpen, label: 'Notes Arena', subtitle: 'Study and share notes' },
+        { id: 'notes', path: MATERIAL_EXPLORE_PATH, icon: BookOpen, official: 'material', label: 'Material', subtitle: 'Study and share material' },
         { id: 'saved', path: '/saved', icon: Bookmark, label: 'Saved', subtitle: 'Your saved resources' },
         { id: 'downloads', path: null, popup: 'downloads', icon: Download, label: 'Downloads', subtitle: 'Offline files' },
       ],
@@ -852,8 +854,8 @@ export default function Navbar({ notifCount = 0 }) {
                   {section.title}
                 </div>
                 <div style={{ border: '1px solid var(--border)', borderRadius: 24, overflow: 'hidden', background: 'var(--surface)' }}>
-                  {section.items.map(({ id, path, popup, icon: Icon, label, subtitle, badge }, idx) => {
-                    const active = !!path && (location.pathname === path || (path !== '/' && location.pathname.startsWith(path)));
+                  {section.items.map(({ id, path, popup, icon: Icon, official, label, subtitle, badge }, idx) => {
+                    const active = id === 'notes' ? isExploreMaterialLocation(location.pathname, location.search) : id === 'explore' ? (location.pathname === '/explore' && !isExploreMaterialLocation(location.pathname, location.search)) : !!path && (location.pathname === path || (path !== '/' && location.pathname.startsWith(path)));
                     const rowStyle = {
                       display: 'flex', alignItems: 'center', gap: 12, padding: '11px 14px',
                       textDecoration: 'none', position: 'relative',
@@ -864,7 +866,7 @@ export default function Navbar({ notifCount = 0 }) {
                       <>
                         {active && <span style={{ position: 'absolute', left: 0, top: 14, bottom: 14, width: 4, borderRadius: 4, background: '#7C3AED' }} />}
                         <span style={{ width: 44, height: 44, borderRadius: 14, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: active ? '#7C3AED' : 'rgba(124,58,237,0.12)', color: active ? '#fff' : '#7C3AED' }}>
-                          <Icon size={21} />
+                          {official ? <OfficialTypeIcon type={official} size={30} /> : <Icon size={21} />}
                         </span>
                         <span style={{ minWidth: 0, flex: 1 }}>
                           <span style={{ display: 'block', fontSize: 15, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
@@ -934,7 +936,7 @@ export default function Navbar({ notifCount = 0 }) {
                   Log out
                 </button>
               )}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14, padding: '0 6px', fontSize: 13, color: 'var(--sub)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 14px', marginTop: 14, padding: '0 6px', fontSize: 13, color: 'var(--sub)' }}>
                 <Link to="/privacy" onClick={() => setMobileNavOpen(false)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--sub)', textDecoration: 'none' }}>
                   <Shield size={15} /> Privacy policy
                 </Link>

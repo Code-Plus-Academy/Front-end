@@ -26,6 +26,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Search, X, Bookmark, BookOpen, Palette, Cloud, Plug, FileText, Heart, MessageSquare, SearchX, ChevronLeft, ChevronRight, GraduationCap } from 'lucide-react';
 import ClapIcon from '../components/icons/ClapIcon';
 import { OfficialTypeIcon, CommentIcon, ShareIcon } from '../components/icons/OfficialIcons';
+import { exploreTabFromSearch, withExploreTab } from '../lib/exploreTab';
 import { Helmet } from 'react-helmet-async';
 import { useNavigate, useLocation } from 'react-router-dom';
 import MobileBottomNav from '../components/layout/MobileBottomNav';
@@ -1639,7 +1640,7 @@ export default function Explore() {
 
   // ── Search & filter state ──
   const [query,      setQuery]     = useState('');
-  const [activeChip, setActiveChip] = useState('Deep Bites');
+  const [activeChip, setActiveChip] = useState(() => exploreTabFromSearch(typeof window !== 'undefined' ? window.location.search : '') || 'Deep Bites');
   const debouncedQuery = useDebounce(query, 350);
 
   // ── URL Query Sync ──
@@ -1659,6 +1660,11 @@ export default function Explore() {
     setAuthPrompt('try');
   }, [tryFocusGram, authLoading, authStatus, user]);
 
+  const urlTab = exploreTabFromSearch(location.search);
+  useEffect(() => {
+    if (urlTab && urlTab !== activeChip) setActiveChip(urlTab);
+  }, [urlTab]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (urlQuery !== query) {
       setQuery(urlQuery);
@@ -1669,12 +1675,13 @@ export default function Explore() {
     const currentParams = new URLSearchParams(location.search);
     if (debouncedQuery.length >= 2) {
       if (currentParams.get('q') !== debouncedQuery) {
-        navigate(`${location.pathname}?q=${encodeURIComponent(debouncedQuery)}`, { replace: true });
+        currentParams.set('q', debouncedQuery);
+        navigate(`${location.pathname}?${currentParams.toString()}`, { replace: true });
       }
-    } else {
-      if (currentParams.has('q')) {
-        navigate(location.pathname, { replace: true });
-      }
+    } else if (currentParams.has('q')) {
+      currentParams.delete('q');
+      const qs = currentParams.toString();
+      navigate(qs ? `${location.pathname}?${qs}` : location.pathname, { replace: true });
     }
   }, [debouncedQuery, location.pathname, navigate]);
 
@@ -2326,7 +2333,7 @@ export default function Explore() {
             padding: isDesktop ? (isWide ? '8px 40px 0' : '8px 24px 0') : '8px 18px 0',
             boxSizing: 'border-box',
           }}>
-            <ChipBar active={activeChip} setActive={chip => { setActiveChip(chip); setQuery(''); }} t={t} />
+            <ChipBar active={activeChip} setActive={chip => { setActiveChip(chip); setQuery(''); navigate(withExploreTab(location.pathname, location.search, chip), { replace: true }); }} t={t} />
           </div>
         )}
 
