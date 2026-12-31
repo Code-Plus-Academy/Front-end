@@ -11,6 +11,9 @@ import {
 } from 'lucide-react';
 import api from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
+import ContentActionMenu from '../ui/ContentActionMenu';
+import ContentEditSheet from './ContentEditSheet';
+import { MENU_CONTENT_TYPE, deleteEndpointFor } from '../../lib/contentEdit';
 // Offloaded chunks: Snipit Highlights sit below the identity block and
 // the lock/drawer only render on demand, so none of them should block
 // first paint of the profile header (founder 2026-12-26).
@@ -125,7 +128,7 @@ const STATUS_OPTIONS = [
   ['all', 'All'], ['published', 'Published'], ['draft', 'Draft'], ['private', 'Private / Unlisted'],
 ];
 
-function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate }) {
+function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate, overrides, deletedIds, onEditItem, onDeleteItem }) {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState('latest');
   const [dateRange, setDateRange] = useState('all');
@@ -205,6 +208,8 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [onClose]);
 
+  const displayItems = items.filter(p => !deletedIds?.has(String(p.id)))
+    .map(p => (overrides?.[String(p.id)] ? { ...p, ...overrides[String(p.id)] } : p));
   const reset = () => { setQ(''); setSort('latest'); setDateRange('all'); setCategory(''); setStatus('all'); };
   const chipBtn = (active) => ({
     padding: '7px 14px', borderRadius: 999, fontSize: 13, fontWeight: 700, cursor: 'pointer',
@@ -227,6 +232,16 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
     </div>
   );
 
+  const itemMenu = (p, overlay = true) => (
+    <span onClick={e => e.stopPropagation()} style={overlay ? { position: 'absolute', top: 6, right: 6, zIndex: 3, background: 'rgba(0,0,0,0.45)', borderRadius: '50%', display: 'flex' } : { flexShrink: 0, display: 'flex' }}>
+      <ContentActionMenu contentAuthorId={user.id} creatorUsername={user.username}
+        contentType={MENU_CONTENT_TYPE[cw.key] || 'post'} contentId={p.id} title={p.title}
+        contentUrl={typeof window !== 'undefined' ? `${window.location.origin}${postPath(p)}` : undefined}
+        onEdit={isOwnProfile ? () => onEditItem(cw.key, p) : undefined}
+        onDelete={isOwnProfile ? () => onDeleteItem(cw.key, p) : undefined}
+        triggerStyle={{ color: overlay ? '#fff' : C.text, padding: 6 }} />
+    </span>
+  );
   return (
     <div role="dialog" aria-label={`${cw.title} by ${user.name || user.username}`}
       style={{ position: 'fixed', inset: 0, zIndex: 1200, background: C.bg, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
@@ -301,9 +316,9 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
           )}
         </div>
 
-        {loading && items.length === 0 ? (
+        {loading && displayItems.length === 0 ? (
           <div style={{ textAlign: 'center', color: C.textMuted, padding: '48px 0', fontSize: 14.5 }}>Loading…</div>
-        ) : items.length === 0 ? (
+        ) : displayItems.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '48px 16px' }}>
             <Search size={40} color={C.textMuted} />
             <div style={{ fontWeight: 800, color: C.text, marginTop: 12 }}>No {cw.title.toLowerCase()} found</div>
@@ -316,9 +331,10 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
           </div>
         ) : cw.key === 'quick' || cw.key === 'posts' ? (
           <div style={{ display: 'grid', gridTemplateColumns: cw.key === 'quick' ? 'repeat(auto-fill,minmax(min(150px,100%),1fr))' : 'repeat(3,minmax(0,1fr))', gap: cw.key === 'quick' ? 12 : 4 }}>
-            {items.map(p => (
-              <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
-                style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: cw.key === 'quick' ? 16 : 8, overflow: 'hidden', position: 'relative', textAlign: 'left', width: '100%', minWidth: 0 }}>
+            {displayItems.map(p => (
+              <div key={p.id || p.slug} style={{ position: 'relative', minWidth: 0 }}>
+              <button type="button" onClick={() => navigate(postPath(p))}
+                style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: cw.key === 'quick' ? 16 : 8, overflow: 'hidden', position: 'relative', textAlign: 'left', width: '100%', minWidth: 0, display: 'block' }}>
                 <div style={{ aspectRatio: cw.key === 'quick' ? '9/16' : '1/1', background: p.gradient || '#EEF2FF', overflow: 'hidden' }}>
                   {p.thumbnail_url
                     ? <img src={p.thumbnail_url} alt={p.title} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
@@ -331,13 +347,16 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
                   </span>
                 )}
               </button>
+              {itemMenu(p)}
+              </div>
             ))}
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {items.map(p => (
-              <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
-                style={{ display: 'flex', gap: 12, alignItems: 'flex-start', width: '100%', minWidth: 0, padding: '4px 0', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', background: 'none', border: 'none', borderRadius: 14 }}>
+            {displayItems.map(p => (
+              <div key={p.id || p.slug} style={{ display: 'flex', alignItems: 'flex-start', width: '100%', minWidth: 0 }}>
+              <button type="button" onClick={() => navigate(postPath(p))}
+                style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flex: 1, minWidth: 0, padding: '4px 0', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', background: 'none', border: 'none', borderRadius: 14 }}>
                 <div style={{ flex: '0 0 42%', maxWidth: 230, minWidth: 0, borderRadius: 12, overflow: 'hidden' }}>{rowThumb(p)}</div>
                 <div style={{ minWidth: 0, flex: 1, paddingTop: 2 }}>
                   <div title={p.title} style={{ fontWeight: 600, fontSize: 15, lineHeight: 1.28, color: C.text, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>{p.title}</div>
@@ -352,6 +371,8 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate })
                   </div>
                 </div>
               </button>
+              {itemMenu(p, false)}
+              </div>
             ))}
           </div>
         )}
@@ -464,6 +485,23 @@ export default function ProfileRedesign({
   const [linksSheetOpen, setLinksSheetOpen] = useState(false);
   const [cw, setCw] = useState(null); // content window {key,title,apiType,localItems}
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Own-profile content ⋯ menu + edit (founder 2026-12-31): edited/deleted
+  // items update in place without refetching the whole profile.
+  const [editTarget, setEditTarget] = useState(null); // {kind, item}
+  const [contentOverrides, setContentOverrides] = useState({});
+  const [deletedIds, setDeletedIds] = useState(() => new Set());
+  const [contentNotice, setContentNotice] = useState('');
+  const handleEditItem = (kind, item) => setEditTarget({ kind, item });
+  const handleDeleteItem = async (kind, item) => {
+    await api.delete(deleteEndpointFor(kind, item.id));
+    setDeletedIds(prev => new Set(prev).add(String(item.id)));
+    setContentNotice('Content deleted.');
+  };
+  const handleSavedItem = (updated) => {
+    setContentOverrides(prev => ({ ...prev, [String(updated.id)]: updated }));
+    setEditTarget(null);
+    setContentNotice('Changes saved successfully!');
+  };
   const toggleExpanded = (key) => setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
   // Minimum content first; "View all" expands the section (lazy feel,
   // images already loading="lazy" so off-screen thumbs are not fetched).
@@ -508,12 +546,15 @@ export default function ProfileRedesign({
     ? new Date(user.created_at).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
     : '';
 
-  const feedPosts = userPosts.filter(p => !['video', 'short', 'article', 'tutorial', 'resource', 'notes', 'project'].includes(p.type));
-  const quickBites = userPosts.filter(p => p.type === 'short' || p.item_kind === 'short');
-  const deepBites = userPosts.filter(p => (p.type === 'video' || p.item_kind === 'studio_video') && p.type !== 'short');
-  const notes = userPosts.filter(p => p.type === 'resource' || p.type === 'notes');
-  const articles = userPosts.filter(p => p.type === 'article' || p.type === 'tutorial');
-  const projectPosts = userPosts.filter(p => p.type === 'project');
+  const livePosts = userPosts
+    .filter(p => !deletedIds.has(String(p.id)))
+    .map(p => (contentOverrides[String(p.id)] ? { ...p, ...contentOverrides[String(p.id)] } : p));
+  const feedPosts = livePosts.filter(p => !['video', 'short', 'article', 'tutorial', 'resource', 'notes', 'project'].includes(p.type));
+  const quickBites = livePosts.filter(p => p.type === 'short' || p.item_kind === 'short');
+  const deepBites = livePosts.filter(p => (p.type === 'video' || p.item_kind === 'studio_video') && p.type !== 'short');
+  const notes = livePosts.filter(p => p.type === 'resource' || p.type === 'notes');
+  const articles = livePosts.filter(p => p.type === 'article' || p.type === 'tutorial');
+  const projectPosts = livePosts.filter(p => p.type === 'project');
 
   // Own-profile GitHub showcase (founder 2026-12-26): connect GitHub,
   // add public repositories normally, they appear below as public
@@ -607,9 +648,23 @@ export default function ProfileRedesign({
   // Video-card arrangement (mobile ProfileVideoRowCard): left 16:9
   // thumbnail, right title + stats. Notes/Articles use the same layout —
   // their preview/thumbnail when available, default icon tile otherwise.
+  const cardMenu = (p, kind, overlay = true) => (
+    <span onClick={e => e.stopPropagation()} style={overlay
+      ? { position: 'absolute', top: 6, right: 6, zIndex: 3, background: 'rgba(0,0,0,0.45)', borderRadius: '50%', display: 'flex' }
+      : { flexShrink: 0, display: 'flex' }}>
+      <ContentActionMenu contentAuthorId={user.id} creatorUsername={user.username}
+        contentType={MENU_CONTENT_TYPE[kind] || 'post'} contentId={p.id} title={p.title}
+        contentUrl={typeof window !== 'undefined' ? `${window.location.origin}${postPath(p)}` : undefined}
+        onEdit={isOwnProfile ? () => handleEditItem(kind, p) : undefined}
+        onDelete={isOwnProfile ? () => handleDeleteItem(kind, p) : undefined}
+        triggerStyle={{ color: overlay ? '#fff' : C.text, padding: 6 }} />
+    </span>
+  );
+
   const listRow = (p, kind = 'deep') => (
-    <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
-      style={{ display: 'flex', gap: 12, alignItems: 'flex-start', width: '100%', maxWidth: '100%', minWidth: 0, padding: '4px 0', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', background: 'none', border: 'none', borderRadius: 14 }}>
+    <div key={p.id || p.slug} style={{ display: 'flex', alignItems: 'flex-start', width: '100%', minWidth: 0 }}>
+    <button type="button" onClick={() => navigate(postPath(p))}
+      style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flex: 1, maxWidth: '100%', minWidth: 0, padding: '4px 0', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit', background: 'none', border: 'none', borderRadius: 14 }}>
       <div className="fg-list-thumb" style={{ flex: '0 0 42%', maxWidth: 230, minWidth: 0, borderRadius: 12, overflow: 'hidden' }}>{thumb(p, '16/9', kind)}</div>
       <div style={{ minWidth: 0, flex: 1, paddingTop: 2 }}>
         <div title={p.title} style={{ fontWeight: 600, fontSize: 15, lineHeight: 1.28, color: C.text, overflow: 'hidden', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>{p.title}</div>
@@ -624,6 +679,8 @@ export default function ProfileRedesign({
         </div>
       </div>
     </button>
+    {cardMenu(p, kind, false)}
+    </div>
   );
 
   const sectionHead = (title, key, total, min, items) => (
@@ -873,6 +930,13 @@ export default function ProfileRedesign({
             })}
           </div>
 
+          {contentNotice && (
+            <div role="status" style={{ marginTop: 10, padding: '11px 16px', borderRadius: 14, background: 'rgba(34,197,94,0.14)', color: isDark ? '#4ADE80' : '#15803D', fontSize: 14, fontWeight: 700, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+              <span>{contentNotice}</span>
+              <button type="button" aria-label="Dismiss" onClick={() => setContentNotice('')}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit', fontFamily: 'inherit', fontWeight: 800 }}>✕</button>
+            </div>
+          )}
           <div className="fg-tab-content" style={{ paddingTop: 10 }}>
             {activeTab === 'Posts' && (
               feedPosts.length ? (
@@ -883,13 +947,16 @@ export default function ProfileRedesign({
                   </div>
                   <div className="fg-grid">
                     {visible('posts', feedPosts, 9).map(p => (
-                      <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
-                        style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 8, overflow: 'hidden', position: 'relative', width: '100%', minWidth: 0 }}>
-                        {thumb(p, '1/1')}
-                        <span style={{ position: 'absolute', left: 8, bottom: 8, display: 'inline-flex', gap: 4, alignItems: 'center', color: '#fff', fontSize: 12, fontWeight: 800, textShadow: '0 1px 6px rgba(0,0,0,.7)' }}>
-                          <Eye size={14} /> {fmtCount(p.view_count)}
-                        </span>
-                      </button>
+                      <div key={p.id || p.slug} style={{ position: 'relative', minWidth: 0 }}>
+                        <button type="button" onClick={() => navigate(postPath(p))}
+                          style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 8, overflow: 'hidden', position: 'relative', width: '100%', minWidth: 0, display: 'block' }}>
+                          {thumb(p, '1/1')}
+                          <span style={{ position: 'absolute', left: 8, bottom: 8, display: 'inline-flex', gap: 4, alignItems: 'center', color: '#fff', fontSize: 12, fontWeight: 800, textShadow: '0 1px 6px rgba(0,0,0,.7)' }}>
+                            <Eye size={14} /> {fmtCount(p.view_count)}
+                          </span>
+                        </button>
+                        {cardMenu(p, 'post')}
+                      </div>
                     ))}
                   </div>
                 </>
@@ -903,8 +970,9 @@ export default function ProfileRedesign({
                     {sectionHead('Quick Bites', 'quick', quickBites.length, 6, quickBites)}
                     <div className="fg-quick">
                       {visible('quick', quickBites, 6).map(p => (
-                        <button key={p.id || p.slug} type="button" onClick={() => navigate(postPath(p))}
-                          style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 16, overflow: 'hidden', position: 'relative', textAlign: 'left', width: '100%', minWidth: 0 }}>
+                        <div key={p.id || p.slug} style={{ position: 'relative', minWidth: 0 }}>
+                        <button type="button" onClick={() => navigate(postPath(p))}
+                          style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', borderRadius: 16, overflow: 'hidden', position: 'relative', textAlign: 'left', width: '100%', minWidth: 0, display: 'block' }}>
                           {thumb(p, '9/16')}
                           <span style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: 10, background: 'linear-gradient(transparent 55%, rgba(0,0,0,.65))', color: '#fff' }}>
                             <span style={{ fontWeight: 800, fontSize: 13, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' }}>{p.title}</span>
@@ -913,6 +981,8 @@ export default function ProfileRedesign({
                             </span>
                           </span>
                         </button>
+                        {cardMenu(p, 'quick')}
+                        </div>
                       ))}
                     </div>
                   </>
@@ -1191,7 +1261,13 @@ export default function ProfileRedesign({
       )}
       {cw && (
         <ContentWindow cw={cw} user={user} isOwnProfile={isOwnProfile} C={C} isDark={isDark}
+          overrides={contentOverrides} deletedIds={deletedIds}
+          onEditItem={handleEditItem} onDeleteItem={handleDeleteItem}
           onClose={() => setCw(null)} navigate={navigate} />
+      )}
+      {editTarget && (
+        <ContentEditSheet kind={editTarget.kind} item={editTarget.item} C={C} isDark={isDark}
+          onClose={() => setEditTarget(null)} onSaved={handleSavedItem} />
       )}
       {linksSheetOpen && (
         <LinksSheet links={links} user={user} C={C} isDark={isDark}
