@@ -29,6 +29,7 @@ import {
   Star
 } from 'lucide-react';
 import TwoFactorModal from '../components/auth/TwoFactorModal';
+import ConfirmationDialog from '../components/ui/ConfirmationDialog';
 import { enrollMFA, unenrollMFA, getMFAFactors, regenerateRecoveryCodes } from '../lib/mfa';
 import Cropper from 'react-easy-crop';
 import AutosuggestInput from '../components/shared/AutosuggestInput';
@@ -508,6 +509,7 @@ const PrivacySettings = ({ t, showToast }) => {
   const [bank, setBank] = useState('');
   const [savingCreator, setSavingCreator] = useState(false);
   const [erasureLoading, setErasureLoading] = useState(false);
+  const [showErasureConfirm, setShowErasureConfirm] = useState(false);
 
   const handleExport = async () => {
     try {
@@ -525,8 +527,10 @@ const PrivacySettings = ({ t, showToast }) => {
     }
   };
 
-  const handleErasure = async () => {
-    if (!window.confirm('WARNING: This will file a request with the Grievance Officer to permanently delete your account and all associated data under the DPDP Act. This cannot be undone. Proceed?')) return;
+  const handleErasure = () => setShowErasureConfirm(true);
+
+  const confirmErasure = async () => {
+    setShowErasureConfirm(false);
     setErasureLoading(true);
     try {
       const res = await api.post('/account/privacy/erasure');
@@ -569,6 +573,18 @@ const PrivacySettings = ({ t, showToast }) => {
 
   return (
     <div>
+      <ConfirmationDialog
+        open={showErasureConfirm}
+        variant="danger"
+        title="Delete account permanently?"
+        message="This will file a request with the Grievance Officer to permanently delete your account and all associated data under the DPDP Act. This cannot be undone."
+        confirmLabel="Proceed"
+        cancelLabel="Cancel"
+        isDark={t.isDark}
+        busy={erasureLoading}
+        onCancel={() => setShowErasureConfirm(false)}
+        onConfirm={confirmErasure}
+      />
       <SectionHeader
         title="Privacy & Data Control"
         sub="Manage your personal data, consent, and creator details under the DPDP Act 2023"
@@ -2741,6 +2757,8 @@ const Security = ({ t, showToast }) => {
   const [pendingAction, setPendingAction] = useState(null);
   const [securityEvents, setSecurityEvents] = useState([]);
   const [securityEventsLoading, setSecurityEventsLoading] = useState(false);
+  const [showDisable2faConfirm, setShowDisable2faConfirm] = useState(false);
+  const [disable2faAction, setDisable2faAction] = useState(null);
 
   const strength = pass.new.length === 0 ? 0 : pass.new.length < 6 ? 1 : pass.new.length < 10 ? 2 : pass.new.length < 14 ? 3 : 4;
   const strengthColors = ["", t.danger, t.warning, "#f59e0b", t.success];
@@ -2828,7 +2846,7 @@ const Security = ({ t, showToast }) => {
         showToast('Two-Factor Authentication is mandatory for administrator accounts.', 'error');
         return;
       }
-      if (window.confirm('Are you sure you want to disable Two-Factor Authentication? Your account will be less secure.')) {
+      {
         const executeDisable = async (stepUpToken = null) => {
           try {
             if (factorId) {
@@ -2849,7 +2867,8 @@ const Security = ({ t, showToast }) => {
             showToast(err?.response?.data?.message || err.message || 'Failed to disable 2FA', 'error');
           }
         };
-        await executeDisable(null);
+        setDisable2faAction(() => () => executeDisable(null));
+        setShowDisable2faConfirm(true);
       }
     }
   };
@@ -2926,6 +2945,17 @@ const Security = ({ t, showToast }) => {
 
   return (
     <div>
+      <ConfirmationDialog
+        open={showDisable2faConfirm}
+        variant="danger"
+        title="Disable Two-Factor Authentication?"
+        message="Your account will be less secure without Two-Factor Authentication."
+        confirmLabel="Disable"
+        cancelLabel="Cancel"
+        isDark={t.isDark}
+        onCancel={() => { setShowDisable2faConfirm(false); setDisable2faAction(null); }}
+        onConfirm={() => { setShowDisable2faConfirm(false); const run = disable2faAction; setDisable2faAction(null); run?.(); }}
+      />
       <SectionHeader title="Security & Auth" sub="Protect your account with enterprise-grade security" t={t} />
 
       {/* Two-Factor Modal */}

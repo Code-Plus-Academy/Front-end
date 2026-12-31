@@ -10,6 +10,7 @@ import {
   ArrowLeft, X, Download, Bookmark, Github, Link2, Code2, Sparkles, Plus,
 } from 'lucide-react';
 import api from '../../api/axios';
+import { OfficialTypeIcon } from '../icons/OfficialIcons';
 import { useAuth } from '../../context/AuthContext';
 // Offloaded chunks: Snipit Highlights sit below the identity block and
 // the lock/drawer only render on demand, so none of them should block
@@ -626,15 +627,21 @@ export default function ProfileRedesign({
     </button>
   );
 
+  // Official founder-supplied icons (PR #148 assets) beside each
+  // content-section heading; keys map to OfficialTypeIcon types.
+  const SECTION_ICON = { quick: 'quick', deep: 'deep', notes: 'material', articles: 'articles' };
   const sectionHead = (title, key, total, min, items) => (
-    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, minWidth: 0, margin: '20px 0 10px' }}>
-      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: C.text }}>{title}</h2>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minWidth: 0, margin: '14px 0 8px' }}>
+      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: C.text, display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+        {SECTION_ICON[key] && <OfficialTypeIcon type={SECTION_ICON[key]} size={26} />}
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+      </h2>
       {key && viewAllBtn(key, total, min, items)}
     </div>
   );
 
   const empty = (title, sub, Icon = FolderOpen) => (
-    <div style={{ ...card, padding: '28px 20px', textAlign: 'center' }}>
+    <div style={{ ...card, padding: '20px 16px', textAlign: 'center' }}>
       <div style={{ width: 56, height: 56, margin: '0 auto 10px', borderRadius: 16, background: isDark ? 'rgba(139,61,255,0.14)' : '#EEF2FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Icon size={32} color="#8B3DFF" />
       </div>
@@ -657,7 +664,7 @@ export default function ProfileRedesign({
         .fg-actions .fg-main{font-size:14px!important;padding:8px 16px!important}
         .fg-actions .fg-main{flex:0 1 auto;min-width:140px;min-height:40px}
         .fg-actions .fg-icon-btn{flex:0 0 40px;width:40px;height:40px;min-height:40px;padding:0}
-        .fg-tab-content{content-visibility:auto;contain-intrinsic-size:auto 600px}
+        .fg-tab-content{content-visibility:auto;contain-intrinsic-size:auto 320px}
         .fg-tabs{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%;-webkit-overflow-scrolling:touch}
         .fg-tabs::-webkit-scrollbar{display:none}
         .fg-tab{flex:1 1 0;min-width:0}
@@ -873,7 +880,7 @@ export default function ProfileRedesign({
             })}
           </div>
 
-          <div className="fg-tab-content" style={{ paddingTop: 10 }}>
+          <div className="fg-tab-content" style={{ paddingTop: 4 }}>
             {activeTab === 'Posts' && (
               feedPosts.length ? (
                 <>
@@ -920,7 +927,7 @@ export default function ProfileRedesign({
                 {deepBites.length > 0 && (
                   <>
                     {sectionHead('Deep Bites', 'deep', deepBites.length, 4, deepBites)}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       {visible('deep', deepBites, 4).map(p => listRow(p, 'deep'))}
                     </div>
                   </>
@@ -928,7 +935,7 @@ export default function ProfileRedesign({
                 {notes.length > 0 && (
                   <>
                     {sectionHead('Material / Notes', 'notes', notes.length, 4, notes)}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       {visible('notes', notes, 4).map(p => listRow(p, 'notes'))}
                     </div>
                   </>
@@ -936,7 +943,7 @@ export default function ProfileRedesign({
                 {articles.length > 0 && (
                   <>
                     {sectionHead('Articles', 'articles', articles.length, 4, articles)}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       {visible('articles', articles, 4).map(p => listRow(p, 'articles'))}
                     </div>
                   </>
