@@ -567,11 +567,11 @@ export default function ProfileRedesign({
 
   const card = {
     background: C.surface, border: `1px solid ${C.border}`,
-    borderRadius: 20, boxSizing: 'border-box',
+    borderRadius: 16, boxSizing: 'border-box',
   };
   const chip = {
     display: 'inline-flex', alignItems: 'center', gap: 6,
-    padding: '8px 14px', borderRadius: 999, fontSize: 13, fontWeight: 600,
+    padding: '6px 12px', borderRadius: 999, fontSize: 12.5, fontWeight: 600,
     background: isDark ? 'rgba(139,61,255,0.14)' : '#EEF2FF',
     color: C.text, border: `1px solid ${C.border}`,
     textDecoration: 'none', maxWidth: '100%', minWidth: 0, boxSizing: 'border-box',
@@ -627,15 +627,15 @@ export default function ProfileRedesign({
   );
 
   const sectionHead = (title, key, total, min, items) => (
-    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, minWidth: 0, margin: '26px 0 12px' }}>
-      <h2 style={{ margin: 0, fontSize: 19, fontWeight: 900, color: C.text }}>{title}</h2>
+    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, minWidth: 0, margin: '20px 0 10px' }}>
+      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: C.text }}>{title}</h2>
       {key && viewAllBtn(key, total, min, items)}
     </div>
   );
 
   const empty = (title, sub, Icon = FolderOpen) => (
-    <div style={{ ...card, padding: '40px 20px', textAlign: 'center' }}>
-      <div style={{ width: 72, height: 72, margin: '0 auto 14px', borderRadius: 20, background: isDark ? 'rgba(139,61,255,0.14)' : '#EEF2FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <div style={{ ...card, padding: '28px 20px', textAlign: 'center' }}>
+      <div style={{ width: 56, height: 56, margin: '0 auto 10px', borderRadius: 16, background: isDark ? 'rgba(139,61,255,0.14)' : '#EEF2FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <Icon size={32} color="#8B3DFF" />
       </div>
       <div style={{ fontWeight: 900, fontSize: 17, color: C.text }}>{title}</div>
@@ -646,16 +646,17 @@ export default function ProfileRedesign({
   return (
     <div className="fg-profile">
       <style>{`
-        .fg-profile{width:100%;max-width:1080px;margin:0 auto;padding:0 16px calc(112px + env(safe-area-inset-bottom));box-sizing:border-box;overflow-x:clip}
+        .fg-profile{width:100%;max-width:920px;margin:0 auto;padding:0 16px calc(48px + env(safe-area-inset-bottom));box-sizing:border-box;overflow-x:clip}
         .fg-profile *,.fg-profile *::before,.fg-profile *::after{box-sizing:border-box}
         .fg-profile img{max-width:100%}
-        .fg-head{display:flex;gap:20px;align-items:flex-end;min-width:0}
-        .fg-avatar{width:128px;height:128px;margin-top:-56px;flex:0 0 auto}
-        .fg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;flex:1;min-width:0}
-        .fg-stat{border-radius:16px;padding:10px 8px;text-align:center;min-width:0;overflow:hidden}
-        .fg-actions{display:flex;gap:10px;min-width:0;justify-content:flex-end}
-        .fg-actions .fg-main{flex:0 1 auto;min-width:160px;min-height:42px}
-        .fg-actions .fg-icon-btn{flex:0 0 42px;width:42px;height:42px;min-height:42px;padding:0}
+        .fg-head{display:flex;gap:16px;align-items:flex-end;min-width:0;position:relative;z-index:1}
+        .fg-avatar{width:104px;height:104px;margin-top:-44px;flex:0 0 auto}
+        .fg-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:0 1 480px;margin-left:auto;min-width:0}
+        .fg-stat{border-radius:14px;padding:8px 6px;text-align:center;min-width:0;overflow:hidden}
+        .fg-actions{display:flex;gap:8px;min-width:0;justify-content:flex-end}
+        .fg-actions .fg-main{font-size:14px!important;padding:8px 16px!important}
+        .fg-actions .fg-main{flex:0 1 auto;min-width:140px;min-height:40px}
+        .fg-actions .fg-icon-btn{flex:0 0 40px;width:40px;height:40px;min-height:40px;padding:0}
         .fg-tab-content{content-visibility:auto;contain-intrinsic-size:auto 600px}
         .fg-tabs{display:flex;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;max-width:100%;-webkit-overflow-scrolling:touch}
         .fg-tabs::-webkit-scrollbar{display:none}
@@ -672,7 +673,7 @@ export default function ProfileRedesign({
              Edit/Follow flexes, icon buttons keep a 44px touch target. */
           .fg-profile{padding:0 12px calc(124px + env(safe-area-inset-bottom))}
           .fg-head{gap:10px}.fg-avatar{width:84px;height:84px;margin-top:-36px}
-          .fg-stats{gap:8px}.fg-stat{padding:8px 4px;border-radius:14px}
+          .fg-stats{gap:8px;flex:1;margin-left:0}.fg-stat{padding:8px 4px;border-radius:14px}
           .fg-stat-num{font-size:17px!important}.fg-stat-label{font-size:12px!important}
           .fg-name{font-size:20px!important}.fg-username{font-size:13.5px!important}
           .fg-meta{font-size:13px!important;gap:12px!important;margin-top:9px!important}
@@ -705,13 +706,13 @@ export default function ProfileRedesign({
           </div>
           {isOnline && (
             <span aria-label="Active now" title="Active now" style={{
-              position: 'absolute', right: 6, bottom: 8, width: 20, height: 20, borderRadius: '50%',
+              position: 'absolute', right: 4, bottom: 6, width: 16, height: 16, borderRadius: '50%',
               background: '#22C55E', border: `3px solid ${C.bg}`,
             }} />
           )}
           {isOwnProfile && (
             <button type="button" aria-label="Change profile photo" onClick={() => navigate('/profile/edit')}
-              style={{ position: 'absolute', right: -2, bottom: -2, width: 34, height: 34, borderRadius: '50%', border: `3px solid ${C.bg}`, background: '#8B3DFF', color: '#fff', cursor: 'pointer', fontSize: 15, lineHeight: 1 }}>
+              style={{ position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: '50%', border: `3px solid ${C.bg}`, background: '#8B3DFF', color: '#fff', cursor: 'pointer', fontSize: 15, lineHeight: 1 }}>
               +
             </button>
           )}
@@ -726,39 +727,39 @@ export default function ProfileRedesign({
             <button key={s.label} type="button" className="fg-stat"
               onClick={() => s.path && navigate(s.path)}
               style={{ ...card, cursor: s.path ? 'pointer' : 'default', fontFamily: 'inherit' }}>
-              <div className="fg-stat-num" style={{ fontSize: 20, fontWeight: 900, color: C.text, lineHeight: 1.1 }}>{fmtCount(s.value)}</div>
-              <div className="fg-stat-label" style={{ fontSize: 13, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.label}</div>
+              <div className="fg-stat-num" style={{ fontSize: 18, fontWeight: 900, color: C.text, lineHeight: 1.1 }}>{fmtCount(s.value)}</div>
+              <div className="fg-stat-label" style={{ fontSize: 12.5, color: C.textMuted, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.label}</div>
             </button>
           ))}
         </div>
       </div>
 
       {/* ── Identity ── */}
-      <div style={{ marginTop: 10 }}>
-        <h1 className="fg-name" style={{ margin: 0, fontSize: 'clamp(20px, 5vw, 26px)', lineHeight: 1.15, fontWeight: 900, color: C.text, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', overflowWrap: 'anywhere', minWidth: 0 }}>
+      <div style={{ marginTop: 8 }}>
+        <h1 className="fg-name" style={{ margin: 0, fontSize: 'clamp(20px, 4vw, 22px)', lineHeight: 1.15, fontWeight: 900, color: C.text, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', overflowWrap: 'anywhere', minWidth: 0 }}>
           {formatDisplayName(user.name || user.username)}
-          {isVerified && <BadgeCheck size={26} color="#3B5BFF" aria-label="Verified" />}
+          {isVerified && <BadgeCheck size={22} color="#3B5BFF" aria-label="Verified" />}
         </h1>
-        <div className="fg-username" style={{ fontSize: 14.5, color: C.textMuted, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>@{user.username}</div>
+        <div className="fg-username" style={{ fontSize: 14, color: C.textMuted, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>@{user.username}</div>
         {user.account_type && (
-          <div style={{ marginTop: 8 }}>
-            <span style={{ ...chip, color: '#8B3DFF', fontWeight: 800, padding: '4px 12px' }}>
+          <div style={{ marginTop: 6 }}>
+            <span style={{ ...chip, color: '#8B3DFF', fontWeight: 800, padding: '3px 10px' }}>
               #{user.account_type === 'professional' ? 'professional' : user.account_type}
             </span>
           </div>
         )}
         {(user.location || joined) && (
-          <div className="fg-meta" style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginTop: 12, fontSize: 14.5, color: C.textSec }}>
+          <div className="fg-meta" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 9, fontSize: 13.5, color: C.textSec }}>
             {user.location && <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><MapPin size={16} /> {user.location}</span>}
             {joined && <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}><CalendarDays size={16} /> Joined {joined}</span>}
           </div>
         )}
         {user.bio && (
-          <p className="fg-bio" style={{ margin: '8px 0 0', fontSize: 15, lineHeight: 1.45, color: C.text, whiteSpace: 'pre-line', maxWidth: 720, overflowWrap: 'anywhere' }}>{user.bio}</p>
+          <p className="fg-bio" style={{ margin: '7px 0 0', fontSize: 14.5, lineHeight: 1.42, color: C.text, whiteSpace: 'pre-line', maxWidth: 640, overflowWrap: 'anywhere' }}>{user.bio}</p>
         )}
 
         {links.length > 0 && (
-          <div style={{ marginTop: 10, maxWidth: 480 }}>
+          <div style={{ marginTop: 8, maxWidth: 480 }}>
             {/* Fakt 2 links aadhi — khup links mule space jau naye
                 (founder 2026-12-24). Bakichya saglya links More
                 bottom sheet madhe, user ne attach kelelya saglya. */}
@@ -780,10 +781,10 @@ export default function ProfileRedesign({
         )}
 
         {userSkills.length > 0 && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
             {userSkills.map((s, i) => (
               <span key={s.name + i} style={{
-                padding: '7px 16px', borderRadius: 999, fontSize: 13.5, fontWeight: 700, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                padding: '6px 13px', borderRadius: 999, fontSize: 13, fontWeight: 700, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                 background: i === 0 ? '#8B3DFF' : (isDark ? 'rgba(139,61,255,0.16)' : '#EDE9FE'),
                 color: i === 0 ? '#fff' : '#7C3AED',
               }}>{s.name}</span>
@@ -792,7 +793,7 @@ export default function ProfileRedesign({
         )}
 
         {/* ── Actions ── */}
-        <div className="fg-actions" style={{ marginTop: 12 }}>
+        <div className="fg-actions" style={{ marginTop: 10 }}>
           {isOwnProfile ? (
             <>
               <button type="button" className="fg-main" onClick={() => navigate('/profile/edit')}
@@ -847,8 +848,8 @@ export default function ProfileRedesign({
       ) : (
         <>
           {/* ── Snipit Highlights ── */}
-          <div style={{ marginTop: 14 }}>
-            <h2 className="fg-section-title" style={{ margin: '0 0 2px', fontSize: 16, fontWeight: 900, color: C.text }}>Snipit Highlights</h2>
+          <div style={{ marginTop: 10 }}>
+            <h2 className="fg-section-title" style={{ margin: '0 0 2px', fontSize: 15, fontWeight: 900, color: C.text }}>Snipit Highlights</h2>
             <Suspense fallback={<div style={{ height: 96 }} aria-hidden="true" />}><ProfileSnippets username={user.username} isOwnProfile={isOwnProfile} /></Suspense>
           </div>
 

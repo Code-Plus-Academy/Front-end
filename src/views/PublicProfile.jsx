@@ -612,13 +612,13 @@ export default function PublicProfile({ customUsername } = {}) {
 
 
       {/* ── HERO COVER ── 4:1 finalized ratio, width = profile content
-          width (1080) so desktop banner does not eat viewport height */}
+          width (920) so desktop banner does not eat viewport height */}
       <div className="fg-banner" style={{
         position: "relative",
         aspectRatio: "4 / 1",
-        width: "min(1080px, calc(100% - 32px))",
+        width: "min(920px, calc(100% - 32px))",
         margin: "0 auto",
-        borderRadius: "0 0 20px 20px",
+        borderRadius: "0 0 16px 16px",
         overflow: "hidden",
         background: isDark
           ? "linear-gradient(135deg, #0D0020 0%, #080D1A 50%, #0B0F14 100%)"
