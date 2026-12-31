@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   INPUT_LIMITS, clampInput, sanitizeBio, sanitizePlainText,
-  sanitizeSkills, safeHttpHref, validateHttpUrl, validateUsername,
+  sanitizeOtp, sanitizePhoneInput, sanitizeSkills, safeHttpHref, validateHttpUrl, validateIndianMobile, validateUsername,
 } from '../src/lib/inputLimits.js';
 
 test('limits table has bio 300 and caption 2200 (existing caps preserved)', () => {
@@ -54,4 +54,20 @@ test('sanitizeSkills trims, dedupes, caps each skill and count', () => {
   assert.deepEqual(skills.slice(0, 2), ['React', 'Node']);
   assert.ok(skills.length <= INPUT_LIMITS.maxSkills);
   assert.equal(sanitizeSkills(['y'.repeat(50)])[0].length, INPUT_LIMITS.skill);
+});
+
+test('phone: letters stripped, Indian mobile normalized, invalid rejected', () => {
+  assert.equal(sanitizePhoneInput('+91 abc 98765-43210'), '+919876543210');
+  assert.equal(sanitizePhoneInput('98a76b5432109999').length, 13);
+  assert.equal(validateIndianMobile('9876543210').value, '+919876543210');
+  assert.equal(validateIndianMobile('+91 98765 43210').value, '+919876543210');
+  assert.equal(validateIndianMobile('09876543210').value, '+919876543210');
+  assert.equal(validateIndianMobile('1234567890').ok, false);
+  assert.equal(validateIndianMobile('98765').ok, false);
+  assert.equal(validateIndianMobile('').ok, false);
+});
+
+test('otp: digits only, exact length cap', () => {
+  assert.equal(sanitizeOtp('12a34b5678'), '123456');
+  assert.equal(INPUT_LIMITS.otp, 6);
 });

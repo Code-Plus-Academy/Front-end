@@ -22,6 +22,8 @@ export const INPUT_LIMITS = Object.freeze({
   searchQuery: 100,
   supportSubject: 120,
   supportMessage: 2000,
+  phone: 13, // +91 + 10 digits
+  otp: 6,
 });
 
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
@@ -103,4 +105,31 @@ export function sanitizeSkills(skills) {
     if (out.length >= INPUT_LIMITS.maxSkills) break;
   }
   return out;
+}
+
+/** Keep only digits and a single leading + (rejects letters as typed). */
+export function sanitizePhoneInput(value) {
+  const raw = String(value ?? '').trim();
+  const plus = raw.startsWith('+') ? '+' : '';
+  return (plus + raw.replace(/\D/g, '')).slice(0, INPUT_LIMITS.phone);
+}
+
+/**
+ * Indian mobile: 10 digits starting 6-9, optional +91 / 91 / 0 prefix.
+ * Returns normalized +91XXXXXXXXXX.
+ */
+export function validateIndianMobile(value) {
+  const clean = sanitizePhoneInput(value);
+  if (!clean) return { ok: false, error: 'Enter your phone number' };
+  let digits = clean.replace(/^\+/, '');
+  if (digits.startsWith('91') && digits.length === 12) digits = digits.slice(2);
+  else if (digits.startsWith('0') && digits.length === 11) digits = digits.slice(1);
+  if (!/^[6-9]\d{9}$/.test(digits)) {
+    return { ok: false, error: 'Enter a valid 10-digit Indian mobile number' };
+  }
+  return { ok: true, value: `+91${digits}` };
+}
+
+export function sanitizeOtp(value, length = INPUT_LIMITS.otp) {
+  return String(value ?? '').replace(/\D/g, '').slice(0, length);
 }

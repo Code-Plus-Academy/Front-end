@@ -73,6 +73,9 @@ export default function OtpInput({ length = 6, onComplete }) {
           key={index}
           ref={(ref) => (inputRefs.current[index] = ref)}
           type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          autoComplete={index === 0 ? "one-time-code" : "off"}
           maxLength={1}
           value={data}
           placeholder="·"

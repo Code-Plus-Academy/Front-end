@@ -216,6 +216,12 @@ export default function AddCollegeForm({ action }) {
             id="phone"
             name="phone"
             type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={15}
+            pattern="[+0-9][0-9 ]{9,14}"
+            title="Enter a valid phone number (digits, optional +91)"
+            onInput={(e) => { e.target.value = e.target.value.replace(/[^+0-9 ]/g, '').slice(0, 15); }}
             placeholder="e.g. +91 20 2437 1101"
             style={{ width: '100%' }}
           />

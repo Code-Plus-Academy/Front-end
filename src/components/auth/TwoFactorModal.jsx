@@ -288,6 +288,9 @@ export default function TwoFactorModal({
                 <input
                   ref={inputRef}
                   type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="one-time-code"
                   maxLength={6}
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
@@ -334,6 +337,9 @@ export default function TwoFactorModal({
                 <input
                   ref={inputRef}
                   type="text"
+                  inputMode={isBackupMode ? "text" : "numeric"}
+                  pattern={isBackupMode ? undefined : "[0-9]*"}
+                  autoComplete={isBackupMode ? "off" : "one-time-code"}
                   maxLength={isBackupMode ? 10 : 6}
                   value={code}
                   onChange={(e) => {
