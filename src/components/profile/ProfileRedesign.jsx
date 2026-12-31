@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutGrid, Layers, FolderGit2, GraduationCap, CircleUserRound,
@@ -18,6 +18,7 @@ import ContentEditSheet from './ContentEditSheet';
 import { MENU_CONTENT_TYPE, deleteEndpointFor } from '../../lib/contentEdit';
 import { LINK_PLATFORMS, validatePlatformLink } from '../../lib/inputLimits';
 import BrandIcon, { BRAND_LABELS } from './BrandIcon';
+import { linksSheetCss } from '../../lib/linksSheetLayout';
 // Offloaded chunks: Snippet Highlights sit below the identity block and
 // the lock/drawer only render on demand, so none of them should block
 // first paint of the profile header (founder 2026-12-26).
@@ -380,45 +381,61 @@ function ContentWindow({ cw, user, isOwnProfile, C, isDark, onClose, navigate, o
   );
 }
 
-// Links bottom sheet — notifications sheet sarkha (founder
-// screenshot 2026-12-24): khalun var slide, var drag handle,
-// rounded top corners, mage page dim, sheet page cover karte.
-// Tyach page madhe inline dropdown nako. Saglya attached links
-// neat list madhe, scroll sheet madhech, close/backdrop/Esc.
+// Links sheet (founder 2026-12-24, desktop fix 2026-12-31):
+// mobile = bottom sheet (drag handle, slide-up); desktop >=768px =
+// centered popup modal (max 520px), NOT a near-fullscreen sheet —
+// founder screenshot showed the mobile sheet covering the desktop.
+// Layout CSS lives in lib/linksSheetLayout (tested).
 function LinksSheet({ links, user, C, isDark, onClose }) {
   const [shown, setShown] = useState(false);
+  const sheetRef = useRef(null);
   const close = () => { setShown(false); setTimeout(onClose, 260); };
   useEffect(() => {
     const raf = requestAnimationFrame(() => setShown(true));
-    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    const previouslyFocused = document.activeElement;
+    sheetRef.current?.querySelector('[data-links-close]')?.focus();
+    const onKey = (e) => {
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab' || !sheetRef.current) return;
+      const focusables = sheetRef.current.querySelectorAll('a[href], button:not([disabled])');
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+      if (previouslyFocused?.focus) previouslyFocused.focus();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <div role="dialog" aria-modal="true" aria-label={`Links by ${user.name || user.username}`}
+      className="fg-links-overlay"
       onClick={close}
       style={{
         position: 'fixed', inset: 0, zIndex: 1300,
         background: shown ? 'rgba(11,8,48,0.55)' : 'rgba(11,8,48,0)',
         transition: 'background 260ms ease',
       }}>
-      <style>{`@media (prefers-reduced-motion: reduce){.fg-links-sheet{transition:none!important}}`}</style>
-      <div className="fg-links-sheet" onClick={(e) => e.stopPropagation()}
+      <style>{linksSheetCss()}</style>
+      <div ref={sheetRef} className="fg-links-sheet" data-shown={shown ? 'true' : 'false'}
+        onClick={(e) => e.stopPropagation()}
         style={{
-          position: 'absolute', left: 0, right: 0, bottom: 0, height: '92dvh',
           background: C.bg, display: 'flex', flexDirection: 'column',
-          borderRadius: '28px 28px 0 0', overflow: 'hidden',
-          boxShadow: '0 -12px 40px rgba(11,8,48,0.25)',
-          transform: shown ? 'translateY(0)' : 'translateY(100%)',
-          transition: 'transform 300ms cubic-bezier(0.32,0.72,0,1)',
+          overflow: 'hidden',
+          boxShadow: '0 24px 80px rgba(11,8,48,0.35)',
           boxSizing: 'border-box',
         }}>
         <div style={{ maxWidth: 640, width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, boxSizing: 'border-box' }}>
-          <div style={{ padding: '12px 20px 14px' }}>
-            <div style={{ width: 52, height: 5, borderRadius: 999, background: isDark ? 'rgba(255,255,255,0.25)' : '#D8DCE6', margin: '0 auto 18px' }} />
+          <div className="fg-links-header" style={{ padding: '12px 20px 14px' }}>
+            <div className="fg-links-handle" style={{ width: 52, height: 5, borderRadius: 999, background: isDark ? 'rgba(255,255,255,0.25)' : '#D8DCE6', margin: '0 auto 18px' }} />
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -429,7 +446,7 @@ function LinksSheet({ links, user, C, isDark, onClose }) {
                   @{user.username}
                 </div>
               </div>
-              <button type="button" aria-label="Close links" onClick={close}
+              <button type="button" data-links-close aria-label="Close links" onClick={close}
                 style={{ width: 40, height: 40, borderRadius: '50%', border: `1px solid ${C.border}`, background: C.surface, color: C.text, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <X size={20} />
               </button>
@@ -438,7 +455,7 @@ function LinksSheet({ links, user, C, isDark, onClose }) {
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '0 20px calc(28px + env(safe-area-inset-bottom))' }}>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               {links.map(l => (
-                <a key={l.platform} href={l.url} target="_blank" rel="noreferrer"
+                <a key={l.platform} href={l.url} target="_blank" rel="noopener noreferrer"
                   style={{
                     display: 'flex', alignItems: 'center', gap: 14, padding: '16px 2px',
                     borderBottom: `1px solid ${C.border}`,
@@ -830,7 +847,7 @@ export default function ProfileRedesign({
                 bottom sheet madhe, user ne attach kelelya saglya. */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {links.slice(0, 2).map(l => (
-                <a key={l.platform} className="fg-link-chip" href={l.url} target="_blank" rel="noreferrer" title={l.url} aria-label={`${l.name}: ${l.label}`} style={{ ...chip, maxWidth: '100%', minWidth: 0, overflow: 'hidden' }}>
+                <a key={l.platform} className="fg-link-chip" href={l.url} target="_blank" rel="noopener noreferrer" title={l.url} aria-label={`${l.name}: ${l.label}`} style={{ ...chip, maxWidth: '100%', minWidth: 0, overflow: 'hidden' }}>
                   <BrandIcon platform={l.platform} size={16} isDark={isDark} />
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{l.label}</span>
                 </a>
@@ -1118,12 +1135,12 @@ export default function ProfileRedesign({
                         )}
                         <div style={{ display: 'flex', gap: 8, marginTop: 14, flexWrap: 'wrap', minWidth: 0 }}>
                           {pr.repo_full_name && (
-                            <a href={`https://github.com/${pr.repo_full_name}`} target="_blank" rel="noreferrer" style={chip}>
+                            <a href={`https://github.com/${pr.repo_full_name}`} target="_blank" rel="noopener noreferrer" style={chip}>
                               GitHub <ExternalLink size={13} />
                             </a>
                           )}
                           {pr.homepage_url && (
-                            <a href={pr.homepage_url} target="_blank" rel="noreferrer" style={chip}>
+                            <a href={pr.homepage_url} target="_blank" rel="noopener noreferrer" style={chip}>
                               Live <ExternalLink size={13} />
                             </a>
                           )}
@@ -1184,7 +1201,7 @@ export default function ProfileRedesign({
                             </div>
                           </div>
                           {cert.url && (
-                            <a href={cert.url} target="_blank" rel="noreferrer" style={chip}>Verify <ExternalLink size={13} /></a>
+                            <a href={cert.url} target="_blank" rel="noopener noreferrer" style={chip}>Verify <ExternalLink size={13} /></a>
                           )}
                         </div>
                       ))}
@@ -1227,7 +1244,7 @@ export default function ProfileRedesign({
                   {links.length ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                       {links.slice(0, 2).map(l => (
-                        <a key={l.platform} href={l.url} target="_blank" rel="noreferrer" title={l.url} aria-label={`${l.name}: ${l.label}`}
+                        <a key={l.platform} href={l.url} target="_blank" rel="noopener noreferrer" title={l.url} aria-label={`${l.name}: ${l.label}`}
                           style={{ ...chip, justifyContent: 'space-between', padding: '12px 16px', borderRadius: 14, minWidth: 0, overflow: 'hidden' }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
                             <BrandIcon platform={l.platform} size={18} isDark={isDark} />
