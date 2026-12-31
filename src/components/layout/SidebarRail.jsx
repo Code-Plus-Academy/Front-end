@@ -70,6 +70,21 @@ const ICONS = {
       }></path>
     </svg>
   ),
+  settings: () => (
+    <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" focusable="false" aria-hidden="true" style={{ pointerEvents: 'none', display: 'inherit', width: '100%', height: '100%' }}>
+      <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.64l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.64l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.64l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.64l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"></path>
+    </svg>
+  ),
+  help: () => (
+    <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" focusable="false" aria-hidden="true" style={{ pointerEvents: 'none', display: 'inherit', width: '100%', height: '100%' }}>
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"></path>
+    </svg>
+  ),
+  search: () => (
+    <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" focusable="false" aria-hidden="true" style={{ pointerEvents: 'none', display: 'inherit', width: '100%', height: '100%' }}>
+      <path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"></path>
+    </svg>
+  ),
   sparkles: (isActive) => (
     <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" focusable="false" aria-hidden="true" style={{ pointerEvents: 'none', display: 'inherit', width: '100%', height: '100%' }}>
       <path d={isActive
@@ -153,8 +168,9 @@ export default function SidebarRail() {
     ]},
   ];
   const footerItems = [
-    { id: 'settings', path: '/settings', label: 'Settings' },
-    { id: 'support', path: '/support', label: 'Help & Support' },
+    { id: 'settings', path: '/settings', label: 'Settings', icon: 'settings' },
+    { id: 'support', path: '/support', label: 'Help', icon: 'help' },
+    { id: 'search', path: '/search', label: 'Search', icon: 'search' },
   ];
 
   return (
@@ -174,7 +190,7 @@ export default function SidebarRail() {
                       padding 0.28s cubic-bezier(0.4, 0, 0.2, 1);
           overflow: hidden;
           width: 224px; /* expanded: mobile-sidebar width, desktop-adjusted */
-          padding: 14px 8px;
+          padding: 10px 8px;
           align-items: flex-start;
         }
         .hub-sidebar:hover {
@@ -199,7 +215,7 @@ export default function SidebarRail() {
         .hub-sidebar-items {
           display: flex;
           flex-direction: column;
-          gap: 6px;
+          gap: 2px;
           width: 100%;
         }
         
@@ -231,11 +247,11 @@ export default function SidebarRail() {
           background: none;
           
           /* Expanded state defaults */
-          height: 52px;
-          padding: 0 10px 0 8px;
-          border-radius: 16px;
+          height: 46px;
+          padding: 0 8px 0 6px;
+          border-radius: 14px;
           flex-direction: row;
-          gap: 12px;
+          gap: 10px;
         }
         
         tp-yt-paper-item:hover {
@@ -260,11 +276,11 @@ export default function SidebarRail() {
         
         yt-icon {
           /* Lavender icon tile, same treatment as the mobile sidebar */
-          width: 40px;
-          height: 40px;
-          padding: 10px;
+          width: 36px;
+          height: 36px;
+          padding: 9px;
           box-sizing: border-box;
-          border-radius: var(--fg-radius-tile, 14px);
+          border-radius: var(--fg-radius-tile, 12px);
           background: var(--fg-tile-bg, rgba(139,61,255,0.14));
           color: var(--fg-accent, #7C3AED);
           display: inline-flex;
@@ -308,7 +324,7 @@ export default function SidebarRail() {
         /* ── Collapsed: icons only (auto on narrow screens, or pinned) ── */
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) {
           width: 68px;
-          padding: 14px 4px;
+          padding: 10px 4px;
           align-items: center;
         }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) ytd-guide-entry-renderer { padding: 0 2px; }
@@ -316,9 +332,9 @@ export default function SidebarRail() {
           flex-direction: column;
           justify-content: center;
           align-items: center;
-          height: 54px;
-          padding: 8px 2px 6px;
-          gap: 0;
+          height: 56px;
+          padding: 5px 2px 4px;
+          gap: 2px;
           border-radius: 16px;
         }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) yt-formatted-string.title { display: none; }
@@ -333,7 +349,7 @@ export default function SidebarRail() {
            names readable over the content underneath. */
         .hub-sidebar--hover-expanded {
           width: 224px;
-          padding: 14px 8px;
+          padding: 10px 8px;
           align-items: flex-start;
           z-index: 120;
           background: rgba(20, 20, 28, 0.92);
@@ -344,9 +360,9 @@ export default function SidebarRail() {
           box-shadow: 0 28px 56px rgba(15, 23, 42, 0.22);
         }
         .hub-sidebar-toggle {
-          margin-top: auto;
+          margin-left: auto;
           align-self: center;
-          width: 44px; height: 44px;
+          width: 36px; height: 36px;
           border-radius: 50%;
           border: 1px solid rgba(127,127,127,0.25);
           background: transparent;
@@ -363,31 +379,62 @@ export default function SidebarRail() {
            mini-sidebar media query: it fought the pinned/hover states. */
 
         /* Grouped sections: hairline divider + quiet heading (expanded) */
-        .hub-sidebar-scroll { overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; width: 100%; scrollbar-width: thin; }
-        .hub-sidebar-divider { height: 1px; margin: 10px 12px; background: rgba(127,127,127,0.22); border: none; }
-        .hub-sidebar-heading { padding: 10px 16px 6px; font-family: 'Manrope', system-ui, sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: var(--fg-accent, #7C3AED); white-space: nowrap; }
+        .hub-sidebar-scroll { overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; width: 100%; scrollbar-width: none; }
+        .hub-sidebar-scroll::-webkit-scrollbar { display: none; }
+        .hub-sidebar-divider { height: 1px; margin: 6px 12px; background: rgba(127,127,127,0.22); border: none; }
+        .hub-sidebar-heading { padding: 8px 14px 4px; font-family: 'Manrope', system-ui, sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: var(--fg-accent, #7C3AED); white-space: nowrap; }
         .hub-sidebar-chevron { margin-left: auto; font-size: 16px; line-height: 1; opacity: 0.45; flex-shrink: 0; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-chevron { display: none; }
-        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) yt-icon { width: 40px; height: 40px; }
-        .hub-sidebar-profile { padding: 4px 12px 12px; }
-        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-profile { padding: 4px 0 10px; display: flex; justify-content: center; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) yt-icon { width: 34px; height: 34px; padding: 8px; }
+        .hub-sidebar-profile { padding: 2px 10px 8px; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-profile { padding: 2px 0 8px; display: flex; justify-content: center; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-profile-text { display: none; }
-        .hub-sidebar-search { display: flex; align-items: center; gap: 8px; margin: 8px 4px 4px; padding: 11px 16px; border-radius: var(--fg-radius-pill, 999px); background: var(--fg-tile-bg, rgba(139,61,255,0.12)); color: var(--text); font-family: 'Manrope', system-ui, sans-serif; font-size: 14px; font-weight: 600; text-decoration: none; min-height: 44px; box-sizing: border-box; }
-        .hub-sidebar-legal { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; padding: 6px 12px 2px; font-size: 11.5px; }
-        .hub-sidebar-legal a { min-height: 32px; padding: 4px 2px; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-heading { display: none; }
-        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-divider { margin: 8px 14px; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-divider { margin: 6px 14px; }
         /* Mini-rail: short stacked label under the icon */
         .hub-rail-short { display: none; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-rail-short {
-          display: block; margin-top: 3px; font-family: 'Manrope', system-ui, sans-serif;
+          display: block; margin-top: 0; font-family: 'Manrope', system-ui, sans-serif;
           font-size: 9px; font-weight: 600; line-height: 1; white-space: nowrap;
           overflow: hidden; text-overflow: ellipsis; max-width: 56px;
         }
-        .hub-sidebar-footer { width: 100%; padding: 8px 12px 2px; display: flex; flex-direction: column; gap: 2px; }
-        .hub-sidebar-footer a { font-family: 'Manrope', system-ui, sans-serif; font-size: 13px; font-weight: 600; color: var(--text); opacity: 0.92; text-decoration: none; padding: 10px 8px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hub-sidebar-footer { width: 100%; padding: 4px 4px 0; }
+        .hub-sidebar-footer-row { display: flex; gap: 6px; }
+        .hub-sidebar-footer a {
+          flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+          min-height: 52px; padding: 6px 2px; box-sizing: border-box; border-radius: 14px;
+          font-family: 'Manrope', system-ui, sans-serif; font-size: 11px; font-weight: 700;
+          color: var(--text); opacity: 0.92; text-decoration: none; white-space: nowrap;
+        }
         .hub-sidebar-footer a:hover { opacity: 1; background: rgba(127,127,127,0.12); }
+        .hub-sidebar-footer-icon {
+          width: 32px; height: 32px; padding: 8px; box-sizing: border-box; border-radius: 11px;
+          background: var(--fg-tile-bg, rgba(139,61,255,0.14)); color: var(--fg-accent, #7C3AED);
+          display: inline-flex; align-items: center; justify-content: center; fill: currentColor; flex-shrink: 0;
+        }
+        .hub-sidebar-bottom { display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 4px 0; box-sizing: border-box; }
+        .hub-sidebar-legal { display: flex; flex-wrap: nowrap; gap: 2px 5px; align-items: center; padding: 0 6px; font-size: 11px; min-width: 0; }
+        .hub-sidebar-legal a { min-height: 32px; padding: 4px 1px; display: inline-flex; align-items: center; white-space: nowrap; color: var(--sub); text-decoration: none; }
+        .hub-sidebar-legal a:hover { color: var(--text); }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer { display: none; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-legal { display: none; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-bottom { justify-content: center; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-toggle { margin-left: 0; }
+        /* Short screens (small monitor / 120% zoom): shrink rows, tiles and
+           profile so MAIN + EXPLORE + PREFERENCES all fit, no clipped rows. */
+        @media (max-height: 780px) {
+          .hub-sidebar { padding: 8px; }
+          tp-yt-paper-item { height: 39px; }
+          yt-icon { width: 31px; height: 31px; padding: 7px; }
+          .hub-sidebar-heading { padding: 5px 14px 2px; }
+          .hub-sidebar-divider { margin: 4px 12px; }
+          .hub-sidebar-profile { padding: 0 10px 5px; }
+          .hub-sidebar-manage { display: none !important; }
+          .hub-sidebar-footer a { min-height: 46px; }
+          .hub-sidebar-footer-icon { width: 28px; height: 28px; padding: 7px; }
+          .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) tp-yt-paper-item { height: 48px; padding: 4px 2px 3px; }
+          .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) yt-icon { width: 30px; height: 30px; padding: 7px; }
+        }
         a.yt-simple-endpoint:focus-visible, .hub-sidebar-footer a:focus-visible, .hub-sidebar-toggle:focus-visible {
           outline: 2px solid var(--color-brand-teal, #8a2bff); outline-offset: 2px; border-radius: 14px;
         }
@@ -414,9 +461,9 @@ export default function SidebarRail() {
         style={{
           position: 'fixed',
           left: 16,
-          top: 84,
+          top: 72,
           borderRadius: '28px',
-          bottom: 20,
+          bottom: 12,
           display: 'flex',
           flexDirection: 'column',
           zIndex: 105,
@@ -428,14 +475,14 @@ export default function SidebarRail() {
             <a href={user.username ? `/u/${user.username}` : '/settings'} aria-label="Manage your profile"
               onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate(user.username ? `/u/${user.username}` : '/settings'); }}
               style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'var(--text)', minWidth: 0 }}>
-              <span style={{ width: 48, height: 48, borderRadius: '50%', padding: 2, background: 'var(--fg-brand-gradient, linear-gradient(90deg,#FF3DA6,#8B3DFF,#22C3EE))', flexShrink: 0, boxSizing: 'border-box' }}>
-                <img src={user.avatar_url || '/default-profile.svg'} alt="" width="44" height="44" loading="lazy"
+              <span style={{ width: 42, height: 42, borderRadius: '50%', padding: 2, background: 'var(--fg-brand-gradient, linear-gradient(90deg,#FF3DA6,#8B3DFF,#22C3EE))', flexShrink: 0, boxSizing: 'border-box' }}>
+                <img src={user.avatar_url || '/default-profile.svg'} alt="" width="38" height="38" loading="lazy"
                   style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block', background: 'var(--surface)' }} />
               </span>
               <span className="hub-sidebar-profile-text" style={{ minWidth: 0 }}>
                 <span style={{ display: 'block', fontFamily: "'Manrope', system-ui, sans-serif", fontSize: 15.5, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
                 {user.username && <span style={{ display: 'block', fontSize: 13, color: 'var(--sub)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>}
-                <span style={{ display: 'inline-block', marginTop: 6, fontSize: 12, fontWeight: 700, color: 'var(--fg-accent, #7C3AED)', border: '1px solid var(--fg-accent, #7C3AED)', borderRadius: 999, padding: '4px 10px', whiteSpace: 'nowrap' }}>Manage your profile →</span>
+                <span className="hub-sidebar-manage" style={{ display: 'inline-block', marginTop: 5, fontSize: 12, fontWeight: 700, color: 'var(--fg-accent, #7C3AED)', border: '1px solid var(--fg-accent, #7C3AED)', borderRadius: 999, padding: '4px 10px', whiteSpace: 'nowrap' }}>Manage your profile →</span>
               </span>
             </a>
           </div>
@@ -519,30 +566,35 @@ export default function SidebarRail() {
         </div>
         <div className="hub-sidebar-footer">
           <div className="hub-sidebar-heading" aria-hidden="true">✦ PREFERENCES</div>
+          <div className="hub-sidebar-footer-row">
           {footerItems.map(item => (
-            <a key={item.id} href={item.path} aria-current={(location.pathname === item.path || location.pathname.startsWith(item.path + '/')) ? 'page' : undefined}
-              onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate(item.path); }}>{item.label}</a>
+            <a key={item.id} href={item.path} className={item.id === 'search' ? 'hub-sidebar-search' : undefined}
+              aria-label={item.id === 'support' ? 'Help & Support' : item.label}
+              aria-current={(location.pathname === item.path || location.pathname.startsWith(item.path + '/')) ? 'page' : undefined}
+              onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate(item.path); }}>
+              <span className="hub-sidebar-footer-icon" aria-hidden="true">{ICONS[item.icon] ? ICONS[item.icon](false) : null}</span>
+              <span>{item.label}</span>
+            </a>
           ))}
-          <a className="hub-sidebar-search" href="/search" aria-label="Search"
-            onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate('/search'); }}>
-            <span aria-hidden="true">⌕</span> Search
-          </a>
+          </div>
+        </div>
+        <div className="hub-sidebar-bottom">
           <div className="hub-sidebar-legal">
             <a href="/privacy" onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey) return; e.preventDefault(); navigate('/privacy'); }}>Privacy policy</a>
             <span aria-hidden="true">|</span>
             <a href="/terms" onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey) return; e.preventDefault(); navigate('/terms'); }}>Terms of Service</a>
           </div>
+          <button
+            type="button"
+            className="hub-sidebar-toggle"
+            onClick={togglePinned}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? '›' : '‹'}
+          </button>
         </div>
-        <button
-          type="button"
-          className="hub-sidebar-toggle"
-          onClick={togglePinned}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          aria-expanded={!collapsed}
-          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        >
-          {collapsed ? '›' : '‹'}
-        </button>
       </aside>
     </>
   );
