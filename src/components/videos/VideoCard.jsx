@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import ContentActionMenu from '../ui/ContentActionMenu';
+import ClapIcon from '../icons/ClapIcon';
+import { CommentIcon, ShareIcon, SaveIcon } from '../icons/OfficialIcons';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
 
@@ -150,7 +152,7 @@ export default function VideoCard({ video, horizontal = false }) {
       {/* Creator Profile Header */}
       <div className="px-3.5 pt-3.5 pb-2.5 flex items-center justify-between gap-2">
         <div 
-          className="flex items-center space-x-2.5 cursor-pointer group/creator"
+          className="flex items-center space-x-2.5 cursor-pointer group/creator flex-1 min-w-0"
           onClick={(e) => {
             e.stopPropagation();
             if (creatorUsername) navigate(`/profile/${creatorUsername}`);
@@ -177,8 +179,8 @@ export default function VideoCard({ video, horizontal = false }) {
               </span>
             )}
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center space-x-1">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center space-x-1 min-w-0">
               <span className="text-[14.5px] font-bold text-slate-900 dark:text-white leading-tight group-hover/creator:text-indigo-600 dark:group-hover/creator:text-indigo-400 transition-colors truncate">
                 {creatorName}
               </span>
@@ -262,13 +264,13 @@ export default function VideoCard({ video, horizontal = false }) {
         <p suppressHydrationWarning className="text-[12.5px] text-slate-500 dark:text-slate-400 mt-1.5">
           ▷ {fmtCount(video.views_count ?? video.views ?? 0)} plays{time ? ` • ${time}` : ''}
         </p>
-        <div className="flex items-center gap-6 mt-3 text-[13px] text-slate-600 dark:text-slate-300">
-          <span className="flex items-center gap-1.5">👏 {fmtCount(video.clap_count ?? video.likes_count ?? 0)}</span>
-          <span className="flex items-center gap-1.5">💬 {fmtCount(video.comments_count ?? video.comment_count ?? 0)}</span>
+        <div className="flex items-center flex-wrap gap-x-5 gap-y-1 mt-2 text-[13px] font-medium text-slate-600 dark:text-slate-300">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px]"><ClapIcon size={21} width={21} height={21} color="currentColor" />{fmtCount(video.clap_count ?? video.likes_count ?? 0)}</span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px]"><CommentIcon size={21} />{fmtCount(video.comments_count ?? video.comment_count ?? 0)}</span>
           <button onClick={(e) => { e.stopPropagation(); if (!user) { toast.error('Please sign in to save'); return; } toast.success('Saved'); }}
-            className="flex items-center gap-1.5 cursor-pointer bg-transparent border-none text-inherit p-0">🔖 Save</button>
+            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] cursor-pointer bg-transparent border-none text-inherit p-0"><SaveIcon size={20} />Save</button>
           <button onClick={(e) => { e.stopPropagation(); const url = `${window.location.origin}/videos/${video.id}`; if (navigator.share) navigator.share({ title: rawTitle, url }).catch(() => {}); else { navigator.clipboard?.writeText(url); toast.success('Link copied'); } }}
-            className="flex items-center gap-1.5 cursor-pointer bg-transparent border-none text-inherit p-0">↗ Share</button>
+            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] cursor-pointer bg-transparent border-none text-inherit p-0"><ShareIcon size={20} />Share</button>
           <span className="ml-auto" onClick={e => e.stopPropagation()}>
             <ContentActionMenu contentId={video.id} contentType="video" contentAuthorId={video.user_id || video.creator_id}
               creatorUsername={video.creator_username}

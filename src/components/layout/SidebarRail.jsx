@@ -115,12 +115,14 @@ export default function SidebarRail() {
   const hoverExpanded = collapsed && hovering;
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--fg-sidebar-offset', collapsed ? '92px' : '248px');
+    // Offset always matches the sidebar's visual width, including
+    // hover-expansion, so the rail never overlaps page content.
+    document.documentElement.style.setProperty('--fg-sidebar-offset', collapsed && !hovering ? '92px' : '248px');
     try {
       if (pinned) localStorage.setItem('fg-sidebar-pinned', pinned);
       else localStorage.removeItem('fg-sidebar-pinned');
     } catch { /* ignore */ }
-  }, [collapsed, pinned]);
+  }, [collapsed, pinned, hovering]);
 
   const togglePinned = () => {
     setHovering(false);
@@ -159,7 +161,7 @@ export default function SidebarRail() {
     <>
       <style>{`
         .hub-sidebar {
-          background: rgba(255, 255, 255, 0.05);
+          background: rgba(18, 20, 30, 0.94);
           backdrop-filter: blur(30px);
           -webkit-backdrop-filter: blur(30px);
           border: 1px solid rgba(255, 255, 255, 0.12);
@@ -180,7 +182,7 @@ export default function SidebarRail() {
           border-color: rgba(255, 255, 255, 0.18);
         }
         body.light-mode .hub-sidebar {
-          background: rgba(255, 255, 255, 0.72);
+          background: rgba(255, 255, 255, 0.97);
           border: 1px solid rgba(255, 255, 255, 0.5);
           box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08), 
                       inset 0 1px 0 rgba(255, 255, 255, 0.8);
@@ -224,7 +226,7 @@ export default function SidebarRail() {
           transition: background-color 0.15s ease, color 0.15s ease;
           position: relative;
           color: var(--text);
-          opacity: 0.8;
+          opacity: 1;
           border: none;
           background: none;
           
@@ -371,7 +373,7 @@ export default function SidebarRail() {
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-profile { padding: 4px 0 10px; display: flex; justify-content: center; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-profile-text { display: none; }
         .hub-sidebar-search { display: flex; align-items: center; gap: 8px; margin: 8px 4px 4px; padding: 11px 16px; border-radius: var(--fg-radius-pill, 999px); background: var(--fg-tile-bg, rgba(139,61,255,0.12)); color: var(--text); font-family: 'Manrope', system-ui, sans-serif; font-size: 14px; font-weight: 600; text-decoration: none; min-height: 44px; box-sizing: border-box; }
-        .hub-sidebar-legal { display: flex; gap: 6px; align-items: center; padding: 6px 12px 2px; font-size: 11.5px; }
+        .hub-sidebar-legal { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; padding: 6px 12px 2px; font-size: 11.5px; }
         .hub-sidebar-legal a { min-height: 32px; padding: 4px 2px; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-heading { display: none; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-divider { margin: 8px 14px; }
@@ -383,7 +385,7 @@ export default function SidebarRail() {
           overflow: hidden; text-overflow: ellipsis; max-width: 56px;
         }
         .hub-sidebar-footer { width: 100%; padding: 8px 12px 2px; display: flex; flex-direction: column; gap: 2px; }
-        .hub-sidebar-footer a { font-family: 'Manrope', system-ui, sans-serif; font-size: 12px; font-weight: 600; color: var(--text); opacity: 0.75; text-decoration: none; padding: 10px 8px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hub-sidebar-footer a { font-family: 'Manrope', system-ui, sans-serif; font-size: 13px; font-weight: 600; color: var(--text); opacity: 0.92; text-decoration: none; padding: 10px 8px; min-height: 44px; display: inline-flex; align-items: center; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .hub-sidebar-footer a:hover { opacity: 1; background: rgba(127,127,127,0.12); }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer { display: none; }
         a.yt-simple-endpoint:focus-visible, .hub-sidebar-footer a:focus-visible, .hub-sidebar-toggle:focus-visible {
@@ -433,7 +435,7 @@ export default function SidebarRail() {
               <span className="hub-sidebar-profile-text" style={{ minWidth: 0 }}>
                 <span style={{ display: 'block', fontFamily: "'Manrope', system-ui, sans-serif", fontSize: 15.5, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
                 {user.username && <span style={{ display: 'block', fontSize: 13, color: 'var(--sub)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>}
-                <span style={{ display: 'inline-block', marginTop: 6, fontSize: 12, fontWeight: 700, color: 'var(--fg-accent, #7C3AED)', border: '1px solid var(--fg-accent, #7C3AED)', borderRadius: 999, padding: '4px 10px' }}>Manage your profile →</span>
+                <span style={{ display: 'inline-block', marginTop: 6, fontSize: 12, fontWeight: 700, color: 'var(--fg-accent, #7C3AED)', border: '1px solid var(--fg-accent, #7C3AED)', borderRadius: 999, padding: '4px 10px', whiteSpace: 'nowrap' }}>Manage your profile →</span>
               </span>
             </a>
           </div>

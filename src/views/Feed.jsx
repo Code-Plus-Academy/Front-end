@@ -1115,7 +1115,7 @@ export default function Feed() {
           </section>
 
           {/* ── Desktop Right-Side Vertical Rectangle Sidebar (Exact Reference Match) ── */}
-          <aside className="feed-sidebar-desktop" style={{ position: 'sticky', top: 84, maxHeight: 'calc(100dvh - 100px)', overflowY: 'auto', overscrollBehavior: 'contain', scrollbarWidth: 'none' }}>
+          <aside className="feed-sidebar-desktop" style={{ position: 'sticky', top: 84, maxHeight: 'calc(100dvh - 100px)', overflowY: 'auto', overscrollBehavior: 'contain', scrollbarWidth: 'none', paddingBottom: 76, boxSizing: 'border-box' }}>
             <div
               style={{
                 borderRadius: 'var(--fg-radius-card, 20px)',
