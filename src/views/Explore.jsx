@@ -1560,24 +1560,29 @@ function SearchBar({ value, onChange, t }) {
 /* ─────────────────────────────────────────────────────────────────────────────
    CHIP BAR — YouTube ytd-feed-filter-chip-bar-renderer style
 ───────────────────────────────────────────────────────────────────────────── */
+const CHIP_LABEL = { 'Notes': 'Material' };
+const CHIP_ICON = { 'Deep Bites': '▶', 'Quick Bites': '⚡', 'Notes': '▤', 'Articles': '✎' };
 function ChipBar({ active, setActive, t }) {
   return (
-    <div role="tablist" style={{ display: 'flex', gap: 26, overflowX: 'auto', padding: '6px 2px 10px', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}>
+    <div role="tablist" aria-label="Explore content types" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '6px 2px 12px', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', overscrollBehaviorX: 'contain' }}>
       {CHIPS.map(chip => {
         const isActive = active === chip;
         return (
           <button key={chip} role="tab" aria-selected={isActive} onClick={() => setActive(chip)}
             style={{
               flexShrink: 0, whiteSpace: 'nowrap', cursor: 'pointer',
-              fontFamily: "'Inter',sans-serif", fontSize: 16, fontWeight: isActive ? 600 : 500,
-              padding: isActive ? '9px 22px' : '10px 2px', borderRadius: 999,
+              display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 44,
+              fontFamily: "'Manrope',sans-serif", fontSize: 15.5, fontWeight: isActive ? 800 : 600,
+              padding: '9px 20px', borderRadius: 999,
               color: t.text,
-              border: isActive ? '1.5px solid transparent' : '1.5px solid transparent',
+              border: '1.5px solid transparent',
               background: isActive
                 ? `linear-gradient(${t.isDark ? '#0B0F14' : '#ffffff'}, ${t.isDark ? '#0B0F14' : '#ffffff'}) padding-box, linear-gradient(90deg,#FF3DA6,#8B3DFF,#22C3EE) border-box`
                 : 'transparent',
+              transition: 'background-color 0.15s ease, color 0.15s ease',
             }}>
-            {chip}
+            <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#fff', background: 'linear-gradient(135deg,#FF3DA6,#8B3DFF 55%,#22C3EE)' }}>{CHIP_ICON[chip]}</span>
+            {CHIP_LABEL[chip] || chip}
           </button>
         );
       })}
@@ -2310,7 +2315,7 @@ export default function Explore() {
         {debouncedQuery.length < 2 && (
           <div style={{
             position: 'sticky',
-            top: 56,
+            top: 'var(--fg-header-h, 64px)',
             zIndex: 10,
             background: t.isDark ? 'rgba(11,15,20,0.88)' : 'rgba(248,250,252,0.88)',
             backdropFilter: 'blur(12px)',
@@ -2352,8 +2357,9 @@ export default function Explore() {
               <SectionLabel>Deep Bites</SectionLabel>
               <VideoShortsRow limit={wideLimit} variant="long" />
             </>)}
-            {activeChip === 'Quick Bites' && <VideoShortsRow limit={shortLimit} variant="short" />}
+            {activeChip === 'Quick Bites' && (<><SectionLabel>Quick Bites</SectionLabel><VideoShortsRow limit={shortLimit} variant="short" /></>)}
             {activeChip === 'Notes' && (<>
+              <SectionLabel>Material</SectionLabel>
               {notesLoading
                 ? [...Array(3)].map((_, i) => <ArticleCardSkeleton key={i} t={t} />)
                 : notesTab.length === 0
@@ -2363,6 +2369,7 @@ export default function Explore() {
                     </div>}
             </>)}
             {activeChip === 'Articles' && (<>
+              <SectionLabel>Articles</SectionLabel>
               {loadingA
                 ? [...Array(4)].map((_, i) => <ArticleCardSkeleton key={i} t={t} />)
                 : articles.length === 0
@@ -2386,8 +2393,8 @@ export default function Explore() {
 function SectionLabel({ children }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 14px' }}>
-      <span style={{ width: 26, height: 26, borderRadius: '50%', border: '2px solid currentColor', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <span style={{ fontSize: 10, marginLeft: 2 }}>▶</span>
+      <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 12, background: 'linear-gradient(135deg,#FF3DA6,#8B3DFF 55%,#22C3EE)', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <span style={{ fontSize: 12, marginLeft: 2 }}>▶</span>
       </span>
       <span style={{ fontFamily: "'Manrope',sans-serif", fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em' }}>{children}</span>
     </div>

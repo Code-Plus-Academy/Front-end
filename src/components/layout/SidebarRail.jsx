@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useNotifications } from '../../context/NotificationContext';
+import { useAuth } from '../../context/AuthContext';
 
 const ICONS = {
   home: (isActive) => (
@@ -60,6 +61,22 @@ const ICONS = {
         : "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm1-13h-2v4H7v2h4v4h2v-4h4v-2h-4V7z"
       }></path>
     </svg>
+  ),
+  compass: (isActive) => (
+    <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" focusable="false" aria-hidden="true" style={{ pointerEvents: 'none', display: 'inherit', width: '100%', height: '100%' }}>
+      <path d={isActive
+        ? "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.7 6.3-2 4.7-4.7 2 2-4.7zM12 13a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"
+        : "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm3.7-11.7-2 4.7-4.7 2 2-4.7zM12 13a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"
+      }></path>
+    </svg>
+  ),
+  sparkles: (isActive) => (
+    <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" focusable="false" aria-hidden="true" style={{ pointerEvents: 'none', display: 'inherit', width: '100%', height: '100%' }}>
+      <path d={isActive
+        ? "M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8zM19 15l.9 3.1L23 19l-3.1.9L19 23l-.9-3.1L15 19l3.1-.9z"
+        : "M12 4l1.3 4.7L18 10l-4.7 1.3L12 16l-1.3-4.7L6 10l4.7-1.3zM19 16l.6 2.4L22 19l-2.4.6L19 22l-.6-2.4L16 19l2.4-.6z"
+      }></path>
+    </svg>
   )
 };
 
@@ -67,6 +84,7 @@ export default function SidebarRail() {
   const navigate = useNavigate();
   const location = useLocation();
   const { unreadNotifications, unreadMessages } = useNotifications();
+  const { user } = useAuth();
   // Responsive to available space: enough room -> expanded with names,
   // not enough -> collapsed icons-only rail. Hovering the collapsed rail
   // expands it as an overlay (content does not shift); leaving collapses
@@ -97,7 +115,7 @@ export default function SidebarRail() {
   const hoverExpanded = collapsed && hovering;
 
   useEffect(() => {
-    document.documentElement.style.setProperty('--fg-sidebar-offset', collapsed ? '92px' : '232px');
+    document.documentElement.style.setProperty('--fg-sidebar-offset', collapsed ? '92px' : '248px');
     try {
       if (pinned) localStorage.setItem('fg-sidebar-pinned', pinned);
       else localStorage.removeItem('fg-sidebar-pinned');
@@ -112,17 +130,24 @@ export default function SidebarRail() {
   // Grouped like a guide sidebar: primary destinations first, then the
   // personal "You" group, then utility links pinned at the bottom.
   // Only real FocusGram routes; no placeholder entries.
+  // Grouped like the latest mobile sidebar (MAIN / EXPLORE / PREFERENCES),
+  // adjusted for desktop: primary destinations stay in MAIN, Career and
+  // Studio join EXPLORE, Settings/Help sit under PREFERENCES in the footer.
+  // Downloads / FOCUS Wallet stay app-only (install popup in the mobile
+  // drawer) so the desktop rail never shows a dead destination.
   const navSections = [
-    { id: 'primary', heading: null, items: [
+    { id: 'main', heading: 'MAIN', items: [
       { id: 'home', path: '/feed', icon: 'home', label: 'Home', short: 'Home' },
       { id: 'explore', path: '/explore', icon: 'pageview', label: 'Explore', short: 'Explore' },
       { id: 'create', path: '/posts/new', icon: 'create', label: 'Create', short: 'Create' },
-    ]},
-    { id: 'you', heading: 'You', items: [
       { id: 'notes', path: '/notes', icon: 'notes', label: 'Material', short: 'Material' },
-      { id: 'messages', path: '/network', icon: 'chat_bubble', label: 'Messages', short: 'Messages' },
       { id: 'saved', path: '/saved', icon: 'bookmark', label: 'Saved', short: 'Saved' },
+      { id: 'messages', path: '/network', icon: 'chat_bubble', label: 'Messages', short: 'Messages' },
       { id: 'notifications', path: '/notifications', icon: 'notifications', label: 'Notifications', short: 'Alerts' },
+    ]},
+    { id: 'explore', heading: 'EXPLORE', items: [
+      { id: 'career', path: '/career', icon: 'compass', label: 'Career', short: 'Career' },
+      { id: 'studio', path: '/creator/dashboard', icon: 'sparkles', label: 'Studio', short: 'Studio' },
     ]},
   ];
   const footerItems = [
@@ -146,7 +171,7 @@ export default function SidebarRail() {
                       background-color 0.2s ease,
                       padding 0.28s cubic-bezier(0.4, 0, 0.2, 1);
           overflow: hidden;
-          width: 208px; /* expanded by default, slim */
+          width: 224px; /* expanded: mobile-sidebar width, desktop-adjusted */
           padding: 14px 8px;
           align-items: flex-start;
         }
@@ -204,11 +229,11 @@ export default function SidebarRail() {
           background: none;
           
           /* Expanded state defaults */
-          height: 44px;
-          padding: 0 12px 0 14px;
-          border-radius: 14px;
+          height: 52px;
+          padding: 0 10px 0 8px;
+          border-radius: 16px;
           flex-direction: row;
-          gap: 14px;
+          gap: 12px;
         }
         
         tp-yt-paper-item:hover {
@@ -228,12 +253,18 @@ export default function SidebarRail() {
         }
         
         body.light-mode ytd-guide-entry-renderer[active] tp-yt-paper-item {
-          background-color: rgba(0, 180, 216, 0.1);
+          background-color: var(--fg-active-bg, #F1EBFF);
         }
         
         yt-icon {
-          width: 22px;
-          height: 22px;
+          /* Lavender icon tile, same treatment as the mobile sidebar */
+          width: 40px;
+          height: 40px;
+          padding: 10px;
+          box-sizing: border-box;
+          border-radius: var(--fg-radius-tile, 14px);
+          background: var(--fg-tile-bg, rgba(139,61,255,0.14));
+          color: var(--fg-accent, #7C3AED);
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -265,8 +296,7 @@ export default function SidebarRail() {
           width: 4px;
           height: 50%;
           border-radius: 99px;
-          background: var(--color-brand-teal);
-          box-shadow: 0 0 10px rgba(0, 180, 216, 0.6);
+          background: var(--fg-brand-gradient, linear-gradient(90deg,#FF3DA6,#8B3DFF,#22C3EE));
           transition: opacity 0.2s ease;
         }
         ytd-guide-entry-renderer:not([active]) .active-indicator {
@@ -300,7 +330,7 @@ export default function SidebarRail() {
            so nothing in the page shifts. More opaque background keeps
            names readable over the content underneath. */
         .hub-sidebar--hover-expanded {
-          width: 208px;
+          width: 224px;
           padding: 14px 8px;
           align-items: flex-start;
           z-index: 120;
@@ -333,7 +363,16 @@ export default function SidebarRail() {
         /* Grouped sections: hairline divider + quiet heading (expanded) */
         .hub-sidebar-scroll { overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; width: 100%; scrollbar-width: thin; }
         .hub-sidebar-divider { height: 1px; margin: 10px 12px; background: rgba(127,127,127,0.22); border: none; }
-        .hub-sidebar-heading { padding: 2px 16px 6px; font-family: 'Manrope', system-ui, sans-serif; font-size: 13px; font-weight: 700; color: var(--text); opacity: 0.85; white-space: nowrap; }
+        .hub-sidebar-heading { padding: 10px 16px 6px; font-family: 'Manrope', system-ui, sans-serif; font-size: 11px; font-weight: 800; letter-spacing: 0.14em; color: var(--fg-accent, #7C3AED); white-space: nowrap; }
+        .hub-sidebar-chevron { margin-left: auto; font-size: 16px; line-height: 1; opacity: 0.45; flex-shrink: 0; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-chevron { display: none; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) yt-icon { width: 40px; height: 40px; }
+        .hub-sidebar-profile { padding: 4px 12px 12px; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-profile { padding: 4px 0 10px; display: flex; justify-content: center; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-profile-text { display: none; }
+        .hub-sidebar-search { display: flex; align-items: center; gap: 8px; margin: 8px 4px 4px; padding: 11px 16px; border-radius: var(--fg-radius-pill, 999px); background: var(--fg-tile-bg, rgba(139,61,255,0.12)); color: var(--text); font-family: 'Manrope', system-ui, sans-serif; font-size: 14px; font-weight: 600; text-decoration: none; min-height: 44px; box-sizing: border-box; }
+        .hub-sidebar-legal { display: flex; gap: 6px; align-items: center; padding: 6px 12px 2px; font-size: 11.5px; }
+        .hub-sidebar-legal a { min-height: 32px; padding: 4px 2px; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-heading { display: none; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-divider { margin: 8px 14px; }
         /* Mini-rail: short stacked label under the icon */
@@ -382,10 +421,27 @@ export default function SidebarRail() {
         }}
       >
         <div className="hub-sidebar-scroll">
+        {user && (
+          <div className="hub-sidebar-profile">
+            <a href={user.username ? `/u/${user.username}` : '/settings'} aria-label="Manage your profile"
+              onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate(user.username ? `/u/${user.username}` : '/settings'); }}
+              style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'var(--text)', minWidth: 0 }}>
+              <span style={{ width: 48, height: 48, borderRadius: '50%', padding: 2, background: 'var(--fg-brand-gradient, linear-gradient(90deg,#FF3DA6,#8B3DFF,#22C3EE))', flexShrink: 0, boxSizing: 'border-box' }}>
+                <img src={user.avatar_url || '/default-profile.svg'} alt="" width="44" height="44" loading="lazy"
+                  style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block', background: 'var(--surface)' }} />
+              </span>
+              <span className="hub-sidebar-profile-text" style={{ minWidth: 0 }}>
+                <span style={{ display: 'block', fontFamily: "'Manrope', system-ui, sans-serif", fontSize: 15.5, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
+                {user.username && <span style={{ display: 'block', fontSize: 13, color: 'var(--sub)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>}
+                <span style={{ display: 'inline-block', marginTop: 6, fontSize: 12, fontWeight: 700, color: 'var(--fg-accent, #7C3AED)', border: '1px solid var(--fg-accent, #7C3AED)', borderRadius: 999, padding: '4px 10px' }}>Manage your profile →</span>
+              </span>
+            </a>
+          </div>
+        )}
         {navSections.map((section, sectionIndex) => (
         <ytd-guide-section-renderer key={section.id} className="style-scope ytd-guide-renderer" guide-persistent-and-visible="">
           {sectionIndex > 0 && <hr className="hub-sidebar-divider" aria-hidden="true" />}
-          {section.heading && <div className="hub-sidebar-heading">{section.heading}</div>}
+          {section.heading && <div className="hub-sidebar-heading" aria-hidden="true">✦ {section.heading}</div>}
           <div className="hub-sidebar-items style-scope ytd-guide-section-renderer">
             {section.items.map(item => {
               const isActive = location.pathname === item.path
@@ -449,6 +505,7 @@ export default function SidebarRail() {
                         {item.label}
                       </yt-formatted-string>
                       <span className="hub-rail-short" aria-hidden="true">{item.short}</span>
+                      <span className="hub-sidebar-chevron" aria-hidden="true">›</span>
                     </tp-yt-paper-item>
                   </a>
                 </ytd-guide-entry-renderer>
@@ -459,11 +516,20 @@ export default function SidebarRail() {
         ))}
         </div>
         <div className="hub-sidebar-footer">
-          <hr className="hub-sidebar-divider" aria-hidden="true" style={{ margin: '0 0 6px' }} />
+          <div className="hub-sidebar-heading" aria-hidden="true">✦ PREFERENCES</div>
           {footerItems.map(item => (
             <a key={item.id} href={item.path} aria-current={(location.pathname === item.path || location.pathname.startsWith(item.path + '/')) ? 'page' : undefined}
               onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate(item.path); }}>{item.label}</a>
           ))}
+          <a className="hub-sidebar-search" href="/search" aria-label="Search"
+            onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate('/search'); }}>
+            <span aria-hidden="true">⌕</span> Search
+          </a>
+          <div className="hub-sidebar-legal">
+            <a href="/privacy" onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey) return; e.preventDefault(); navigate('/privacy'); }}>Privacy policy</a>
+            <span aria-hidden="true">|</span>
+            <a href="/terms" onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey) return; e.preventDefault(); navigate('/terms'); }}>Terms of Service</a>
+          </div>
         </div>
         <button
           type="button"

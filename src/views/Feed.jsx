@@ -904,7 +904,9 @@ export default function Feed() {
       <NoIndex />
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
-        .feed-shell { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 24px; align-items: start; }
+        .feed-shell { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: var(--fg-space-5, 24px); align-items: start; }
+        .feed-stories { margin-bottom: var(--fg-space-4, 16px); }
+        .feed-page { background: transparent; }
         .feed-sidebar-desktop { display: block; }
         .feed-builders-infeed { display: none; }
         .feed-rail-scroll::-webkit-scrollbar, .feed-builders-track::-webkit-scrollbar, .feed-sidebar-desktop::-webkit-scrollbar { display: none; }
@@ -929,16 +931,17 @@ export default function Feed() {
         }
       `}</style>
 
-      <div className="feed-page" style={{ padding: '10px 16px 90px', maxWidth: 1240, margin: '0 auto' }}>
-        {/* Top Stories */}
-        <section aria-label="Stories" style={{ marginBottom: 16 }}>
-          <StoryBar />
-        </section>
-
-        {/* ── Main Feed Layout ── */}
+      <div className="feed-page" style={{ padding: '14px 16px 90px', maxWidth: 1240, margin: '0 auto' }}>
+        {/* ── Main Feed Layout ──
+            Stories live inside the post column (mobile order: stories,
+            then posts) so desktop no longer stretches an empty stories
+            card across the suggested rail. */}
         <div className="feed-shell">
           {/* Main Feed Column */}
           <section className="max-w-2xl w-full mx-auto" aria-label="Feed posts" aria-busy={(isInitialLoading || authLoading) && posts.length === 0}>
+            <div className="feed-stories" aria-label="Stories">
+              <StoryBar />
+            </div>
             {(isInitialLoading || authLoading) && posts.length === 0 ? (
               <>
                 <span role="status" aria-live="polite" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>Loading feed…</span>
@@ -1115,7 +1118,7 @@ export default function Feed() {
           <aside className="feed-sidebar-desktop" style={{ position: 'sticky', top: 84, maxHeight: 'calc(100dvh - 100px)', overflowY: 'auto', overscrollBehavior: 'contain', scrollbarWidth: 'none' }}>
             <div
               style={{
-                borderRadius: 16,
+                borderRadius: 'var(--fg-radius-card, 20px)',
                 border: '1px solid var(--border, rgba(255, 255, 255, 0.08))',
                 background: 'var(--surface, #151c24)',
                 padding: '16px 18px',
