@@ -39,3 +39,20 @@ active pill, discovery grid 1.65fr + sticky 340–430px mentors aside,
 single column under 1024px, mentor grid stays 2-column at 320px with
 full-width Follow buttons, skeletons mirror geometry, focus-visible rings,
 semantic headings/aria labels, reduced-motion respected, dark theme tokens.
+
+## Filter pills (founder update 01:14 IST)
+10 pills in order, each with a distinct icon:
+All (LayoutGrid), People (Users), Posts (Images),
+Quick Bites (official quick icon), Deep Bites (official deep icon),
+Material (official material icon, API section `notes`),
+Articles (official articles icon), Topics (Hash, no # in label),
+Tags (Tag), Mentors (UserCheck). Official icons are the exact
+`OfficialTypeIcon` artwork from PR #148 at 16px, on a white badge when
+the pill is active for contrast.
+Enum mapping verified: search sections Quick=`shorts`,
+Deep=`videos`/`more_videos`, Material=`notes` (Back-end saved kinds also
+map quick_bites->short, deep_bites->video, material->note). URL sync
+`?tab=quick_bites|deep_bites|material|...`, tablist a11y, selected pill
+auto-scrolls into view, one row on desktop, horizontal scroll with edge
+fades on compact widths. Quick/Deep tabs render real shorts/videos
+sections; empty state is honest when the API returns none.

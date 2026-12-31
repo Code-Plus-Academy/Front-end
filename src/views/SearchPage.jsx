@@ -11,6 +11,7 @@ import { DARK as D, LIGHT as L } from '../styles/tokens';
 import { useAuth } from '../context/AuthContext';
 import { TopProfileCard, PeopleCard } from '../components/people/PeopleCards';
 import { INPUT_LIMITS, clampInput } from '../lib/inputLimits';
+import { OfficialTypeIcon } from '../components/icons/OfficialIcons';
 import VideoCard from '../components/videos/VideoCard';
 import VideoDiscoveryBlock from '../components/videos/VideoDiscoveryBlock';
 import { ShortCard } from '../components/videos/VideoShortsRow';
@@ -27,15 +28,15 @@ import {
   Sparkles,
   ChevronRight,
   User,
-  FileText,
   Hash,
-  BookOpen,
   Tag,
   Code,
   Brain,
   Check,
-  GraduationCap,
   BadgeCheck,
+  LayoutGrid,
+  Images,
+  UserCheck,
 } from 'lucide-react';
 
 function useT() {
@@ -61,16 +62,23 @@ function useT() {
   };
 }
 
+// Filter pills (founder order). Quick/Deep/Material/Articles use exact
+// official FocusGram icons; backend section enums: Quick='shorts',
+// Deep='videos'/'more_videos', Material='notes'.
 const SEARCH_TABS = [
-  { id: 'All', label: 'All', icon: null },
-  { id: 'People', label: 'People', icon: User },
-  { id: 'Posts', label: 'Posts', icon: FileText },
-  { id: 'Notes', label: 'Material', icon: GraduationCap },
-  { id: 'Articles', label: 'Articles', icon: BookOpen },
+  { id: 'All', label: 'All', icon: LayoutGrid },
+  { id: 'People', label: 'People', icon: Users },
+  { id: 'Posts', label: 'Posts', icon: Images },
+  { id: 'QuickBites', label: 'Quick Bites', official: 'quick' },
+  { id: 'DeepBites', label: 'Deep Bites', official: 'deep' },
+  { id: 'Notes', label: 'Material', official: 'material' },
+  { id: 'Articles', label: 'Articles', official: 'articles' },
   { id: 'Topics', label: 'Topics', icon: Hash },
   { id: 'Tags', label: 'Tags', icon: Tag },
-  { id: 'Mentors', label: 'Mentors', icon: Users },
+  { id: 'Mentors', label: 'Mentors', icon: UserCheck },
 ];
+const TAB_PARAM = { All: 'all', People: 'people', Posts: 'posts', QuickBites: 'quick_bites', DeepBites: 'deep_bites', Notes: 'material', Articles: 'articles', Topics: 'topics', Tags: 'tags', Mentors: 'mentors' };
+const TAB_FROM_PARAM = Object.fromEntries(Object.entries(TAB_PARAM).map(([k, v]) => [v, k]));
 
 
 
@@ -274,7 +282,17 @@ export default function SearchPage() {
   
   const [query, setQuery] = useState(initialQuery);
   const [inputVal, setInputVal] = useState(initialQuery);
-  const [activeTab, setActiveTab] = useState('All');
+  const [activeTab, setActiveTab] = useState(() => TAB_FROM_PARAM[searchParams.get('tab')] || 'All');
+  const tabRefs = useRef({});
+  const selectTab = useCallback((tabId) => {
+    setActiveTab(tabId);
+    const params = new URLSearchParams(location.search);
+    if (tabId === 'All') params.delete('tab'); else params.set('tab', TAB_PARAM[tabId]);
+    navigate(`/search${params.toString() ? `?${params.toString()}` : ''}`, { replace: true });
+  }, [location.search, navigate]);
+  useEffect(() => {
+    tabRefs.current[activeTab]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, [activeTab]);
   const [isFocused, setIsFocused] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   
@@ -533,7 +551,7 @@ export default function SearchPage() {
     </div>
   );
   const seeAll = (tab) => (
-    <button type="button" onClick={() => setActiveTab(tab)} className="search-seeall"
+    <button type="button" onClick={() => selectTab(tab)} className="search-seeall"
       style={{ background: 'transparent', border: 'none', color: '#4F46E5', fontSize: 13, fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, fontFamily: "'Inter', sans-serif", flexShrink: 0, minHeight: 44 }}>
       See all <ChevronRight size={15} aria-hidden />
     </button>
@@ -747,8 +765,8 @@ export default function SearchPage() {
                   videos={visibleVideos} 
                   shorts={allShorts} 
                   query={query} 
-                  onViewAllVideos={() => { setActiveTab('Posts'); if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                  onViewAllShorts={() => { setActiveTab('Posts'); if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                  onViewAllVideos={() => { selectTab('Posts'); if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                  onViewAllShorts={() => { selectTab('Posts'); if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                 />
                 {visibleVideoCount < allVideos.length ? (
                   <button onClick={() => setVisibleVideoCount(prev => prev + 6)} style={{
@@ -789,7 +807,7 @@ export default function SearchPage() {
                 : (sec.type === 'articles'
                     ? 'Articles'
                     : (sec.type === 'notes' ? 'Notes' : (sec.type === 'posts' ? 'Posts' : 'All')));
-              setActiveTab(targetTab);
+              selectTab(targetTab);
               if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
             };
 
@@ -886,11 +904,12 @@ export default function SearchPage() {
     }
 
     // Specific Tabs Rendering
-    const typeMap = { 'Posts': 'posts', 'People': 'people', 'Mentors': 'people', 'Articles': 'articles', 'Notes': 'notes' };
+    const typeMap = { 'Posts': 'posts', 'People': 'people', 'Mentors': 'people', 'Articles': 'articles', 'Notes': 'notes', 'QuickBites': 'shorts', 'DeepBites': 'videos' };
     const tabType = typeMap[activeTab];
     const section = results.sections.find(s => (
       s.type === tabType ||
-      (tabType === 'posts' && (s.type === 'videos' || s.type === 'more_videos' || s.type === 'shorts'))
+      (tabType === 'posts' && (s.type === 'videos' || s.type === 'more_videos' || s.type === 'shorts')) ||
+      (tabType === 'videos' && s.type === 'more_videos')
     ));
     
     if (!section || !section.items || section.items.length === 0) {
@@ -922,6 +941,23 @@ export default function SearchPage() {
         </button>
       );
     };
+
+    if (activeTab === 'QuickBites' || activeTab === 'DeepBites') {
+      const isQuick = activeTab === 'QuickBites';
+      return (
+        <div style={{ background: t.card, borderRadius: 20, padding: 18, border: `1px solid ${t.cardBorder}` }}>
+          <h3 style={{ fontSize: 16, fontWeight: 700, margin: '0 0 14px', color: t.text, fontFamily: "'Geist',sans-serif", display: 'flex', alignItems: 'center', gap: 9 }}>
+            <OfficialTypeIcon type={isQuick ? 'quick' : 'deep'} size={24} /> {isQuick ? 'Quick Bites' : 'Deep Bites'}
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: isQuick ? 'repeat(auto-fill, minmax(150px, 1fr))' : 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
+            {section.items.map((item, i) => isQuick
+              ? <ShortCard key={item.id} v={item} i={i} fluid onClick={() => navigate(`/shorts/${item.id}`)} />
+              : <VideoCard key={item.id} video={item} />)}
+          </div>
+          {renderLoadMoreBtn()}
+        </div>
+      );
+    }
 
     if (activeTab === 'Posts') {
       const postsSec = results.sections.find(s => s.type === 'posts');
@@ -1088,6 +1124,13 @@ export default function SearchPage() {
           .search-mentor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
           .search-shortcut-badge { display: none !important; }
         }
+        .search-pills-wrap { position: relative; margin-bottom: 18px; }
+        .search-pills-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 2px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+        @media (max-width: 1100px) {
+          .search-pills-wrap::before, .search-pills-wrap::after { content: ''; position: absolute; top: 0; bottom: 0; width: 28px; z-index: 1; pointer-events: none; }
+          .search-pills-wrap::before { left: 0; background: linear-gradient(90deg, ${t.bg}, transparent); }
+          .search-pills-wrap::after { right: 0; background: linear-gradient(270deg, ${t.bg}, transparent); }
+        }
         @media (prefers-reduced-motion: reduce) { .search-skeleton { animation: none; } }
       `}</style>
 
@@ -1198,51 +1241,42 @@ export default function SearchPage() {
           </div>
         </form>
 
-        {/* 2. SEARCH TYPE TABS (Horizontally scrollable directly below search bar) */}
-        <div
-          className="hide-scrollbar"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            overflowX: 'auto',
-            paddingBottom: 4,
-            marginBottom: 16,
-            WebkitOverflowScrolling: 'touch',
-          }}
-        >
-          {SEARCH_TABS.map(tab => {
-            const isActive = activeTab === tab.id;
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '10px 18px', minHeight: 44,
-                  borderRadius: 9999,
-                  border: isActive ? 'none' : `1px solid ${t.border}`,
-                  background: isActive ? '#4F46E5' : t.card,
-                  color: isActive ? '#FFFFFF' : t.text,
-                  fontSize: '13.5px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  boxShadow: isActive ? '0 4px 14px rgba(79, 70, 229, 0.3)' : t.shadowSm,
-                  transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                  fontFamily: "'Inter', sans-serif",
-                  flexShrink: 0,
-                }}
-              >
-                {Icon && <Icon size={15} color={isActive ? '#FFFFFF' : t.sub} />}
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        {/* 2. FILTER PILLS — 10, one row desktop, scroll + edge fades compact */}
+        <div className="search-pills-wrap">
+          <div role="tablist" aria-label="Search filters" className="hide-scrollbar search-pills-row">
+            {SEARCH_TABS.map(tab => {
+              const isActive = activeTab === tab.id;
+              const Icon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => { tabRefs.current[tab.id] = el; }}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => selectTab(tab.id)}
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 7,
+                    padding: '9px 16px', minHeight: 44, borderRadius: 9999,
+                    border: isActive ? '1px solid #4F46E5' : `1px solid ${t.border}`,
+                    background: isActive ? '#4F46E5' : t.card,
+                    color: isActive ? '#FFFFFF' : t.text,
+                    fontSize: '13.5px', fontWeight: 600, cursor: 'pointer',
+                    whiteSpace: 'nowrap', flexShrink: 0,
+                    boxShadow: isActive ? '0 4px 14px rgba(79, 70, 229, 0.3)' : t.shadowSm,
+                    fontFamily: "'Inter', sans-serif",
+                  }}
+                >
+                  {tab.official ? (
+                    <span style={{ display: 'inline-flex', padding: 2, borderRadius: 7, background: isActive ? '#FFFFFF' : 'transparent' }}>
+                      <OfficialTypeIcon type={tab.official} size={16} />
+                    </span>
+                  ) : Icon ? <Icon size={16} color={isActive ? '#FFFFFF' : t.sub} aria-hidden /> : null}
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Filter Drawer / Popover if toggled */}
