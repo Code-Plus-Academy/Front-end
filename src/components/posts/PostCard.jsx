@@ -32,6 +32,7 @@ import ShareSheet from '../ui/ShareSheet';
 import CodeSnippetCard, { extractCodeBlock } from './CodeSnippetCard';
 import { toYouTubeEmbed } from '../../utils/videoEmbed';
 import ClapIcon from '../icons/ClapIcon';
+import { CommentIcon, ShareIcon, SaveIcon } from '../icons/OfficialIcons';
 import { resolveCdnUrl } from '../../utils/mediaUtils';
 import telemetry from '../../services/telemetry/telemetryClient';
 import usePostTelemetry from '../../services/telemetry/usePostTelemetry';
@@ -2278,7 +2279,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             }}
             className="hover:bg-[var(--s2)] hover:text-[var(--primary)]"
           >
-            <ClapIcon size={hasAnyVideo ? 45 : 24} width={hasAnyVideo ? 45 : 24} height={hasAnyVideo ? 45 : 24} filled={clapped} color={clapped ? 'var(--primary, #3B7CFF)' : 'currentColor'} />
+            <ClapIcon size={26} width={26} height={26} filled={clapped} color={clapped ? 'var(--primary, #3B7CFF)' : 'currentColor'} />
             <span className="fg-post-count">{clapCount.toLocaleString()}</span>
             <span className="fg-post-action-label">Clap</span>
           </motion.button>
@@ -2308,7 +2309,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             }}
             className="hover:bg-[var(--s2)] hover:text-[var(--text)]"
           >
-            <MessageCircle size={22} strokeWidth={1.8} />
+            <CommentIcon size={22} />
             <span className="fg-post-count">{commentCount.toLocaleString()}</span>
             <span className="fg-post-action-label">Comment</span>
           </motion.button>
@@ -2338,7 +2339,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             }}
             className="hover:bg-[var(--s2)] hover:text-[var(--text)]"
           >
-            <Share2 size={21} strokeWidth={1.8} />
+            <ShareIcon size={21} />
             <span className="fg-post-action-label">Share</span>
           </motion.button>
 
@@ -2368,7 +2369,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             }}
             className="hover:bg-[var(--s2)]"
           >
-            <Bookmark size={22} fill={saved ? 'currentColor' : 'none'} strokeWidth={1.8} />
+            <SaveIcon size={22} filled={saved} />
             <span className="fg-post-action-label">Save</span>
           </motion.button>
         </div>
@@ -2629,7 +2630,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             minWidth: 48,
           }}
         >
-          <MessageCircle size={21} strokeWidth={1.8} />
+          <CommentIcon size={21} />
           <span className="fg-post-count">{commentCount.toLocaleString()}</span>
         </button>
 
@@ -2652,7 +2653,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             minWidth: 48,
           }}
         >
-          <Share2 size={20} strokeWidth={1.8} />
+          <ShareIcon size={20} />
         </button>
 
         <button
@@ -2673,7 +2674,7 @@ export default function PostCard({ post, onSaveToggle, refSource = 'feed', varia
             alignItems: 'center',
           }}
         >
-          <Bookmark size={21} fill={saved ? 'currentColor' : 'none'} strokeWidth={1.8} />
+          <SaveIcon size={21} filled={saved} />
         </button>
       </div>
 

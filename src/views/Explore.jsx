@@ -25,6 +25,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Search, X, Bookmark, BookOpen, Palette, Cloud, Plug, FileText, Heart, MessageSquare, SearchX, ChevronLeft, ChevronRight, GraduationCap } from 'lucide-react';
 import ClapIcon from '../components/icons/ClapIcon';
+import { OfficialTypeIcon, CommentIcon, ShareIcon } from '../components/icons/OfficialIcons';
 import { Helmet } from 'react-helmet-async';
 import { useNavigate, useLocation } from 'react-router-dom';
 import MobileBottomNav from '../components/layout/MobileBottomNav';
@@ -781,10 +782,10 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
           <button onClick={handleClap} style={{ background: 'none', border: 'none', cursor: 'pointer', color: liked ? '#F59E0B' : t.muted, display: 'flex', alignItems: 'center', gap: 6, padding: 0 }}>
             <ClapIcon size={20} width={20} height={20} color="currentColor" filled={liked} />{fmtCount(clapCount)}
           </button>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><MessageSquare size={18} />{fmtCount(article.comments_count || article.comment_count || 0)}</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><CommentIcon size={21} />{fmtCount(article.comments_count || article.comment_count || 0)}</span>
           <button onClick={(e) => { e.stopPropagation(); const url = `${window.location.origin}/articles/${article.slug || article.id}`; if (navigator.share) navigator.share({ title: article.title, url }).catch(() => {}); else navigator.clipboard?.writeText(url); }}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.muted, display: 'flex', alignItems: 'center', gap: 6, padding: 0 }}>
-            <span style={{ fontSize: 16 }}>↗</span>{fmtCount(article.shares_count || article.share_count || 0)}
+            <ShareIcon size={20} />{fmtCount(article.shares_count || article.share_count || 0)}
           </button>
         </div>
       </div>
@@ -1561,7 +1562,7 @@ function SearchBar({ value, onChange, t }) {
    CHIP BAR — YouTube ytd-feed-filter-chip-bar-renderer style
 ───────────────────────────────────────────────────────────────────────────── */
 const CHIP_LABEL = { 'Notes': 'Material' };
-const CHIP_ICON = { 'Deep Bites': '▶', 'Quick Bites': '⚡', 'Notes': '▤', 'Articles': '✎' };
+const CHIP_ICON = { 'Deep Bites': 'deep', 'Quick Bites': 'quick', 'Notes': 'material', 'Articles': 'articles' };
 function ChipBar({ active, setActive, t }) {
   return (
     <div role="tablist" aria-label="Explore content types" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '6px 2px 12px', scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', overscrollBehaviorX: 'contain' }}>
@@ -1581,7 +1582,7 @@ function ChipBar({ active, setActive, t }) {
                 : 'transparent',
               transition: 'background-color 0.15s ease, color 0.15s ease',
             }}>
-            <span aria-hidden="true" style={{ width: 24, height: 24, borderRadius: 8, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#fff', background: 'linear-gradient(135deg,#FF3DA6,#8B3DFF 55%,#22C3EE)' }}>{CHIP_ICON[chip]}</span>
+            <OfficialTypeIcon type={CHIP_ICON[chip]} size={28} />
             {CHIP_LABEL[chip] || chip}
           </button>
         );
@@ -2015,9 +2016,9 @@ export default function Explore() {
               </span>
             </span>
             <span style={{ display: 'flex', gap: 14, color: t.muted, fontSize: 13, flexShrink: 0 }}>
-              <span>👏 {fmtCount(note.clap_count || note.upvote_count || 0)}</span>
-              <span>💬 {fmtCount(note.comments_count || 0)}</span>
-              <span>↗ {fmtCount(note.shares_count || 0)}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><ClapIcon size={19} width={19} height={19} color="currentColor" />{fmtCount(note.clap_count || note.upvote_count || 0)}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><CommentIcon size={19} />{fmtCount(note.comments_count || 0)}</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><ShareIcon size={18} />{fmtCount(note.shares_count || 0)}</span>
             </span>
           </div>
           <span style={{ display: 'inline-block', marginTop: 12, fontSize: 11.5, fontWeight: 700, letterSpacing: '0.06em', color: '#2563EB', background: 'rgba(37,99,235,0.1)', padding: '5px 12px', borderRadius: 8 }}>{badgeLabel}</span>
@@ -2390,12 +2391,14 @@ export default function Explore() {
 }
 
 /* ─── Section label helper ─────────────────────────────────────────────────── */
+const SECTION_ICON = { 'Deep Bites': 'deep', 'Quick Bites': 'quick', 'Material': 'material', 'Notes & Study Material': 'material', 'Articles': 'articles', 'Articles & Projects': 'articles' };
 function SectionLabel({ children }) {
+  const iconType = SECTION_ICON[String(children).trim()];
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 14px' }}>
-      <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 12, background: 'linear-gradient(135deg,#FF3DA6,#8B3DFF 55%,#22C3EE)', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-        <span style={{ fontSize: 12, marginLeft: 2 }}>▶</span>
-      </span>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '4px 0 14px', minWidth: 0 }}>
+      {iconType
+        ? <OfficialTypeIcon type={iconType} size={36} />
+        : <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: 12, background: 'linear-gradient(135deg,#FF3DA6,#8B3DFF 55%,#22C3EE)', flexShrink: 0 }} />}
       <span style={{ fontFamily: "'Manrope',sans-serif", fontSize: 22, fontWeight: 800, letterSpacing: '-0.02em' }}>{children}</span>
     </div>
   );

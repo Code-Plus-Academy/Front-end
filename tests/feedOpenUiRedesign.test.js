@@ -46,7 +46,7 @@ test('sentinel re-arms after load-more finishes (no stall)', () => {
 test('post card: video scope preserved, counts beside icons, slug share', () => {
   assert.match(postCard, /fg-post-card--has-video/);
   assert.match(postCard, /fg-post-card--nonvideo/);
-  assert.match(postCard, /hasAnyVideo \? 45 : 24/);
+  assert.match(postCard, /size=\{26\}/);
   assert.match(postCard, /fg-post-count/);
   assert.doesNotMatch(postCard, /origin\}\/posts\/\$\{post\.id\}/);
   assert.match(postCard, /origin\}\/posts\/\$\{postSlug\}/);

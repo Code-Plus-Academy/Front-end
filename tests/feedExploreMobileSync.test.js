@@ -17,7 +17,7 @@ test('desktop sidebar synced to mobile groups', () => {
   assert.match(sidebar, /path: '\/creator\/dashboard'/);
   // app-only destinations never appear as dead desktop links
   assert.doesNotMatch(sidebar, /label: 'FOCUS Wallet'|label: 'Downloads'/);
-  assert.match(sidebar, /--fg-sidebar-offset', collapsed \? '92px' : '248px'/);
+  assert.match(sidebar, /--fg-sidebar-offset', collapsed && !hovering \? '92px' : '248px'/);
 });
 
 test('feed stories inside post column, no chip strip returns', () => {
