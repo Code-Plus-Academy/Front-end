@@ -16,6 +16,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import api from '../../api/axios';
+import ShareSendButton from './ShareSendButton';
+import { nextSendState, canSend, successHoldMs, errorHoldMs } from '../../lib/sendButtonState';
 import {
   getGraphQLDirectInbox,
   sendGraphQLDirectMessage,
@@ -103,6 +105,8 @@ export default function ShareSheet({
   const [selectedUser, setSelectedUser] = useState(null);
   const [caption, setCaption] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [sendState, setSendState] = useState('idle'); // idle|sending|success|error
+  const sendTimersRef = useRef([]);
   const [copied, setCopied] = useState(false);
   const [isSharingToStory, setIsSharingToStory] = useState(false);
 
@@ -123,6 +127,9 @@ export default function ShareSheet({
       setSelectedUser(null);
       setCaption('');
       setSearchQuery('');
+      setSendState('idle');
+      sendTimersRef.current.forEach(clearTimeout);
+      sendTimersRef.current = [];
     }
   }, [isOpen]);
 
@@ -328,7 +335,10 @@ export default function ShareSheet({
       toast.error('Please sign in to send messages');
       return;
     }
+    // Double-send prevention: ignore clicks while sending/success.
+    if (!canSend(sendState) || isSending) return;
 
+    setSendState((prev) => nextSendState(prev, prev === 'error' ? 'RETRY' : 'SEND'));
     setIsSending(true);
     setSendingToUser(contact.id);
     try {
@@ -375,13 +385,25 @@ export default function ShareSheet({
 
 
       setSentUsers(prev => new Set(prev).add(contact.id));
-      toast.success('Sent! ✈️');
-      setSelectedUser(null);
-      setCaption('');
-      onClose();
+      // Play the plane -> tick -> "Sent!" animation before closing.
+      setSendState((prev) => nextSendState(prev, 'SUCCESS'));
+      const reduced = typeof window !== 'undefined'
+        && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      sendTimersRef.current.push(setTimeout(() => {
+        setSelectedUser(null);
+        setCaption('');
+        setSendState('idle');
+        onClose();
+      }, successHoldMs(reduced)));
     } catch (err) {
       console.error('Failed to send DM:', err);
+      setSendState((prev) => nextSendState(prev, 'FAILURE'));
       toast.error(err?.response?.data?.message || 'Failed to send message');
+      const reduced = typeof window !== 'undefined'
+        && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      sendTimersRef.current.push(setTimeout(() => {
+        setSendState((prev) => nextSendState(prev, 'RESET'));
+      }, errorHoldMs(reduced)));
     } finally {
       setIsSending(false);
       setSendingToUser(null);
@@ -631,8 +653,8 @@ export default function ShareSheet({
 
                       {/* Loading Spinner */}
                       {isItemSending && (
-                        <div className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center">
-                          <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <div className="absolute inset-0 bg-black/60 rounded-full flex items-center justify-center" aria-hidden="true">
+                          <Send size={18} className="text-white animate-bounce" />
                         </div>
                       )}
                     </div>
@@ -689,24 +711,10 @@ export default function ShareSheet({
                   color: isDark ? '#f8fafc' : '#111827',
                 }}
               />
-              <button
-                type="submit"
-                disabled={isSending}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 shadow-md active:scale-95 transition-all cursor-pointer flex-shrink-0"
-                style={{
-                  background: '#6e00ff',
-                  boxShadow: '0 4px 14px rgba(110, 0, 255, 0.4)',
-                }}
-              >
-                {isSending ? (
-                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <span>Send</span>
-                    <Send size={12} />
-                  </>
-                )}
-              </button>
+              <ShareSendButton
+                state={sendState}
+                recipientName={selectedUser.name || selectedUser.username}
+              />
             </form>
           </div>
         )}
