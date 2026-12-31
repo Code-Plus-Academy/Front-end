@@ -5,7 +5,7 @@ import { linksSheetCss, LINKS_SHEET_DESKTOP_MIN_WIDTH, LINKS_POPUP_MAX_WIDTH } f
 test('mobile keeps bottom sheet', () => {
   const css = linksSheetCss();
   assert.match(css, /align-items:flex-end/);
-  assert.match(css, /height:92dvh/);
+  assert.match(css, /height:auto;max-height:92dvh/);
   assert.match(css, /border-radius:28px 28px 0 0/);
 });
 

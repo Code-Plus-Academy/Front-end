@@ -1,6 +1,7 @@
 'use client';
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
   LayoutGrid, Layers, FolderGit2, GraduationCap, CircleUserRound,
@@ -415,7 +416,12 @@ function LinksSheet({ links, user, C, isDark, onClose }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return (
+  // Portal to body: a transformed/contained page ancestor would make
+  // position:fixed anchor to the PAGE (sheet after the footer, user
+  // scrolls down to see links — founder 2026-12-31). Body portal keeps
+  // the overlay fixed to the viewport on mobile and desktop.
+  if (typeof document === 'undefined') return null;
+  return createPortal((
     <div role="dialog" aria-modal="true" aria-label={`Links by ${user.name || user.username}`}
       className="fg-links-overlay"
       onClick={close}
@@ -480,7 +486,7 @@ function LinksSheet({ links, user, C, isDark, onClose }) {
         </div>
       </div>
     </div>
-  );
+  ), document.body);
 }
 
 export default function ProfileRedesign({
