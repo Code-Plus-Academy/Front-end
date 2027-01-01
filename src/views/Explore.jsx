@@ -193,10 +193,18 @@ function blockExcerpt(article) {
   }
   return '';
 }
+const GENERIC_EXCERPT_RE = /^(read (this|the|more)|click (here|to read)|learn more|discover more|explore (this|the)|welcome to|in this (article|post|blog)|this (article|post|blog) (is about|covers|explains|will)|no description( available)?|description not available|untitled)/i;
+function isGenericExcerpt(clean, title) {
+  const norm = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const c = norm(clean), t = norm(title);
+  if (!c || c.length < 24) return true;
+  if (t && (c === t || c.startsWith(t + ' ') || t.startsWith(c))) return true;
+  return GENERIC_EXCERPT_RE.test(clean.trim());
+}
 function articleExcerpt(article) {
   const meta = parseMaybeJson(article.meta, {}), metadata = parseMaybeJson(article.metadata, {});
   const candidates = [article.excerpt, article.description, article.snippet, article.summary, article.subtitle, article.seo_description, article.intro, meta.excerpt, meta.description, meta.summary, meta.subtitle, metadata.excerpt, metadata.description, metadata.summary, article.content, article.body, blockExcerpt(article)];
-  for (const c of candidates) { const clean = cleanExcerpt(c); if (clean) return clean; }
+  for (const c of candidates) { const clean = cleanExcerpt(c); if (clean && !isGenericExcerpt(clean, article.title)) return clean; }
   return '';
 }
 function normalizeTagList(raw, out = []) {
@@ -636,7 +644,8 @@ function Tag({ label, color, t }) {
 ───────────────────────────────────────────────────────────────────────────── */
 function Thumbnail({ article, horizontal = false }) {
   const m = typeMeta(article.page_type);
-  const thumbnail = extractThumbnail(article);
+  const [coverBroken, setCoverBroken] = useState(false);
+  const thumbnail = coverBroken ? null : extractThumbnail(article);
   const grad = coverGrad(article.page_type);
 
   const containerStyle = horizontal
@@ -653,6 +662,7 @@ function Thumbnail({ article, horizontal = false }) {
         <img
           src={thumbnail} alt=""
           loading="lazy"
+          onError={() => setCoverBroken(true)}
           style={imageStyle}
         />
         {/* type badge */}
@@ -873,8 +883,8 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
           </span>
         </div>
 
-        <div style={{ fontSize: 12.5, color: t.muted, marginBottom: 8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {[article.creator_username ? `@${article.creator_username}` : '', article.view_count !== undefined ? plural(article.view_count, 'view', 'views') : '', article.published_at ? timeAgo(article.published_at) : '', readMins(article) ? `${readMins(article)} min read` : ''].filter(Boolean).join(' • ')}
+        <div title={[article.creator_username ? `@${article.creator_username}` : '', article.view_count !== undefined ? plural(article.view_count, 'view', 'views') : '', article.published_at ? timeAgo(article.published_at) : ''].filter(Boolean).join(' • ')} style={{ fontSize: 12.5, color: t.muted, marginBottom: 8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {[article.creator_username ? `@${article.creator_username}` : '', article.view_count !== undefined ? plural(article.view_count, 'view', 'views') : '', article.published_at ? timeAgo(article.published_at) : ''].filter(Boolean).join(' • ')}
         </div>
         {/* Title */}
         <div style={{
@@ -886,7 +896,8 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
         }}>{article.title}</div>
         <div aria-hidden={!desc} style={{ fontSize: 13, color: t.sub, lineHeight: 1.5, marginBottom: 8, minHeight: '3em', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{desc || '\u00a0'}</div>
         <div aria-hidden={tags.length === 0} style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', overflow: 'hidden', height: 24, minHeight: 24, marginBottom: 4 }}>
-          {tags.slice(0, 3).map(tag => <span key={String(tag)} style={{ fontSize: 11, fontWeight: 600, color: t.muted, border: `1px solid ${t.border}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '48%' }}>#{String(tag).replace(/^#/, '')}</span>)}
+          {tags.slice(0, 2).map(tag => <span key={String(tag)} title={`#${String(tag).replace(/^#/, '')}`} style={{ fontSize: 11, fontWeight: 600, color: t.muted, border: `1px solid ${t.border}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '42%' }}>#{String(tag).replace(/^#/, '')}</span>)}
+          {tags.length > 2 && <span title={tags.slice(2).map(tag => `#${String(tag).replace(/^#/, '')}`).join(' ')} style={{ fontSize: 11, fontWeight: 700, color: t.muted, border: `1px solid ${t.border}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}>+{tags.length - 2}</span>}
         </div>
 
         {/* Actions: clap / comment / share (real counts) */}
@@ -2153,14 +2164,13 @@ export default function Explore() {
           <OfficialTypeIcon type="material" size={26} />
         </div>
         <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', background: coverGradient(note.id || note.slug || note.title), flexShrink: 0 }}>
-          {cover
-            ? <img src={cover} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-            : <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#fff', padding: 16, textAlign: 'center' }}><OfficialTypeIcon type="material" size={44} /><span style={{ fontWeight: 700, fontSize: 14, letterSpacing: '0.04em', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{subjectOf(note) || fileMeta(note)[0] || badgeLabel}</span>{fileMeta(note).length > 1 && <span style={{ fontSize: 11.5, opacity: 0.9 }}>{fileMeta(note).slice(1).join(' • ')}</span>}</div>}
+          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#fff', padding: 16, textAlign: 'center' }}><OfficialTypeIcon type="material" size={44} /><span style={{ fontWeight: 700, fontSize: 14, letterSpacing: '0.04em', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{subjectOf(note) || fileMeta(note)[0] || badgeLabel}</span>{fileMeta(note).length > 1 && <span style={{ fontSize: 11.5, opacity: 0.9 }}>{fileMeta(note).slice(1).join(' • ')}</span>}</div>
+          {cover && <img src={cover} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
           <span style={{ position: 'absolute', top: 8, left: 8, fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', color: '#fff', background: 'rgba(0,0,0,0.62)', padding: '4px 9px', borderRadius: 999 }}>{badgeLabel}</span>
         </div>
         <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
           <h4 style={{ fontSize: 16, fontWeight: 600, letterSpacing: '0.005em', wordSpacing: '0.08em', fontFamily: "'Manrope','Inter',sans-serif", margin: '0 0 6px', color: t.text, lineHeight: 1.3, minHeight: '2.6em', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'break-word' }}>{note.title}</h4>
-          <div style={{ fontSize: 12.5, color: t.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          <div title={[note.view_count !== undefined ? plural(note.view_count, 'view', 'views') : '', note.download_count !== undefined ? plural(note.download_count, 'download', 'downloads') : '', ...fileMeta(note), note.created_at ? timeAgo(note.created_at) : ''].filter(Boolean).join(' • ')} style={{ fontSize: 12.5, color: t.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {[note.view_count !== undefined ? plural(note.view_count, 'view', 'views') : '', note.download_count !== undefined ? plural(note.download_count, 'download', 'downloads') : '', ...fileMeta(note), note.created_at ? timeAgo(note.created_at) : ''].filter(Boolean).join(' • ')}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 12, color: t.sub, fontSize: 13, flexWrap: 'nowrap' }}>
