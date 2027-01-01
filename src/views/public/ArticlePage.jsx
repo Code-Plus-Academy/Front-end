@@ -1047,7 +1047,63 @@ function ThreeColBlock({ data }) {
   );
 }
 
-function ReadOnlyBlock({ block }) {
+
+// ── Studio __style (responsive per-block styles) ─────────────────────────────
+// Mirrors studio/src/utils/blockStyle.js allowlist/sanitizer. Styles saved in
+// FocusGram Studio as data.__style {base,tablet,mobile,small} must render for
+// readers too, with the same breakpoints: 991 / 767 / 479.
+const BLOCK_STYLE_ALLOWED = new Set([
+  'display','width','maxWidth','minHeight','marginTop','marginRight','marginBottom','marginLeft',
+  'paddingTop','paddingRight','paddingBottom','paddingLeft','textAlign','fontFamily','fontSize',
+  'fontWeight','lineHeight','letterSpacing','color','backgroundColor','borderWidth','borderStyle',
+  'borderColor','borderRadius','boxShadow','opacity','overflow',
+]);
+const BLOCK_STYLE_SAFE_VALUE = /^(auto|none|inherit|initial|unset|transparent|currentColor|#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z-]+|\d+(\.\d+)?(px|%|em|rem|vh|vw)?|0(\s+\d+(\.\d+)?(px|%|em|rem)?){1,3}(\s+rgba?\([\d\s.,%]+\)|#[0-9a-f]{3,8})?)$/i;
+
+function sanitizeBlockStyle(style = {}) {
+  return Object.fromEntries(Object.entries(style || {}).filter(([key, value]) =>
+    BLOCK_STYLE_ALLOWED.has(key) && typeof value === 'string' && BLOCK_STYLE_SAFE_VALUE.test(value.trim())
+  ).map(([key, value]) => [key, value.trim()]));
+}
+
+function blockStyleDeclarations(style) {
+  return Object.entries(sanitizeBlockStyle(style))
+    .map(([key, value]) => `${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}:${value};`)
+    .join('');
+}
+
+function blockStyleCss(block) {
+  const styles = block?.data?.__style;
+  if (!styles || typeof styles !== 'object') return null;
+  const layers = [
+    ['', styles.base],
+    ['@media (max-width:991px)', styles.tablet],
+    ['@media (max-width:767px)', styles.mobile],
+    ['@media (max-width:479px)', styles.small],
+  ].map(([media, style]) => [media, blockStyleDeclarations(style)]).filter(([, css]) => css);
+  if (!layers.length) return null;
+  const seed = `${block.id || ''}:${JSON.stringify(styles)}`;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+  const className = `fg-block-${(hash >>> 0).toString(36)}`;
+  const css = layers.map(([media, declarations]) =>
+    media ? `${media}{.${className}{${declarations}}}` : `.${className}{${declarations}}`
+  ).join('');
+  return { className, css };
+}
+
+function StyledBlock({ block, children }) {
+  const styled = blockStyleCss(block);
+  if (!styled) return children;
+  return (
+    <div className={styled.className}>
+      <style>{styled.css}</style>
+      {children}
+    </div>
+  );
+}
+
+function ReadOnlyBlockContent({ block }) {
   const { type, data } = block;
   switch (type) {
     case 'hero':              return <HeroBlock data={data} />;
@@ -1079,6 +1135,14 @@ function ReadOnlyBlock({ block }) {
     case 'three_col':        return <ThreeColBlock data={data} />; // ✅ FIX
     default:                 return null;
   }
+}
+
+function ReadOnlyBlock({ block }) {
+  return (
+    <StyledBlock block={block}>
+      <ReadOnlyBlockContent block={block} />
+    </StyledBlock>
+  );
 }
 
 // ── Layout imports ────────────────────────────────────────────────────────────
