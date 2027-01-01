@@ -2028,7 +2028,7 @@ function WelcomeArtwork({ T, FONT, onStartChat }) {
 /* ─────────────────────────────────────────────────────────────────────────────
    EMBEDDED DM — Full Desktop Messaging Layout (Mockup Redesign)
 ───────────────────────────────────────────────────────────────────────────── */
-function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = false, initialSearchQuery = '' }) {
+function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = false, initialSearchQuery = '', onChatActiveChange }) {
   const T = useT();
   const nav = useNavigate();
   const { user } = useAuth();
@@ -2043,10 +2043,14 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
   const [query,         setQuery]         = useState('');
   const chatOpen = Boolean(activeConv || newConvUser);
   useEffect(() => {
+    // Report up: Network parent also drives chrome mode and its effect runs
+    // after this child's, so without this the parent reset 'full' and the
+    // sidebar never collapsed when a chat was clicked in the list.
+    onChatActiveChange?.(chatOpen);
     if (typeof window === 'undefined' || window.innerWidth < 769) return;
     setChromeMode(chatOpen ? 'chat' : 'full');
     return () => setChromeMode('full');
-  }, [chatOpen, setChromeMode]);
+  }, [chatOpen, setChromeMode, onChatActiveChange]);
   const [globalUsers,   setGlobalUsers]   = useState([]);
   const [isSearchingGlobal, setIsSearchingGlobal] = useState(false);
   const [showUserPicker, setShowUserPicker] = useState(false);
@@ -3323,6 +3327,8 @@ export function Network() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [dmTarget,   setDmTarget]  = useState(null);
   const [isChatActive, setIsChatActive] = useState(false);
+  const [embeddedChatOpen, setEmbeddedChatOpen] = useState(false);
+  const chatActive = isChatActive || embeddedChatOpen;
   const dmRef = useRef(null);
   const headerInputRef = useRef(null);
 
@@ -3388,7 +3394,7 @@ export function Network() {
   }, []);
 
   useEffect(() => {
-    if (isChatActive) {
+    if (chatActive) {
       document.body.style.overflow = 'hidden';
       document.documentElement.style.overflow = 'hidden';
       setChromeMode('chat');
@@ -3402,7 +3408,7 @@ export function Network() {
       document.documentElement.style.overflow = '';
       setChromeMode('full');
     };
-  }, [isChatActive, setChromeMode]);
+  }, [chatActive, setChromeMode]);
 
   const openDM = (dev) => {
     if (dev?.username) {
@@ -3506,6 +3512,7 @@ export function Network() {
             targetUsername={targetUsername}
             isSearchPage={isSearchPage}
             initialSearchQuery={urlSearchQuery}
+            onChatActiveChange={setEmbeddedChatOpen}
           />
         </div>
       </div>

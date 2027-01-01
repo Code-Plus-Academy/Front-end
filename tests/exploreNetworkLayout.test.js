@@ -51,3 +51,12 @@ test('pr169 live fails: filled clap, full-height solid header, inbox badge, boot
  assert.doesNotMatch(ctx,/setUnreadMessages\(Number\(counts\.unread_messages/); assert.match(ctx,/getGraphQLDirectInbox\(\)/); assert.match(ctx,/getGraphQLDirectRequests\(\)/);
  assert.match(layout,/fg-boot/); assert.doesNotMatch(layout,/Suspense fallback=\{null\}/);
 });
+
+test('network sidebar auto-collapses on chat open, expand retained',()=>{
+ const social=read('../src/views/Social.jsx'),side=read('../src/components/layout/SidebarRail.jsx'),wrap=read('../src/components/layout/RouteWrappers.jsx');
+ assert.match(social,/onChatActiveChange\?\.\(chatOpen\)/);
+ assert.match(social,/const chatActive = isChatActive \|\| embeddedChatOpen/);
+ assert.match(social,/onChatActiveChange=\{setEmbeddedChatOpen\}/);
+ assert.match(wrap,/forceCollapsed=\{chatMode\}/);
+ assert.match(side,/forceOverride/); assert.match(side,/hoverExpanded = collapsed && hovering/);
+});
