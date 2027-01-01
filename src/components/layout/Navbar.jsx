@@ -293,13 +293,21 @@ export default function Navbar({ notifCount = 0 }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 1 }}>
           {/* Brand Logo — always goes home */}
           <Link
-            to={isNotesPage ? '/notes' : (user ? '/feed' : '/')}
-            aria-label="FocusGram home"
+            to={isNetworkPage ? '/network' : isNotesPage ? '/notes' : (user ? '/feed' : '/')}
+            aria-label={isNetworkPage ? 'Network' : 'FocusGram home'}
             className="fg-header-logo"
             /* flexShrink 0: logo kadhich compress/overlap hou naye (50% zoom var tutat hota) */
             style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flexShrink: 0, textDecoration: 'none', minHeight: 44 }}
           >
-            {isNotesPage ? (
+            {isNetworkPage ? (
+              <span data-network-header-brand style={{ display: 'flex', alignItems: 'center', gap: 9, color: '#7C3AED' }}>
+                <svg xmlns="http://www.w3.org/2000/svg" height="34" viewBox="0 0 24 24" width="34" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <circle cx="5" cy="6" r="2.4" fill="currentColor"/><circle cx="19" cy="6" r="2.4" fill="currentColor"/><circle cx="12" cy="18" r="2.4" fill="currentColor"/>
+                  <path d="M7.2 7.2 10.4 16M16.8 7.2 13.6 16M7.4 6h9.2"/>
+                </svg>
+                <span style={{ fontSize: 27, lineHeight: 1, fontWeight: 850, letterSpacing: '-0.8px', background: 'linear-gradient(90deg,#7C3AED,#2563EB,#06B6D4)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>Network</span>
+              </span>
+            ) : isNotesPage ? (
               <NotesArenaBrand size={52} wordmarkHeight={44} showIcon={false} showSubtitle={false} />
             ) : (
               <>
