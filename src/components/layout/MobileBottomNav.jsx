@@ -17,7 +17,7 @@ const TABS = [
   { icon: 'home', label: 'Home', route: '/feed', key: 'home' },
   { icon: 'pageview', label: 'Explore', route: '/explore', key: 'explore' },
   { special: true, key: 'spacer' },
-  { icon: 'chat_bubble', label: 'Network', route: '/network', key: 'network' },
+  { icon: 'hub', label: 'Network', route: '/network', key: 'network' },
   { icon: 'account_circle', label: 'Profile', route: null, key: 'profile' },
 ];
 

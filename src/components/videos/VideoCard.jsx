@@ -146,7 +146,7 @@ export default function VideoCard({ video, horizontal = false }) {
   // ── Redesigned Vertical Video Card (Matching User Spec) ───────────────────
   return (
     <section 
-      className="bg-white dark:bg-slate-900 rounded-[18px] border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col w-full text-left"
+      className="bg-white dark:bg-slate-900 rounded-[18px] border border-slate-200/90 dark:border-slate-800 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col w-full h-full text-left"
       data-purpose="feed-card-preview"
     >
       {/* Creator Profile Header */}
@@ -174,7 +174,7 @@ export default function VideoCard({ video, horizontal = false }) {
               </div>
             </div>
             {isCreatorVerified && (
-              <span className="absolute -bottom-0.5 -right-0.5 bg-blue-500 text-white rounded-full p-0.5 text-[10px] leading-none flex items-center justify-center shadow-xs">
+              <span className="absolute bottom-0 right-0 w-4 h-4 bg-blue-500 text-white rounded-full ring-2 ring-white dark:ring-slate-900 flex items-center justify-center">
                 <Check className="w-2.5 h-2.5 stroke-[3]" />
               </span>
             )}
@@ -192,7 +192,7 @@ export default function VideoCard({ video, horizontal = false }) {
         <div className="flex items-center space-x-1.5 shrink-0" onClick={e => e.stopPropagation()}>
           <button 
             onClick={handleToggleFollow}
-            className={`px-4 py-1.5 text-[13px] font-semibold rounded-full whitespace-nowrap transition cursor-pointer ${
+            className={`h-8 px-4 text-[13px] font-semibold rounded-full whitespace-nowrap transition cursor-pointer ${
               isFollowing
                 ? 'bg-white dark:bg-transparent text-slate-500 border border-slate-200 dark:border-slate-700'
                 : 'bg-violet-600 hover:bg-violet-700 text-white border border-violet-600'
@@ -250,33 +250,28 @@ export default function VideoCard({ video, horizontal = false }) {
           {/* Source Badge */}
 {sourceLabel && (
           <span className="inline-flex items-center justify-center w-9 h-7 rounded-lg bg-red-600 text-white shadow-sm">
-            <span className="text-[11px] ml-0.5">▶</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
           </span>)}
+          {duration && <span className="absolute bottom-2.5 right-2.5 z-10 px-1.5 py-0.5 rounded-md bg-black/75 text-white text-[11px] font-semibold leading-none">{duration}</span>}
         </div>
       </div>
 
       {/* Video Card Body (app: title, plays • time, actions) */}
-      <div className="px-3.5 pt-3 pb-3.5">
+      <div className="px-3.5 pt-3 pb-3.5 flex flex-col flex-1">
         <h2 onClick={() => navigate(`/videos/${video.id}`)}
-          className="text-base font-bold text-slate-900 dark:text-white leading-[1.28] tracking-tight line-clamp-2 cursor-pointer">
+          className="text-base font-bold text-slate-900 dark:text-white leading-[1.28] tracking-tight line-clamp-2 cursor-pointer min-h-[2.56em]">
           {rawTitle}
         </h2>
-        <p suppressHydrationWarning className="text-[12.5px] text-slate-500 dark:text-slate-400 mt-1.5">
-          ▷ {fmtCount(video.views_count ?? video.views ?? 0)} plays{time ? ` • ${time}` : ''}
+        <p suppressHydrationWarning className="text-[12.5px] text-slate-500 dark:text-slate-400 mt-1.5 inline-flex items-center gap-1">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg> {fmtCount(video.views_count ?? video.views ?? 0)} plays{time ? ` • ${time}` : ''}
         </p>
-        <div className="flex items-center flex-wrap gap-x-5 gap-y-1 mt-2 text-[13px] font-medium text-slate-600 dark:text-slate-300">
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px]"><ClapIcon size={21} width={21} height={21} color="currentColor" />{fmtCount(video.clap_count ?? video.likes_count ?? 0)}</span>
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px]"><CommentIcon size={21} />{fmtCount(video.comments_count ?? video.comment_count ?? 0)}</span>
+        <div className="flex items-center flex-nowrap gap-x-4 mt-auto pt-2 text-[13px] font-medium text-slate-600 dark:text-slate-300">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px]"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><ClapIcon size={26} width={26} height={26} color="currentColor" /></span><span className="leading-none">{fmtCount(video.clap_count ?? video.likes_count ?? 0)}</span></span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px]"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><CommentIcon size={21} /></span>{fmtCount(video.comments_count ?? video.comment_count ?? 0)}</span>
           <button onClick={(e) => { e.stopPropagation(); if (!user) { toast.error('Please sign in to save'); return; } toast.success('Saved'); }}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] cursor-pointer bg-transparent border-none text-inherit p-0"><SaveIcon size={20} />Save</button>
+            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] cursor-pointer bg-transparent border-none text-inherit p-0"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><SaveIcon size={21} /></span>Save</button>
           <button onClick={(e) => { e.stopPropagation(); const url = `${window.location.origin}/videos/${video.id}`; if (navigator.share) navigator.share({ title: rawTitle, url }).catch(() => {}); else { navigator.clipboard?.writeText(url); toast.success('Link copied'); } }}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] cursor-pointer bg-transparent border-none text-inherit p-0"><ShareIcon size={20} />Share</button>
-          <span className="ml-auto" onClick={e => e.stopPropagation()}>
-            <ContentActionMenu contentId={video.id} contentType="video" contentAuthorId={video.user_id || video.creator_id}
-              creatorUsername={video.creator_username}
-              contentUrl={typeof window !== 'undefined' ? `${window.location.origin}/videos/${video.id}` : undefined}
-              triggerSize={18} sourceSurface="video_feed" />
-          </span>
+            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] cursor-pointer bg-transparent border-none text-inherit p-0"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><ShareIcon size={21} /></span>Share</button>
         </div>
       </div>
     </section>

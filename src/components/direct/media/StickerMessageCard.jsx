@@ -113,7 +113,7 @@ export default function StickerMessageCard({ attachment, isMine, status = 'sent'
       className="sticker-message-container select-none group relative"
       style={{
         width: 'fit-content',
-        maxWidth: 'min(240px, 60vw)',
+        maxWidth: 'min(160px, 42vw)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: isMine ? 'flex-end' : 'flex-start',
@@ -126,8 +126,8 @@ export default function StickerMessageCard({ attachment, isMine, status = 'sent'
         <div
           className="rounded-2xl animate-pulse"
           style={{
-            width: 180,
-            height: 180,
+            width: 160,
+            height: 160,
             background: 'rgba(255, 255, 255, 0.06)',
           }}
         />
@@ -140,7 +140,7 @@ export default function StickerMessageCard({ attachment, isMine, status = 'sent'
         decoding="async"
         onLoad={() => setLoaded(true)}
         onError={() => setError(true)}
-        className={`w-auto h-auto max-w-[220px] max-h-[220px] object-contain transition-all duration-200 group-hover:scale-105 ${
+        className={`w-auto h-auto max-w-[160px] max-h-[160px] object-contain transition-all duration-200 ${
           loaded ? (isFailed ? 'opacity-40 grayscale' : 'opacity-100') : 'opacity-0 absolute inset-0'
         }`}
         style={{

@@ -4,6 +4,11 @@
 //
 // kind 'wide'  = Deep Bites / Material (Notes) / Articles (16:9 cards)
 // kind 'short' = Quick Bites (9:16 cards)
+export function contentWidthFor(viewportWidth) {
+  const w = viewportWidth || 1024;
+  const sidebar = w >= 1400 ? 248 : w >= 769 ? 92 : 0;
+  return Math.max(320, w - sidebar - 48);
+}
 export function columnsFor(width, kind = 'wide') {
   const w = width || 1024;
   if (kind === 'short') {
@@ -18,16 +23,16 @@ export function columnsFor(width, kind = 'wide') {
     if (w < 3400) return 12;
     return 14;                // extreme zoom-out
   }
-  if (w < 600) return 1;      // mobile: 1 (unchanged)
-  if (w < 900) return 2;      // tablet
-  if (w < 1280) return 3;     // small desktop / large tablet
-  if (w < 1440) return 3;     // ~1280
-  if (w < 1800) return 4;     // 1440-1600+
-  if (w < 2200) return 5;     // 1920+
-  if (w < 2800) return 7;     // 50% zoom-out / 2560
-  if (w < 3400) return 8;
-  if (w < 4000) return 10;
-  return 12;                  // extreme zoom-out
+  // width = CONTENT width (sidebar+gutters removed by caller)
+  if (w < 600) return 1;
+  if (w < 900) return 2;
+  if (w < 1050) return 3;
+  if (w < 1500) return 4;
+  if (w < 1850) return 5;
+  if (w < 2200) return 6;
+  if (w < 2800) return 7;
+  if (w < 3400) return 9;
+  return 11;
 }
 
 // Items to request per API call / page: full rows only, so the grid never

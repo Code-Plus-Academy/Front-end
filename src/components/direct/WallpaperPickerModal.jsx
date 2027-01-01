@@ -100,7 +100,8 @@ export function getChatWallpaperStyle(wallpaper, isDark = true) {
     return {
       backgroundImage: isDark ? 'url(/assets/chat-bg-dark.png)' : 'url(/assets/chat-bg-light.png)',
       backgroundRepeat: 'repeat',
-      backgroundSize: '420px',
+      backgroundSize: '840px',
+      backgroundPosition: 'center',
       backgroundColor: isDark ? '#0b0f19' : '#f0f2f5',
     };
   }
@@ -108,8 +109,9 @@ export function getChatWallpaperStyle(wallpaper, isDark = true) {
   if (wp.type === 'image') {
     return {
       backgroundImage: `url(${wp.value})`,
-      backgroundRepeat: wp.repeat || 'repeat',
-      backgroundSize: wp.size || '420px',
+      backgroundRepeat: wp.fit === 'tile' ? 'repeat' : 'no-repeat',
+      backgroundSize: wp.fit === 'tile' ? (wp.size || '840px') : 'cover',
+      backgroundPosition: 'center',
       backgroundColor: isDark ? '#0b0f19' : '#f0f2f5',
     };
   }
@@ -129,7 +131,8 @@ export function getChatWallpaperStyle(wallpaper, isDark = true) {
   return {
     backgroundImage: isDark ? 'url(/assets/chat-bg-dark.png)' : 'url(/assets/chat-bg-light.png)',
     backgroundRepeat: 'repeat',
-    backgroundSize: '420px',
+    backgroundSize: '840px',
+    backgroundPosition: 'center',
   };
 }
 

@@ -17,7 +17,7 @@ export const metadata = {
 
 export default function Page() {
   return (
-    <AppLayout>
+    <AppLayout noPadding>
       <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg)' }} />}>
         <Explore />
       </Suspense>

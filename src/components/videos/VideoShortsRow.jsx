@@ -10,7 +10,7 @@ import { DARK as D, LIGHT as L } from '../../styles/tokens';
 import api from '../../api/axios';
 import { getGraphQLShorts, getGraphQLVideos } from '../../api/graphql';
 import VideoCard from './VideoCard';
-import { columnsFor, gridStyle } from '../../utils/responsiveGrid';
+import { columnsFor, gridStyle, contentWidthFor } from '../../utils/responsiveGrid';
 
 function useT() {
   const { resolvedTheme } = useTheme();
@@ -146,6 +146,7 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
     window.addEventListener('resize', h);
     return () => window.removeEventListener('resize', h);
   }, []);
+  const contentW = contentWidthFor(winW);
 
   useEffect(() => {
     let cancelled = false;
@@ -288,14 +289,14 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
         <div style={{ marginBottom: variant === 'long' ? 0 : 24 }}>
 
           {loading ? (
-            <div style={gridStyle(winW, 'wide')}>
-              {Array.from({ length: columnsFor(winW, 'wide') * 2 }).map((_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '16/9', borderRadius: 12 }} />)}
+            <div style={gridStyle(contentW, 'wide')}>
+              {Array.from({ length: columnsFor(contentW, 'wide') * 2 }).map((_, i) => <div key={i} className="skeleton" style={{ aspectRatio: '16/9', borderRadius: 12 }} />)}
             </div>
           ) : (
             <>
-            <div style={gridStyle(winW, 'wide')}>
+            <div style={gridStyle(contentW, 'wide')}>
               {finalLongs.map(v => <VideoCard key={v.id} video={v} />)}
-              {loadingMore && Array.from({ length: columnsFor(winW, 'wide') }).map((_, i) => <div key={'sk'+i} className="skeleton" style={{ aspectRatio: '16/9', borderRadius: 12 }} />)}
+              {loadingMore && Array.from({ length: columnsFor(contentW, 'wide') }).map((_, i) => <div key={'sk'+i} className="skeleton" style={{ aspectRatio: '16/9', borderRadius: 12 }} />)}
             </div>
             {hasMore && <div ref={sentinelRef} style={{ height: 40 }} />}
             {!hasMore && finalLongs.length > 0 && <div style={{ padding: '20px 0', textAlign: 'center', color: t.muted, fontSize: 13 }}>सगळे Deep Bites पाहिले</div>}
@@ -307,7 +308,7 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
       {/* ── SHORT VIDEOS: Horizontal scroll portrait cards ───────────────── */}
       {(variant === 'all' || variant === 'short') && (loading || finalShorts.length > 0) && (
         <div style={{ marginBottom: 14 }}>
-          <SectionHeader icon="/assets/quick-bites-icon.webp" label="Quick Bites" onSeeAll={() => navigate('/shorts')} t={t} />
+          {variant === 'all' && <SectionHeader icon="/assets/quick-bites-icon.webp" label="Quick Bites" onSeeAll={() => navigate('/shorts')} t={t} />}
           <div
             ref={scrollRef}
             className={variant === 'all' ? 'shorts-row-container is-row' : 'shorts-grid-container'}
@@ -316,7 +317,7 @@ export default function VideoShortsRow({ limit = 8, variant = 'all' }) {
               marginLeft: -18, marginRight: -18,
               paddingLeft: 18, paddingRight: 18,
               scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch',
-            } : gridStyle(winW, 'short')}
+            } : gridStyle(contentW, 'short')}
           >
             {loading
               ? Array.from({ length: variant === 'short' ? limit : 5 }).map((_, i) => (

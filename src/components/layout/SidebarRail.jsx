@@ -24,6 +24,12 @@ const ICONS = {
       }></path>
     </svg>
   ),
+  network: (isActive) => (
+    <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" focusable="false" aria-hidden="true" style={{ pointerEvents:'none',display:'inherit',width:'100%',height:'100%' }} fill="none" stroke="currentColor" strokeWidth={isActive?2.2:1.8}>
+      <circle cx="5" cy="6" r="2.4" fill={isActive?'currentColor':'none'}/><circle cx="19" cy="6" r="2.4" fill={isActive?'currentColor':'none'}/><circle cx="12" cy="18" r="2.4" fill={isActive?'currentColor':'none'}/>
+      <path d="M7.2 7.2 10.4 16M16.8 7.2 13.6 16M7.4 6h9.2"/>
+    </svg>
+  ),
   chat_bubble: (isActive) => (
     <svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" focusable="false" aria-hidden="true" style={{ pointerEvents: 'none', display: 'inherit', width: '100%', height: '100%' }}>
       <path d={isActive
@@ -97,7 +103,7 @@ const ICONS = {
   )
 };
 
-export default function SidebarRail() {
+export default function SidebarRail({ forceCollapsed = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { unreadNotifications, unreadMessages } = useNotifications();
@@ -126,7 +132,7 @@ export default function SidebarRail() {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const collapsed = pinned ? pinned === 'collapsed' : autoCollapsed;
+  const collapsed = forceCollapsed || (pinned ? pinned === 'collapsed' : autoCollapsed);
   // Hover/focus expansion is overlay-only: the layout offset below stays
   // at the collapsed width, so page content never jumps.
   const hoverExpanded = collapsed && hovering;
@@ -134,7 +140,7 @@ export default function SidebarRail() {
   useEffect(() => {
     // Offset always matches the sidebar's visual width, including
     // hover-expansion, so the rail never overlaps page content.
-    document.documentElement.style.setProperty('--fg-sidebar-offset', collapsed && !hovering ? '92px' : '248px');
+    document.documentElement.style.setProperty('--fg-sidebar-offset', collapsed ? '92px' : '248px'); // hover is overlay-only, content never shifts
     try {
       if (pinned) localStorage.setItem('fg-sidebar-pinned', pinned);
       else localStorage.removeItem('fg-sidebar-pinned');
@@ -161,7 +167,7 @@ export default function SidebarRail() {
       { id: 'create', path: '/posts/new', icon: 'create', label: 'Create', short: 'Create' },
       { id: 'notes', path: MATERIAL_EXPLORE_PATH, icon: 'notes', official: 'material', label: 'Material', short: 'Material' },
       { id: 'saved', path: '/saved', icon: 'bookmark', label: 'Saved', short: 'Saved' },
-      { id: 'messages', path: '/network', icon: 'chat_bubble', label: 'Messages', short: 'Messages' },
+      { id: 'network', path: '/network', icon: 'network', label: 'Network', short: 'Network' },
       { id: 'notifications', path: '/notifications', icon: 'notifications', label: 'Notifications', short: 'Alerts' },
     ]},
     { id: 'explore', heading: 'EXPLORE', items: [
@@ -381,7 +387,7 @@ export default function SidebarRail() {
            mini-sidebar media query: it fought the pinned/hover states. */
 
         /* Grouped sections: hairline divider + quiet heading (expanded) */
-        .hub-official-tile { padding: 5px !important; background: transparent !important; }
+        .hub-official-tile { padding: 0 !important; background: transparent !important; }
         .hub-sidebar-scroll { overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; width: 100%; scrollbar-width: none; }
         .hub-sidebar-scroll::-webkit-scrollbar { display: none; }
         .hub-sidebar-divider { height: 1px; margin: 6px 12px; background: rgba(127,127,127,0.22); border: none; }
@@ -531,8 +537,8 @@ export default function SidebarRail() {
                       <yt-icon className={`guide-icon style-scope ytd-guide-entry-renderer${item.official ? ' hub-official-tile' : ''}`}>
                         <span className="yt-icon-shape style-scope yt-icon ytSpecIconShapeHost">
                           <div style={{ width: '100%', height: '100%', display: 'block', fill: 'currentColor', position: 'relative' }}>
-                            {item.official ? <OfficialTypeIcon type={item.official} size={24} style={{ margin: 'auto' }} /> : (ICONS[item.icon] ? ICONS[item.icon](isActive) : null)}
-                            {item.id === 'messages' && unreadMessages > 0 && (
+                            {item.official ? <OfficialTypeIcon type={item.official} size={36} style={{ margin: 'auto' }} /> : (ICONS[item.icon] ? ICONS[item.icon](isActive) : null)}
+                            {item.id === 'network' && unreadMessages > 0 && (
                               <span className="badge-pop" style={{
                                 position: 'absolute', top: -4, right: -4, minWidth: 14, height: 14,
                                 background: '#e04242', borderRadius: '50%', color: '#fff',

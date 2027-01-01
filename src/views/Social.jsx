@@ -2031,7 +2031,7 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
   const T = useT();
   const nav = useNavigate();
   const { user } = useAuth();
-  const { setChromeVisible } = useImmersiveChrome();
+  const { setChromeMode } = useImmersiveChrome();
   const [conversations, setConversations] = useState([]);
   const [requests,      setRequests]      = useState([]);
   const [loading,       setLoading]       = useState(true);
@@ -2039,11 +2039,12 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
   const [activeConv,    setActiveConv]    = useState(null);
   const [newConvUser,   setNewConvUser]   = useState(null);
   const [query,         setQuery]         = useState('');
+  const chatOpen = Boolean(activeConv || newConvUser);
   useEffect(() => {
     if (typeof window === 'undefined' || window.innerWidth < 769) return;
-    setChromeVisible(!(activeConv || newConvUser));
-    return () => setChromeVisible(true);
-  }, [activeConv, newConvUser, setChromeVisible]);
+    setChromeMode(chatOpen ? 'chat' : 'full');
+    return () => setChromeMode('full');
+  }, [chatOpen, setChromeMode]);
   const [globalUsers,   setGlobalUsers]   = useState([]);
   const [isSearchingGlobal, setIsSearchingGlobal] = useState(false);
   const [showUserPicker, setShowUserPicker] = useState(false);
@@ -2290,17 +2291,17 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
   const recentConvs = filteredConvs.filter(c => !pinnedIds.includes(c.id) && !c._pinned);
 
   return (
-    <div style={{ display: 'flex', gap: 16, height: '100%', width: '100%', minHeight: 600, boxSizing: 'border-box' }}>
+    <div style={{ display: 'flex', gap: chatOpen ? 0 : 16, height: '100%', width: '100%', minHeight: 0, boxSizing: 'border-box' }}>
       
       {/* ── LEFT COLUMN (Sidebar / Chat List Card) ── */}
-      <aside style={{
+      <aside aria-hidden={chatOpen} style={{
         width: 'clamp(340px, 28vw, 420px)',
         flexShrink: 0,
         background: T.isDark ? '#0F172A' : '#FFFFFF',
         border: `1px solid ${T.isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'}`,
         borderRadius: 24,
         boxShadow: T.isDark ? '0 8px 32px rgba(0,0,0,0.35)' : '0 4px 24px rgba(0,0,0,0.05)',
-        display: 'flex',
+        display: chatOpen ? 'none' : 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
         position: 'relative',
@@ -2320,19 +2321,8 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
                 margin: '0 0 2px',
                 letterSpacing: '-0.4px',
               }}>
-                Chats
+                Network
               </h1>
-              <p style={{
-                fontFamily: FONT.body,
-                fontSize: 11.5,
-                color: T.textMuted,
-                margin: 0,
-                display: 'flex',
-                alignItems: 'center',
-                gap: 4,
-              }}>
-                <span>〽</span> Let's connect and build together! <span style={{ color: '#8B5CF6' }}>💜</span>
-              </p>
             </div>
 
             {/* Actions: (+) and (···) */}
@@ -3064,7 +3054,7 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
           left: 0,
           right: 0,
           bottom: 0,
-          zIndex: 99999,
+          zIndex: 90,
           background: T.bg,
           display: 'flex',
           flexDirection: 'column',
@@ -3114,7 +3104,7 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
         className="mobile-chat-overlay"
         style={{
           position: 'fixed',
-          top: 0,
+          top: 'var(--fg-header-h, 58px)',
           left: 0,
           right: 0,
           bottom: 0,
@@ -3318,7 +3308,7 @@ export function Network() {
   const T = useT();
   const nav = useNavigate();
   const location = useLocation();
-  const { setChromeVisible } = useImmersiveChrome();
+  const { setChromeMode } = useImmersiveChrome();
   const [devs,       setDevs]      = useState([]);
   const [loading,    setLoading]   = useState(true);
   const [search,     setSearch]    = useState('');
@@ -3394,18 +3384,18 @@ export function Network() {
     if (isChatActive) {
       document.body.style.overflow = 'hidden';
       document.documentElement.style.overflow = 'hidden';
-      setChromeVisible(false);
+      setChromeMode('chat');
     } else {
       document.body.style.overflow = '';
       document.documentElement.style.overflow = '';
-      setChromeVisible(true);
+      setChromeMode('full');
     }
     return () => {
       document.body.style.overflow = '';
       document.documentElement.style.overflow = '';
-      setChromeVisible(true);
+      setChromeMode('full');
     };
-  }, [isChatActive, setChromeVisible]);
+  }, [isChatActive, setChromeMode]);
 
   const openDM = (dev) => {
     if (dev?.username) {
@@ -3473,7 +3463,7 @@ export function Network() {
       ══════════════════════════════════════════════ */}
       <div className="network-mobile" style={{
         background: T.bg,
-        height: isChatActive ? 'calc(100dvh - 64px)' : 'auto',
+        height: isChatActive ? 'calc(100dvh - var(--fg-header-h, 58px))' : 'auto',
         minHeight: isChatActive ? 'none' : '100dvh',
         paddingBottom: isChatActive ? 0 : 80,
         width: '100%',
@@ -3503,7 +3493,7 @@ export function Network() {
       {/* ══════════════════════════════════════════════
           DESKTOP LAYOUT
       ══════════════════════════════════════════════ */}
-      <div className="network-desktop" style={{ margin: '-16px -32px', height: 'calc(100vh - 64px)', background: T.bg, padding: 16, boxSizing: 'border-box' }}>
+      <div className="network-desktop" style={{ height: '100%', minHeight: 0, background: T.bg, padding: 12, boxSizing: 'border-box' }}>
         <div style={{ flex: 1, width: '100%', height: '100%', minHeight: 0 }}>
           <EmbeddedDM
             targetUser={dmTarget}
@@ -3514,7 +3504,6 @@ export function Network() {
         </div>
       </div>
 
-      {!isChatActive && <MobileBottomNav />}
     </>
   );
 }

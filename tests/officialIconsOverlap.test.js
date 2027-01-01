@@ -23,8 +23,8 @@ test('no emoji action icons remain on explore/video/post cards', () => {
 });
 
 test('overlap fixes: sidebar pushes content, card header shrinks, rail clears dock', () => {
-  assert.match(sidebar, /collapsed && !hovering \? '92px' : '248px'/);
+  assert.match(sidebar, /collapsed \? '92px' : '248px'/); // hover overlay, no content shift
   assert.match(videoCard, /group\/creator flex-1 min-w-0/);
-  assert.match(videoCard, /flex-wrap gap-x-5/);
+  assert.match(videoCard, /flex-nowrap gap-x-4/);
   assert.match(feed, /paddingBottom: 76/);
 });
