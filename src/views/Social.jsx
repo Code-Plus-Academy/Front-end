@@ -68,6 +68,7 @@ import PageWrapper from '../components/layout/PageWrapper';
 import PostCard from '../components/posts/PostCard';
 import { PostCardSkeleton } from '../components/ui/Skeleton';
 import MobileBottomNav from '../components/layout/MobileBottomNav';
+import { useNotifications } from '../context/NotificationContext';
 import NoIndex from '../components/seo/NoIndex';
 import LinkPreviewCard from '../components/direct/LinkPreviewCard';
 import LinkPreviewSkeleton from '../components/direct/LinkPreviewSkeleton';
@@ -2032,6 +2033,7 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
   const nav = useNavigate();
   const { user } = useAuth();
   const { setChromeMode } = useImmersiveChrome();
+  const { reconcileUnreadMessages } = useNotifications();
   const [conversations, setConversations] = useState([]);
   const [requests,      setRequests]      = useState([]);
   const [loading,       setLoading]       = useState(true);
@@ -2066,14 +2068,16 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
         getGraphQLDirectInbox(),
         getGraphQLDirectRequests(),
       ]);
-      setConversations(inboxRes.conversations || []);
-      setRequests(reqRes.requests || []);
+      const convs = inboxRes.conversations || []; const reqsList = reqRes.requests || [];
+      setConversations(convs); setRequests(reqsList);
+      reconcileUnreadMessages([...convs, ...reqsList].reduce((a,c)=>a+(Number(c.unread_count ?? c.unreadCount ?? 0)||0),0));
     } catch (err) {
       console.warn('[Social EmbeddedDM GraphQL] Falling back to REST for inbox:', err?.message);
       try {
         const [inbox, reqs] = await Promise.all([api.get('/direct/inbox'), api.get('/direct/requests')]);
-        setConversations(inbox.data.conversations || []);
-        setRequests(reqs.data.requests || []);
+        const convs = inbox.data.conversations || []; const reqsList = reqs.data.requests || [];
+        setConversations(convs); setRequests(reqsList);
+        reconcileUnreadMessages([...convs, ...reqsList].reduce((a,c)=>a+(Number(c.unread_count ?? c.unreadCount ?? 0)||0),0));
       } catch {}
     } finally {
       setLoading(false);
@@ -2864,6 +2868,7 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
   const T = useT();
   const nav = useNavigate();
   const { user } = useAuth();
+  const { reconcileUnreadMessages } = useNotifications();
   const [conversations, setConversations] = useState([]);
   const [requests,      setRequests]      = useState([]);
   const [loading,       setLoading]       = useState(true);
@@ -2900,14 +2905,16 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
         getGraphQLDirectInbox(),
         getGraphQLDirectRequests(),
       ]);
-      setConversations(inboxRes.conversations || []);
-      setRequests(reqRes.requests || []);
+      const convs = inboxRes.conversations || []; const reqsList = reqRes.requests || [];
+      setConversations(convs); setRequests(reqsList);
+      reconcileUnreadMessages([...convs, ...reqsList].reduce((a,c)=>a+(Number(c.unread_count ?? c.unreadCount ?? 0)||0),0));
     } catch (err) {
       console.warn('[NetworkPage GraphQL] Falling back to REST for inbox:', err?.message);
       try {
         const [inbox, reqs] = await Promise.all([api.get('/direct/inbox'), api.get('/direct/requests')]);
-        setConversations(inbox.data.conversations || []);
-        setRequests(reqs.data.requests || []);
+        const convs = inbox.data.conversations || []; const reqsList = reqs.data.requests || [];
+        setConversations(convs); setRequests(reqsList);
+        reconcileUnreadMessages([...convs, ...reqsList].reduce((a,c)=>a+(Number(c.unread_count ?? c.unreadCount ?? 0)||0),0));
       } catch {}
     } finally {
       setLoading(false);

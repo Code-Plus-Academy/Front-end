@@ -494,7 +494,7 @@ export default function SidebarRail({ forceCollapsed = false }) {
                   style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block', background: 'var(--surface)' }} />
               </span>
               <span className="hub-sidebar-profile-text" style={{ minWidth: 0, flex: 1 }}>
-                <span style={{ display: 'block', fontFamily: "'Manrope', system-ui, sans-serif", fontSize: 15.5, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
+                <span title={user.name || user.username || 'FocusGram'} style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', fontFamily: "'Manrope', system-ui, sans-serif", fontSize: 15, lineHeight: 1.25, fontWeight: 800, overflow: 'hidden', overflowWrap: 'anywhere' }}>{user.name || user.username || 'FocusGram'}</span>
                 {user.username && <span style={{ display: 'block', fontSize: 13, color: 'var(--sub)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>}
                 <span className="hub-sidebar-manage" style={{ display: 'inline-block', marginTop: 5, fontSize: 12, fontWeight: 700, color: 'var(--fg-accent, #7C3AED)', border: '1px solid var(--fg-accent, #7C3AED)', borderRadius: 999, padding: '4px 8px', whiteSpace: 'nowrap', maxWidth: '100%', boxSizing: 'border-box' }}>Manage profile →</span>
               </span>

@@ -109,7 +109,7 @@ function SsoAuthorizationBridge({ ssoTx, fallbackChildren }) {
 export function PrivateRoute({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <div style={{ minHeight: '100vh', background: 'var(--bg)' }} />;
+  if (loading) return <div role="status" aria-label="Loading" style={{ minHeight: '100vh', background: 'var(--bg)', padding: 'calc(var(--fg-header-h, 64px) + 24px) 24px 24px', boxSizing: 'border-box' }}><div style={{ height: 18, width: 'min(320px,70%)', borderRadius: 8, background: 'var(--s2, #e2e8f0)', marginBottom: 16 }} /><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(240px,1fr))', gap: 16 }}>{[0,1,2,3].map(i=><div key={i} style={{ aspectRatio: '16/10', borderRadius: 16, background: 'var(--s2, #e2e8f0)' }} />)}</div></div>;
   if (!user) {
     if (location.pathname.startsWith('/login') || location.pathname.startsWith('/register')) {
       return children;
@@ -126,7 +126,7 @@ export function PrivateRoute({ children }) {
 export function ProfessionalRoute({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return null;
+  if (loading) return <div role="status" aria-label="Loading" style={{ minHeight: '100vh', background: 'var(--bg)', padding: 'calc(var(--fg-header-h, 64px) + 24px) 24px 24px', boxSizing: 'border-box' }}><div style={{ height: 18, width: 'min(320px,70%)', borderRadius: 8, background: 'var(--s2, #e2e8f0)', marginBottom: 16 }} /><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(240px,1fr))', gap: 16 }}>{[0,1,2,3].map(i=><div key={i} style={{ aspectRatio: '16/10', borderRadius: 16, background: 'var(--s2, #e2e8f0)' }} />)}</div></div>;
   if (!user) {
     const next = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/login?next=${next}`} replace />;
@@ -144,7 +144,7 @@ export function ProfessionalRoute({ children }) {
 export function PublicOnlyRoute({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return null;
+  if (loading) return <div role="status" aria-label="Loading" style={{ minHeight: '100vh', background: 'var(--bg)', padding: 'calc(var(--fg-header-h, 64px) + 24px) 24px 24px', boxSizing: 'border-box' }}><div style={{ height: 18, width: 'min(320px,70%)', borderRadius: 8, background: 'var(--s2, #e2e8f0)', marginBottom: 16 }} /><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(240px,1fr))', gap: 16 }}>{[0,1,2,3].map(i=><div key={i} style={{ aspectRatio: '16/10', borderRadius: 16, background: 'var(--s2, #e2e8f0)' }} />)}</div></div>;
   if (user) {
     if (user.onboarding_completed === false && (location.pathname.startsWith('/register') || location.pathname.startsWith('/login'))) {
       return children;
@@ -171,7 +171,7 @@ export function PublicOnlyRoute({ children }) {
 export function RegisterRoute({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <div style={{ minHeight: '100vh', background: 'var(--bg)' }} />;
+  if (loading) return <div role="status" aria-label="Loading" style={{ minHeight: '100vh', background: 'var(--bg)', padding: 'calc(var(--fg-header-h, 64px) + 24px) 24px 24px', boxSizing: 'border-box' }}><div style={{ height: 18, width: 'min(320px,70%)', borderRadius: 8, background: 'var(--s2, #e2e8f0)', marginBottom: 16 }} /><div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(240px,1fr))', gap: 16 }}>{[0,1,2,3].map(i=><div key={i} style={{ aspectRatio: '16/10', borderRadius: 16, background: 'var(--s2, #e2e8f0)' }} />)}</div></div>;
   if (user && user.onboarding_completed) {
     const ssoTx = extractSsoTransaction(location.search) || getStoredSsoTransaction();
     if (ssoTx) {

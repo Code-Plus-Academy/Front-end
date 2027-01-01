@@ -145,7 +145,7 @@ export default function Navbar({ notifCount = 0 }) {
   return (
     <>
       <style>{`
-        .glass-nav-explore { background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); border-radius: 40vw; margin: 15px; }
+        .glass-nav-explore { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 1px solid var(--border); border-radius: 40vw; margin: 15px; }
         .ytSearchboxComponentInputContainer {
           display: flex;
           width: 100%;
