@@ -2320,10 +2320,21 @@ export default function Explore() {
         {debouncedQuery.length < 2 && (
           <div style={{
             position: 'sticky',
-            top: 'var(--fg-header-h, 94px)',
-            zIndex: 10,
+            // 1px overlap under the fixed header (zIndex 110) so no
+            // see-through seam opens between header and tab strip.
+            top: 'calc(var(--fg-header-h, 94px) - 1px)',
+            // Above card badges (VideoCard play/duration badges are z-10 and
+            // later in DOM, so equal zIndex let them poke through the strip),
+            // below sidebar rail (105) and header (110).
+            zIndex: 60,
+            isolation: 'isolate',
+            opacity: 1,
             background: t.bg,
+            backgroundColor: t.bg,
+            backdropFilter: 'none', WebkitBackdropFilter: 'none',
+            overflow: 'clip',
             borderBottom: `1px solid ${t.border}`,
+            boxShadow: `0 -1px 0 ${t.bg}`,
             padding: isDesktop ? '8px 24px 0' : '8px 16px 0',
             boxSizing: 'border-box',
           }}>
