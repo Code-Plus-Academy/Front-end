@@ -24,3 +24,13 @@ test('explore pills are sole header, no duplicate section label',()=>{
  assert.match(explore,/role="tabpanel" aria-label=\{CHIP_LABEL\[activeChip\] \|\| activeChip\}/);
  assert.match(row,/\{variant === 'all' && <SectionHeader[^>]*label="Quick Bites"/);
 });
+
+test('pr167 followup: solid sticky, honest duration, network height/header',()=>{
+ const explore=read('../src/views/Explore.jsx'),card=read('../src/components/videos/VideoCard.jsx'),social=read('../src/views/Social.jsx'),nav=read('../src/components/layout/Navbar.jsx'),side=read('../src/components/layout/SidebarRail.jsx'),css=read('../src/index.css'),dock=read('../src/components/direct/FloatingMessageDock.jsx');
+ assert.match(explore,/background: t\.bg,/); assert.doesNotMatch(explore,/rgba\(248,250,252,0\.88\)/);
+ assert.match(card,/0\+:0\{2\}/); assert.match(card,/Play video/);
+ assert.match(social,/calc\(100dvh - var\(--fg-header-h/); assert.doesNotMatch(social,/^\s+Network\n\s+<\/h1>/m);
+ assert.doesNotMatch(nav,/network-complete-rounded/); assert.match(css,/\.material-symbols-rounded\{display:inline-block;width:1em/);
+ assert.match(dock,/startsWith\('\/explore'\)/); assert.match(side,/Manage profile/);
+ assert.doesNotMatch(side,/hub-sidebar-footer \{ display: none/);
+});

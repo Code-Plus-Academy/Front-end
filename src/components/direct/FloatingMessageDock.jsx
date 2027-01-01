@@ -96,7 +96,7 @@ export default function FloatingMessageDock() {
   }, []);
 
   // Hide floating dock if user is directly on /direct or /network (where full chat is active)
-  const isDirectRoute = pathname.startsWith('/direct') || pathname.startsWith('/network');
+  const isDirectRoute = pathname.startsWith('/direct') || pathname.startsWith('/network') || pathname.startsWith('/explore');
 
   // Load inbox conversations (only when dock is open)
   const loadInbox = useCallback(async () => {

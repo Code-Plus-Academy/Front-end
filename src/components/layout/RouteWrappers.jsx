@@ -213,12 +213,13 @@ export function AppLayout({ children, hideNav = false, noPadding = false, fullBl
   const showFooter = showFooterProp !== undefined ? showFooterProp : !isPrivate(location.pathname);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', ...(fullBleed ? { height: '100dvh', overflow: 'hidden' } : {}), background: 'var(--bg)', color: 'var(--text)' }}>
       {!effectiveHideNav && <Navbar />}
       {!effectiveHideNav && <SidebarRail forceCollapsed={chatMode} />}
       {/* Layouts that manage their own spacing pass noPadding=true */}
       <main className="app-main" style={{
         flex: 1,
+        minHeight: 0,
         marginLeft: effectiveHideNav ? 0 : (chatMode ? '92px' : 'var(--fg-sidebar-offset, 248px)'),
         marginTop: effectiveHideNav ? 0 : 'var(--fg-header-h, 64px)',
         transition: 'margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1)',

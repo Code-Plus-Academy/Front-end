@@ -2321,7 +2321,7 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
                 margin: '0 0 2px',
                 letterSpacing: '-0.4px',
               }}>
-                Network
+                Chats
               </h1>
             </div>
 
@@ -2789,6 +2789,7 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
       <section style={{
         flex: 1,
         minWidth: 0,
+        minHeight: 0,
         background: T.isDark ? '#0F172A' : '#FFFFFF',
         border: `1px solid ${T.isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'}`,
         borderRadius: 24,
@@ -3355,12 +3356,11 @@ export function Network() {
     }
   }, [targetUsername, devs, isSearchPage]);
 
-  // Sync isChatActive when isSearchPage changes
+  // Sidebar collapses only when a chat is opened (dm target / thread),
+  // not on arrival at the inbox or the search page.
   useEffect(() => {
-    if (isSearchPage) {
-      setIsChatActive(true);
-    }
-  }, [isSearchPage]);
+    if (isSearchPage && !targetUsername) setIsChatActive(false);
+  }, [isSearchPage, targetUsername]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -3413,7 +3413,6 @@ export function Network() {
 
   /* ── CSS keyframes + shared utilities ── */
   const globalStyles = `
-    @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap');
 
     .edm-scroll::-webkit-scrollbar { width: 3px; }
     .edm-scroll::-webkit-scrollbar-track { background: transparent; }
@@ -3493,7 +3492,7 @@ export function Network() {
       {/* ══════════════════════════════════════════════
           DESKTOP LAYOUT
       ══════════════════════════════════════════════ */}
-      <div className="network-desktop" style={{ height: '100%', minHeight: 0, background: T.bg, padding: 12, boxSizing: 'border-box' }}>
+      <div className="network-desktop" style={{ height: 'calc(100dvh - var(--fg-header-h, 94px))', minHeight: 'calc(100dvh - var(--fg-header-h, 94px))', background: T.bg, padding: 12, boxSizing: 'border-box' }}>
         <div style={{ flex: 1, width: '100%', height: '100%', minHeight: 0 }}>
           <EmbeddedDM
             targetUser={dmTarget}

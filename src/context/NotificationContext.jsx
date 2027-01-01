@@ -29,8 +29,8 @@ export const NotificationProvider = ({ children }) => {
       }
 
       if (counts) {
-        setUnreadNotifications(counts.unread_notifications ?? counts.unreadNotifications ?? 0);
-        setUnreadMessages(counts.unread_messages ?? counts.unreadMessages ?? 0);
+        setUnreadNotifications(Number(counts.unread_notifications ?? counts.unreadNotifications ?? 0) || 0);
+        setUnreadMessages(Number(counts.unread_messages ?? counts.unreadMessages ?? 0) || 0);
         setPendingFollowRequests(counts.pending_follow_requests ?? counts.pendingFollowRequests ?? 0);
         setPendingMessageRequests(counts.pending_message_requests ?? counts.pendingMessageRequests ?? 0);
       }

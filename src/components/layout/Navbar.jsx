@@ -244,7 +244,6 @@ export default function Navbar({ notifCount = 0 }) {
           .signup-btn { padding: 9px 13px; }
           .signup-btn .signup-label { display: none; }
         }
-        .fg-network-wordmark { display: none; }
         .hub-icon-action { background: none; border: none; color: var(--sub); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 8px; border-radius: 8px; transition: all 0.2s; }
         .hub-icon-action:hover { color: var(--text); background: var(--border-bright); }
         .search-suggestion-item:hover { background: var(--border-bright) !important; }
@@ -266,9 +265,6 @@ export default function Navbar({ notifCount = 0 }) {
           :root { --fg-header-h: 58px; }
           .glass-nav-explore { padding: 0 8px 0 14px !important; margin: 0 !important; border-radius: 0 !important; height: 58px !important; background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
           .fg-header-logo { transform: scale(0.8); transform-origin: left center; margin-right: -36px; }
-          /* Chat section: FocusGram logo/name ऐवजी Network wordmark (mobile फक्त) */
-          .fg-brand-on-network { display: none !important; }
-          .fg-network-wordmark { display: block !important; }
           .fg-header-actions { gap: 0 !important; }
           .fg-header-actions .hub-icon-action { width: 44px; height: 44px; padding: 0; color: var(--text); border-radius: 50%; }
           .fg-header-actions .material-symbols-rounded { font-size: 25px !important; }
@@ -281,11 +277,9 @@ export default function Navbar({ notifCount = 0 }) {
         @media (min-width: 769px) {
           .fg-bell-notes { display: none !important; }
           /* Desktop header — mobile header pattern adapt (founder 2026-12-27):
-             clean flat bar, floating pill nahi, Network wordmark, circular actions */
+             clean flat bar, floating pill nahi, FocusGram header, circular actions */
           :root { --fg-header-h: 94px; }
           .glass-nav-explore { padding: 0 16px 0 20px !important; margin: 0 !important; border-radius: 0 !important; background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
-          .fg-brand-on-network { display: none !important; }
-          .fg-network-wordmark { display: block !important; }
           .fg-header-actions { gap: 4px !important; }
           .fg-header-actions .hub-icon-action { width: 44px; height: 44px; padding: 0; color: var(--text); border-radius: 50%; }
           .fg-header-actions .material-symbols-rounded { font-size: 25px !important; }
@@ -298,8 +292,8 @@ export default function Navbar({ notifCount = 0 }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 1 }}>
           {/* Brand Logo — always goes home */}
           <Link
-            to={isNetworkPage && isMobileViewport ? '/network' : isNotesPage ? '/notes' : (user ? '/feed' : '/')}
-            aria-label={isNetworkPage ? 'Network' : 'FocusGram home'}
+            to={isNotesPage ? '/notes' : (user ? '/feed' : '/')}
+            aria-label="FocusGram home"
             className="fg-header-logo"
             /* flexShrink 0: logo kadhich compress/overlap hou naye (50% zoom var tutat hota) */
             style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flexShrink: 0, textDecoration: 'none', minHeight: 44 }}
@@ -308,10 +302,7 @@ export default function Navbar({ notifCount = 0 }) {
               <NotesArenaBrand size={52} wordmarkHeight={44} showIcon={false} showSubtitle={false} />
             ) : (
               <>
-                {isNetworkPage && (
-                  <img className="fg-network-wordmark" src="/network-complete-rounded.svg" alt="Network" width={144} height={48} style={{ height: 48, width: 'auto' }} />
-                )}
-                <span className={isNetworkPage ? 'fg-brand-on-network' : undefined} style={{ display: 'flex', alignItems: 'center' }}>
+                <span style={{ display: 'flex', alignItems: 'center' }}>
                   <FocusGramBrand size={34} iconSize={40} wordmarkHeight={26} showSubtitle={false} />
                 </span>
               </>
@@ -482,7 +473,7 @@ export default function Navbar({ notifCount = 0 }) {
               the header; clicking opens the Search page, whose sticky
               search bar is the single search input. Network keeps its own
               chat search, so no duplicate icon there. */}
-          {!isNetworkPage && (
+          {(
             <Link
               to="/search?focus=1"
               className="fg-header-search"

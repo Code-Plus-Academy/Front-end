@@ -19,7 +19,8 @@ export default function ClapIcon({
       height={h}
       fill={filled ? (color === 'currentColor' ? '#00b4d8' : color) : 'none'}
       stroke={color}
-      strokeWidth={filled ? "0" : "150"}
+      strokeWidth={filled ? "0" : "230"}
+      shapeRendering="geometricPrecision"
       style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0, ...style }}
     >
       <g>
