@@ -425,7 +425,13 @@ export default function SidebarRail({ forceCollapsed = false }) {
         .hub-sidebar-legal { display: flex; flex-wrap: wrap; gap: 0 5px; align-items: center; padding: 0 2px; font-size: 10.5px; min-width: 0; flex: 1; }
         .hub-sidebar-legal a { min-height: 36px; padding: 4px 1px; display: inline-flex; align-items: center; white-space: nowrap; color: var(--sub); text-decoration: none; }
         .hub-sidebar-legal a:hover { color: var(--text); }
-        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer { display: none; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer { display: block; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer .hub-sidebar-heading { display: none; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer-row { flex-direction: column; gap: 2px; align-items: center; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer a { flex: none; width: 52px; min-height: 44px; font-size: 8.5px; gap: 2px; }
+        .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer-icon { width: 28px; height: 28px; padding: 6px; }
+        .hub-sidebar yt-icon, .hub-sidebar .yt-icon-shape { overflow: visible !important; }
+        .hub-sidebar-bottom { padding-bottom: 46px; } /* expand chevron clears the cookie-consent shield at bottom-left */
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-legal { display: none; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-bottom { justify-content: center; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-toggle { margin-left: 0; }
@@ -487,10 +493,10 @@ export default function SidebarRail({ forceCollapsed = false }) {
                 <img src={user.avatar_url || '/default-profile.svg'} alt="" width="38" height="38" loading="lazy"
                   style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', display: 'block', background: 'var(--surface)' }} />
               </span>
-              <span className="hub-sidebar-profile-text" style={{ minWidth: 0 }}>
+              <span className="hub-sidebar-profile-text" style={{ minWidth: 0, flex: 1 }}>
                 <span style={{ display: 'block', fontFamily: "'Manrope', system-ui, sans-serif", fontSize: 15.5, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name || user.username || 'FocusGram'}</span>
                 {user.username && <span style={{ display: 'block', fontSize: 13, color: 'var(--sub)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>}
-                <span className="hub-sidebar-manage" style={{ display: 'inline-block', marginTop: 5, fontSize: 12, fontWeight: 700, color: 'var(--fg-accent, #7C3AED)', border: '1px solid var(--fg-accent, #7C3AED)', borderRadius: 999, padding: '4px 10px', whiteSpace: 'nowrap', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', boxSizing: 'border-box' }}>Manage your profile →</span>
+                <span className="hub-sidebar-manage" style={{ display: 'inline-block', marginTop: 5, fontSize: 12, fontWeight: 700, color: 'var(--fg-accent, #7C3AED)', border: '1px solid var(--fg-accent, #7C3AED)', borderRadius: 999, padding: '4px 8px', whiteSpace: 'nowrap', maxWidth: '100%', boxSizing: 'border-box' }}>Manage profile →</span>
               </span>
             </a>
           </div>
@@ -540,22 +546,22 @@ export default function SidebarRail({ forceCollapsed = false }) {
                             {item.official ? <OfficialTypeIcon type={item.official} size={36} style={{ margin: 'auto' }} /> : (ICONS[item.icon] ? ICONS[item.icon](isActive) : null)}
                             {item.id === 'network' && unreadMessages > 0 && (
                               <span className="badge-pop" style={{
-                                position: 'absolute', top: -4, right: -4, minWidth: 14, height: 14,
-                                background: '#e04242', borderRadius: '50%', color: '#fff',
-                                fontSize: 7.5, fontWeight: 700, display: 'flex',
+                                position: 'absolute', top: -6, right: -8, minWidth: 18, height: 16,
+                                background: '#e04242', borderRadius: 999, color: '#fff',
+                                fontSize: 9, lineHeight: 1, fontWeight: 800, display: 'flex',
                                 alignItems: 'center', justifyContent: 'center', border: '1px solid var(--bg)',
-                                padding: '0 2px', zIndex: 10
+                                padding: '0 4px', boxSizing: 'border-box', zIndex: 10
                               }}>
                                 {unreadMessages > 99 ? '99+' : unreadMessages}
                               </span>
                             )}
                             {item.id === 'notifications' && unreadNotifications > 0 && (
                               <span className="badge-pop" style={{
-                                position: 'absolute', top: -4, right: -4, minWidth: 14, height: 14,
-                                background: '#e04242', borderRadius: '50%', color: '#fff',
-                                fontSize: 7.5, fontWeight: 700, display: 'flex',
+                                position: 'absolute', top: -6, right: -8, minWidth: 18, height: 16,
+                                background: '#e04242', borderRadius: 999, color: '#fff',
+                                fontSize: 9, lineHeight: 1, fontWeight: 800, display: 'flex',
                                 alignItems: 'center', justifyContent: 'center', border: '1px solid var(--bg)',
-                                padding: '0 2px', zIndex: 10
+                                padding: '0 4px', boxSizing: 'border-box', zIndex: 10
                               }}>
                                 {unreadNotifications > 99 ? '99+' : unreadNotifications}
                               </span>

@@ -2295,7 +2295,6 @@ export default function Explore() {
       <Helmet><title>Explore — FocusGram</title></Helmet>
 
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
         * { box-sizing: border-box; }
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -2323,9 +2322,7 @@ export default function Explore() {
             position: 'sticky',
             top: 'var(--fg-header-h, 94px)',
             zIndex: 10,
-            background: t.isDark ? 'rgba(11,15,20,0.88)' : 'rgba(248,250,252,0.88)',
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
+            background: t.bg,
             borderBottom: `1px solid ${t.border}`,
             padding: isDesktop ? '8px 24px 0' : '8px 16px 0',
             boxSizing: 'border-box',

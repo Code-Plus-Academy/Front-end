@@ -58,7 +58,9 @@ export default function VideoCard({ video, horizontal = false }) {
     (video.subscribers_count ? `${fmtCount(video.subscribers_count)} subscribers` : 
     (video.views_formatted || `${fmtCount(video.views || video.views_count)} views`));
 
-  const duration = video.duration_formatted || (video.duration ? (typeof video.duration === 'number' ? `${Math.floor(video.duration / 60)}:${String(video.duration % 60).padStart(2, '0')}` : video.duration) : null);
+  const rawDuration = video.duration_formatted || (video.duration ? (typeof video.duration === 'number' ? `${Math.floor(video.duration / 60)}:${String(Math.floor(video.duration % 60)).padStart(2, '0')}` : video.duration) : null);
+  // Unknown duration arrives as 0 / "0:00" from some sources — hide it, never fake it.
+  const duration = (!rawDuration || /^0+:0{2}(:0{2})?$/.test(String(rawDuration).trim()) || Number(rawDuration) === 0) ? null : rawDuration;
   const time = timeAgo(video.created_at || video.published_at);
   const isYouTube = video.video_type === 'youtube' || video.is_youtube || (video.video_url && video.video_url.includes('youtube'));
   const sourceLabel = isYouTube ? 'YouTube' : (video.source_label || null);
@@ -248,10 +250,9 @@ export default function VideoCard({ video, horizontal = false }) {
         {/* Top Badges (Source Badge & Duration Pill) */}
         <div className="absolute top-3 left-3 right-3 z-10 flex justify-between items-start pointer-events-none">
           {/* Source Badge */}
-{sourceLabel && (
-          <span className="inline-flex items-center justify-center w-9 h-7 rounded-lg bg-red-600 text-white shadow-sm">
+<span className={`inline-flex items-center justify-center w-9 h-7 rounded-lg text-white shadow-sm ${sourceLabel ? 'bg-red-600' : 'bg-black/70'}`} aria-label={sourceLabel || 'Play video'}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-          </span>)}
+          </span>
           {duration && <span className="absolute bottom-2.5 right-2.5 z-10 px-1.5 py-0.5 rounded-md bg-black/75 text-white text-[11px] font-semibold leading-none">{duration}</span>}
         </div>
       </div>
@@ -259,14 +260,14 @@ export default function VideoCard({ video, horizontal = false }) {
       {/* Video Card Body (app: title, plays • time, actions) */}
       <div className="px-3.5 pt-3 pb-3.5 flex flex-col flex-1">
         <h2 onClick={() => navigate(`/videos/${video.id}`)}
-          className="text-base font-bold text-slate-900 dark:text-white leading-[1.28] tracking-tight line-clamp-2 cursor-pointer min-h-[2.56em]">
+          className="text-base font-bold text-slate-900 dark:text-white leading-[1.32] tracking-tight line-clamp-2 cursor-pointer min-h-[2.64em] mb-1.5">
           {rawTitle}
         </h2>
-        <p suppressHydrationWarning className="text-[12.5px] text-slate-500 dark:text-slate-400 mt-1.5 inline-flex items-center gap-1">
+        <p suppressHydrationWarning className="text-[12.5px] leading-[1.45] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg> {fmtCount(video.views_count ?? video.views ?? 0)} plays{time ? ` • ${time}` : ''}
         </p>
         <div className="flex items-center flex-nowrap gap-x-4 mt-auto pt-2 text-[13px] font-medium text-slate-600 dark:text-slate-300">
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px]"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><ClapIcon size={26} width={26} height={26} color="currentColor" /></span><span className="leading-none">{fmtCount(video.clap_count ?? video.likes_count ?? 0)}</span></span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px]"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><ClapIcon size={24} width={20} height={24} color="currentColor" /></span><span className="leading-none">{fmtCount(video.clap_count ?? video.likes_count ?? 0)}</span></span>
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px]"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><CommentIcon size={21} /></span>{fmtCount(video.comments_count ?? video.comment_count ?? 0)}</span>
           <button onClick={(e) => { e.stopPropagation(); if (!user) { toast.error('Please sign in to save'); return; } toast.success('Saved'); }}
             className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] cursor-pointer bg-transparent border-none text-inherit p-0"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><SaveIcon size={21} /></span>Save</button>
