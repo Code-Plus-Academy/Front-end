@@ -188,11 +188,12 @@ export function RegisterRoute({ children }) {
   return children;
 }
 
-export function AppLayout({ children, hideNav = false, noPadding = false, showFooter: showFooterProp }) {
+export function AppLayout({ children, hideNav = false, noPadding = false, fullBleed = false, showFooter: showFooterProp }) {
   const location = useLocation();
-  const { chromeVisible } = useImmersiveChrome();
+  const { chromeVisible, chromeMode } = useImmersiveChrome();
+  const chatMode = chromeMode === 'chat';
   // Chat open astana main header (logo/bell/search/menu) hide — fakt chat pill disel
-  const effectiveHideNav = hideNav || !chromeVisible;
+  const effectiveHideNav = hideNav || (!chromeVisible && !chatMode);
   const isPrivate = (pathname) => {
     const privatePatterns = [
       /^\/feed(\/.*)?$/i,
@@ -214,29 +215,29 @@ export function AppLayout({ children, hideNav = false, noPadding = false, showFo
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)' }}>
       {!effectiveHideNav && <Navbar />}
-      {!effectiveHideNav && <SidebarRail />}
+      {!effectiveHideNav && <SidebarRail forceCollapsed={chatMode} />}
       {/* Layouts that manage their own spacing pass noPadding=true */}
       <main className="app-main" style={{
         flex: 1,
-        marginLeft: effectiveHideNav ? 0 : 'var(--fg-sidebar-offset, 248px)',
+        marginLeft: effectiveHideNav ? 0 : (chatMode ? '92px' : 'var(--fg-sidebar-offset, 248px)'),
         marginTop: effectiveHideNav ? 0 : 'var(--fg-header-h, 64px)',
         transition: 'margin-left 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
         display: 'flex',
         flexDirection: 'column',
       }}>
-        <div className={`app-content-pad${noPadding ? ' no-pad' : ''}`} style={{
-          flex: 1,
-          ...(noPadding ? {} : { padding: '16px 32px' }),
+        <div className={`app-content-pad${(noPadding||fullBleed) ? ' no-pad' : ''}`} style={{
+          flex: 1, minHeight: 0, display:'flex', flexDirection:'column',
+          ...(fullBleed ? {height:'calc(100dvh - var(--fg-header-h, 64px))',overflow:'hidden'} : noPadding ? {} : { padding: '16px 24px' }),
         }}>
-          {noPadding ? children : (
-            <div style={{ maxWidth: 1400, margin: '0 auto', width: '100%' }}>
+          {(noPadding||fullBleed) ? children : (
+            <div style={{ width: '100%', minWidth:0 }}>
               {children}
             </div>
           )}
         </div>
         {showFooter && <Footer />}
       </main>
-      {!effectiveHideNav && <MobileBottomNav />}
+      {!effectiveHideNav && !chatMode && <MobileBottomNav />}
     </div>
   );
 }

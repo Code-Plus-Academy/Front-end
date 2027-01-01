@@ -7,7 +7,6 @@ const tabs = [
   { to: '/feed',         icon: Home,         label: 'Feed' },
   { to: '/explore',      icon: Compass,       label: 'Explore' },
   { to: '/network',      icon: Users,         label: 'Network' },
-  { to: '/network', icon: MessageSquare, label: 'Messages' },
   { to: '/notifications',icon: Bell,          label: 'Alerts' },
 ];
 
@@ -30,7 +29,7 @@ export default function BottomNav({ notifCount = 0 }) {
     }}>
       {tabs.map(({ to, icon: Icon, label }) => {
         const active = pathname === to;
-        const messagesCount = label === 'Messages' ? unreadMessages : 0;
+        const messagesCount = label === 'Network' ? unreadMessages : 0;
         const alertsCount = label === 'Alerts' ? unreadNotifications : 0;
         const badgeCount = messagesCount || alertsCount;
 

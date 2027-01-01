@@ -7,7 +7,7 @@ import { PrivateRoute, AppLayout } from '../../src/components/layout/RouteWrappe
 export default function Page() {
   return (
     <PrivateRoute>
-      <AppLayout>
+      <AppLayout fullBleed>
         <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg)' }} />}>
           <Network />
         </Suspense>

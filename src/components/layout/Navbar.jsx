@@ -104,7 +104,7 @@ export default function Navbar({ notifCount = 0 }) {
         { id: 'career', path: '/career', icon: Compass, label: 'Career', subtitle: 'Explore opportunities' },
         { id: 'studio', path: '/creator/dashboard', icon: Sparkles, label: 'Studio', subtitle: 'Create and manage your content' },
         { id: 'explore', path: '/explore', icon: Compass, label: 'Explore', subtitle: 'Discover new content' },
-        { id: 'messages', path: '/network', icon: MessageCircle, label: 'Messages', subtitle: 'Chat with your circle', badge: unreadMessages },
+        { id: 'network', path: '/network', icon: Users, label: 'Network', subtitle: 'Connect with your circle', badge: unreadMessages },
         { id: 'notifications', path: '/notifications', icon: Bell, label: 'Notifications', subtitle: 'Your latest updates', badge: unreadNotifications },
         { id: 'home', path: user ? '/feed' : '/', icon: Home, label: 'Home', subtitle: 'Your FocusGram feed' },
       ],
@@ -282,7 +282,7 @@ export default function Navbar({ notifCount = 0 }) {
           .fg-bell-notes { display: none !important; }
           /* Desktop header — mobile header pattern adapt (founder 2026-12-27):
              clean flat bar, floating pill nahi, Network wordmark, circular actions */
-          :root { --fg-header-h: 64px; }
+          :root { --fg-header-h: 94px; }
           .glass-nav-explore { padding: 0 16px 0 20px !important; margin: 0 !important; border-radius: 0 !important; background: var(--surface) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
           .fg-brand-on-network { display: none !important; }
           .fg-network-wordmark { display: block !important; }

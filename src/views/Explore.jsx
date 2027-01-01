@@ -44,7 +44,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { DARK as DARK_T, LIGHT as LIGHT_T } from '../styles/tokens';
 import VideoShortsRow, { ShortCard } from '../components/videos/VideoShortsRow';
-import { columnsFor, pageLimitFor, gridStyle } from '../utils/responsiveGrid';
+import { columnsFor, pageLimitFor, gridStyle, contentWidthFor } from '../utils/responsiveGrid';
 import VideoDiscoveryBlock from '../components/videos/VideoDiscoveryBlock';
 import { articlePath } from '../lib/contentLinks';
 import { TopProfileCard, PeopleCard } from '../components/people/PeopleCards';
@@ -1630,9 +1630,10 @@ export default function Explore() {
     window.addEventListener('resize', h);
     return () => window.removeEventListener('resize', h);
   }, []);
-  const wideCols = columnsFor(winW, 'wide');       // Deep Bites / Material / Articles
-  const wideLimit = pageLimitFor(winW, 'wide');    // cols x 4 rows per API call
-  const shortLimit = pageLimitFor(winW, 'short');  // Quick Bites cols x 3 rows
+  const contentW = contentWidthFor(winW);
+  const wideCols = columnsFor(contentW, 'wide');       // Deep Bites / Material / Articles
+  const wideLimit = pageLimitFor(contentW, 'wide');    // cols x 4 rows per API call
+  const shortLimit = pageLimitFor(contentW, 'short');  // Quick Bites cols x 3 rows
 
   // ── Auth prompt modal state ──
   // reason: null | 'like' | 'save' | 'comment' | 'try'
@@ -2094,7 +2095,7 @@ export default function Explore() {
           {notesList.length > 0 && (
             <div style={{ marginBottom: 24 }}>
               <SectionLabel color="#0EA5E9">Notes & Study Material</SectionLabel>
-              <div style={gridStyle(winW, 'wide')}>
+              <div style={gridStyle(contentW, 'wide')}>
                 {notesList.map(n => (
                   <ExploreNoteCard key={n.id} note={n} t={t} />
                 ))}
@@ -2105,7 +2106,7 @@ export default function Explore() {
           {articlesList.length > 0 && (
             <div style={{ marginBottom: 24 }}>
               <SectionLabel color="#0891B2">Articles & Projects</SectionLabel>
-              <div style={gridStyle(winW, 'wide')}>
+              <div style={gridStyle(contentW, 'wide')}>
                 {articlesList.map(a => (
                   <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} horizontal={isDesktop} />
                 ))}
@@ -2116,7 +2117,7 @@ export default function Explore() {
           {peopleList.length > 0 && (
             <div style={{ marginBottom: 24 }}>
               <SectionLabel color="#10B981">People</SectionLabel>
-              <div style={gridStyle(winW, 'wide')}>
+              <div style={gridStyle(contentW, 'wide')}>
                 {peopleList.map(p => (
                   <PeopleCard key={p.id} person={p} onAuthRequired={handleAuthRequired} />
                 ))}
@@ -2138,7 +2139,7 @@ export default function Explore() {
         </SectionLabel>
 
         {searchTab === 'Videos' && (
-          <div style={{ ...gridStyle(winW, 'wide'), marginBottom: 20 }}>
+          <div style={{ ...gridStyle(contentW, 'wide'), marginBottom: 20 }}>
             {searchSectionItems.map(v => (
               <VideoCard key={v.id} video={v} />
             ))}
@@ -2146,7 +2147,7 @@ export default function Explore() {
         )}
 
         {searchTab === 'Shorts' && (
-          <div style={{ ...gridStyle(winW, 'short'), marginBottom: 20 }}>
+          <div style={{ ...gridStyle(contentW, 'short'), marginBottom: 20 }}>
             {searchSectionItems.map((v, i) => (
               <ShortCard
                 fluid
@@ -2169,7 +2170,7 @@ export default function Explore() {
         )}
 
         {searchTab === 'Notes' && (
-          <div style={{ ...gridStyle(winW, 'wide'), marginBottom: 20 }}>
+          <div style={{ ...gridStyle(contentW, 'wide'), marginBottom: 20 }}>
             {searchSectionItems.map(n => (
               <ExploreNoteCard key={n.id} note={n} t={t} />
             ))}
@@ -2177,7 +2178,7 @@ export default function Explore() {
         )}
 
         {searchTab === 'Articles' && (
-          <div style={{ ...gridStyle(winW, 'wide'), marginBottom: 20 }}>
+          <div style={{ ...gridStyle(contentW, 'wide'), marginBottom: 20 }}>
             {searchSectionItems.map(a => (
               <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} />
             ))}
@@ -2185,7 +2186,7 @@ export default function Explore() {
         )}
 
         {searchTab === 'People' && (
-          <div style={{ ...gridStyle(winW, 'wide'), marginBottom: 20 }}>
+          <div style={{ ...gridStyle(contentW, 'wide'), marginBottom: 20 }}>
             {searchSectionItems.map(p => (
               <PeopleCard key={p.id} person={p} onAuthRequired={handleAuthRequired} />
             ))}
@@ -2261,7 +2262,7 @@ export default function Explore() {
         {loadingA
           ? (
             /* Skeleton grid — same columns as live grid */
-            <div style={gridStyle(winW, 'wide')}>
+            <div style={gridStyle(contentW, 'wide')}>
               {Array.from({ length: wideCols * 2 }).map((_, i) => <ArticleCardSkeleton key={i} t={t} />)}
             </div>
           )
@@ -2272,7 +2273,7 @@ export default function Explore() {
                 <TrendingArticlesBanner articles={articles} t={t} onNavigate={goArticle} />
 
                 {/* Feed articles — responsive YouTube-style grid */}
-                <div style={{ ...gridStyle(winW, 'wide'), marginBottom: 24 }}>
+                <div style={{ ...gridStyle(contentW, 'wide'), marginBottom: 24 }}>
                   {articles.map((a) => (
                     <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} horizontal={false} />
                   ))}
@@ -2324,13 +2325,13 @@ export default function Explore() {
         {debouncedQuery.length < 2 && (
           <div style={{
             position: 'sticky',
-            top: 'var(--fg-header-h, 64px)',
+            top: 'var(--fg-header-h, 94px)',
             zIndex: 10,
             background: t.isDark ? 'rgba(11,15,20,0.88)' : 'rgba(248,250,252,0.88)',
             backdropFilter: 'blur(12px)',
             WebkitBackdropFilter: 'blur(12px)',
             borderBottom: `1px solid ${t.border}`,
-            padding: isDesktop ? (isWide ? '8px 40px 0' : '8px 24px 0') : '8px 18px 0',
+            padding: isDesktop ? '8px 24px 0' : '8px 16px 0',
             boxSizing: 'border-box',
           }}>
             <ChipBar active={activeChip} setActive={chip => { setActiveChip(chip); setQuery(''); navigate(withExploreTab(location.pathname, location.search, chip), { replace: true }); }} t={t} />
@@ -2357,7 +2358,7 @@ export default function Explore() {
         ) : (
           /* ── Mobile-app Explore tabs, responsive ── */
           <div style={{
-            flex: 1, padding: isDesktop ? (isWide ? '18px 40px 0' : '18px 24px 0') : '14px 16px 0',
+            flex: 1, padding: isDesktop ? '18px 24px 0' : '14px 16px 0',
             maxWidth: isDesktop ? 'none' : 560, width: '100%', margin: '0 auto',
             boxSizing: 'border-box', overflowX: 'hidden',
           }}>
@@ -2373,7 +2374,7 @@ export default function Explore() {
                 ? [...Array(3)].map((_, i) => <ArticleCardSkeleton key={i} t={t} />)
                 : notesTab.length === 0
                   ? <EmptyState query="" t={t} />
-                  : <div style={gridStyle(winW, 'wide')}>
+                  : <div style={gridStyle(contentW, 'wide')}>
                       {notesTab.map(n => <ExploreNoteCard key={n.id} note={n} t={t} />)}
                     </div>}
             </>)}
@@ -2383,7 +2384,7 @@ export default function Explore() {
                 ? [...Array(4)].map((_, i) => <ArticleCardSkeleton key={i} t={t} />)
                 : articles.length === 0
                   ? <EmptyState query={debouncedQuery} t={t} />
-                  : <div style={gridStyle(winW, 'wide')}>
+                  : <div style={gridStyle(contentW, 'wide')}>
                       {articles.map(a => <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} />)}
                     </div>}
               {!loadingA && hasMore && <LoadMoreTrigger onVisible={handleLoadMore} loading={loadingMore} />}
