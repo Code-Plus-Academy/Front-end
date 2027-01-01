@@ -75,3 +75,14 @@ test('pr172 regressions: sidebar below solid header, card title typography',()=>
  assert.match(card,/fontFamily: "'Manrope', 'Inter', system-ui, sans-serif", letterSpacing: '0\.005em', wordSpacing: '0\.08em'/);
  assert.match(card,/text-base font-semibold text-slate-900/);
 });
+
+test('material/article cards: honest cover, Material label, ratios, actions, nav padding',()=>{
+ const explore=read('../src/views/Explore.jsx');
+ assert.match(explore,/GENERIC_COVER_RE/); assert.match(explore,/honestCover\(note\.thumbnail_url/);
+ assert.doesNotMatch(explore,/badgeLabel = .*'NOTES'/); assert.match(explore,/'Material'/);
+ assert.match(explore,/aspectRatio: '16 \/ 9'/); assert.match(explore,/width: 160, height: 90/);
+ assert.match(explore,/aria-label="Save article"/); assert.match(explore,/aria-label="Share material"/);
+ assert.match(explore,/scrollPaddingInline: 16/);
+ assert.match(explore,/calc\(112px \+ env\(safe-area-inset-bottom\)\)/);
+ assert.doesNotMatch(explore,/Notes & Study Material/);
+});
