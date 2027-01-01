@@ -481,7 +481,7 @@ export default function SidebarRail({ forceCollapsed = false }) {
         style={{
           position: 'fixed',
           left: 16,
-          top: 72,
+          top: 'calc(var(--fg-header-h, 94px) + 12px)',
           borderRadius: '28px',
           bottom: 12,
           display: 'flex',

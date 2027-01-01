@@ -67,3 +67,11 @@ test('header solid full width: surface fallback + tokens import order',()=>{
  assert.match(nav,/html\[data-theme="dark"\] \.glass-nav-explore/);
  assert.ok(css.indexOf("@import './styles/tokens.css'") < css.indexOf('.material-symbols-rounded{'));
 });
+
+test('pr172 regressions: sidebar below solid header, card title typography',()=>{
+ const side=read('../src/components/layout/SidebarRail.jsx'),card=read('../src/components/videos/VideoCard.jsx');
+ assert.match(side,/top: 'calc\(var\(--fg-header-h, 94px\) \+ 12px\)'/);
+ assert.doesNotMatch(side,/top: 72,/);
+ assert.match(card,/fontFamily: "'Manrope', 'Inter', system-ui, sans-serif", letterSpacing: '0\.005em', wordSpacing: '0\.08em'/);
+ assert.match(card,/text-base font-semibold text-slate-900/);
+});

@@ -260,7 +260,8 @@ export default function VideoCard({ video, horizontal = false }) {
       {/* Video Card Body (app: title, plays • time, actions) */}
       <div className="px-3.5 pt-3 pb-3.5 flex flex-col flex-1">
         <h2 onClick={() => navigate(`/videos/${video.id}`)}
-          className="text-base font-bold text-slate-900 dark:text-white leading-[1.32] tracking-tight line-clamp-2 cursor-pointer min-h-[2.64em] mb-1.5">
+          style={{ fontFamily: "'Manrope', 'Inter', system-ui, sans-serif", letterSpacing: '0.005em', wordSpacing: '0.08em' }}
+          className="text-base font-semibold text-slate-900 dark:text-white leading-[1.32] line-clamp-2 cursor-pointer min-h-[2.64em] mb-1.5">
           {rawTitle}
         </h2>
         <p suppressHydrationWarning className="text-[12.5px] leading-[1.45] text-slate-500 dark:text-slate-400 inline-flex items-center gap-1.5">
