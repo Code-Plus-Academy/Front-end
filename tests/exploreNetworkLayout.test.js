@@ -105,7 +105,7 @@ test('material/article improve: varied cover, honest filter, meta, icons, skelet
  assert.match(explore,/JUNK_TITLE_RE/); assert.match(explore,/honestItems\(notesTab\)/); assert.match(explore,/honestItems\(articles\)/);
  assert.doesNotMatch(explore,/ClapIcon size=\{45\}/); assert.match(explore,/Bookmark size=\{20\} strokeWidth=\{2\}/);
  assert.match(explore,/aria-label="Loading material"/); assert.match(explore,/aria-label="Loading articles"/);
- assert.match(explore,/tags\.slice\(0, 3\)/); assert.match(explore,/readMins\(article\)/);
+ assert.match(explore,/tags\.slice\(0, 2\)/); assert.match(explore,/readMins\(article\)/);
  assert.match(explore,/withExploreTab\(location\.pathname, location\.search, chip\)/);
  assert.match(side,/isExploreMaterialLocation\(location\.pathname, location\.search\)/);
 });
@@ -133,4 +133,12 @@ test('pr178 followup: excerpt enrichment, malformed tags, fixed rows, material s
  assert.match(explore,/height: 24, minHeight: 24/); assert.match(explore,/minHeight: '3em'/);
  assert.match(explore,/function MaterialCardSkeleton/); assert.match(explore,/<MaterialCardSkeleton key=\{i\}/);
  assert.match(clap,/strokeWidth="70"/); assert.match(clap,/opacity: 1/);
+});
+
+test('polish: broken cover fallback, readtime dedupe, tag +n, generic excerpt',()=>{
+ const explore=read('../src/views/Explore.jsx');
+ assert.match(explore,/coverBroken/); assert.match(explore,/onError=\{\(\) => setCoverBroken\(true\)\}/);
+ assert.match(explore,/e\.currentTarget\.style\.display = 'none'/);
+ assert.equal((explore.match(/min read/g)||[]).length,2);
+ assert.match(explore,/\+\{tags\.length - 2\}/); assert.match(explore,/GENERIC_EXCERPT_RE/); assert.match(explore,/isGenericExcerpt\(clean, article\.title\)/);
 });
