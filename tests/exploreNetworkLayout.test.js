@@ -46,7 +46,7 @@ test('live audit: clap crisp, solid header, mobile nav, honest badge, name, skel
 
 test('pr169 live fails: filled clap, full-height solid header, inbox badge, boot skeleton',()=>{
  const clap=read('../src/components/icons/ClapIcon.jsx'),nav=read('../src/components/layout/Navbar.jsx'),ctx=read('../src/context/NotificationContext.jsx'),layout=read('../app/layout.jsx');
- assert.match(clap,/stroke="none"/); assert.doesNotMatch(clap,/strokeWidth=\{filled/); assert.match(clap,/fill=\{filled \?/);
+ assert.match(clap,/strokeWidth="70"/); assert.doesNotMatch(clap,/strokeWidth=\{filled/); assert.match(clap,/fill=\{filled \?/);
  assert.doesNotMatch(nav,/gradient-border/); assert.match(nav,/height: var\(--fg-header-h, 94px\) !important/); assert.match(nav,/backgroundColor: 'var\(--surface\)'/);
  assert.doesNotMatch(ctx,/setUnreadMessages\(Number\(counts\.unread_messages/); assert.match(ctx,/getGraphQLDirectInbox\(\)/); assert.match(ctx,/getGraphQLDirectRequests\(\)/);
  assert.match(layout,/fg-boot/); assert.doesNotMatch(layout,/Suspense fallback=\{null\}/);
@@ -117,9 +117,20 @@ test('pr177 remaining: excerpt/tags mapping, time spacing, dark clap, material s
  assert.match(adapter,/excerpt: item\.excerpt \|\| item\.description \|\| item\.snippet/);
  assert.match(adapter,/tags: meta\.tags \|\| meta\.topics \|\| meta\.keywords/);
  assert.match(explore,/months === 1 \? 'month' : 'months'/); assert.doesNotMatch(explore,/mo ago/);
- assert.match(explore,/ClapIcon size=\{24\} width=\{22\} height=\{24\}/); assert.match(explore,/color: liked \? '#F59E0B' : t\.sub/);
+ assert.match(explore,/ClapIcon size=\{26\} width=\{24\} height=\{26\}/); assert.match(explore,/#334155/);
  assert.match(explore,/useState\(true\);\s+const \[notesLoaded/); assert.match(explore,/notesLoading \|\| !notesLoaded/);
  assert.match(explore,/untitled\(\[\\s_-\]\+\(article/); assert.match(explore,/beta\[\\s_-\]\*/);
  assert.match(explore,/honestItems\(articlesList\)/); assert.match(explore,/honestItems\(searchSectionItems\)/);
  assert.match(explore,/articles=\{honestItems\(articles\)\}/);
+});
+
+test('pr178 followup: excerpt enrichment, malformed tags, fixed rows, material skeleton, dark clap',()=>{
+ const explore=read('../src/views/Explore.jsx'),adapter=read('../src/api/searchV2Adapter.js'),clap=read('../src/components/icons/ClapIcon.jsx');
+ assert.match(explore,/rawArticles\.some\(a => !articleExcerpt\(a\)\)/);
+ assert.match(explore,/api\.get\(`\/articles\/by\/\$\{username\}`\)/);
+ assert.match(explore,/function normalizeTagList/); assert.match(adapter,/export function normalizeTagList/);
+ assert.match(adapter,/export function articleExcerptOf/); assert.match(explore,/blockExcerpt/);
+ assert.match(explore,/height: 24, minHeight: 24/); assert.match(explore,/minHeight: '3em'/);
+ assert.match(explore,/function MaterialCardSkeleton/); assert.match(explore,/<MaterialCardSkeleton key=\{i\}/);
+ assert.match(clap,/strokeWidth="70"/); assert.match(clap,/opacity: 1/);
 });

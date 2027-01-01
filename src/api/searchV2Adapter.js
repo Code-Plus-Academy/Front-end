@@ -3,6 +3,37 @@
  * Zero browser-only dependencies so it can be unit tested directly in Node.
  */
 
+export function parseMaybeJson(value, fallback) {
+  if (value && typeof value === 'object') return value;
+  if (typeof value !== 'string' || !value.trim()) return fallback;
+  try { return JSON.parse(value); } catch { return fallback; }
+}
+export function normalizeTagList(raw, out = []) {
+  if (raw == null) return out;
+  if (Array.isArray(raw)) { raw.forEach(v => normalizeTagList(v, out)); return out; }
+  if (typeof raw === 'object') { normalizeTagList(raw.name || raw.label || raw.title || raw.slug || '', out); return out; }
+  const parsed = parseMaybeJson(String(raw).trim(), null);
+  if (parsed && typeof parsed === 'object') return normalizeTagList(parsed, out);
+  String(raw).replace(/^\[|\]$/g, '').split(/"\s*,\s*"|'\s*,\s*'|\r?\n|[,;|]/).forEach(part => {
+    const tag = part.replace(/^["'\[\]\s#]+|["'\[\]\s]+$/g, '').trim();
+    if (tag) out.push(tag);
+  });
+  return [...new Set(out)];
+}
+export function articleExcerptOf(item) {
+  const meta = parseMaybeJson(item?.meta, {}), metadata = parseMaybeJson(item?.metadata, {});
+  const blocks = parseMaybeJson(item?.content_blocks || item?.contentBlocks, []);
+  let blockText = '';
+  if (Array.isArray(blocks)) for (const b of blocks) { const d = b?.data || b || {}; blockText = d.subtitle || d.description || d.content || d.body || d.text || ''; if (blockText) break; }
+  return String(item?.excerpt || item?.description || item?.snippet || item?.summary || item?.subtitle || meta.excerpt || meta.description || metadata.excerpt || metadata.description || item?.content || item?.body || blockText || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+export function articleTagsOf(item) {
+  const meta = parseMaybeJson(item?.meta, {}), metadata = parseMaybeJson(item?.metadata, {});
+  for (const raw of [item?.tags, item?.topics, item?.keywords, meta.tags, meta.topics, metadata.tags, metadata.topics]) {
+    const tags = normalizeTagList(raw); if (tags.length) return tags;
+  }
+  return [];
+}
 export function normalizeGraphQLTopProfile(card) {
   if (!card || !card.user) return null;
   const u = card.user;
@@ -71,10 +102,10 @@ export function normalizeGraphQLSearchSection(section) {
         view_count: item.view_count !== undefined ? item.view_count : (item.viewCount || 0),
         read_time_mins: item.read_time_mins || item.readTimeMins,
         page_type: item.page_type || item.pageType || item.metadata?.pageType || 'standard-article',
-        description: item.description || item.excerpt || item.snippet || item.summary || item.meta?.description || item.meta?.excerpt || item.metadata?.description || item.metadata?.excerpt || '',
-        excerpt: item.excerpt || item.description || item.snippet || item.summary || item.meta?.excerpt || item.meta?.description || item.metadata?.excerpt || item.metadata?.description || '',
-        tags: item.tags || item.topics || item.keywords || item.meta?.tags || item.metadata?.tags || [],
-        meta: { ...(item.metadata || {}), ...(item.meta || {}), description: item.meta?.description || item.description || item.excerpt || item.snippet || item.metadata?.description || '', tags: item.meta?.tags || item.tags || item.topics || item.metadata?.tags || [] },
+        description: articleExcerptOf(item),
+        excerpt: articleExcerptOf(item),
+        tags: articleTagsOf(item),
+        meta: { ...parseMaybeJson(item.metadata, {}), ...parseMaybeJson(item.meta, {}), description: articleExcerptOf(item), excerpt: articleExcerptOf(item), tags: articleTagsOf(item) },
         content_blocks: item.content_blocks || item.contentBlocks || [],
       };
     }
@@ -196,8 +227,8 @@ export function mapSearchV2ItemToLegacy(item) {
         id: item.id,
         title: item.title || '',
         slug: meta.slug || item.id,
-        description: item.snippet || meta.description || meta.excerpt || '',
-        excerpt: item.snippet || meta.excerpt || meta.description || '',
+        description: articleExcerptOf({ ...item, meta }),
+        excerpt: articleExcerptOf({ ...item, meta }),
         og_image_url: item.thumbnailUrl || null,
         creator_username: creator.username || null,
         creator_display_name: creator.name || creator.username || null,
@@ -206,8 +237,8 @@ export function mapSearchV2ItemToLegacy(item) {
         read_time_mins: Number(meta.readTimeMins || 0),
         view_count: Number(eng.views || 0),
         clap_count: Number(eng.likes || 0),
-        tags: meta.tags || meta.topics || meta.keywords || [],
-        meta: { description: item.snippet || meta.description || meta.excerpt || '', excerpt: item.snippet || meta.excerpt || meta.description || '', tags: meta.tags || meta.topics || meta.keywords || [] },
+        tags: articleTagsOf({ ...item, meta }),
+        meta: { description: articleExcerptOf({ ...item, meta }), excerpt: articleExcerptOf({ ...item, meta }), tags: articleTagsOf({ ...item, meta }) },
         published_at: item.createdAt || null,
         created_at: item.createdAt || null,
       };

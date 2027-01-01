@@ -174,19 +174,54 @@ function fileMeta(note) {
 function subjectOf(item) {
   return item.subject_name || item.subject || item.topic_name || item.topic || item.category_name || item.category || item.field_name || item.field || '';
 }
+function parseMaybeJson(value, fallback) {
+  if (value && typeof value === 'object') return value;
+  if (typeof value !== 'string' || !value.trim()) return fallback;
+  try { return JSON.parse(value); } catch { return fallback; }
+}
 function cleanExcerpt(value) {
   return String(value || '').replace(/<[^>]*>/g, ' ').replace(/[#>*_`~]/g, ' ').replace(/\s+/g, ' ').trim();
 }
+function blockExcerpt(article) {
+  const blocks = parseMaybeJson(article.content_blocks || article.contentBlocks, []);
+  if (!Array.isArray(blocks)) return '';
+  for (const block of blocks) {
+    const d = block?.data || block || {};
+    const text = d.subtitle || d.description || d.excerpt || d.summary || d.content || d.body || d.text || (Array.isArray(d.points) ? d.points[0] : '');
+    const clean = cleanExcerpt(text);
+    if (clean && clean.toLowerCase() !== String(article.title || '').trim().toLowerCase()) return clean;
+  }
+  return '';
+}
 function articleExcerpt(article) {
-  const meta = article.meta || {}, metadata = article.metadata || {};
-  return cleanExcerpt(article.excerpt || article.description || article.snippet || article.summary || article.subtitle || meta.excerpt || meta.description || meta.summary || metadata.excerpt || metadata.description || metadata.summary || '');
+  const meta = parseMaybeJson(article.meta, {}), metadata = parseMaybeJson(article.metadata, {});
+  const candidates = [article.excerpt, article.description, article.snippet, article.summary, article.subtitle, article.seo_description, article.intro, meta.excerpt, meta.description, meta.summary, meta.subtitle, metadata.excerpt, metadata.description, metadata.summary, article.content, article.body, blockExcerpt(article)];
+  for (const c of candidates) { const clean = cleanExcerpt(c); if (clean) return clean; }
+  return '';
+}
+function normalizeTagList(raw, out = []) {
+  if (raw == null) return out;
+  if (Array.isArray(raw)) { raw.forEach(v => normalizeTagList(v, out)); return out; }
+  if (typeof raw === 'object') { normalizeTagList(raw.name || raw.label || raw.title || raw.slug || '', out); return out; }
+  let text = String(raw).trim();
+  const parsed = parseMaybeJson(text, null);
+  if (parsed && typeof parsed === 'object') return normalizeTagList(parsed, out);
+  // Backend rows contain malformed tag strings like: Go",\n"System Design",\n"Caching
+  text = text.replace(/^\[|\]$/g, '');
+  text.split(/"\s*,\s*"|'\s*,\s*'|\r?\n|[,;|]/).forEach(part => {
+    const tag = part.replace(/^["'\[\]\s#]+|["'\[\]\s]+$/g, '').trim();
+    if (tag) out.push(tag);
+  });
+  return out;
 }
 function articleTags(article) {
-  const meta = article.meta || {}, metadata = article.metadata || {};
-  const raw = [article.tags, article.topics, article.keywords, meta.tags, meta.topics, meta.keywords, metadata.tags, metadata.topics, metadata.keywords]
-    .find(v => (Array.isArray(v) && v.length) || (typeof v === 'string' && v.trim()));
-  const list = Array.isArray(raw) ? raw : String(raw || '').split(/[,#]/);
-  return [...new Set(list.map(tag => String(tag?.name || tag?.label || tag || '').replace(/^#/, '').trim()).filter(Boolean))];
+  const meta = parseMaybeJson(article.meta, {}), metadata = parseMaybeJson(article.metadata, {});
+  const sources = [article.tags, article.topics, article.keywords, meta.tags, meta.topics, meta.keywords, metadata.tags, metadata.topics, metadata.keywords];
+  for (const raw of sources) {
+    const tags = [...new Set(normalizeTagList(raw))];
+    if (tags.length) return tags;
+  }
+  return [];
 }
 function readMins(article) {
   const m = article.read_time_mins || article.read_time_minutes || article.reading_time || article.read_time;
@@ -772,10 +807,10 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
               <button
                 onClick={handleClap}
                 style={{
-                  background: 'none', border: 'none', cursor: 'pointer', color: liked ? m.color : t.sub,
+                  background: 'none', border: 'none', cursor: 'pointer', color: liked ? m.color : (t.isDark ? '#CBD5E1' : '#334155'),
                   display: 'flex', alignItems: 'center', gap: 3
                 }}>
-                <ClapIcon size={24} width={22} height={24} color="currentColor" filled={liked} />
+                <ClapIcon size={26} width={24} height={26} color="currentColor" filled={liked} />
                 <span style={{ fontSize: 10, fontFamily: "'JetBrains Mono',monospace" }}>{fmtCount(clapCount)}</span>
               </button>
               <button
@@ -849,17 +884,15 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
           marginBottom: 6, minHeight: '2.6em',
           wordBreak: 'break-word',
         }}>{article.title}</div>
-        {desc && <div style={{ fontSize: 13, color: t.sub, lineHeight: 1.5, marginBottom: 8, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{desc}</div>}
-        {tags.length > 0 && (
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
-            {tags.slice(0, 3).map(tag => <span key={String(tag)} style={{ fontSize: 11, fontWeight: 600, color: t.muted, border: `1px solid ${t.border}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap' }}>#{String(tag).replace(/^#/, '')}</span>)}
-          </div>
-        )}
+        <div aria-hidden={!desc} style={{ fontSize: 13, color: t.sub, lineHeight: 1.5, marginBottom: 8, minHeight: '3em', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{desc || '\u00a0'}</div>
+        <div aria-hidden={tags.length === 0} style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', overflow: 'hidden', height: 24, minHeight: 24, marginBottom: 4 }}>
+          {tags.slice(0, 3).map(tag => <span key={String(tag)} style={{ fontSize: 11, fontWeight: 600, color: t.muted, border: `1px solid ${t.border}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '48%' }}>#{String(tag).replace(/^#/, '')}</span>)}
+        </div>
 
         {/* Actions: clap / comment / share (real counts) */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 10, color: t.sub, fontSize: 13, flexWrap: 'nowrap' }}>
-          <button onClick={handleClap} style={{ background: 'none', border: 'none', cursor: 'pointer', color: liked ? '#F59E0B' : t.sub, display: 'flex', alignItems: 'center', gap: 6, padding: 0 }}>
-            <ClapIcon size={24} width={22} height={24} color="currentColor" filled={liked} />{fmtCount(clapCount)}
+          <button onClick={handleClap} style={{ background: 'none', border: 'none', cursor: 'pointer', color: liked ? '#F59E0B' : (t.isDark ? '#CBD5E1' : '#334155'), display: 'flex', alignItems: 'center', gap: 6, padding: 0 }}>
+            <ClapIcon size={26} width={24} height={26} color="currentColor" filled={liked} />{fmtCount(clapCount)}
           </button>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><CommentIcon size={20} />{fmtCount(article.comments_count || article.comment_count || 0)}</span>
           <button onClick={(e) => { e.stopPropagation(); const path = articlePath(article); if (!path) return; const url = `${window.location.origin}${path}`; if (navigator.share) navigator.share({ title: article.title, url }).catch(() => {}); else navigator.clipboard?.writeText(url); }}
@@ -878,6 +911,14 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
 /* ─────────────────────────────────────────────────────────────────────────────
    ARTICLE CARD SKELETON
 ───────────────────────────────────────────────────────────────────────────── */
+function MaterialCardSkeleton({ t }) {
+  const shimmer = { background: t.isDark ? 'linear-gradient(90deg,#1F2937 25%,#2D3748 50%,#1F2937 75%)' : 'linear-gradient(90deg,#E5E7EB 25%,#F3F4F6 50%,#E5E7EB 75%)', backgroundSize: '200% 100%', animation: 'shimmer 1.5s infinite' };
+  return (<div aria-hidden="true" style={{ background: t.card, border: `1px solid ${t.border}`, borderRadius: 18, overflow: 'hidden', height: '100%', boxSizing: 'border-box' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px' }}><div style={{ width: 40, height: 40, borderRadius: '50%', flexShrink: 0, ...shimmer }} /><div style={{ flex: 1 }}><div style={{ height: 14, width: '55%', borderRadius: 4, marginBottom: 6, ...shimmer }} /><div style={{ height: 11, width: '38%', borderRadius: 4, ...shimmer }} /></div></div>
+    <div style={{ width: '100%', aspectRatio: '16 / 9', ...shimmer }} />
+    <div style={{ padding: '14px 16px 16px' }}><div style={{ height: 16, borderRadius: 4, marginBottom: 7, ...shimmer }} /><div style={{ height: 16, width: '72%', borderRadius: 4, marginBottom: 12, ...shimmer }} /><div style={{ height: 12, width: '64%', borderRadius: 4, marginBottom: 18, ...shimmer }} /><div style={{ display: 'flex', justifyContent: 'space-between' }}>{[0,1,2,3].map(i => <div key={i} style={{ width: 42, height: 20, borderRadius: 6, ...shimmer }} />)}</div></div>
+  </div>);
+}
 function ArticleCardSkeleton({ t }) {
   const shimmer = {
     background: t.isDark
@@ -1929,6 +1970,18 @@ export default function Explore() {
           offset: 0,
         });
         const rawArticles = secRes?.items || [];
+        if (rawArticles.length > 0 && rawArticles.some(a => !articleExcerpt(a))) {
+          const usernames = [...new Set(rawArticles.map(a => a.creator_username || a.creatorUsername).filter(Boolean))].slice(0, 12);
+          const byId = new Map();
+          await Promise.allSettled(usernames.map(async (username) => {
+            const r = await api.get(`/articles/by/${username}`);
+            (r.data.articles || []).forEach(a => byId.set(a.id, a));
+          }));
+          for (let i = 0; i < rawArticles.length; i++) {
+            const full = byId.get(rawArticles[i].id);
+            if (full) rawArticles[i] = { ...rawArticles[i], meta: full.meta || rawArticles[i].meta, description: articleExcerpt(full) || rawArticles[i].description, excerpt: articleExcerpt(full), tags: articleTags(full).length ? articleTags(full) : rawArticles[i].tags, og_image_url: rawArticles[i].og_image_url || full.og_image_url || full.meta?.ogImage, read_time_mins: rawArticles[i].read_time_mins || full.read_time_mins, slug: rawArticles[i].slug || full.slug };
+          }
+        }
         if (rawArticles.length > 0) {
           merged = rawArticles.map(a => {
             const creator = creators.find(u => u.username === (a.creator_username || a.creatorUsername));
@@ -2111,7 +2164,7 @@ export default function Explore() {
             {[note.view_count !== undefined ? plural(note.view_count, 'view', 'views') : '', note.download_count !== undefined ? plural(note.download_count, 'download', 'downloads') : '', ...fileMeta(note), note.created_at ? timeAgo(note.created_at) : ''].filter(Boolean).join(' • ')}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 12, color: t.sub, fontSize: 13, flexWrap: 'nowrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><ClapIcon size={24} width={22} height={24} color="currentColor" />{fmtCount(note.clap_count || note.upvote_count || 0)}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', color: t.isDark ? '#CBD5E1' : '#334155', opacity: 1 }}><ClapIcon size={26} width={24} height={26} color="currentColor" />{fmtCount(note.clap_count || note.upvote_count || 0)}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><CommentIcon size={20} />{fmtCount(note.comments_count || 0)}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><Bookmark size={20} strokeWidth={2} />Save</span>
             <button onClick={share} aria-label="Share material" style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.muted, display: 'inline-flex', alignItems: 'center', gap: 5, padding: 0, whiteSpace: 'nowrap', fontSize: 13 }}><ShareIcon size={20} />Share</button>
@@ -2458,7 +2511,7 @@ export default function Explore() {
             {activeChip === 'Quick Bites' && (<><VideoShortsRow limit={shortLimit} variant="short" /></>)}
             {activeChip === 'Notes' && (<>
               {notesLoading || !notesLoaded
-                ? <div style={gridStyle(contentW, 'wide')} aria-label="Loading material">{Array.from({ length: wideCols * 2 }).map((_, i) => <ArticleCardSkeleton key={i} t={t} />)}</div>
+                ? <div style={gridStyle(contentW, 'wide')} aria-label="Loading material">{Array.from({ length: wideCols * 2 }).map((_, i) => <MaterialCardSkeleton key={i} t={t} />)}</div>
                 : honestItems(notesTab).length === 0
                   ? <EmptyState query="" t={t} />
                   : <div style={gridStyle(contentW, 'wide')}>
