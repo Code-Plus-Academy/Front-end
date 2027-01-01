@@ -43,3 +43,20 @@ test('live audit: clap crisp, solid header, mobile nav, honest badge, name, skel
  assert.match(ctx,/reconcileUnreadMessages/); assert.match(social,/reconcileUnreadMessages\(\[\.\.\.convs, \.\.\.reqsList\]/);
  assert.match(side,/WebkitLineClamp: 2/); assert.match(wrap,/aria-label="Loading"/);
 });
+
+test('pr169 live fails: filled clap, full-height solid header, inbox badge, boot skeleton',()=>{
+ const clap=read('../src/components/icons/ClapIcon.jsx'),nav=read('../src/components/layout/Navbar.jsx'),ctx=read('../src/context/NotificationContext.jsx'),layout=read('../app/layout.jsx');
+ assert.match(clap,/stroke="none"/); assert.doesNotMatch(clap,/strokeWidth=\{filled/); assert.match(clap,/fill=\{filled \?/);
+ assert.doesNotMatch(nav,/gradient-border/); assert.match(nav,/height: var\(--fg-header-h, 94px\) !important/); assert.match(nav,/backgroundColor: 'var\(--surface\)'/);
+ assert.doesNotMatch(ctx,/setUnreadMessages\(Number\(counts\.unread_messages/); assert.match(ctx,/getGraphQLDirectInbox\(\)/); assert.match(ctx,/getGraphQLDirectRequests\(\)/);
+ assert.match(layout,/fg-boot/); assert.doesNotMatch(layout,/Suspense fallback=\{null\}/);
+});
+
+test('network sidebar auto-collapses on chat open, expand retained',()=>{
+ const social=read('../src/views/Social.jsx'),side=read('../src/components/layout/SidebarRail.jsx'),wrap=read('../src/components/layout/RouteWrappers.jsx');
+ assert.match(social,/onChatActiveChange\?\.\(chatOpen\)/);
+ assert.match(social,/const chatActive = isChatActive \|\| embeddedChatOpen/);
+ assert.match(social,/onChatActiveChange=\{setEmbeddedChatOpen\}/);
+ assert.match(wrap,/forceCollapsed=\{chatMode\}/);
+ assert.match(side,/forceOverride/); assert.match(side,/hoverExpanded = collapsed && hovering/);
+});

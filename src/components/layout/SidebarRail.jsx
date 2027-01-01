@@ -132,7 +132,11 @@ export default function SidebarRail({ forceCollapsed = false }) {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  const collapsed = forceCollapsed || (pinned ? pinned === 'collapsed' : autoCollapsed);
+  // Chat-open auto-collapse can be manually expanded via the toggle;
+  // override resets when chat closes/opens again.
+  const [forceOverride, setForceOverride] = useState(false);
+  useEffect(() => { setForceOverride(false); }, [forceCollapsed]);
+  const collapsed = (forceCollapsed && !forceOverride) || (!forceCollapsed && (pinned ? pinned === 'collapsed' : autoCollapsed));
   // Hover/focus expansion is overlay-only: the layout offset below stays
   // at the collapsed width, so page content never jumps.
   const hoverExpanded = collapsed && hovering;
@@ -149,6 +153,7 @@ export default function SidebarRail({ forceCollapsed = false }) {
 
   const togglePinned = () => {
     setHovering(false);
+    if (forceCollapsed) { setForceOverride(collapsed); return; }
     setPinned(collapsed ? 'expanded' : 'collapsed');
   };
 

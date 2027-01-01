@@ -116,6 +116,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           }}
         />
         {/* End Google Tag Manager */}
+        <style dangerouslySetInnerHTML={{ __html: `html{background:#fff}html[data-theme="dark"]{background:#0f172a}body{margin:0;background:#fff}html[data-theme="dark"] body{background:#0f172a}.fg-boot{min-height:100dvh;background:#fff;color:#111827;font-family:system-ui,sans-serif}html[data-theme="dark"] .fg-boot{background:#0f172a;color:#f8fafc}.fg-boot-bar{height:64px;display:flex;align-items:center;padding:0 20px;border-bottom:1px solid rgba(124,58,237,.18);font-weight:800;font-size:22px}.fg-boot-bar b{background:linear-gradient(90deg,#ff3da6,#8b3dff,#22c3ee);-webkit-background-clip:text;background-clip:text;color:transparent}.fg-boot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;padding:24px}.fg-boot-card{aspect-ratio:16/10;border-radius:16px;background:linear-gradient(90deg,rgba(124,58,237,.08),rgba(34,195,238,.14),rgba(124,58,237,.08));background-size:200% 100%;animation:fgboot 1.2s ease-in-out infinite}@keyframes fgboot{to{background-position:-200% 0}}` }} />
         <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
         <link rel="icon" type="image/svg+xml" href="/favicon-light.svg" media="(prefers-color-scheme: light)" />
         <link rel="icon" type="image/png" href="/favicon-light.png" media="(prefers-color-scheme: light)" />
@@ -192,7 +193,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         {/* CPA Theme Initializer */}
         <Script
           id="cpa-theme-init"
-          strategy="afterInteractive"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
@@ -274,7 +275,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             <AnalyticsProvider>
               <DateOfBirthPrompt />
               <FloatingMessageDock />
-              <Suspense fallback={null}>
+              <Suspense fallback={<div className="fg-boot" role="status" aria-label="Loading FocusGram"><div className="fg-boot-bar"><b>FocusGram</b></div><div className="fg-boot-grid">{[0,1,2,3,4,5].map((i) => <div key={i} className="fg-boot-card" />)}</div></div>}>
                 {children}
               </Suspense>
             </AnalyticsProvider>

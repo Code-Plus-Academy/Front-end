@@ -1,5 +1,8 @@
 import React from 'react';
 
+// Official clap path is a filled silhouette (hand + spark bars), not an
+// outline: stroking it (old strokeWidth=260, fill=none) doubled every edge
+// and rendered a jagged blob at small sizes. Always fill, never stroke.
 export default function ClapIcon({
   size = 45,
   width,
@@ -17,9 +20,9 @@ export default function ClapIcon({
       viewBox="500 260 3050 3380"
       width={w}
       height={h}
-      fill={filled ? (color === 'currentColor' ? '#00b4d8' : color) : 'none'}
-      stroke={color}
-      strokeWidth={filled ? "0" : "260"}
+      fill={filled ? (color === 'currentColor' ? '#00b4d8' : color) : color}
+      stroke="none"
+      strokeWidth="0"
       shapeRendering="geometricPrecision"
       style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0, ...style }}
     >
