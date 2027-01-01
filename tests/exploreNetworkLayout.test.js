@@ -105,7 +105,7 @@ test('material/article improve: varied cover, honest filter, meta, icons, skelet
  assert.match(explore,/JUNK_TITLE_RE/); assert.match(explore,/honestItems\(notesTab\)/); assert.match(explore,/honestItems\(articles\)/);
  assert.doesNotMatch(explore,/ClapIcon size=\{45\}/); assert.match(explore,/Bookmark size=\{20\} strokeWidth=\{2\}/);
  assert.match(explore,/aria-label="Loading material"/); assert.match(explore,/aria-label="Loading articles"/);
- assert.match(explore,/tags\.slice\(0, 2\)/); assert.match(explore,/readMins\(article\)/);
+ assert.match(explore,/tags\.slice\(0, 1\)/); assert.match(explore,/readMins\(article\)/);
  assert.match(explore,/withExploreTab\(location\.pathname, location\.search, chip\)/);
  assert.match(side,/isExploreMaterialLocation\(location\.pathname, location\.search\)/);
 });
@@ -140,5 +140,13 @@ test('polish: broken cover fallback, readtime dedupe, tag +n, generic excerpt',(
  assert.match(explore,/coverBroken/); assert.match(explore,/onError=\{\(\) => setCoverBroken\(true\)\}/);
  assert.match(explore,/e\.currentTarget\.style\.display = 'none'/);
  assert.equal((explore.match(/min read/g)||[]).length,2);
- assert.match(explore,/\+\{tags\.length - 2\}/); assert.match(explore,/GENERIC_EXCERPT_RE/); assert.match(explore,/isGenericExcerpt\(clean, article\.title\)/);
+ assert.match(explore,/\+\{tags\.length - 1\}/); assert.match(explore,/GENERIC_EXCERPT_RE/); assert.match(explore,/isGenericExcerpt\(clean, article\.title\)/);
+});
+
+test('final polish: deep bites bookmark unify, one full tag +n, metadata no truncation',()=>{
+ const explore=read('../src/views/Explore.jsx'),card=read('../src/components/videos/VideoCard.jsx');
+ assert.match(card,/Bookmark size=\{20\} strokeWidth=\{2\}/); assert.doesNotMatch(card,/SaveIcon/);
+ assert.match(explore,/tags\.slice\(0, 1\)/); assert.match(explore,/calc\(100% - 54px\)/); assert.doesNotMatch(explore,/maxWidth: '42%'/);
+ assert.doesNotMatch(explore,/\{\[article\.creator_username \? `@\$\{article\.creator_username\}` : '', article\.view_count/);
+ assert.match(explore,/fileMeta\(note\)\[0\] \|\| ''/);
 });

@@ -884,7 +884,7 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
         </div>
 
         <div title={[article.creator_username ? `@${article.creator_username}` : '', article.view_count !== undefined ? plural(article.view_count, 'view', 'views') : '', article.published_at ? timeAgo(article.published_at) : ''].filter(Boolean).join(' • ')} style={{ fontSize: 12.5, color: t.muted, marginBottom: 8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {[article.creator_username ? `@${article.creator_username}` : '', article.view_count !== undefined ? plural(article.view_count, 'view', 'views') : '', article.published_at ? timeAgo(article.published_at) : ''].filter(Boolean).join(' • ')}
+          {[article.view_count !== undefined ? plural(article.view_count, 'view', 'views') : '', article.published_at ? timeAgo(article.published_at) : ''].filter(Boolean).join(' • ')}
         </div>
         {/* Title */}
         <div style={{
@@ -896,8 +896,8 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
         }}>{article.title}</div>
         <div aria-hidden={!desc} style={{ fontSize: 13, color: t.sub, lineHeight: 1.5, marginBottom: 8, minHeight: '3em', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{desc || '\u00a0'}</div>
         <div aria-hidden={tags.length === 0} style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', overflow: 'hidden', height: 24, minHeight: 24, marginBottom: 4 }}>
-          {tags.slice(0, 2).map(tag => <span key={String(tag)} title={`#${String(tag).replace(/^#/, '')}`} style={{ fontSize: 11, fontWeight: 600, color: t.muted, border: `1px solid ${t.border}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '42%' }}>#{String(tag).replace(/^#/, '')}</span>)}
-          {tags.length > 2 && <span title={tags.slice(2).map(tag => `#${String(tag).replace(/^#/, '')}`).join(' ')} style={{ fontSize: 11, fontWeight: 700, color: t.muted, border: `1px solid ${t.border}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}>+{tags.length - 2}</span>}
+          {tags.slice(0, 1).map(tag => <span key={String(tag)} title={`#${String(tag).replace(/^#/, '')}`} style={{ fontSize: 11, fontWeight: 600, color: t.muted, border: `1px solid ${t.border}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: tags.length > 1 ? 'calc(100% - 54px)' : '100%', flexShrink: 0 }}>#{String(tag).replace(/^#/, '')}</span>)}
+          {tags.length > 1 && <span title={tags.slice(1).map(tag => `#${String(tag).replace(/^#/, '')}`).join(' ')} style={{ fontSize: 11, fontWeight: 700, color: t.muted, border: `1px solid ${t.border}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap', flexShrink: 0 }}>+{tags.length - 1}</span>}
         </div>
 
         {/* Actions: clap / comment / share (real counts) */}
@@ -2171,7 +2171,7 @@ export default function Explore() {
         <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
           <h4 style={{ fontSize: 16, fontWeight: 600, letterSpacing: '0.005em', wordSpacing: '0.08em', fontFamily: "'Manrope','Inter',sans-serif", margin: '0 0 6px', color: t.text, lineHeight: 1.3, minHeight: '2.6em', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'break-word' }}>{note.title}</h4>
           <div title={[note.view_count !== undefined ? plural(note.view_count, 'view', 'views') : '', note.download_count !== undefined ? plural(note.download_count, 'download', 'downloads') : '', ...fileMeta(note), note.created_at ? timeAgo(note.created_at) : ''].filter(Boolean).join(' • ')} style={{ fontSize: 12.5, color: t.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {[note.view_count !== undefined ? plural(note.view_count, 'view', 'views') : '', note.download_count !== undefined ? plural(note.download_count, 'download', 'downloads') : '', ...fileMeta(note), note.created_at ? timeAgo(note.created_at) : ''].filter(Boolean).join(' • ')}
+            {[note.download_count !== undefined ? plural(note.download_count, 'download', 'downloads') : '', fileMeta(note)[0] || '', note.created_at ? timeAgo(note.created_at) : ''].filter(Boolean).join(' • ')}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 12, color: t.sub, fontSize: 13, flexWrap: 'nowrap' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', color: t.isDark ? '#CBD5E1' : '#334155', opacity: 1 }}><ClapIcon size={26} width={24} height={26} color="currentColor" />{fmtCount(note.clap_count || note.upvote_count || 0)}</span>

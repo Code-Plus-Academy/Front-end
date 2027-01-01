@@ -6,12 +6,13 @@ import { useNavigate } from 'react-router-dom';
 import { 
   Check, 
   Tv, 
-  Clock 
+  Clock,
+  Bookmark
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import ContentActionMenu from '../ui/ContentActionMenu';
 import ClapIcon from '../icons/ClapIcon';
-import { CommentIcon, ShareIcon, SaveIcon } from '../icons/OfficialIcons';
+import { CommentIcon, ShareIcon } from '../icons/OfficialIcons';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
 
@@ -271,7 +272,7 @@ export default function VideoCard({ video, horizontal = false }) {
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px]"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><ClapIcon size={24} width={22} height={24} color="currentColor" /></span><span className="leading-none">{fmtCount(video.clap_count ?? video.likes_count ?? 0)}</span></span>
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px]"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><CommentIcon size={21} /></span>{fmtCount(video.comments_count ?? video.comment_count ?? 0)}</span>
           <button onClick={(e) => { e.stopPropagation(); if (!user) { toast.error('Please sign in to save'); return; } toast.success('Saved'); }}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] cursor-pointer bg-transparent border-none text-inherit p-0"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><SaveIcon size={21} /></span>Save</button>
+            className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] cursor-pointer bg-transparent border-none text-inherit p-0"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><Bookmark size={20} strokeWidth={2} /></span>Save</button>
           <button onClick={(e) => { e.stopPropagation(); const url = `${window.location.origin}/videos/${video.id}`; if (navigator.share) navigator.share({ title: rawTitle, url }).catch(() => {}); else { navigator.clipboard?.writeText(url); toast.success('Link copied'); } }}
             className="inline-flex items-center gap-1.5 whitespace-nowrap min-h-[36px] cursor-pointer bg-transparent border-none text-inherit p-0"><span className="inline-flex w-6 h-6 items-center justify-center shrink-0"><ShareIcon size={21} /></span>Share</button>
         </div>
