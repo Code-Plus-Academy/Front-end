@@ -18,3 +18,9 @@ test('wallpaper cover + sticker cap',()=>{
  assert.match(read('../src/components/direct/WallpaperPickerModal.jsx'),/backgroundSize: wp\.fit === 'tile'/);
  assert.match(read('../src/components/direct/media/StickerMessageCard.jsx'),/min\(160px, 42vw\)/);
 });
+test('explore pills are sole header, no duplicate section label',()=>{
+ const explore=read('../src/views/Explore.jsx'),row=read('../src/components/videos/VideoShortsRow.jsx');
+ assert.doesNotMatch(explore,/<SectionLabel>(Deep Bites|Quick Bites|Material|Articles)<\/SectionLabel>/);
+ assert.match(explore,/role="tabpanel" aria-label=\{CHIP_LABEL\[activeChip\] \|\| activeChip\}/);
+ assert.match(row,/\{variant === 'all' && <SectionHeader[^>]*label="Quick Bites"/);
+});

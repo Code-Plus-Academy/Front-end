@@ -2134,10 +2134,6 @@ export default function Explore() {
 
     return (
       <div>
-        <SectionLabel color={searchTab === 'Videos' ? '#8A2BFF' : searchTab === 'Shorts' ? '#EC4899' : searchTab === 'Notes' ? '#0EA5E9' : searchTab === 'Articles' ? '#0891B2' : '#10B981'}>
-          {{ Videos: 'Deep Bites', Shorts: 'Quick Bites' }[searchTab] || searchTab}
-        </SectionLabel>
-
         {searchTab === 'Videos' && (
           <div style={{ ...gridStyle(contentW, 'wide'), marginBottom: 20 }}>
             {searchSectionItems.map(v => (
@@ -2357,19 +2353,17 @@ export default function Explore() {
           </div>
         ) : (
           /* ── Mobile-app Explore tabs, responsive ── */
-          <div style={{
+          <div role="tabpanel" aria-label={CHIP_LABEL[activeChip] || activeChip} style={{
             flex: 1, padding: isDesktop ? '18px 24px 0' : '14px 16px 0',
             maxWidth: isDesktop ? 'none' : 560, width: '100%', margin: '0 auto',
             boxSizing: 'border-box', overflowX: 'hidden',
           }}>
             {activeChip === 'Deep Bites' && (<>
               {/* Founder correction: Deep Bites tab madhe fakt Deep Bites, Quick Bites fakt tyachya tab madhe */}
-              <SectionLabel>Deep Bites</SectionLabel>
               <VideoShortsRow limit={wideLimit} variant="long" />
             </>)}
-            {activeChip === 'Quick Bites' && (<><SectionLabel>Quick Bites</SectionLabel><VideoShortsRow limit={shortLimit} variant="short" /></>)}
+            {activeChip === 'Quick Bites' && (<><VideoShortsRow limit={shortLimit} variant="short" /></>)}
             {activeChip === 'Notes' && (<>
-              <SectionLabel>Material</SectionLabel>
               {notesLoading
                 ? [...Array(3)].map((_, i) => <ArticleCardSkeleton key={i} t={t} />)
                 : notesTab.length === 0
@@ -2379,7 +2373,6 @@ export default function Explore() {
                     </div>}
             </>)}
             {activeChip === 'Articles' && (<>
-              <SectionLabel>Articles</SectionLabel>
               {loadingA
                 ? [...Array(4)].map((_, i) => <ArticleCardSkeleton key={i} t={t} />)
                 : articles.length === 0
