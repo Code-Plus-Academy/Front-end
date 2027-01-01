@@ -145,7 +145,8 @@ export default function Navbar({ notifCount = 0 }) {
   return (
     <>
       <style>{`
-        .glass-nav-explore { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 1px solid var(--border); border-radius: 40vw; margin: 15px; }
+        .glass-nav-explore { background: var(--surface, #ffffff); background-color: var(--surface, #ffffff); backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 1px solid var(--border); border-radius: 40vw; margin: 15px; }
+        html[data-theme="dark"] .glass-nav-explore { background: var(--surface, #1e293b) !important; background-color: var(--surface, #1e293b) !important; }
         .ytSearchboxComponentInputContainer {
           display: flex;
           width: 100%;
@@ -263,7 +264,7 @@ export default function Navbar({ notifCount = 0 }) {
           .nav-show-mobile { display: flex !important; }
           /* Mobile header — app sarkha: clean white bar, floating pill nahi */
           :root { --fg-header-h: 58px; }
-          .glass-nav-explore { padding: 0 8px 0 14px !important; margin: 0 !important; border-radius: 0 !important; height: 58px !important; background: var(--surface) !important; background-color: var(--surface) !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
+          .glass-nav-explore { padding: 0 8px 0 14px !important; margin: 0 !important; border-radius: 0 !important; height: 58px !important; background: var(--surface, #ffffff) !important; background-color: var(--surface, #ffffff) !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
           .fg-header-logo { transform: scale(0.8); transform-origin: left center; margin-right: -36px; }
           .fg-header-actions { gap: 0 !important; }
           .fg-header-actions .hub-icon-action { width: 44px; height: 44px; padding: 0; color: var(--text); border-radius: 50%; }
@@ -279,7 +280,7 @@ export default function Navbar({ notifCount = 0 }) {
           /* Desktop header — mobile header pattern adapt (founder 2026-12-27):
              clean flat bar, floating pill nahi, FocusGram header, circular actions */
           :root { --fg-header-h: 94px; }
-          .glass-nav-explore { padding: 0 16px 0 20px !important; margin: 0 !important; border-radius: 0 !important; height: var(--fg-header-h, 94px) !important; background: var(--surface) !important; background-color: var(--surface) !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
+          .glass-nav-explore { padding: 0 16px 0 20px !important; margin: 0 !important; border-radius: 0 !important; height: var(--fg-header-h, 94px) !important; background: var(--surface, #ffffff) !important; background-color: var(--surface, #ffffff) !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
           .fg-header-actions { gap: 4px !important; }
           .fg-header-actions .hub-icon-action { width: 44px; height: 44px; padding: 0; color: var(--text); border-radius: 50%; }
           .fg-header-actions .material-symbols-rounded { font-size: 25px !important; }
@@ -288,7 +289,7 @@ export default function Navbar({ notifCount = 0 }) {
         }
       `}</style>
 
-      <nav aria-label="Primary" className="glass-nav-explore" style={{ position: 'fixed', top: 0, margin: 0, left: 0, right: 0, borderRadius: 0, height: 'var(--fg-header-h, 64px)', background: 'var(--surface)', backgroundColor: 'var(--surface)', opacity: 1, zIndex: 110, transform: mobileNavOpen ? 'translateX(min(300px, 84vw)) scale(0.985)' : 'none', transition: 'transform 0.44s cubic-bezier(0.32, 0.72, 0, 1)', willChange: 'transform', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
+      <nav aria-label="Primary" className="glass-nav-explore" style={{ position: 'fixed', top: 0, margin: 0, left: 0, right: 0, borderRadius: 0, height: 'var(--fg-header-h, 64px)', background: 'var(--surface, #ffffff)', backgroundColor: 'var(--surface, #ffffff)', opacity: 1, zIndex: 110, transform: mobileNavOpen ? 'translateX(min(300px, 84vw)) scale(0.985)' : 'none', transition: 'transform 0.44s cubic-bezier(0.32, 0.72, 0, 1)', willChange: 'transform', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexShrink: 1 }}>
           {/* Brand Logo — always goes home */}
           <Link

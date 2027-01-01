@@ -60,3 +60,10 @@ test('network sidebar auto-collapses on chat open, expand retained',()=>{
  assert.match(wrap,/forceCollapsed=\{chatMode\}/);
  assert.match(side,/forceOverride/); assert.match(side,/hoverExpanded = collapsed && hovering/);
 });
+
+test('header solid full width: surface fallback + tokens import order',()=>{
+ const nav=read('../src/components/layout/Navbar.jsx'),css=read('../src/index.css');
+ assert.match(nav,/backgroundColor: 'var\(--surface, #ffffff\)'/);
+ assert.match(nav,/html\[data-theme="dark"\] \.glass-nav-explore/);
+ assert.ok(css.indexOf("@import './styles/tokens.css'") < css.indexOf('.material-symbols-rounded{'));
+});
