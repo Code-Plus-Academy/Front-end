@@ -2299,17 +2299,17 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
   const recentConvs = filteredConvs.filter(c => !pinnedIds.includes(c.id) && !c._pinned);
 
   return (
-    <div style={{ display: 'flex', gap: chatOpen ? 0 : 16, height: '100%', width: '100%', minHeight: 0, boxSizing: 'border-box' }}>
+    <div style={{ display: 'flex', gap: 16, height: '100%', width: '100%', minHeight: 0, boxSizing: 'border-box' }}>
       
       {/* ── LEFT COLUMN (Sidebar / Chat List Card) ── */}
-      <aside aria-hidden={chatOpen} style={{
-        width: 'clamp(340px, 28vw, 420px)',
+      <aside aria-label="Chat list" style={{
+        width: chatOpen ? 'clamp(300px, 24vw, 380px)' : 'clamp(340px, 28vw, 420px)',
         flexShrink: 0,
         background: T.isDark ? '#0F172A' : '#FFFFFF',
         border: `1px solid ${T.isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0'}`,
         borderRadius: 24,
         boxShadow: T.isDark ? '0 8px 32px rgba(0,0,0,0.35)' : '0 4px 24px rgba(0,0,0,0.05)',
-        display: chatOpen ? 'none' : 'flex',
+        display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
         position: 'relative',

@@ -6,11 +6,11 @@ const read=(r)=>readFileSync(new URL(r,import.meta.url),'utf8');
 test('columns from content width, card width sane',()=>{
  for(const vw of [1280,1366,1440,1920]){const cw=contentWidthFor(vw),c=columnsFor(cw,'wide'),w=(cw-(c-1)*16)/c;assert.ok(w>=240&&w<=360,`${vw} card ${w}`);}
 });
-test('network chat keeps header + collapsed rail, hides chats pane',()=>{
+test('network chat keeps header + collapsed rail + other user list',()=>{
  const social=read('../src/views/Social.jsx'),wrap=read('../src/components/layout/RouteWrappers.jsx'),side=read('../src/components/layout/SidebarRail.jsx');
  assert.match(social,/setChromeMode\(chatOpen \? 'chat' : 'full'\)/);
  assert.doesNotMatch(social,/setChromeVisible\(false\)/);
- assert.match(social,/display: chatOpen \? 'none' : 'flex'/);
+ assert.doesNotMatch(social,/display: chatOpen \? 'none' : 'flex'/); assert.match(social,/aria-label="Chat list"/);
  assert.match(wrap,/forceCollapsed=\{chatMode\}/);
  assert.match(side,/label: 'Network'/);
 });
@@ -149,4 +149,12 @@ test('final polish: deep bites bookmark unify, one full tag +n, metadata no trun
  assert.match(explore,/tags\.slice\(0, 1\)/); assert.match(explore,/calc\(100% - 54px\)/); assert.doesNotMatch(explore,/maxWidth: '42%'/);
  assert.doesNotMatch(explore,/\{\[article\.creator_username \? `@\$\{article\.creator_username\}` : '', article\.view_count/);
  assert.match(explore,/fileMeta\(note\)\[0\] \|\| ''/);
+});
+
+test('network header uses network svg wordmark, no FocusGram logo',()=>{
+ const nav=read('../src/components/layout/Navbar.jsx');
+ assert.match(nav,/isNetworkPage \? \(\s+<span data-network-header-brand/);
+ assert.match(nav,/aria-label=\{isNetworkPage \? 'Network'/);
+ assert.match(nav,/<circle cx="5" cy="6"/);
+ assert.ok(nav.indexOf('data-network-header-brand') < nav.indexOf('<FocusGramBrand size={34}'));
 });
