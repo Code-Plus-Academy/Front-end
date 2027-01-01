@@ -76,9 +76,19 @@ test('pr172 regressions: sidebar below solid header, card title typography',()=>
  assert.match(card,/text-base font-semibold text-slate-900/);
 });
 
+test('material/article cards: honest cover, Material label, ratios, actions, nav padding',()=>{
+ const explore=read('../src/views/Explore.jsx');
+ assert.match(explore,/GENERIC_COVER_RE/); assert.match(explore,/honestCover\(note\.thumbnail_url/);
+ assert.doesNotMatch(explore,/badgeLabel = .*'NOTES'/); assert.match(explore,/'Material'/);
+ assert.match(explore,/aspectRatio: '16 \/ 9'/); assert.match(explore,/width: 160, height: 90/);
+ assert.match(explore,/aria-label="Save article"/); assert.match(explore,/aria-label="Share material"/);
+ assert.match(explore,/scrollPaddingInline: 16/);
+ assert.match(explore,/calc\(112px \+ env\(safe-area-inset-bottom\)\)/);
+ assert.doesNotMatch(explore,/Notes & Study Material/);
+});
+
 test('explore sticky tab strip solid above card badges, below header/sidebar',()=>{
  const explore=read('../src/views/Explore.jsx');
- // Strip must outrank VideoCard z-10 play/duration badges (later DOM wins ties)
  assert.match(explore,/zIndex: 60,/);
  assert.doesNotMatch(explore,/top: 'var\(--fg-header-h, 94px\)',\s+zIndex: 10,/);
  assert.match(explore,/top: 'calc\(var\(--fg-header-h, 94px\) - 1px\)'/);
