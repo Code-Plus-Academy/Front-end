@@ -13,9 +13,7 @@ const logoDark = '/cpa-logo-name-dark.png';
 const logoLight = '/cpa-logo-name-light.png';
 const cpaIconDark = '/cpa-icon-dark.png';
 const cpaIconLight = '/cpa-icon-light.png';
-import api from '../../api/axios';
 import NotificationsPanel from '../notifications/NotificationsPanel';
-import { getGraphQLSearchSuggestions } from '../../api/graphql';
 import { OfficialTypeIcon } from '../icons/OfficialIcons';
 import { MATERIAL_EXPLORE_PATH, isExploreMaterialLocation } from '../../lib/exploreTab';
 
@@ -113,27 +111,6 @@ export default function Navbar({ notifCount = 0 }) {
     },
   ];
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    if (searchValue.trim()) {
-      setShowSuggestions(false);
-      navigate('/search?q=' + encodeURIComponent(searchValue.trim()));
-    }
-  };
-
-
-  const searchParams = new URLSearchParams(location.search);
-  const initialQ = searchParams.get('q') || '';
-  const [searchValue, setSearchValue] = useState(initialQ);
-  const [suggestions, setSuggestions] = useState([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const suggestionsRef = useRef(null);
-
-  useEffect(() => {
-    const qVal = new URLSearchParams(location.search).get('q') || '';
-    setSearchValue(qVal);
-  }, [location.search]);
-
   useEffect(() => {
     const handler = (e) => {
       if (dropRef.current && !dropRef.current.contains(e.target)) setDropOpen(false);
@@ -142,40 +119,6 @@ export default function Navbar({ notifCount = 0 }) {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  useEffect(() => {
-    const handler = (e) => {
-      if (suggestionsRef.current && !suggestionsRef.current.contains(e.target)) {
-        setShowSuggestions(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  useEffect(() => {
-    if (!searchValue || searchValue.trim().length < 1) {
-      setSuggestions([]);
-      return;
-    }
-
-    const delayDebounce = setTimeout(async () => {
-      try {
-        let list;
-        try {
-          list = await getGraphQLSearchSuggestions(searchValue);
-        } catch (gqlErr) {
-          const response = await api.get(`/search/suggest?q=${encodeURIComponent(searchValue)}`);
-          list = response.data;
-        }
-        setSuggestions(list || []);
-      } catch (err) {
-        console.error('[Navbar Suggest] Fetch failed:', err);
-      }
-    }, 200);
-
-    return () => clearTimeout(delayDebounce);
-  }, [searchValue]);
-
   // Close dropdown on Escape key
   useEffect(() => {
     if (!dropOpen) return;
@@ -183,6 +126,19 @@ export default function Navbar({ notifCount = 0 }) {
     document.addEventListener('keydown', onEsc);
     return () => document.removeEventListener('keydown', onEsc);
   }, [dropOpen]);
+
+  // Cmd/Ctrl+K anywhere else opens Search and focuses its input;
+  // on /search the page's own handler focuses the sticky input.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && location.pathname !== '/search') {
+        e.preventDefault();
+        navigate('/search?focus=1');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [location.pathname, navigate]);
 
   const isActive = (path) => location.pathname.startsWith(path);
 
@@ -522,163 +478,34 @@ export default function Navbar({ notifCount = 0 }) {
 
         <div className="fg-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
 
-          {/* Search Bar - Visible on Explore and Search page */}
-          {(isExplorePage || isSearchPage) && (
-            <div ref={suggestionsRef} style={{ position: 'relative', width: 320 }} className="nav-hide-mobile">
-              <div className="ytSearchboxComponentInputContainer">
-                <div className="ytSearchboxComponentInputBox ytSearchboxComponentInputBoxDark">
-                  <form onSubmit={handleSearchSubmit} className="ytSearchboxComponentSearchForm">
-                    <input
-                      className="ytSearchboxComponentInput yt-searchbox-input title"
-                      name="search_query"
-                      type="text"
-                      autoComplete="off"
-                      autoCorrect="off"
-                      spellCheck="false"
-                      placeholder="Search"
-                      aria-label="Search"
-                      value={searchValue}
-                      onChange={e => {
-                        setSearchValue(e.target.value);
-                        setShowSuggestions(true);
-                      }}
-                      onFocus={() => setShowSuggestions(true)}
-                    />
-                  </form>
-                </div>
-                <button
-                  type="submit"
-                  onClick={handleSearchSubmit}
-                  aria-label="Search"
-                  className="ytSearchboxComponentSearchButton ytSearchboxComponentSearchButtonDark"
-                  title="Search"
-                >
-                  <span className="ytIconWrapperHost">
-                    <span className="yt-icon-shape">
-                      <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 0 24 24" width="20" style={{ pointerEvents: 'none', display: 'inherit', width: '100%', height: '100%', fill: 'currentColor' }}>
-                        <path d="M11 2a9 9 0 105.641 16.01.966.966 0 00.152.197l3.5 3.5a1 1 0 101.414-1.414l-3.5-3.5a1 1 0 00-.197-.153A8.96 8.96 0 0020 11a9 9 0 00-9-9Zm0 2a7 7 0 110 14 7 7 0 010-14Z"></path>
-                      </svg>
-                    </span>
-                  </span>
-                </button>
-              </div>
-
-
-              {showSuggestions && suggestions.length > 0 && (
-                <div className="search-suggestions-dropdown" style={{
-                  position: 'absolute',
-                  top: 'calc(100% + 8px)',
-                  left: 0,
-                  right: 0,
-                  minWidth: 'min(420px, calc(100vw - 32px))',
-                  background: 'var(--surface)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 12,
-                  boxShadow: '0 8px 30px rgba(0, 0, 0, 0.15)',
-                  padding: '8px 0',
-                  zIndex: 1000,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  maxHeight: 480,
-                  overflowY: 'auto'
-                }}>
-                  {suggestions.map((item, idx) => (
-                    <div
-                      key={item.id || idx}
-                      onClick={() => {
-                        setShowSuggestions(false);
-                        if (item.type === 'text') {
-                          setSearchValue(item.text);
-                        }
-                        navigate(item.targetUrl);
-                      }}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '10px 16px',
-                        cursor: 'pointer',
-                        transition: 'background 0.2s',
-                      }}
-                      className="search-suggestion-item"
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', minWidth: 0, flex: 1 }}>
-                        <span className="material-symbols-rounded" style={{
-                          fontSize: 18,
-                          color: 'var(--sub)',
-                          marginRight: 12,
-                          flexShrink: 0
-                        }}>
-                          {item.type === 'profile' ? 'person' : (item.type === 'note' ? 'description' : 'search')}
-                        </span>
-                        <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-                          <span style={{
-                            fontSize: 14,
-                            fontWeight: 500,
-                            color: 'var(--text)',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis'
-                          }}>
-                            {item.text}
-                          </span>
-                          {(item.type === 'profile' || item.type === 'note') && item.subtext && (
-                            <span style={{
-                              fontSize: 12,
-                              color: 'var(--sub)',
-                              marginTop: 1
-                            }}>
-                              {item.subtext}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {item.type === 'profile' && item.avatar_url && (
-                        <img
-                          src={item.avatar_url}
-                          alt=""
-                          style={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: '50%',
-                            objectFit: 'cover',
-                            marginLeft: 12,
-                            flexShrink: 0
-                          }}
-                        />
-                      )}
-
-                      {item.type === 'video' && item.thumbnail_url && (
-                        <img
-                          src={item.thumbnail_url}
-                          alt=""
-                          style={{
-                            width: 48,
-                            height: 28,
-                            borderRadius: 4,
-                            objectFit: 'cover',
-                            marginLeft: 12,
-                            flexShrink: 0
-                          }}
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Mobile Search Icon — Network वर नाही: तिथे खालचा chat search icon friends search साठी आहे (duplicate नको) */}
+          {/* Header search: icon only (founder 2027-01-01) — no input in
+              the header; clicking opens the Search page, whose sticky
+              search bar is the single search input. Network keeps its own
+              chat search, so no duplicate icon there. */}
           {!isNetworkPage && (
-            <Link to="/search" className="nav-show-mobile fg-header-search" aria-label="Search" style={{ display: 'none', position: 'relative' }}>
-              <button className="hub-icon-action">
-                <span className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 0, 'wght' 400" }}>search</span>
+            <Link
+              to="/search?focus=1"
+              className="fg-header-search"
+              aria-label="Open search"
+              aria-current={isSearchPage ? 'page' : undefined}
+              title="Search"
+              style={{ position: 'relative', display: 'flex', textDecoration: 'none' }}
+            >
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-hidden="true"
+                className="hub-icon-action"
+                style={{
+                  width: 44, height: 44, padding: 0, borderRadius: '50%',
+                  color: isSearchPage ? '#7C3AED' : 'var(--text)',
+                  background: isSearchPage ? 'rgba(124,58,237,0.12)' : 'transparent',
+                }}
+              >
+                <span className="material-symbols-rounded" style={{ fontSize: 24, fontVariationSettings: isSearchPage ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}>search</span>
               </button>
             </Link>
           )}
-
 
           {!mounted ? (
             <div style={{ minWidth: 80, height: 36 }} />
