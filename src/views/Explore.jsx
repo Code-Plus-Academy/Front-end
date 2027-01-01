@@ -130,6 +130,53 @@ function coverGrad(pageType) {
 ───────────────────────────────────────────────────────────────────────────── */
 const GENERIC_COVER_RE = /(notes[-_ ]?arena|notes-thumbnail|default[-_ ]?(cover|thumbnail)|placeholder)/i;
 function honestCover(url) { return url && !GENERIC_COVER_RE.test(String(url)) ? url : null; }
+// Honest list filter: hide untitled / obvious test rows, never real titles.
+const JUNK_TITLE_RE = /^(untitled|test(ing)?|demo|sample|asdf+|qwerty|lorem( ipsum)?|x{3,}|\.+|-+)$/i;
+function isHonestTitle(title) {
+  const t = String(title || '').trim();
+  return t.length >= 3 && !JUNK_TITLE_RE.test(t);
+}
+function honestItems(items) {
+  const seen = new Set();
+  return (Array.isArray(items) ? items : []).filter(it => {
+    if (!isHonestTitle(it?.title)) return false;
+    const key = String(it.id ?? it.slug ?? `${it.title}|${it.creator_username || it.uploader_username || ''}`);
+    if (seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+}
+// Varied-hue cover art seeded by item, so fallback covers differ per card
+// without inventing a thumbnail. Subject/file art only — title is NOT
+// repeated on the cover (card title below already shows it).
+function coverHue(seed) {
+  let h = 0; const str = String(seed || 'focusgram');
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
+  return h;
+}
+function coverGradient(seed) {
+  const h = coverHue(seed);
+  return `linear-gradient(135deg,hsl(${h} 72% 22%),hsl(${(h + 55) % 360} 78% 42%) 58%,hsl(${(h + 115) % 360} 85% 52%))`;
+}
+function plural(n, one, many) { return `${fmtCount(n)} ${Number(n) === 1 ? one : many}`; }
+function fileMeta(note) {
+  const parts = [];
+  const ext = String(note.file_type || note.file_extension || note.mime_type || '').split('/').pop().replace(/^\./, '').toUpperCase();
+  if (ext && ext.length <= 5) parts.push(ext);
+  const pages = note.page_count ?? note.pages;
+  if (pages) parts.push(plural(pages, 'page', 'pages'));
+  const size = Number(note.file_size_bytes ?? note.file_size);
+  if (size > 0) parts.push(size >= 1048576 ? `${(size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} KB`);
+  return parts;
+}
+function subjectOf(item) {
+  return item.subject_name || item.subject || item.topic_name || item.topic || item.category_name || item.category || item.field_name || item.field || '';
+}
+function readMins(article) {
+  const m = article.read_time_mins || article.read_time_minutes || article.reading_time || article.read_time;
+  if (m) return Math.max(1, Math.round(Number(m)) || 1);
+  if (article.word_count) return Math.max(1, Math.ceil(article.word_count / 250));
+  return null;
+}
 function extractThumbnail(article) {
   // Priority 1: manually set OG image (uploaded at publish time).
   // Repeated generic Notes Arena covers are data fallbacks, not this item's
@@ -565,25 +612,27 @@ function Thumbnail({ article, horizontal = false }) {
           </div>
         )}
         {/* duration / read time badge bottom-right */}
-        {article.read_time_mins && (
+        {readMins(article) && (
           <div style={{
             position: 'absolute', bottom: 8, right: 8,
             background: 'rgba(0,0,0,0.78)', borderRadius: 5, padding: '2px 7px',
           }}>
-            <span style={{ fontFamily: "'JetBrains Mono','Fira Mono',monospace", fontSize: 10, color: '#fff', fontWeight: 500 }}>{article.read_time_mins} min</span>
+            <span style={{ fontFamily: "'JetBrains Mono','Fira Mono',monospace", fontSize: 10, color: '#fff', fontWeight: 500 }}>{readMins(article)} min read</span>
           </div>
         )}
       </div>
     );
   }
 
-  // Gradient fallback
+  // Gradient fallback — varied hue per article, subject/tag art, no title repeat
+  const artLabel = subjectOf(article) || (Array.isArray(article.meta?.tags) ? article.meta.tags[0] : '') || m.mono;
   return (
-    <div style={containerStyle}>
-      <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse at 50% 42%, ${m.color}55 0%, transparent 68%)` }} />
-      <div style={{ position: 'absolute', inset: 0, opacity: 0.07, backgroundImage: `radial-gradient(circle, ${m.color}cc 1px, transparent 1px)`, backgroundSize: '20px 20px' }} />
-      {/* centred icon */}
-      <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: horizontal ? 24 : 40, filter: `drop-shadow(0 0 18px ${m.color}cc)` }}>{m.icon}</span>
+    <div style={{ ...containerStyle, background: coverGradient(article.id || article.slug || article.title) }}>
+      <div style={{ position: 'absolute', inset: 0, opacity: 0.14, backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '20px 20px' }} />
+      <span style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center', justifyContent: 'center', color: '#fff', padding: 14, textAlign: 'center' }}>
+        <OfficialTypeIcon type="articles" size={horizontal ? 30 : 44} />
+        {!horizontal && <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'capitalize', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{artLabel}</span>}
+      </span>
       {/* type badge */}
       {!horizontal && (
         <div style={{
@@ -595,9 +644,9 @@ function Thumbnail({ article, horizontal = false }) {
           <span style={{ fontFamily: "'JetBrains Mono','Fira Mono',monospace", fontSize: 9, color: '#fff', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}>{m.icon} {m.mono}</span>
         </div>
       )}
-      {article.read_time_mins && (
+      {readMins(article) && (
         <div style={{ position: 'absolute', bottom: 8, right: 8, background: 'rgba(0,0,0,0.6)', borderRadius: 5, padding: '2px 7px' }}>
-          <span style={{ fontFamily: "'JetBrains Mono','Fira Mono',monospace", fontSize: 10, color: '#fff', fontWeight: 500 }}>{article.read_time_mins} min</span>
+          <span style={{ fontFamily: "'JetBrains Mono','Fira Mono',monospace", fontSize: 10, color: '#fff', fontWeight: 500 }}>{readMins(article)} min read</span>
         </div>
       )}
     </div>
@@ -707,14 +756,14 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
                   background: 'none', border: 'none', cursor: 'pointer', color: liked ? m.color : t.muted,
                   display: 'flex', alignItems: 'center', gap: 3
                 }}>
-                <ClapIcon size={45} width={45} height={45} color="currentColor" filled={liked} />
+                <ClapIcon size={20} width={20} height={20} color="currentColor" filled={liked} />
                 <span style={{ fontSize: 10, fontFamily: "'JetBrains Mono',monospace" }}>{fmtCount(clapCount)}</span>
               </button>
               <button
                 onClick={handleSave}
                 aria-label="Save article"
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: saved ? t.purple : t.muted, display: 'flex', alignItems: 'center' }}>
-                <Bookmark size={15} fill={saved ? t.purple : 'none'} color={saved ? t.purple : t.muted} />
+                <Bookmark size={20} strokeWidth={2} fill={saved ? t.purple : 'none'} color={saved ? t.purple : t.muted} />
               </button>
             </div>
           </div>
@@ -771,29 +820,35 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
         </div>
 
         <div style={{ fontSize: 12.5, color: t.muted, marginBottom: 8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-          {article.creator_username ? `@${article.creator_username} • ` : ''}{article.view_count !== undefined ? `${fmtCount(article.view_count)} views • ` : ''}{article.published_at ? timeAgo(article.published_at) : ''}{(article.read_time_minutes || article.reading_time) ? ` • ${article.read_time_minutes || article.reading_time} min read` : ''}
+          {[article.creator_username ? `@${article.creator_username}` : '', article.view_count !== undefined ? plural(article.view_count, 'view', 'views') : '', article.published_at ? timeAgo(article.published_at) : '', readMins(article) ? `${readMins(article)} min read` : ''].filter(Boolean).join(' • ')}
         </div>
         {/* Title */}
         <div style={{
-          fontSize: 17, fontWeight: 700, color: t.text, lineHeight: 1.3,
-          fontFamily: "'Roboto','Inter',sans-serif",
+          fontSize: 16, fontWeight: 600, color: t.text, lineHeight: 1.35, letterSpacing: '0.005em', wordSpacing: '0.08em',
+          fontFamily: "'Manrope','Inter',sans-serif",
           display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
           marginBottom: 6, minHeight: '2.6em',
           wordBreak: 'break-word',
         }}>{article.title}</div>
+        {desc && <div style={{ fontSize: 13, color: t.sub, lineHeight: 1.5, marginBottom: 8, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{desc}</div>}
+        {tags.length > 0 && (
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 4 }}>
+            {tags.slice(0, 3).map(tag => <span key={String(tag)} style={{ fontSize: 11, fontWeight: 600, color: t.muted, border: `1px solid ${t.border}`, borderRadius: 999, padding: '2px 8px', whiteSpace: 'nowrap' }}>#{String(tag).replace(/^#/, '')}</span>)}
+          </div>
+        )}
 
         {/* Actions: clap / comment / share (real counts) */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 10, color: t.muted, fontSize: 13, flexWrap: 'nowrap' }}>
           <button onClick={handleClap} style={{ background: 'none', border: 'none', cursor: 'pointer', color: liked ? '#F59E0B' : t.muted, display: 'flex', alignItems: 'center', gap: 6, padding: 0 }}>
             <ClapIcon size={20} width={20} height={20} color="currentColor" filled={liked} />{fmtCount(clapCount)}
           </button>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><CommentIcon size={21} />{fmtCount(article.comments_count || article.comment_count || 0)}</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><CommentIcon size={20} />{fmtCount(article.comments_count || article.comment_count || 0)}</span>
           <button onClick={(e) => { e.stopPropagation(); const path = articlePath(article); if (!path) return; const url = `${window.location.origin}${path}`; if (navigator.share) navigator.share({ title: article.title, url }).catch(() => {}); else navigator.clipboard?.writeText(url); }}
             style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.muted, display: 'flex', alignItems: 'center', gap: 6, padding: 0 }}>
             <ShareIcon size={20} />Share
           </button>
           <button onClick={handleSave} aria-label="Save article" style={{ background: 'none', border: 'none', cursor: 'pointer', color: saved ? t.purple : t.muted, display: 'flex', alignItems: 'center', gap: 6, padding: 0, whiteSpace: 'nowrap' }}>
-            <Bookmark size={19} fill={saved ? t.purple : 'none'} />Save
+            <Bookmark size={20} strokeWidth={2} fill={saved ? t.purple : 'none'} />Save
           </button>
         </div>
       </div>
@@ -2024,22 +2079,22 @@ export default function Explore() {
           </span>
           <OfficialTypeIcon type="material" size={26} />
         </div>
-        <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', background: 'linear-gradient(135deg,#0B0830,#3B5BFF 55%,#FF3DA6)', flexShrink: 0 }}>
+        <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', overflow: 'hidden', background: coverGradient(note.id || note.slug || note.title), flexShrink: 0 }}>
           {cover
             ? <img src={cover} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-            : <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#fff', padding: 16, textAlign: 'center' }}><OfficialTypeIcon type="material" size={44} /><span style={{ fontWeight: 700, fontSize: 14, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{note.title}</span></div>}
+            : <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#fff', padding: 16, textAlign: 'center' }}><OfficialTypeIcon type="material" size={44} /><span style={{ fontWeight: 700, fontSize: 14, letterSpacing: '0.04em', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{subjectOf(note) || fileMeta(note)[0] || badgeLabel}</span>{fileMeta(note).length > 1 && <span style={{ fontSize: 11.5, opacity: 0.9 }}>{fileMeta(note).slice(1).join(' • ')}</span>}</div>}
           <span style={{ position: 'absolute', top: 8, left: 8, fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', color: '#fff', background: 'rgba(0,0,0,0.62)', padding: '4px 9px', borderRadius: 999 }}>{badgeLabel}</span>
         </div>
         <div style={{ padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-          <h4 style={{ fontSize: 16.5, fontWeight: 700, margin: '0 0 6px', color: t.text, lineHeight: 1.3, minHeight: '2.6em', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'break-word' }}>{note.title}</h4>
+          <h4 style={{ fontSize: 16, fontWeight: 600, letterSpacing: '0.005em', wordSpacing: '0.08em', fontFamily: "'Manrope','Inter',sans-serif", margin: '0 0 6px', color: t.text, lineHeight: 1.3, minHeight: '2.6em', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'break-word' }}>{note.title}</h4>
           <div style={{ fontSize: 12.5, color: t.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {note.view_count !== undefined ? `${fmtCount(note.view_count)} views` : ''}{note.download_count !== undefined ? ` • ${fmtCount(note.download_count)} downloads` : ''}{note.created_at ? ` • ${timeAgo(note.created_at)}` : ''}
+            {[note.view_count !== undefined ? plural(note.view_count, 'view', 'views') : '', note.download_count !== undefined ? plural(note.download_count, 'download', 'downloads') : '', ...fileMeta(note), note.created_at ? timeAgo(note.created_at) : ''].filter(Boolean).join(' • ')}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 12, color: t.muted, fontSize: 13, flexWrap: 'nowrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><ClapIcon size={19} width={19} height={19} color="currentColor" />{fmtCount(note.clap_count || note.upvote_count || 0)}</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><CommentIcon size={19} />{fmtCount(note.comments_count || 0)}</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><Bookmark size={18} />Save</span>
-            <button onClick={share} aria-label="Share material" style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.muted, display: 'inline-flex', alignItems: 'center', gap: 5, padding: 0, whiteSpace: 'nowrap', fontSize: 13 }}><ShareIcon size={18} />Share</button>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><ClapIcon size={20} width={20} height={20} color="currentColor" />{fmtCount(note.clap_count || note.upvote_count || 0)}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><CommentIcon size={20} />{fmtCount(note.comments_count || 0)}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><Bookmark size={20} strokeWidth={2} />Save</span>
+            <button onClick={share} aria-label="Share material" style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.muted, display: 'inline-flex', alignItems: 'center', gap: 5, padding: 0, whiteSpace: 'nowrap', fontSize: 13 }}><ShareIcon size={20} />Share</button>
           </div>
         </div>
       </article>
@@ -2280,7 +2335,7 @@ export default function Explore() {
 
                 {/* Feed articles — responsive YouTube-style grid */}
                 <div style={{ ...gridStyle(contentW, 'wide'), marginBottom: 24 }}>
-                  {articles.map((a) => (
+                  {honestItems(articles).map((a) => (
                     <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} horizontal={false} />
                   ))}
                 </div>
@@ -2383,20 +2438,20 @@ export default function Explore() {
             {activeChip === 'Quick Bites' && (<><VideoShortsRow limit={shortLimit} variant="short" /></>)}
             {activeChip === 'Notes' && (<>
               {notesLoading
-                ? [...Array(3)].map((_, i) => <ArticleCardSkeleton key={i} t={t} />)
-                : notesTab.length === 0
+                ? <div style={gridStyle(contentW, 'wide')} aria-label="Loading material">{Array.from({ length: wideCols * 2 }).map((_, i) => <ArticleCardSkeleton key={i} t={t} />)}</div>
+                : honestItems(notesTab).length === 0
                   ? <EmptyState query="" t={t} />
                   : <div style={gridStyle(contentW, 'wide')}>
-                      {notesTab.map(n => <ExploreNoteCard key={n.id} note={n} t={t} />)}
+                      {honestItems(notesTab).map(n => <ExploreNoteCard key={n.id} note={n} t={t} />)}
                     </div>}
             </>)}
             {activeChip === 'Articles' && (<>
               {loadingA
-                ? [...Array(4)].map((_, i) => <ArticleCardSkeleton key={i} t={t} />)
-                : articles.length === 0
+                ? <div style={gridStyle(contentW, 'wide')} aria-label="Loading articles">{Array.from({ length: wideCols * 2 }).map((_, i) => <ArticleCardSkeleton key={i} t={t} />)}</div>
+                : honestItems(articles).length === 0
                   ? <EmptyState query={debouncedQuery} t={t} />
                   : <div style={gridStyle(contentW, 'wide')}>
-                      {articles.map(a => <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} />)}
+                      {honestItems(articles).map(a => <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} />)}
                     </div>}
               {!loadingA && hasMore && <LoadMoreTrigger onVisible={handleLoadMore} loading={loadingMore} />}
             </>)}
