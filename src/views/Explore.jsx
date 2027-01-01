@@ -131,15 +131,18 @@ function coverGrad(pageType) {
 const GENERIC_COVER_RE = /(notes[-_ ]?arena|notes-thumbnail|default[-_ ]?(cover|thumbnail)|placeholder)/i;
 function honestCover(url) { return url && !GENERIC_COVER_RE.test(String(url)) ? url : null; }
 // Honest list filter: hide untitled / obvious test rows, never real titles.
-const JUNK_TITLE_RE = /^(untitled|test(ing)?|demo|sample|asdf+|qwerty|lorem( ipsum)?|x{3,}|\.+|-+)$/i;
+const JUNK_TITLE_RE = /^(untitled([\s_-]+(article|post|material|notes?|page))?|(beta[\s_-]*)?(test|testing|demo|sample)([\s_-]+(article|post|material|notes?|page))?|asdf+|qwerty|lorem( ipsum)?|x{3,}|\.+|-+)$/i;
 function isHonestTitle(title) {
   const t = String(title || '').trim();
   return t.length >= 3 && !JUNK_TITLE_RE.test(t);
 }
+function isHonestItem(item) {
+  return isHonestTitle(item?.title) && isHonestTitle(String(item?.slug || 'x').replace(/[-_]+/g, ' '));
+}
 function honestItems(items) {
   const seen = new Set();
   return (Array.isArray(items) ? items : []).filter(it => {
-    if (!isHonestTitle(it?.title)) return false;
+    if (!isHonestItem(it)) return false;
     const key = String(it.id ?? it.slug ?? `${it.title}|${it.creator_username || it.uploader_username || ''}`);
     if (seen.has(key)) return false;
     seen.add(key); return true;
@@ -170,6 +173,20 @@ function fileMeta(note) {
 }
 function subjectOf(item) {
   return item.subject_name || item.subject || item.topic_name || item.topic || item.category_name || item.category || item.field_name || item.field || '';
+}
+function cleanExcerpt(value) {
+  return String(value || '').replace(/<[^>]*>/g, ' ').replace(/[#>*_`~]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function articleExcerpt(article) {
+  const meta = article.meta || {}, metadata = article.metadata || {};
+  return cleanExcerpt(article.excerpt || article.description || article.snippet || article.summary || article.subtitle || meta.excerpt || meta.description || meta.summary || metadata.excerpt || metadata.description || metadata.summary || '');
+}
+function articleTags(article) {
+  const meta = article.meta || {}, metadata = article.metadata || {};
+  const raw = [article.tags, article.topics, article.keywords, meta.tags, meta.topics, meta.keywords, metadata.tags, metadata.topics, metadata.keywords]
+    .find(v => (Array.isArray(v) && v.length) || (typeof v === 'string' && v.trim()));
+  const list = Array.isArray(raw) ? raw : String(raw || '').split(/[,#]/);
+  return [...new Set(list.map(tag => String(tag?.name || tag?.label || tag || '').replace(/^#/, '').trim()).filter(Boolean))];
 }
 function readMins(article) {
   const m = article.read_time_mins || article.read_time_minutes || article.reading_time || article.read_time;
@@ -215,10 +232,13 @@ function extractThumbnail(article) {
 function timeAgo(date) {
   if (!date) return '';
   const m = Math.floor((Date.now() - new Date(date)) / 60000);
-  if (m < 60)        return `${m}m ago`;
-  if (m < 1440)      return `${Math.floor(m / 60)}h ago`;
-  if (m < 43200)     return `${Math.floor(m / 1440)}d ago`;
-  return `${Math.floor(m / 43200)}mo ago`;
+  if (m < 60)        return `${m} min ago`;
+  if (m < 1440)      return `${Math.floor(m / 60)} hr ago`;
+  if (m < 43200)     return `${Math.floor(m / 1440)} d ago`;
+  const months = Math.floor(m / 43200);
+  if (months < 12)   return `${months} ${months === 1 ? 'month' : 'months'} ago`;
+  const years = Math.floor(months / 12);
+  return `${years} ${years === 1 ? 'year' : 'years'} ago`;
 }
 
 function fmtCount(n) {
@@ -625,7 +645,7 @@ function Thumbnail({ article, horizontal = false }) {
   }
 
   // Gradient fallback — varied hue per article, subject/tag art, no title repeat
-  const artLabel = subjectOf(article) || (Array.isArray(article.meta?.tags) ? article.meta.tags[0] : '') || m.mono;
+  const artLabel = subjectOf(article) || articleTags(article)[0] || m.mono;
   return (
     <div style={{ ...containerStyle, background: coverGradient(article.id || article.slug || article.title) }}>
       <div style={{ position: 'absolute', inset: 0, opacity: 0.14, backgroundImage: 'radial-gradient(circle, #fff 1px, transparent 1px)', backgroundSize: '20px 20px' }} />
@@ -666,9 +686,8 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
   const [clapCount, setClapCount] = useState(article.clap_count || 0);
 
   const m = typeMeta(article.page_type);
-  const meta  = article.meta || {};
-  const tags  = Array.isArray(meta.tags) ? meta.tags : [];
-  const desc  = meta.description || meta.excerpt || '';
+  const tags  = articleTags(article);
+  const desc  = articleExcerpt(article);
 
   const avatar = article.creator_avatar_url || article.creator_avatar || article.creator?.avatar_url || article.creator?.avatar;
   const name = article.creator_display_name || article.creator_name || article.creator?.display_name || article.creator?.name || article.creator_username;
@@ -753,10 +772,10 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
               <button
                 onClick={handleClap}
                 style={{
-                  background: 'none', border: 'none', cursor: 'pointer', color: liked ? m.color : t.muted,
+                  background: 'none', border: 'none', cursor: 'pointer', color: liked ? m.color : t.sub,
                   display: 'flex', alignItems: 'center', gap: 3
                 }}>
-                <ClapIcon size={20} width={20} height={20} color="currentColor" filled={liked} />
+                <ClapIcon size={24} width={22} height={24} color="currentColor" filled={liked} />
                 <span style={{ fontSize: 10, fontFamily: "'JetBrains Mono',monospace" }}>{fmtCount(clapCount)}</span>
               </button>
               <button
@@ -838,9 +857,9 @@ function ArticleCard({ article, t, onNavigate, onAuthRequired, horizontal = fals
         )}
 
         {/* Actions: clap / comment / share (real counts) */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 10, color: t.muted, fontSize: 13, flexWrap: 'nowrap' }}>
-          <button onClick={handleClap} style={{ background: 'none', border: 'none', cursor: 'pointer', color: liked ? '#F59E0B' : t.muted, display: 'flex', alignItems: 'center', gap: 6, padding: 0 }}>
-            <ClapIcon size={20} width={20} height={20} color="currentColor" filled={liked} />{fmtCount(clapCount)}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 10, color: t.sub, fontSize: 13, flexWrap: 'nowrap' }}>
+          <button onClick={handleClap} style={{ background: 'none', border: 'none', cursor: 'pointer', color: liked ? '#F59E0B' : t.sub, display: 'flex', alignItems: 'center', gap: 6, padding: 0 }}>
+            <ClapIcon size={24} width={22} height={24} color="currentColor" filled={liked} />{fmtCount(clapCount)}
           </button>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap' }}><CommentIcon size={20} />{fmtCount(article.comments_count || article.comment_count || 0)}</span>
           <button onClick={(e) => { e.stopPropagation(); const path = articlePath(article); if (!path) return; const url = `${window.location.origin}${path}`; if (navigator.share) navigator.share({ title: article.title, url }).catch(() => {}); else navigator.clipboard?.writeText(url); }}
@@ -1840,7 +1859,8 @@ export default function Explore() {
   // ── Articles state ──
   const [articles,    setArticles]    = useState([]);
   const [notesTab,    setNotesTab]    = useState([]);
-  const [notesLoading,setNotesLoading]= useState(false);
+  const [notesLoading,setNotesLoading]= useState(true);
+  const [notesLoaded, setNotesLoaded] = useState(false);
   const [loadingA,    setLoadingA]    = useState(true);
   const [page,        setPage]        = useState(1);
   const [hasMore,     setHasMore]     = useState(true);
@@ -1872,7 +1892,7 @@ export default function Explore() {
     api.get('/notes/recent', { params: { limit: wideLimit } })
       .then(res => { if (!cancelled) setNotesTab(res.data?.notes || res.data?.items || res.data?.data || []); })
       .catch(() => { if (!cancelled) setNotesTab([]); })
-      .finally(() => { if (!cancelled) setNotesLoading(false); });
+      .finally(() => { if (!cancelled) { setNotesLoading(false); setNotesLoaded(true); } });
     return () => { cancelled = true; };
   }, [activeChip, wideLimit]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1982,7 +2002,7 @@ export default function Explore() {
       } else if (chipFilter) {
         merged = merged.filter(a =>
           a.page_type === chipFilter ||
-          (a.meta?.tags || []).some(tag => tag.toLowerCase().includes(chipFilter.replace('-', ' ')))
+          articleTags(a).some(tag => tag.toLowerCase().includes(chipFilter.replace('-', ' ')))
         );
       }
 
@@ -1992,8 +2012,8 @@ export default function Explore() {
         merged = merged.filter(a =>
           a.title?.toLowerCase().includes(q) ||
           a.creator_username?.toLowerCase().includes(q) ||
-          (a.meta?.tags || []).some(tg => tg.toLowerCase().includes(q)) ||
-          (a.meta?.description || '').toLowerCase().includes(q)
+          articleTags(a).some(tg => tg.toLowerCase().includes(q)) ||
+          articleExcerpt(a).toLowerCase().includes(q)
         );
       }
 
@@ -2090,8 +2110,8 @@ export default function Explore() {
           <div style={{ fontSize: 12.5, color: t.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {[note.view_count !== undefined ? plural(note.view_count, 'view', 'views') : '', note.download_count !== undefined ? plural(note.download_count, 'download', 'downloads') : '', ...fileMeta(note), note.created_at ? timeAgo(note.created_at) : ''].filter(Boolean).join(' • ')}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 12, color: t.muted, fontSize: 13, flexWrap: 'nowrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><ClapIcon size={20} width={20} height={20} color="currentColor" />{fmtCount(note.clap_count || note.upvote_count || 0)}</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 'auto', paddingTop: 12, color: t.sub, fontSize: 13, flexWrap: 'nowrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><ClapIcon size={24} width={22} height={24} color="currentColor" />{fmtCount(note.clap_count || note.upvote_count || 0)}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><CommentIcon size={20} />{fmtCount(note.comments_count || 0)}</span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}><Bookmark size={20} strokeWidth={2} />Save</span>
             <button onClick={share} aria-label="Share material" style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.muted, display: 'inline-flex', alignItems: 'center', gap: 5, padding: 0, whiteSpace: 'nowrap', fontSize: 13 }}><ShareIcon size={20} />Share</button>
@@ -2161,7 +2181,7 @@ export default function Explore() {
             <div style={{ marginBottom: 24 }}>
               <SectionLabel color="#0EA5E9">Material</SectionLabel>
               <div style={gridStyle(contentW, 'wide')}>
-                {notesList.map(n => (
+                {honestItems(notesList).map(n => (
                   <ExploreNoteCard key={n.id} note={n} t={t} />
                 ))}
               </div>
@@ -2172,7 +2192,7 @@ export default function Explore() {
             <div style={{ marginBottom: 24 }}>
               <SectionLabel color="#0891B2">Articles & Projects</SectionLabel>
               <div style={gridStyle(contentW, 'wide')}>
-                {articlesList.map(a => (
+                {honestItems(articlesList).map(a => (
                   <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} horizontal={isDesktop} />
                 ))}
               </div>
@@ -2232,7 +2252,7 @@ export default function Explore() {
 
         {searchTab === 'Notes' && (
           <div style={{ ...gridStyle(contentW, 'wide'), marginBottom: 20 }}>
-            {searchSectionItems.map(n => (
+            {honestItems(searchSectionItems).map(n => (
               <ExploreNoteCard key={n.id} note={n} t={t} />
             ))}
           </div>
@@ -2240,7 +2260,7 @@ export default function Explore() {
 
         {searchTab === 'Articles' && (
           <div style={{ ...gridStyle(contentW, 'wide'), marginBottom: 20 }}>
-            {searchSectionItems.map(a => (
+            {honestItems(searchSectionItems).map(a => (
               <ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} />
             ))}
           </div>
@@ -2271,9 +2291,9 @@ export default function Explore() {
     if (loadingA) return [...Array(4)].map((_, i) => <ArticleCardSkeleton key={i} t={t} />);
     if (articles.length === 0) return <EmptyState query={debouncedQuery} t={t} />;
     const nodes = [];
-    nodes.push(<TrendingArticlesBanner key="trending-banner" articles={articles} t={t} onNavigate={goArticle} />);
+    nodes.push(<TrendingArticlesBanner key="trending-banner" articles={honestItems(articles)} t={t} onNavigate={goArticle} />);
     nodes.push(<VideoShortsRow key="video-shorts" limit={8} />);
-    articles.forEach((a, i) => {
+    honestItems(articles).forEach((a, i) => {
       nodes.push(<ArticleCard key={a.id} article={a} t={t} onNavigate={goArticle} onAuthRequired={handleAuthRequired} />);
       if (i === articles.length - 1) nodes.push(<BuildCTA key="cta" t={t} />);
     });
@@ -2297,11 +2317,11 @@ export default function Explore() {
         </div>
         
         {/* Trending Live section */}
-        <TrendingSection posts={trending} loading={loadingT} t={t} onPostClick={goArticle} />
+        <TrendingSection posts={honestItems(trending)} loading={loadingT} t={t} onPostClick={goArticle} />
         
         {/* Curated Resources section */}
         <div style={{ marginTop: 24 }}>
-          <ResourceGrid articles={articles} t={t} onNavigate={goArticle} />
+          <ResourceGrid articles={honestItems(articles)} t={t} onNavigate={goArticle} />
         </div>
       </div>
     );
@@ -2331,7 +2351,7 @@ export default function Explore() {
             ? <EmptyState query={debouncedQuery} t={t} />
             : <>
                 {/* Horizontal Trending Carousel Banner */}
-                <TrendingArticlesBanner articles={articles} t={t} onNavigate={goArticle} />
+                <TrendingArticlesBanner articles={honestItems(articles)} t={t} onNavigate={goArticle} />
 
                 {/* Feed articles — responsive YouTube-style grid */}
                 <div style={{ ...gridStyle(contentW, 'wide'), marginBottom: 24 }}>
@@ -2437,7 +2457,7 @@ export default function Explore() {
             </>)}
             {activeChip === 'Quick Bites' && (<><VideoShortsRow limit={shortLimit} variant="short" /></>)}
             {activeChip === 'Notes' && (<>
-              {notesLoading
+              {notesLoading || !notesLoaded
                 ? <div style={gridStyle(contentW, 'wide')} aria-label="Loading material">{Array.from({ length: wideCols * 2 }).map((_, i) => <ArticleCardSkeleton key={i} t={t} />)}</div>
                 : honestItems(notesTab).length === 0
                   ? <EmptyState query="" t={t} />

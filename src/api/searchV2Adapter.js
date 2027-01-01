@@ -70,8 +70,11 @@ export function normalizeGraphQLSearchSection(section) {
         clap_count: item.clap_count !== undefined ? item.clap_count : (item.clapCount || 0),
         view_count: item.view_count !== undefined ? item.view_count : (item.viewCount || 0),
         read_time_mins: item.read_time_mins || item.readTimeMins,
-        page_type: item.page_type || item.pageType || 'standard-article',
-        meta: item.meta || {},
+        page_type: item.page_type || item.pageType || item.metadata?.pageType || 'standard-article',
+        description: item.description || item.excerpt || item.snippet || item.summary || item.meta?.description || item.meta?.excerpt || item.metadata?.description || item.metadata?.excerpt || '',
+        excerpt: item.excerpt || item.description || item.snippet || item.summary || item.meta?.excerpt || item.meta?.description || item.metadata?.excerpt || item.metadata?.description || '',
+        tags: item.tags || item.topics || item.keywords || item.meta?.tags || item.metadata?.tags || [],
+        meta: { ...(item.metadata || {}), ...(item.meta || {}), description: item.meta?.description || item.description || item.excerpt || item.snippet || item.metadata?.description || '', tags: item.meta?.tags || item.tags || item.topics || item.metadata?.tags || [] },
         content_blocks: item.content_blocks || item.contentBlocks || [],
       };
     }
@@ -193,7 +196,8 @@ export function mapSearchV2ItemToLegacy(item) {
         id: item.id,
         title: item.title || '',
         slug: meta.slug || item.id,
-        description: item.snippet || '',
+        description: item.snippet || meta.description || meta.excerpt || '',
+        excerpt: item.snippet || meta.excerpt || meta.description || '',
         og_image_url: item.thumbnailUrl || null,
         creator_username: creator.username || null,
         creator_display_name: creator.name || creator.username || null,
@@ -202,7 +206,8 @@ export function mapSearchV2ItemToLegacy(item) {
         read_time_mins: Number(meta.readTimeMins || 0),
         view_count: Number(eng.views || 0),
         clap_count: Number(eng.likes || 0),
-        tags: meta.tags || [],
+        tags: meta.tags || meta.topics || meta.keywords || [],
+        meta: { description: item.snippet || meta.description || meta.excerpt || '', excerpt: item.snippet || meta.excerpt || meta.description || '', tags: meta.tags || meta.topics || meta.keywords || [] },
         published_at: item.createdAt || null,
         created_at: item.createdAt || null,
       };

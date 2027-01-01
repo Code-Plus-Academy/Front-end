@@ -109,3 +109,17 @@ test('material/article improve: varied cover, honest filter, meta, icons, skelet
  assert.match(explore,/withExploreTab\(location\.pathname, location\.search, chip\)/);
  assert.match(side,/isExploreMaterialLocation\(location\.pathname, location\.search\)/);
 });
+
+test('pr177 remaining: excerpt/tags mapping, time spacing, dark clap, material skeleton, junk filter all surfaces',()=>{
+ const explore=read('../src/views/Explore.jsx'),adapter=read('../src/api/searchV2Adapter.js');
+ assert.match(explore,/function articleExcerpt/); assert.match(explore,/article\.snippet/); assert.match(explore,/metadata\.excerpt/);
+ assert.match(explore,/function articleTags/); assert.match(explore,/article\.keywords/); assert.match(explore,/const desc  = articleExcerpt\(article\)/);
+ assert.match(adapter,/excerpt: item\.excerpt \|\| item\.description \|\| item\.snippet/);
+ assert.match(adapter,/tags: meta\.tags \|\| meta\.topics \|\| meta\.keywords/);
+ assert.match(explore,/months === 1 \? 'month' : 'months'/); assert.doesNotMatch(explore,/mo ago/);
+ assert.match(explore,/ClapIcon size=\{24\} width=\{22\} height=\{24\}/); assert.match(explore,/color: liked \? '#F59E0B' : t\.sub/);
+ assert.match(explore,/useState\(true\);\s+const \[notesLoaded/); assert.match(explore,/notesLoading \|\| !notesLoaded/);
+ assert.match(explore,/untitled\(\[\\s_-\]\+\(article/); assert.match(explore,/beta\[\\s_-\]\*/);
+ assert.match(explore,/honestItems\(articlesList\)/); assert.match(explore,/honestItems\(searchSectionItems\)/);
+ assert.match(explore,/articles=\{honestItems\(articles\)\}/);
+});
