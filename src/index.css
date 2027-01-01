@@ -416,7 +416,7 @@
   .hide-mobile { display: none !important; }
 }
 @media (min-width: 769px) {
-  .hide-desktop { display: none !important; }
+  .hide-desktop, .mobile-bottom-nav { display: none !important; }
 }
 
 /* Profile stats shelf — mobile scrolls, desktop fills full width */

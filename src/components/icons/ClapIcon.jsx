@@ -14,12 +14,12 @@ export default function ClapIcon({
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="-200.0 -400.0 4400.0 5400.0"
+      viewBox="500 260 3050 3380"
       width={w}
       height={h}
       fill={filled ? (color === 'currentColor' ? '#00b4d8' : color) : 'none'}
       stroke={color}
-      strokeWidth={filled ? "0" : "230"}
+      strokeWidth={filled ? "0" : "260"}
       shapeRendering="geometricPrecision"
       style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0, ...style }}
     >

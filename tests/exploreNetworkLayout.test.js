@@ -34,3 +34,12 @@ test('pr167 followup: solid sticky, honest duration, network height/header',()=>
  assert.match(dock,/startsWith\('\/explore'\)/); assert.match(side,/Manage profile/);
  assert.doesNotMatch(side,/hub-sidebar-footer \{ display: none/);
 });
+
+test('live audit: clap crisp, solid header, mobile nav, honest badge, name, skeleton',()=>{
+ const clap=read('../src/components/icons/ClapIcon.jsx'),nav=read('../src/components/layout/Navbar.jsx'),css=read('../src/index.css'),social=read('../src/views/Social.jsx'),ctx=read('../src/context/NotificationContext.jsx'),side=read('../src/components/layout/SidebarRail.jsx'),wrap=read('../src/components/layout/RouteWrappers.jsx');
+ assert.match(clap,/viewBox="500 260 3050 3380"/); assert.doesNotMatch(clap,/4400\.0 5400\.0/);
+ assert.doesNotMatch(nav,/glass-nav-explore \{ background: color-mix/);
+ assert.match(css,/\.hide-desktop, \.mobile-bottom-nav \{ display: none !important; \}/);
+ assert.match(ctx,/reconcileUnreadMessages/); assert.match(social,/reconcileUnreadMessages\(\[\.\.\.convs, \.\.\.reqsList\]/);
+ assert.match(side,/WebkitLineClamp: 2/); assert.match(wrap,/aria-label="Loading"/);
+});

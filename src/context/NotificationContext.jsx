@@ -14,6 +14,7 @@ export const NotificationProvider = ({ children }) => {
   const [pendingMessageRequests, setPendingMessageRequests] = useState(0);
   const pollTimerRef = useRef(null);
 
+  const reconcileUnreadMessages = useCallback((count) => { const n = Number(count); if (Number.isFinite(n) && n >= 0) setUnreadMessages(n); }, []);
   const fetchCounts = useCallback(async () => {
     if (!user) return;
     try {
@@ -74,7 +75,7 @@ export const NotificationProvider = ({ children }) => {
   }, [user, fetchCounts]);
 
   return (
-    <NotificationContext.Provider value={{ unreadNotifications, unreadMessages, pendingFollowRequests, pendingMessageRequests, refresh: fetchCounts }}>
+    <NotificationContext.Provider value={{ unreadNotifications, unreadMessages, pendingFollowRequests, pendingMessageRequests, refresh: fetchCounts, reconcileUnreadMessages }}>
       {children}
     </NotificationContext.Provider>
   );
