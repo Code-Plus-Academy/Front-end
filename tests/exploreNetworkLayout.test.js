@@ -95,3 +95,17 @@ test('explore sticky tab strip solid above card badges, below header/sidebar',()
  assert.match(explore,/isolation: 'isolate',\s+opacity: 1,\s+background: t\.bg,\s+backgroundColor: t\.bg,\s+backdropFilter: 'none'/);
  assert.match(explore,/overflow: 'clip',/);
 });
+
+test('material/article improve: varied cover, honest filter, meta, icons, skeleton, sidebar sync',()=>{
+ const explore=read('../src/views/Explore.jsx'),side=read('../src/components/layout/SidebarRail.jsx');
+ assert.match(explore,/coverGradient\(note\.id/); assert.match(explore,/coverGradient\(article\.id/);
+ assert.doesNotMatch(explore,/OfficialTypeIcon type="material" size=\{44\} \/><span[^>]*>\{note\.title\}/);
+ assert.match(explore,/subjectOf\(note\) \|\| fileMeta\(note\)\[0\]/); assert.match(explore,/function fileMeta/);
+ assert.match(explore,/plural\(note\.download_count, 'download', 'downloads'\)/);
+ assert.match(explore,/JUNK_TITLE_RE/); assert.match(explore,/honestItems\(notesTab\)/); assert.match(explore,/honestItems\(articles\)/);
+ assert.doesNotMatch(explore,/ClapIcon size=\{45\}/); assert.match(explore,/Bookmark size=\{20\} strokeWidth=\{2\}/);
+ assert.match(explore,/aria-label="Loading material"/); assert.match(explore,/aria-label="Loading articles"/);
+ assert.match(explore,/tags\.slice\(0, 3\)/); assert.match(explore,/readMins\(article\)/);
+ assert.match(explore,/withExploreTab\(location\.pathname, location\.search, chip\)/);
+ assert.match(side,/isExploreMaterialLocation\(location\.pathname, location\.search\)/);
+});
