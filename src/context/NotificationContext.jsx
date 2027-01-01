@@ -31,9 +31,25 @@ export const NotificationProvider = ({ children }) => {
 
       if (counts) {
         setUnreadNotifications(Number(counts.unread_notifications ?? counts.unreadNotifications ?? 0) || 0);
-        setUnreadMessages(Number(counts.unread_messages ?? counts.unreadMessages ?? 0) || 0);
         setPendingFollowRequests(counts.pending_follow_requests ?? counts.pendingFollowRequests ?? 0);
-        setPendingMessageRequests(counts.pending_message_requests ?? counts.pendingMessageRequests ?? 0);
+      }
+      // Network badge must derive from actual inbox+requests, never the
+      // badge-counts endpoint: its unread_messages stayed stale at 1 with an
+      // empty inbox and this 30s poll overwrote Social's reconcile. If both
+      // inbox sources fail, keep the last reconciled value instead of
+      // resurrecting the stale count.
+      try {
+        const [inboxRes, reqRes] = await Promise.all([getGraphQLDirectInbox(), getGraphQLDirectRequests()]);
+        const convs = inboxRes?.conversations || []; const reqs = reqRes?.requests || [];
+        setUnreadMessages([...convs, ...reqs].reduce((a, c) => a + (Number(c.unread_count ?? c.unreadCount ?? 0) || 0), 0));
+        setPendingMessageRequests(reqs.length);
+      } catch {
+        try {
+          const [inbox, reqsRes] = await Promise.all([api.get('/direct/inbox'), api.get('/direct/requests')]);
+          const convs = inbox.data?.conversations || []; const reqs = reqsRes.data?.requests || [];
+          setUnreadMessages([...convs, ...reqs].reduce((a, c) => a + (Number(c.unread_count ?? c.unreadCount ?? 0) || 0), 0));
+          setPendingMessageRequests(reqs.length);
+        } catch { /* keep last reconciled badge */ }
       }
     } catch (err) {
       console.warn("[NotificationContext] Error fetching notification counts:", err?.message);
