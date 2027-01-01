@@ -86,3 +86,12 @@ test('material/article cards: honest cover, Material label, ratios, actions, nav
  assert.match(explore,/calc\(112px \+ env\(safe-area-inset-bottom\)\)/);
  assert.doesNotMatch(explore,/Notes & Study Material/);
 });
+
+test('explore sticky tab strip solid above card badges, below header/sidebar',()=>{
+ const explore=read('../src/views/Explore.jsx');
+ assert.match(explore,/zIndex: 60,/);
+ assert.doesNotMatch(explore,/top: 'var\(--fg-header-h, 94px\)',\s+zIndex: 10,/);
+ assert.match(explore,/top: 'calc\(var\(--fg-header-h, 94px\) - 1px\)'/);
+ assert.match(explore,/isolation: 'isolate',\s+opacity: 1,\s+background: t\.bg,\s+backgroundColor: t\.bg,\s+backdropFilter: 'none'/);
+ assert.match(explore,/overflow: 'clip',/);
+});
