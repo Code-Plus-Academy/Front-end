@@ -17,7 +17,7 @@ test('desktop grid: 1280 max, 24 gutter, 32 padding, sticky side', () => {
 
 test('single column at 1024, side static; 768 padding', () => {
   assert.match(page, /@media\(max-width:1024px\)\{\.vd-layout\{grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(page, /\.vd-side\{position:static\}/);
+  assert.match(page, /\.vd-side\{position:static;/);
   assert.match(page, /@media\(max-width:768px\)\{\.vd-layout\{padding:0 16px\}/);
 });
 
@@ -74,4 +74,18 @@ test('open-ui polish: compact empty comments, tags collapse, DOM order, keyboard
   assert.match(rec, /Watch Quick Bite:/);
   assert.match(rec, /width: 44, height: 44/);
   assert.match(rec, /prefers-reduced-motion: reduce/);
+});
+
+test('render loop: tags expand without description, difficulty fallback, sticky side capped', () => {
+  // Show more is outside the description-only block so >6 tags stay reachable
+  const noDesc = page.indexOf('No description provided.');
+  const showMore = page.indexOf('vd-show-more');
+  assert.ok(noDesc >= 0 && showMore > noDesc, 'show-more after no-description branch');
+  assert.match(page, /\(video\.description\?\.length \|\| 0\) > 160/);
+  assert.match(page, /difficultyColor = DIFFICULTY_COLORS\[video\.difficulty\] \|\| t\.purple/);
+  assert.doesNotMatch(page, /DIFFICULTY_COLORS\[video\.difficulty\]\}22/);
+  // Sticky side taller than viewport must scroll internally on desktop,
+  // and return to normal flow at <=1024 (no nested scroll on mobile)
+  assert.match(page, /\.vd-side\{[^}]*max-height:calc\(100dvh - 104px\);overflow-y:auto/);
+  assert.match(page, /\.vd-side\{position:static;max-height:none;overflow-y:visible\}/);
 });
