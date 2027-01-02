@@ -83,3 +83,19 @@
     transition: none !important;
   }
 }
+
+/* Founder 2027-01-02: reduce feed card space */
+.feed-page .fg-post-card {
+  margin-bottom: 10px !important;
+}
+.feed-page .fg-post-card .fg-post-head {
+  padding: 10px 14px 4px !important;
+}
+@media (max-width: 640px) {
+  .feed-page .fg-post-card {
+    margin-bottom: 8px !important;
+  }
+  .feed-page .fg-post-card .fg-post-head {
+    padding: 9px 12px 3px !important;
+  }
+}
