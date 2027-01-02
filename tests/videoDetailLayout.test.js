@@ -58,7 +58,20 @@ test('recommended grid 3 cols, 2 at 768; Quick Bites rail affordances', () => {
 
 test('capped comments: own scroll list, composer stays in panel', () => {
   assert.match(comments, /capped = false/);
-  assert.match(comments, /height: capped \? 'min\(640px/);
+  assert.match(comments, /height: capped \? 'auto'/);
+  assert.match(comments, /maxHeight: capped \? 'min\(640px/);
   assert.match(comments, /overflowY: capped \? 'auto'/);
   assert.match(comments, /aria-label="Sort comments"/);
+});
+
+test('open-ui polish: compact empty comments, tags collapse, DOM order, keyboard quick bites', () => {
+  assert.match(page, /video\.tags\.slice\(0, 6\)/);
+  assert.match(page, /WebkitLineClamp: expanded \? undefined : 4/);
+  assert.match(page, /vd-action-btn:active/);
+  assert.match(page, /prefers-reduced-motion:reduce/);
+  assert.match(comments, /padding: capped \? '28px 24px'/);
+  assert.ok(rec.indexOf("'Recommended'") < rec.indexOf("'Quick Bites'"), 'Recommended before Quick Bites in DOM');
+  assert.match(rec, /Watch Quick Bite:/);
+  assert.match(rec, /width: 44, height: 44/);
+  assert.match(rec, /prefers-reduced-motion: reduce/);
 });

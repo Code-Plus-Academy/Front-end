@@ -1188,7 +1188,7 @@ export default function CommentSheet({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        height: capped ? 'min(640px, calc(100dvh - 220px))' : inline ? 'auto' : '100%',
+        height: capped ? 'auto' : inline ? 'auto' : '100%',
         maxHeight: capped ? 'min(640px, calc(100dvh - 220px))' : undefined,
         width: '100%',
         background: 'var(--surface)',
@@ -1381,7 +1381,7 @@ export default function CommentSheet({
       {/* Thread List (zero horizontal dividers between threads) */}
       <div
         style={{
-          flex: capped ? 1 : inline ? undefined : 1,
+          flex: capped ? '0 1 auto' : inline ? undefined : 1,
           minHeight: 0,
           overflowY: capped ? 'auto' : inline ? 'visible' : 'auto',
           overscrollBehavior: 'contain',
@@ -1412,7 +1412,7 @@ export default function CommentSheet({
             </button>
           </div>
         ) : comments.length === 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '48px 24px', textAlign: 'center' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: capped ? '28px 24px' : '48px 24px', textAlign: 'center' }}>
             <p style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--text)', margin: '0 0 6px' }}>No comments yet</p>
             <p style={{ fontSize: '0.84rem', color: 'var(--sub)', margin: 0 }}>Be the first to share your thoughts.</p>
           </div>

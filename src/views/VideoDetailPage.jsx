@@ -508,7 +508,9 @@ function ActionBar({ video, t, user, onLike, onSave, onShare }) {
         <button
           key={b.key}
           type="button"
+          className="vd-action-btn"
           aria-label={b.ariaLabel}
+          aria-pressed={b.key === 'like' || b.key === 'save' ? Boolean(b.active) : undefined}
           onClick={b.onClick}
           style={{
             flex: '0 0 auto',
@@ -518,6 +520,7 @@ function ActionBar({ video, t, user, onLike, onSave, onShare }) {
             justifyContent: 'center',
             gap: 7,
             padding: '8px 16px',
+            minHeight: 44,
             borderRadius: 99,
             background: b.active ? `${b.color}22` : t.s2,
             border: `1px solid ${b.active ? b.color + '55' : t.border}`,
@@ -816,16 +819,18 @@ function DescriptionCard({ video, t }) {
         <>
           <div style={{
             fontSize: 14, color: t.sub, lineHeight: 1.7,
-            maxHeight: expanded ? 'none' : '6.8em',
+            display: expanded ? 'block' : '-webkit-box',
+            WebkitLineClamp: expanded ? undefined : 4,
+            WebkitBoxOrient: 'vertical',
             overflow: 'hidden',
             fontFamily: "'Geist',sans-serif",
             whiteSpace: 'pre-wrap', wordBreak: 'break-word',
           }}>
             {video.description}
           </div>
-          {video.description.length > 160 && (
-            <button type="button" aria-expanded={expanded} onClick={() => setExpanded(p => !p)}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.purple, fontSize: 13, fontWeight: 600, marginTop: 6, fontFamily: "'Geist',sans-serif", padding: 0 }}>
+          {(video.description.length > 160 || (video.tags?.length || 0) > 6) && (
+            <button type="button" className="vd-show-more" aria-expanded={expanded} onClick={() => setExpanded(p => !p)}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.purple, fontSize: 13, fontWeight: 600, marginTop: 2, fontFamily: "'Geist',sans-serif", padding: '0 4px', minHeight: 44, borderRadius: 8 }}>
               {expanded ? 'Show less ▲' : 'Show more ▼'}
             </button>
           )}
@@ -846,7 +851,7 @@ function DescriptionCard({ video, t }) {
           maxWidth: '100%',
           marginTop: 10,
         }}>
-          {video.tags.map(tag => (
+          {(expanded ? video.tags : video.tags.slice(0, 6)).map(tag => (
             <span key={tag} style={{
               fontSize: '0.75rem',
               padding: '3px 8px',
@@ -863,6 +868,11 @@ function DescriptionCard({ video, t }) {
               #{tag.replace(/^#/, '')}
             </span>
           ))}
+          {!expanded && video.tags.length > 6 && (
+            <span aria-hidden="true" style={{ fontSize: '0.75rem', padding: '3px 8px', color: t.muted, fontFamily: "'JetBrains Mono',monospace", fontWeight: 600 }}>
+              +{video.tags.length - 6} more
+            </span>
+          )}
         </div>
       )}
     </section>
@@ -1167,7 +1177,10 @@ export default function VideoDetailPage() {
           .vd-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:24px;align-items:start;max-width:1280px;margin:0 auto;padding:0 32px;box-sizing:border-box}
           .vd-side{position:sticky;top:88px;min-width:0;display:flex;flex-direction:column;gap:16px}
           @media(max-width:1024px){.vd-layout{grid-template-columns:minmax(0,1fr);padding:0 24px}.vd-side{position:static}}
-          @media(max-width:768px){.vd-layout{padding:0 16px}.vd-comments-capped>div{height:min(520px,70dvh)!important;max-height:min(520px,70dvh)!important}}
+          @media(max-width:768px){.vd-layout{padding:0 16px}.vd-comments-capped>div{max-height:min(520px,70dvh)!important}}
+          .vd-action-btn:active{transform:scale(.96)}
+          .vd-action-btn:focus-visible,.vd-show-more:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+          @media(prefers-reduced-motion:reduce){.vd-action-btn{transition:none!important}.vd-action-btn:active{transform:none}}
         `}</style>
         <div>
           {/* Moderation Status Banner */}

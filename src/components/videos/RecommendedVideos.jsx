@@ -28,7 +28,10 @@ function useT() {
 export default function RecommendedVideos({ currentVideoId, category, isMobile = false, variant = 'rail' }) {
   const isGrid = variant === 'grid';
   const quickRailRef = useRef(null);
-  const scrollQuick = (dir) => quickRailRef.current?.scrollBy({ left: dir * 360, behavior: 'smooth' });
+  const scrollQuick = (dir) => {
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    quickRailRef.current?.scrollBy({ left: dir * 360, behavior: reduce ? 'auto' : 'smooth' });
+  };
   const t = useT();
   const navigate = useNavigate();
   const [videos, setVideos] = useState([]);
@@ -87,119 +90,11 @@ export default function RecommendedVideos({ currentVideoId, category, isMobile =
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, width: '100%' }}>
-      {isGrid && <style>{`.vd-rec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}@media(max-width:768px){.vd-rec-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vd-quick-card{width:128px!important}.vd-quick-thumb{width:128px!important;height:192px!important}}`}</style>}
-      {/* ── 1. Shorts Section (Horizontal Scrolling Row: video.type === 'short') ── */}
-      {(loading || shortVideos.length > 0) && (
-        <div style={{
-          order: isGrid ? 2 : undefined,
-          background: isGrid || isMobile ? 'transparent' : t.bg,
-          border: isGrid || isMobile ? 'none' : `1px solid ${t.border}`,
-          borderRadius: 16,
-          padding: isGrid ? 0 : isMobile ? '4px 0 0' : '14px 16px',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>
-            <span style={{ color: '#EF4444', fontSize: 16 }}>⚡</span>
-            <span style={{ fontSize: 14, fontWeight: 700, color: t.text, fontFamily: "'Clash Display',sans-serif", letterSpacing: '-0.01em', flex: 1 }}>
-              {isGrid ? 'Quick Bites' : 'Shorts'}
-            </span>
-            {isGrid && (<>
-              <button type="button" aria-label="Scroll Quick Bites left" onClick={() => scrollQuick(-1)} style={{ width: 36, height: 36, borderRadius: 99, border: `1px solid ${t.border}`, background: t.bg, color: t.text, cursor: 'pointer' }}>‹</button>
-              <button type="button" aria-label="Scroll Quick Bites right" onClick={() => scrollQuick(1)} style={{ width: 36, height: 36, borderRadius: 99, border: `1px solid ${t.border}`, background: t.bg, color: t.text, cursor: 'pointer' }}>›</button>
-            </>)}
-          </div>
-
-          <div ref={quickRailRef} role={isGrid ? 'region' : undefined} aria-label={isGrid ? 'Quick Bites' : undefined} tabIndex={isGrid ? 0 : undefined} style={{
-            display: 'flex',
-            overflowX: 'auto',
-            scrollSnapType: isGrid ? 'x mandatory' : undefined,
-            gap: '1rem',
-            paddingBottom: 10,
-            scrollbarWidth: 'none',
-            WebkitOverflowScrolling: 'touch',
-          }}>
-            {loading && !shortVideos.length
-              ? Array.from({ length: 4 }).map((_, i) => (
-                  <div key={i} className="skeleton" style={{ flexShrink: 0, width: 160, height: 260, borderRadius: 12 }} />
-                ))
-              : shortVideos.map(v => (
-                  <div
-                    key={v.id}
-                    className={isGrid ? 'vd-quick-card' : undefined}
-                    onClick={() => navigate(`/shorts/${v.id}`)}
-                    style={{
-                      flexShrink: 0,
-                      width: 160,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 8,
-                      scrollSnapAlign: isGrid ? 'start' : undefined,
-                    }}
-                  >
-                    {/* Vertical thumbnail container */}
-                    <div className={isGrid ? 'vd-quick-thumb' : undefined} style={{
-                      position: 'relative',
-                      width: 160,
-                      height: 240,
-                      borderRadius: 12,
-                      overflow: 'hidden',
-                      background: '#0a0a0a',
-                      boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
-                    }}>
-                      <img
-                        src={v.thumbnail_url}
-                        alt={v.title}
-                        loading="lazy"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      />
-                      <div style={{
-                        position: 'absolute',
-                        inset: 0,
-                        background: 'linear-gradient(transparent 50%, rgba(0,0,0,0.85) 100%)',
-                      }} />
-                      {v.duration_formatted && (
-                        <span style={{
-                          position: 'absolute', bottom: 8, right: 8,
-                          background: 'rgba(0,0,0,0.8)', color: '#fff',
-                          fontSize: 10, fontWeight: 700, padding: '2px 6px',
-                          borderRadius: 4, fontFamily: "'JetBrains Mono',monospace",
-                        }}>
-                          {v.duration_formatted}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Title and views below thumbnail */}
-                    <div style={{ padding: '0 2px' }}>
-                      <div style={{
-                        fontSize: 13,
-                        fontWeight: 700,
-                        color: t.text,
-                        lineHeight: 1.35,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
-                        fontFamily: "'Geist',sans-serif",
-                        wordBreak: 'break-word',
-                      }}>
-                        {v.title}
-                      </div>
-                      <div style={{ fontSize: 11, color: t.muted, marginTop: 4, fontFamily: "'JetBrains Mono',monospace" }}>
-                        {v.views_formatted || `${v.views || 0} views`}
-                      </div>
-                    </div>
-                  </div>
-                ))
-            }
-          </div>
-        </div>
-      )}
-
-      {/* ── 2. Long Videos Section (Vertical List: video.type === 'long') ── */}
+      {isGrid && <style>{`.vd-rec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.vd-quick-card:focus-visible,.vd-quick-arrow:focus-visible,.vd-quick-rail:focus-visible{outline:2px solid currentColor;outline-offset:2px}@media(max-width:768px){.vd-rec-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vd-quick-card{width:128px!important}.vd-quick-thumb{width:128px!important;height:192px!important}}@media(prefers-reduced-motion:reduce){.vd-quick-rail{scroll-behavior:auto!important}}`}</style>}
+      {/* ── 1. Recommended grid (first in DOM + visual order) (Vertical List: video.type === 'long') ── */}
       {(loading || longVideos.length > 0) && (
         <div style={{
-          order: isGrid ? 1 : undefined,
+          
           background: isGrid || isMobile ? 'transparent' : t.bg,
           border: isGrid || isMobile ? 'none' : `1px solid ${t.border}`,
           borderRadius: 16,
@@ -243,6 +138,125 @@ export default function RecommendedVideos({ currentVideoId, category, isMobile =
           </div>
         </div>
       )}
+      {/* ── 2. Quick Bites rail (after Recommended in DOM + visual order) (Horizontal Scrolling Row: video.type === 'short') ── */}
+      {(loading || shortVideos.length > 0) && (
+        <div style={{
+          
+          background: isGrid || isMobile ? 'transparent' : t.bg,
+          border: isGrid || isMobile ? 'none' : `1px solid ${t.border}`,
+          borderRadius: 16,
+          padding: isGrid ? 0 : isMobile ? '4px 0 0' : '14px 16px',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+            <span style={{ color: '#EF4444', fontSize: 16 }}>⚡</span>
+            <span style={{ fontSize: 14, fontWeight: 700, color: t.text, fontFamily: "'Clash Display',sans-serif", letterSpacing: '-0.01em', flex: 1 }}>
+              {isGrid ? 'Quick Bites' : 'Shorts'}
+            </span>
+            {isGrid && (<>
+              <button type="button" className="vd-quick-arrow" aria-label="Scroll Quick Bites left" onClick={() => scrollQuick(-1)} style={{ width: 44, height: 44, borderRadius: 99, border: `1px solid ${t.border}`, background: t.bg, color: t.text, cursor: 'pointer' }}>‹</button>
+              <button type="button" className="vd-quick-arrow" aria-label="Scroll Quick Bites right" onClick={() => scrollQuick(1)} style={{ width: 44, height: 44, borderRadius: 99, border: `1px solid ${t.border}`, background: t.bg, color: t.text, cursor: 'pointer' }}>›</button>
+            </>)}
+          </div>
+
+          <div ref={quickRailRef} className={isGrid ? 'vd-quick-rail' : undefined} role={isGrid ? 'region' : undefined} aria-label={isGrid ? 'Quick Bites' : undefined} tabIndex={isGrid ? 0 : undefined} style={{
+            display: 'flex',
+            overflowX: 'auto',
+            scrollSnapType: isGrid ? 'x mandatory' : undefined,
+            gap: '1rem',
+            paddingBottom: 10,
+            scrollbarWidth: 'none',
+            WebkitOverflowScrolling: 'touch',
+          }}>
+            {loading && !shortVideos.length
+              ? Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="skeleton" style={{ flexShrink: 0, width: 160, height: 260, borderRadius: 12 }} />
+                ))
+              : shortVideos.map(v => (
+                  <button
+                    type="button"
+                    key={v.id}
+                    className={isGrid ? 'vd-quick-card' : undefined}
+                    aria-label={v.title ? `Watch Quick Bite: ${v.title}` : 'Watch Quick Bite'}
+                    onClick={() => navigate(`/shorts/${v.id}`)}
+                    style={{
+                      flexShrink: 0,
+                      width: 160,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 8,
+                      scrollSnapAlign: isGrid ? 'start' : undefined,
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      margin: 0,
+                      textAlign: 'left',
+                      font: 'inherit',
+                      color: 'inherit',
+                      borderRadius: 12,
+                    }}
+                  >
+                    {/* Vertical thumbnail container */}
+                    <div className={isGrid ? 'vd-quick-thumb' : undefined} style={{
+                      position: 'relative',
+                      width: 160,
+                      height: 240,
+                      borderRadius: 12,
+                      overflow: 'hidden',
+                      background: '#0a0a0a',
+                      boxShadow: '0 4px 16px rgba(0,0,0,0.3)',
+                    }}>
+                      <img
+                        src={v.thumbnail_url}
+                        alt=""
+                        loading="lazy"
+                        onError={(e) => { e.currentTarget.style.opacity = '0'; }}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      />
+                      <div style={{
+                        position: 'absolute',
+                        inset: 0,
+                        background: 'linear-gradient(transparent 50%, rgba(0,0,0,0.85) 100%)',
+                      }} />
+                      {v.duration_formatted && (
+                        <span style={{
+                          position: 'absolute', bottom: 8, right: 8,
+                          background: 'rgba(0,0,0,0.8)', color: '#fff',
+                          fontSize: 10, fontWeight: 700, padding: '2px 6px',
+                          borderRadius: 4, fontFamily: "'JetBrains Mono',monospace",
+                        }}>
+                          {v.duration_formatted}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Title and views below thumbnail */}
+                    <div style={{ padding: '0 2px' }}>
+                      <div style={{
+                        fontSize: 13,
+                        fontWeight: 700,
+                        color: t.text,
+                        lineHeight: 1.35,
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                        fontFamily: "'Geist',sans-serif",
+                        wordBreak: 'break-word',
+                      }}>
+                        {v.title}
+                      </div>
+                      <div style={{ fontSize: 11, color: t.muted, marginTop: 4, fontFamily: "'JetBrains Mono',monospace" }}>
+                        {v.views_formatted || `${v.views || 0} views`}
+                      </div>
+                    </div>
+                  </button>
+                ))
+            }
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
