@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -49,8 +50,10 @@ export default function MobileBottomNav() {
 
   const currentPath = location.pathname;
 
-  return (
-    <div 
+  // Portal to body: Network's transformed/full-height container otherwise
+  // anchors position:fixed to itself, so the nav stops floating there.
+  return createPortal(
+    <div data-network-floating-nav="true" 
       className="mobile-bottom-nav" data-floating-bottom-nav="true" 
         style={{ 
           position: 'fixed', 
@@ -172,6 +175,7 @@ export default function MobileBottomNav() {
              );
           })}
         </nav>
-      </div>
+      </div>,
+    document.body
   );
 }
