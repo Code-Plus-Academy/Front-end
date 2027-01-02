@@ -8,3 +8,11 @@ test('top nav shows FocusGram name wordmark, not logo icon',()=>{
  assert.match(nav,/<FocusGramBrand size=\{30\} wordmarkHeight=\{28\} showIcon=\{false\} showWordmark showSubtitle=\{false\} \/>/);
  assert.doesNotMatch(nav,/aria-hidden="true" style=\{\{ width: 4 \}\}/);
 });
+test('story row is borderless: no card, dashed ring or gradient ring',()=>{
+ const story=read('../src/components/stories/StoryBar.jsx');
+ assert.match(story,/data-story-row="borderless"/);
+ assert.doesNotMatch(story,/2px dashed/);
+ assert.doesNotMatch(story,/conic-gradient/);
+ assert.doesNotMatch(story,/--shadow-card/);
+ assert.match(story,/background: '#F97316'/);
+});
