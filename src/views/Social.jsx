@@ -3140,7 +3140,7 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
 
   // ── Mobile Inbox List (app Messages grammar) ──
   return (
-    <div style={{ padding: '8px 16px 110px', position: 'relative' }}>
+    <div style={{ padding: '8px 16px calc(112px + env(safe-area-inset-bottom))', position: 'relative' }}>
       {children}
 
       {/* Network wordmark आता वरच्या mobile header मध्ये आहे (Navbar) — इथे फक्त search + compose */}
@@ -3479,7 +3479,7 @@ export function Network() {
         background: T.bg,
         height: isChatActive ? 'calc(100dvh - var(--fg-header-h, 52px))' : 'auto',
         minHeight: isChatActive ? 'none' : '100dvh',
-        paddingBottom: isChatActive ? 0 : 80,
+        paddingBottom: 0, // list owns bottom-nav clearance; avoid double padding
         width: '100%',
         overflow: isChatActive ? 'hidden' : 'visible',
         position: 'relative'
