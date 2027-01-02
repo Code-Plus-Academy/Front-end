@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
+const page = read('../src/views/VideoDetailPage.jsx');
+const rec = read('../src/components/videos/RecommendedVideos.jsx');
+const comments = read('../src/components/ui/CommentSheet.jsx');
+
+test('desktop grid: 1280 max, 24 gutter, 32 padding, sticky side', () => {
+  assert.match(page, /grid-template-columns:minmax\(0,2fr\) minmax\(320px,1fr\)/);
+  assert.match(page, /gap:24px/);
+  assert.match(page, /max-width:1280px/);
+  assert.match(page, /padding:0 32px/);
+  assert.match(page, /\.vd-side\{position:sticky;top:88px/);
+});
+
+test('single column at 1024, side static; 768 padding', () => {
+  assert.match(page, /@media\(max-width:1024px\)\{\.vd-layout\{grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(page, /\.vd-side\{position:static\}/);
+  assert.match(page, /@media\(max-width:768px\)\{\.vd-layout\{padding:0 16px\}/);
+});
+
+test('main order: player, title, actions, creator, recommended grid', () => {
+  const order = ['<VideoPlayer', '<h1', '<ActionBar', '<CPACreatorCard', 'variant="grid"'];
+  const idx = order.map((s) => page.indexOf(s));
+  assert.ok(idx.every((v) => v >= 0), JSON.stringify(idx));
+  assert.deepEqual([...idx].sort((a, b) => a - b), idx);
+});
+
+test('action row is clap, share, save with aria labels', () => {
+  const like = page.indexOf("key: 'like'");
+  const share = page.indexOf("key: 'share'");
+  const save = page.indexOf("key: 'save'");
+  assert.ok(like < share && share < save);
+  assert.doesNotMatch(page, /key: 'comment'/);
+  assert.match(page, /ariaLabel: `Clap,/);
+  assert.match(page, /aria-label=\{b\.ariaLabel\}/);
+});
+
+test('side column: description then capped inline comments, no Up Next rail', () => {
+  const aside = page.slice(page.indexOf('className="vd-side"'));
+  assert.ok(aside.indexOf('<DescriptionCard') < aside.indexOf('<CommentSheet'));
+  assert.match(aside, /inline\s+capped/);
+  assert.doesNotMatch(page, /RIGHT: Recommended sidebar/);
+  assert.match(page, /aria-expanded=\{expanded\}/);
+});
+
+test('recommended grid 3 cols, 2 at 768; Quick Bites rail affordances', () => {
+  assert.match(rec, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(rec, /@media\(max-width:768px\)\{\.vd-rec-grid\{grid-template-columns:repeat\(2/);
+  assert.match(rec, /aria-label="Scroll Quick Bites left"/);
+  assert.match(rec, /aria-label="Scroll Quick Bites right"/);
+  assert.match(rec, /scrollSnapType/);
+  assert.match(rec, /'Quick Bites'/);
+  assert.match(rec, /horizontal=\{!isGrid\}/);
+});
+
+test('capped comments: own scroll list, composer stays in panel', () => {
+  assert.match(comments, /capped = false/);
+  assert.match(comments, /height: capped \? 'min\(640px/);
+  assert.match(comments, /overflowY: capped \? 'auto'/);
+  assert.match(comments, /aria-label="Sort comments"/);
+});

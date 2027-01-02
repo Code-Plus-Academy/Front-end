@@ -1,7 +1,7 @@
 // frontend/src/components/videos/RecommendedVideos.jsx
 // Conditionally renders Vertical List for Long Videos and Horizontal Scroll Row for Shorts.
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../context/ThemeContext';
 import { DARK as D, LIGHT as L } from '../../styles/tokens';
@@ -25,7 +25,10 @@ function useT() {
   };
 }
 
-export default function RecommendedVideos({ currentVideoId, category, isMobile = false }) {
+export default function RecommendedVideos({ currentVideoId, category, isMobile = false, variant = 'rail' }) {
+  const isGrid = variant === 'grid';
+  const quickRailRef = useRef(null);
+  const scrollQuick = (dir) => quickRailRef.current?.scrollBy({ left: dir * 360, behavior: 'smooth' });
   const t = useT();
   const navigate = useNavigate();
   const [videos, setVideos] = useState([]);
@@ -84,24 +87,31 @@ export default function RecommendedVideos({ currentVideoId, category, isMobile =
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, width: '100%' }}>
+      {isGrid && <style>{`.vd-rec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}@media(max-width:768px){.vd-rec-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.vd-quick-card{width:128px!important}.vd-quick-thumb{width:128px!important;height:192px!important}}`}</style>}
       {/* ── 1. Shorts Section (Horizontal Scrolling Row: video.type === 'short') ── */}
       {(loading || shortVideos.length > 0) && (
         <div style={{
-          background: isMobile ? 'transparent' : t.bg,
-          border: isMobile ? 'none' : `1px solid ${t.border}`,
+          order: isGrid ? 2 : undefined,
+          background: isGrid || isMobile ? 'transparent' : t.bg,
+          border: isGrid || isMobile ? 'none' : `1px solid ${t.border}`,
           borderRadius: 16,
-          padding: isMobile ? '4px 0 0' : '14px 16px',
+          padding: isGrid ? 0 : isMobile ? '4px 0 0' : '14px 16px',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>
             <span style={{ color: '#EF4444', fontSize: 16 }}>⚡</span>
-            <span style={{ fontSize: 14, fontWeight: 700, color: t.text, fontFamily: "'Clash Display',sans-serif", letterSpacing: '-0.01em' }}>
-              Shorts
+            <span style={{ fontSize: 14, fontWeight: 700, color: t.text, fontFamily: "'Clash Display',sans-serif", letterSpacing: '-0.01em', flex: 1 }}>
+              {isGrid ? 'Quick Bites' : 'Shorts'}
             </span>
+            {isGrid && (<>
+              <button type="button" aria-label="Scroll Quick Bites left" onClick={() => scrollQuick(-1)} style={{ width: 36, height: 36, borderRadius: 99, border: `1px solid ${t.border}`, background: t.bg, color: t.text, cursor: 'pointer' }}>‹</button>
+              <button type="button" aria-label="Scroll Quick Bites right" onClick={() => scrollQuick(1)} style={{ width: 36, height: 36, borderRadius: 99, border: `1px solid ${t.border}`, background: t.bg, color: t.text, cursor: 'pointer' }}>›</button>
+            </>)}
           </div>
 
-          <div style={{
+          <div ref={quickRailRef} role={isGrid ? 'region' : undefined} aria-label={isGrid ? 'Quick Bites' : undefined} tabIndex={isGrid ? 0 : undefined} style={{
             display: 'flex',
             overflowX: 'auto',
+            scrollSnapType: isGrid ? 'x mandatory' : undefined,
             gap: '1rem',
             paddingBottom: 10,
             scrollbarWidth: 'none',
@@ -114,6 +124,7 @@ export default function RecommendedVideos({ currentVideoId, category, isMobile =
               : shortVideos.map(v => (
                   <div
                     key={v.id}
+                    className={isGrid ? 'vd-quick-card' : undefined}
                     onClick={() => navigate(`/shorts/${v.id}`)}
                     style={{
                       flexShrink: 0,
@@ -122,10 +133,11 @@ export default function RecommendedVideos({ currentVideoId, category, isMobile =
                       display: 'flex',
                       flexDirection: 'column',
                       gap: 8,
+                      scrollSnapAlign: isGrid ? 'start' : undefined,
                     }}
                   >
                     {/* Vertical thumbnail container */}
-                    <div style={{
+                    <div className={isGrid ? 'vd-quick-thumb' : undefined} style={{
                       position: 'relative',
                       width: 160,
                       height: 240,
@@ -187,23 +199,24 @@ export default function RecommendedVideos({ currentVideoId, category, isMobile =
       {/* ── 2. Long Videos Section (Vertical List: video.type === 'long') ── */}
       {(loading || longVideos.length > 0) && (
         <div style={{
-          background: isMobile ? 'transparent' : t.bg,
-          border: isMobile ? 'none' : `1px solid ${t.border}`,
+          order: isGrid ? 1 : undefined,
+          background: isGrid || isMobile ? 'transparent' : t.bg,
+          border: isGrid || isMobile ? 'none' : `1px solid ${t.border}`,
           borderRadius: 16,
           overflow: 'hidden',
         }}>
           {/* Header */}
           <div style={{
-            padding: isMobile ? '8px 0 10px' : '14px 16px 10px',
-            borderBottom: isMobile ? 'none' : `1px solid ${t.border}`,
+            padding: isGrid ? '8px 0 10px' : isMobile ? '8px 0 10px' : '14px 16px 10px',
+            borderBottom: isGrid || isMobile ? 'none' : `1px solid ${t.border}`,
           }}>
             <span style={{ fontSize: 14, fontWeight: 700, color: t.text, fontFamily: "'Clash Display',sans-serif", letterSpacing: '-0.01em' }}>
-              Up Next
+              {isGrid ? 'Recommended' : 'Up Next'}
             </span>
           </div>
 
           {/* Vertical List: Each card is full-width with horizontal thumbnail on left, title/author on right */}
-          <div style={{
+          <div className={isGrid ? 'vd-rec-grid' : undefined} style={isGrid ? { width: '100%' } : {
             display: 'flex',
             flexDirection: 'column',
             gap: 8,
@@ -211,7 +224,9 @@ export default function RecommendedVideos({ currentVideoId, category, isMobile =
             width: '100%',
           }}>
             {loading && !longVideos.length
-              ? Array.from({ length: 4 }).map((_, i) => (
+              ? Array.from({ length: isGrid ? 6 : 4 }).map((_, i) => isGrid ? (
+                  <div key={i}><div className="skeleton" style={{ width: '100%', aspectRatio: '16/9', borderRadius: 12 }} /><div className="skeleton" style={{ height: 12, width: '85%', marginTop: 8 }} /><div className="skeleton" style={{ height: 10, width: '55%', marginTop: 6 }} /></div>
+                ) : (
                   <div key={i} style={{ padding: '8px 0', display: 'flex', gap: 12, width: '100%' }}>
                     <div className="skeleton" style={{ width: 140, height: 80, borderRadius: 10, flexShrink: 0 }} />
                     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 4 }}>
@@ -222,7 +237,7 @@ export default function RecommendedVideos({ currentVideoId, category, isMobile =
                   </div>
                 ))
               : longVideos.map(v => (
-                  <VideoCard key={v.id} video={v} horizontal />
+                  <VideoCard key={v.id} video={v} horizontal={!isGrid} />
                 ))
             }
           </div>

@@ -807,6 +807,7 @@ export default function CommentSheet({
   parentCommentId = null,
   autoReply = false,
   inline = false,
+  capped = false,
   capabilities = DEFAULT_COMMENT_CAPABILITIES,
   creatorAvatarUrl = null,
 }) {
@@ -1187,13 +1188,14 @@ export default function CommentSheet({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        height: inline ? 'auto' : '100%',
+        height: capped ? 'min(640px, calc(100dvh - 220px))' : inline ? 'auto' : '100%',
+        maxHeight: capped ? 'min(640px, calc(100dvh - 220px))' : undefined,
         width: '100%',
         background: 'var(--surface)',
         color: 'var(--text)',
         borderRadius: inline ? 16 : undefined,
         border: inline ? '1px solid var(--border)' : undefined,
-        overflow: inline ? 'visible' : 'hidden',
+        overflow: capped ? 'hidden' : inline ? 'visible' : 'hidden',
       }}
     >
       {/* Grabber pill (mobile overlay sheet) */}
@@ -1379,9 +1381,9 @@ export default function CommentSheet({
       {/* Thread List (zero horizontal dividers between threads) */}
       <div
         style={{
-          flex: inline ? undefined : 1,
+          flex: capped ? 1 : inline ? undefined : 1,
           minHeight: 0,
-          overflowY: inline ? 'visible' : 'auto',
+          overflowY: capped ? 'auto' : inline ? 'visible' : 'auto',
           overscrollBehavior: 'contain',
           paddingTop: 4,
           paddingBottom: 12,
@@ -1657,7 +1659,7 @@ export default function CommentSheet({
 
   if (inline) {
     return (
-      <section aria-label="Comments" style={{ width: '100%', maxWidth: '52rem' }}>
+      <section aria-label="Comments" className={capped ? 'vd-comments-capped' : undefined} style={{ width: '100%', maxWidth: capped ? '100%' : '52rem' }}>
         {panelContent}
       </section>
     );
