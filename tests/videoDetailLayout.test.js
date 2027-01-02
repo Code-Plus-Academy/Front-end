@@ -12,7 +12,7 @@ test('desktop grid: 1280 max, 24 gutter, 32 padding, sticky side', () => {
   assert.match(page, /gap:24px/);
   assert.match(page, /max-width:1280px/);
   assert.match(page, /padding:0 32px/);
-  assert.match(page, /\.vd-side\{position:sticky;top:88px/);
+  assert.match(page, /\.vd-side\{position:sticky;top:76px/);
 });
 
 test('single column at 1024, side static; 768 padding', () => {
@@ -86,7 +86,7 @@ test('render loop: tags expand without description, difficulty fallback, sticky 
   assert.doesNotMatch(page, /DIFFICULTY_COLORS\[video\.difficulty\]\}22/);
   // Sticky side taller than viewport must scroll internally on desktop,
   // and return to normal flow at <=1024 (no nested scroll on mobile)
-  assert.match(page, /\.vd-side\{[^}]*max-height:calc\(100dvh - 104px\);overflow-y:auto/);
+  assert.match(page, /\.vd-side\{[^}]*max-height:calc\(100dvh - 92px\);overflow-y:auto/);
   assert.match(page, /\.vd-side\{position:static;max-height:none;overflow-y:visible\}/);
 });
 
@@ -96,4 +96,16 @@ test('founder 2027-01-03: sidebar description collapsed to exactly 2 lines', () 
   // toggle reachable whenever 2-line clamp could hide text, tags still 6 collapsed
   assert.match(page, /video\.tags\.slice\(0, 6\)/);
   assert.match(page, /aria-expanded=\{expanded\}/);
+});
+
+test('same-bug fix: hard 2-line cap, tags hidden collapsed, reduced top space', () => {
+  // maxHeight cap holds even where -webkit-line-clamp alone did not on live
+  assert.match(page, /maxHeight: expanded \? 'none' : 'calc\(2 \* 1\.55em\)'/);
+  assert.match(page, /lineClamp: expanded \? undefined : 2/);
+  assert.match(page, /video\.description\.trim\(\)/);
+  // tag wall only appears after Show more expands the sidebar
+  assert.match(page, /video\.tags\?\.length > 0 && \(expanded \|\| !video\.description\)/);
+  // reduced space from top: page padding, card margin, sticky offset
+  assert.match(page, /paddingTop: isMobile \? 64 : 68/);
+  assert.match(page, /\.vd-side\{position:sticky;top:76px;align-self:start;margin-top:0;/);
 });

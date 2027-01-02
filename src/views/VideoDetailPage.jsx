@@ -782,11 +782,11 @@ function DescriptionCard({ video, t }) {
   return (
     <section aria-labelledby="vd-description-heading" style={{
       background: t.surface, border: `1px solid ${t.border}`,
-      borderRadius: 14, padding: '16px 18px', marginTop: 4,
+      borderRadius: 14, padding: '14px 16px', marginTop: 0,
     }}>
-      <h2 id="vd-description-heading" style={{ fontFamily: "'Clash Display',sans-serif", fontSize: 15, fontWeight: 700, color: t.text, margin: '0 0 10px' }}>Description</h2>
+      <h2 id="vd-description-heading" style={{ fontFamily: "'Clash Display',sans-serif", fontSize: 15, fontWeight: 700, color: t.text, margin: '0 0 6px' }}>Description</h2>
       {/* Meta row */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 12 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 8 }}>
         {video.views_formatted && (
           <span style={{ fontSize: 12, color: t.muted, fontFamily: "'JetBrains Mono',monospace" }}>
             👁 {video.views_formatted} views
@@ -818,16 +818,18 @@ function DescriptionCard({ video, t }) {
       {/* Description text */}
       {video.description && (
         <>
-          <div style={{
-            fontSize: 14, color: t.sub, lineHeight: 1.7,
+          <div className="vd-description-text" style={{
+            fontSize: 14, color: t.sub, lineHeight: 1.55,
             display: expanded ? 'block' : '-webkit-box',
             WebkitLineClamp: expanded ? undefined : 2,
+            lineClamp: expanded ? undefined : 2,
             WebkitBoxOrient: 'vertical',
+            maxHeight: expanded ? 'none' : 'calc(2 * 1.55em)',
             overflow: 'hidden',
             fontFamily: "'Geist',sans-serif",
             whiteSpace: 'pre-wrap', wordBreak: 'break-word',
           }}>
-            {video.description}
+            {video.description.trim()}
           </div>
         </>
       )}
@@ -846,7 +848,7 @@ function DescriptionCard({ video, t }) {
       )}
 
       {/* Tags */}
-      {video.tags?.length > 0 && (
+      {video.tags?.length > 0 && (expanded || !video.description) && (
         <div style={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -1173,13 +1175,13 @@ export default function VideoDetailPage() {
       <div style={{
         background: t.bg,
         minHeight: '100vh',
-        paddingTop: isMobile ? 64 : 80,
+        paddingTop: isMobile ? 64 : 68,
         paddingBottom: isMobile ? 80 : 40,
         overflowX: 'hidden',
       }}>
         <style>{`
           .vd-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:24px;align-items:start;max-width:1280px;margin:0 auto;padding:0 32px;box-sizing:border-box}
-          .vd-side{position:sticky;top:88px;min-width:0;display:flex;flex-direction:column;gap:16px;max-height:calc(100dvh - 104px);overflow-y:auto;scrollbar-width:thin;padding-bottom:4px}
+          .vd-side{position:sticky;top:76px;align-self:start;margin-top:0;min-width:0;display:flex;flex-direction:column;gap:16px;max-height:calc(100dvh - 92px);overflow-y:auto;scrollbar-width:thin;padding-bottom:4px}
           @media(max-width:1024px){.vd-layout{grid-template-columns:minmax(0,1fr);padding:0 24px}.vd-side{position:static;max-height:none;overflow-y:visible}}
           @media(max-width:768px){.vd-layout{padding:0 16px}.vd-comments-capped>div{max-height:min(520px,70dvh)!important}}
           .vd-action-btn:active{transform:scale(.96)}
