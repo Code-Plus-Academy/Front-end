@@ -263,3 +263,15 @@ test('sheet M/D dates: 9/12 is 12 Sep never 9 Dec; ISO and raw group together', 
   }, 'September 2026');
   assert.deepEqual(matrix.dates, ['2026-09-01', '2026-09-02']);
 });
+
+test('months come from API data, endpoints are unified attendance API', async () => {
+  const { getAvailableMonths } = await import('../src/components/attendance/attendanceDataProcessor.js');
+  assert.deepEqual(
+    getAvailableMonths({ available_month_options: [{ label: 'September 2026' }, { label: 'December 2026' }] }),
+    ['September 2026', 'December 2026']);
+  const src = readFileSync(new URL('../src/components/attendance/AttendanceDashboard.jsx', import.meta.url), 'utf8');
+  assert.match(src, /\/attendance\/recent/);
+  assert.match(src, /\/attendance\/portal/);
+  assert.match(src, /\/attendance\/matrix/);
+  assert.doesNotMatch(src, /notes\/sheets/);
+});

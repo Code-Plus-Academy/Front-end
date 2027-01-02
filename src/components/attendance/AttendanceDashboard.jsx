@@ -53,7 +53,8 @@ import {
   formatIndianDate,
   formatIndianDateShort,
   getChartTicks,
-  normalizeAiStatus
+  normalizeAiStatus,
+  getAvailableMonths
 } from './attendanceDataProcessor';
 
 /**
@@ -139,7 +140,7 @@ function parseDateComponents(dateStr) {
       month = p1;
       day = p2;
     } else {
-      // Standard Google Sheets date format (month first: 9/1/2026 = Sep 1)
+      // Standard attendance database date format (month first: 9/1/2026 = Sep 1)
       month = p1;
       day = p2;
     }
@@ -173,6 +174,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
 
   // Shared Data State
   const [moduleData, setModuleData] = useState(null);
+  const [availableMonthLabels, setAvailableMonthLabels] = useState(ACADEMIC_CYCLE_MONTHS);
   const [matrixData, setMatrixData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -245,7 +247,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
 
       if (tabId === 'recent') {
         // All sessions / latest date; no portal month filter here.
-        const res = await api.get('/notes/sheets/submissions', {
+        const res = await api.get('/attendance/recent', {
           params: { ...refreshParams }
         });
         liveData = res?.data?.data ?? null;
@@ -254,7 +256,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
           setSelectedRecentDate(prev => prev || liveData.latest_date);
         }
       } else if (tabId === 'portal') {
-        const res = await api.get('/notes/sheets/portal', {
+        const res = await api.get('/attendance/portal', {
           params: {
             student_id: selectedStudentId || undefined,
             month: selectedPortalMonth,
@@ -279,7 +281,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
         // Fetch the complete month; search/department filter locally.
         // Sending them server-side polluted analytics/KPIs with the
         // filtered subset and leaked Recent-tab filters into Matrix.
-        const res = await api.get('/notes/sheets/test', {
+        const res = await api.get('/attendance/matrix', {
           params: { month: selectedMatrixMonth, ...refreshParams }
         });
         liveData = res?.data?.data ?? null;
@@ -322,6 +324,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
           if (!matrixMonthTouchedRef.current) setSelectedMatrixMonth(freshness.latestMonthWithData);
         }
       }
+      setAvailableMonthLabels(getAvailableMonths(liveData));
       setModuleData(liveData);
       setMatrixData(tabId === 'matrix' ? liveData : null);
       setLastUpdated(lastUpdatedTime || new Date().toISOString());
@@ -634,13 +637,13 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
       ) : loading ? (
         <div className="py-16 flex flex-col items-center justify-center gap-3 bg-white dark:bg-[#171B2B] rounded-3xl border border-purple-100 dark:border-purple-900/20">
           <RefreshCw size={26} className="animate-spin text-purple-600" />
-          <span className="text-xs font-bold text-gray-500">Connecting to Google Sheets data stream...</span>
+          <span className="text-xs font-bold text-gray-500">Loading attendance data...</span>
         </div>
       ) : error ? (
         <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-900/15 border border-red-200 dark:border-red-800/40 flex items-center gap-3 text-red-600">
           <AlertCircle size={20} className="flex-shrink-0" />
           <div>
-            <div className="text-xs sm:text-sm font-bold">Google Sheets Data Notice</div>
+            <div className="text-xs sm:text-sm font-bold">attendance database Data Notice</div>
             <div className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">{error}</div>
           </div>
           <button
@@ -1002,7 +1005,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
             const portalResult = getStudentPortalData(moduleData, currentStudentId, selectedPortalMonth);
             const activeStudent = portalResult.student;
             const students = portalResult.students || [];
-            const availableMonths = ACADEMIC_CYCLE_MONTHS;
+            const availableMonths = availableMonthLabels;
 
             const totalDays = portalResult?.totalDays ?? 0;
             const daysPresent = portalResult?.daysPresent ?? 0;
@@ -1505,7 +1508,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
             const matrixResult = getTestMatrixData(matrixData || moduleData, selectedMatrixMonth);
             const activeDates = matrixResult.dates || [];
             const records = matrixResult.records || [];
-            const availableMonths = ACADEMIC_CYCLE_MONTHS;
+            const availableMonths = availableMonthLabels;
             const analytics = matrixResult.analytics || {};
 
             const depts = dedupeDepartmentOptions(
@@ -1552,7 +1555,7 @@ export default function AttendanceDashboard({ initialTab = 'recent' }) {
                           Attendance Matrix & All-Student Heatmap ({selectedMatrixMonth})
                         </h2>
                         <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                          Complete day-by-day attendance grid integrated directly with Google Sheets • {matrixFiltersActive ? `Showing ${totalStudents} of ${matrixUnfilteredTotal} Students (filtered) • Avg ${avgRate}% Rate (filtered) • Overall Avg ${overallClassAverage}% Rate (all students)` : `${totalStudents} Students • Avg ${overallClassAverage}% Rate (all students)`}
+                          Complete day-by-day attendance grid integrated directly with attendance database • {matrixFiltersActive ? `Showing ${totalStudents} of ${matrixUnfilteredTotal} Students (filtered) • Avg ${avgRate}% Rate (filtered) • Overall Avg ${overallClassAverage}% Rate (all students)` : `${totalStudents} Students • Avg ${overallClassAverage}% Rate (all students)`}
                         </p>
                       </div>
                     </div>
