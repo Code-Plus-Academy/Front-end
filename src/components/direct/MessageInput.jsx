@@ -42,7 +42,7 @@ export default function MessageInput({
   disabled = false,
   placeholder = 'Type a message',
   isDark = true,
-  themeAccent = '#C2410C',
+  themeAccent = '#6D28D9',
   replyingTo = null,
   onCancelReply = () => {},
 }) {
@@ -516,7 +516,7 @@ export default function MessageInput({
               : '0 4px 20px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.8)',
           }}
         >
-          {/* Brand-orange Emoji / Sticker Toggle Button (Inside Pill) */}
+          {/* Brand-purple Emoji / Sticker Toggle Button (Inside Pill) */}
           <button
             type="button"
             data-action="toggle-emoji"
@@ -526,7 +526,7 @@ export default function MessageInput({
               setShowAttachMenu(false);
             }}
             disabled={disabled}
-            className="p-1 rounded-full hover:bg-orange-500/10 active:scale-95 transition-all text-orange-700 hover:text-orange-600 flex-shrink-0"
+            className="p-1 rounded-full hover:bg-violet-500/10 active:scale-95 transition-all text-violet-700 hover:text-violet-600 flex-shrink-0"
             title="Insert emoji, GIF or sticker"
           >
             <Smile size={23} />
@@ -564,7 +564,7 @@ export default function MessageInput({
               setShowEmojiPicker(false);
             }}
             disabled={disabled}
-            className="p-1.5 rounded-full hover:bg-white/10 active:scale-95 transition-all text-slate-400 hover:text-orange-600 flex-shrink-0"
+            className="p-1.5 rounded-full hover:bg-white/10 active:scale-95 transition-all text-slate-400 hover:text-violet-600 flex-shrink-0"
             title="Attach file, photo or code"
           >
             <Paperclip size={20} />
@@ -581,9 +581,9 @@ export default function MessageInput({
           aria-label={isTextEmpty ? 'Open camera' : 'Send message'}
           className="w-12 h-12 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 flex-shrink-0 cursor-pointer"
           style={{
-            background: 'linear-gradient(135deg, #F97316 0%, #C2410C 100%)',
+            background: 'linear-gradient(135deg, #7A00FF 0%, #2563EB 100%)',
             color: '#ffffff',
-            boxShadow: '0 4px 18px rgba(194, 65, 12, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
+            boxShadow: '0 4px 18px rgba(124, 58, 237, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
             border: '1px solid rgba(255, 255, 255, 0.2)',
           }}
         >
