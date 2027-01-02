@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Plus } from 'lucide-react';
@@ -25,6 +25,8 @@ const TABS = [
 export default function MobileBottomNav() {
   const [mounted, setMounted] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [shrunk, setShrunk] = useState(false);
+  const lastScroll = useRef(0);
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
@@ -40,6 +42,24 @@ export default function MobileBottomNav() {
     setAvatarFailed(false);
   }, [avatarUrl]);
 
+  // Scroll behaviour (video reference): scrolling down shrinks/hides the
+  // floating nav, scrolling up or reaching the top brings it back full size.
+  // Capture phase catches inner scrollers too (Network list scrolls inside
+  // its own container, not the window).
+  useEffect(() => {
+    const onScroll = (e) => {
+      const t = e.target;
+      const y = t === document ? window.scrollY : (t.scrollTop || 0);
+      const dy = y - lastScroll.current;
+      if (y < 24) setShrunk(false);
+      else if (dy > 6) setShrunk(true);
+      else if (dy < -6) setShrunk(false);
+      lastScroll.current = y;
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
+
   if (!mounted || !user) return null;
 
   // Hide bottom nav inside active chat conversation so composer & modals have full screen
@@ -53,7 +73,7 @@ export default function MobileBottomNav() {
   // Portal to body: Network's transformed/full-height container otherwise
   // anchors position:fixed to itself, so the nav stops floating there.
   return createPortal(
-    <div data-network-floating-nav="true" 
+    <div data-network-floating-nav="true" data-nav-shrunk={shrunk ? "true" : "false"} 
       className="mobile-bottom-nav" data-floating-bottom-nav="true" 
         style={{ 
           position: 'fixed', 
@@ -64,9 +84,9 @@ export default function MobileBottomNav() {
           marginInline: 'auto',
           boxSizing: 'border-box',
           zIndex: 110,
-          opacity: chromeVisible ? 1 : 0,
+          opacity: chromeVisible ? (shrunk ? 0.92 : 1) : 0,
           visibility: chromeVisible ? 'visible' : 'hidden',
-          transform: chromeVisible ? 'translateY(0)' : 'translateY(120%)',
+          transform: !chromeVisible ? 'translateY(120%)' : shrunk ? 'translateY(14px) scale(0.92)' : 'translateY(0) scale(1)',
           pointerEvents: chromeVisible ? 'auto' : 'none',
           transition: 'transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.25s ease',
         }}
@@ -167,7 +187,7 @@ export default function MobileBottomNav() {
                  <span style={{
                    fontFamily: FONT_LABEL, fontSize: 10,
                    color: active ? T.secondary : T.outlineV,
-                   letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: 3, fontWeight: active ? 700 : 500
+                   letterSpacing: '0.08em', textTransform: 'uppercase', marginTop: shrunk ? 0 : 3, fontWeight: active ? 700 : 500, maxHeight: shrunk ? 0 : 14, opacity: shrunk ? 0 : 1, overflow: 'hidden', transition: 'all 0.3s ease'
                  }}>
                    {item.label}
                  </span>
