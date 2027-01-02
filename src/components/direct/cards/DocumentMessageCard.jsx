@@ -36,11 +36,23 @@ export default function DocumentMessageCard({ attachment, isMine }) {
     <div
       onClick={handleDownload}
       className="flex items-center gap-3 p-3 rounded-2xl cursor-pointer transition-transform hover:scale-[1.01] active:scale-[0.99]"
+      data-document-card={isMine ? 'mine' : 'theirs'}
       style={{
-        backgroundColor: isMine ? 'rgba(0, 0, 0, 0.25)' : 'rgba(255, 255, 255, 0.07)',
-        border: '1px solid rgba(255, 255, 255, 0.12)',
+        // The card sits on the chat wallpaper (transparent bubble), so it
+        // must carry its own readable surface: brand gradient + white text
+        // for mine, white surface + dark text for theirs. The old
+        // near-transparent white + white text was invisible on the light
+        // wallpaper (founder screenshot 2027-01-02).
+        background: isMine
+          ? 'linear-gradient(135deg, #7A00FF 0%, #2563EB 100%)'
+          : 'rgba(255, 255, 255, 0.96)',
+        border: isMine
+          ? '1px solid rgba(255, 255, 255, 0.18)'
+          : '1px solid rgba(15, 23, 42, 0.10)',
+        boxShadow: '0 2px 10px rgba(15, 23, 42, 0.10)',
         maxWidth: '340px',
         width: '100%',
+        boxSizing: 'border-box',
       }}
     >
       <div
@@ -55,10 +67,10 @@ export default function DocumentMessageCard({ attachment, isMine }) {
       </div>
 
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-bold truncate leading-snug" style={{ color: isMine ? '#FFFFFF' : '#F1F5F9' }}>
+        <p className="text-xs font-bold truncate leading-snug" style={{ color: isMine ? '#FFFFFF' : '#0F172A' }}>
           {fileName}
         </p>
-        <div className="flex items-center gap-2 mt-0.5 opacity-70 text-[10.5px] font-mono">
+        <div className="flex items-center gap-2 mt-0.5 text-[10.5px] font-mono" style={{ color: isMine ? 'rgba(255,255,255,0.85)' : '#475569' }}>
           {fileSize && <span>{fileSize}</span>}
           <span>•</span>
           <span>{fileExt} Document</span>
@@ -69,7 +81,11 @@ export default function DocumentMessageCard({ attachment, isMine }) {
         type="button"
         onClick={handleDownload}
         title="Download file"
-        className="w-8 h-8 rounded-full flex items-center justify-center bg-white/10 hover:bg-white/20 text-white transition-colors flex-shrink-0"
+        className="w-9 h-9 rounded-full flex items-center justify-center transition-colors flex-shrink-0"
+        style={{
+          backgroundColor: isMine ? 'rgba(255,255,255,0.18)' : 'rgba(109,40,217,0.12)',
+          color: isMine ? '#FFFFFF' : '#6D28D9',
+        }}
       >
         <Download size={14} />
       </button>

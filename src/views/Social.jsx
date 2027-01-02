@@ -1271,7 +1271,10 @@ function ThreadPanel({ conversationId, onBack }) {
               <div style={{
                 maxWidth: isSticker ? 'fit-content' : (isGif ? '320px' : (isCustomAttachment ? (isCode ? '460px' : (isPoll ? '390px' : '370px')) : (hasUrl ? '380px' : (isEmojiOnly ? 'auto' : '78%')))),
                 width: isSticker ? 'fit-content' : (hasUrl || isCustomAttachment ? '100%' : 'auto'),
-                minWidth: 0,
+                // Short messages ("Ho", "Photo") must not shrink to text
+                // width and wrap the timestamp under them (2027-01-02).
+                minWidth: (isSticker || isGif || isEmojiOnly) ? 0 : '92px',
+                boxSizing: 'border-box',
                 padding: isSticker ? '0' : (isCustomAttachment ? '0' : (isGif ? '0' : (hasUrl ? '8px 8px 10px 8px' : '10px 14px'))),
                 borderRadius: isSticker || isCustomAttachment ? '18px' : (isMine ? '18px 18px 6px 18px' : '18px 18px 18px 6px'),
                 background: isSticker
@@ -1366,6 +1369,7 @@ function ThreadPanel({ conversationId, onBack }) {
                     gap: 3,
                     fontFamily: FONT.mono,
                     paddingRight: hasUrl ? 4 : 0,
+                    whiteSpace: 'nowrap',
                   }}>
                     <span>{formatMsgTime(msg.created_at) || timeAgo(msg.created_at)}</span>
                     {isMine && (msg.status === 'failed' ? <span style={{ color: '#f87171', fontWeight: 700 }}>Failed</span> : (msg.status === 'sending' || msg.pending) ? <Clock size={11} /> : msg.is_read ? <CheckCheck size={12} color="#38bdf8" /> : <Check size={12} />)}
@@ -3500,9 +3504,10 @@ export function Network() {
       ══════════════════════════════════════════════ */}
       <div className="network-mobile" ref={networkMobileRef} style={{
         background: T.bg,
-        // main marginTop is 64; dvh (not vh/100%) so the box ends exactly
-        // at the visible viewport bottom on mobile browsers.
-        height: 'calc(100dvh - 64px)',
+        // Fill the fullBleed content box exactly. A dvh calc here left a
+        // white gap below the chat when 100vh (wrapper min-height) and
+        // 100dvh disagreed on mobile browsers (2027-01-02).
+        height: '100%',
         minHeight: 0,
         paddingBottom: 0, // list owns bottom-nav clearance; avoid double padding
         width: '100%',
