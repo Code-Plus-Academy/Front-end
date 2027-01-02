@@ -16,7 +16,7 @@
  *  - Mobile:  Single column, new X-style chat list backed by real inbox data
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { articlePath } from '../lib/contentLinks';
@@ -3115,19 +3115,23 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
   if (activeConv || newConvUser) {
     return (
       <div
-        className="mobile-chat-overlay"
+        className="mobile-chat-overlay" data-chat-overlay="inset"
         style={{
           // Absolute inside .network-mobile (relative, already below the
           // navbar via main marginTop). Fixed + top:header-h double-counted
           // the header: main{will-change:transform} is the containing block
           // for fixed descendants, leaving a blank gap under the navbar.
           position: 'absolute',
+          // Fill the .network-mobile box exactly (inset 0). The old
+          // calc(100dvh - header) height mismatched the container
+          // (main marginTop is 64, mobile header is 52, 100vh != 100dvh),
+          // and with the inbox scroll position retained the absolute
+          // overlay shifted up: chat header hidden above the navbar and
+          // a big white gap below the floating input (2027-01-02).
           top: 0,
           left: 0,
           right: 0,
-          // Full height to viewport bottom (founder screenshot: big white
-          // gap below the floating input because the wrapper ended early).
-          height: 'calc(100dvh - var(--fg-header-h, 52px))',
+          bottom: 0,
           zIndex: 99999,
           display: 'flex',
           flexDirection: 'column',
@@ -3336,6 +3340,7 @@ export function Network() {
   const [embeddedChatOpen, setEmbeddedChatOpen] = useState(false);
   const chatActive = isChatActive || embeddedChatOpen;
   const dmRef = useRef(null);
+  const networkMobileRef = useRef(null);
   const headerInputRef = useRef(null);
 
   const currentPath = location.pathname || (typeof window !== 'undefined' ? window.location.pathname : '');
@@ -3398,6 +3403,20 @@ export function Network() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  // Opening a chat must start at the top of the mobile container.
+  // The inbox list scrolls inside .network-mobile; without this reset
+  // the retained scrollTop shifts the absolute chat overlay up, hiding
+  // the chat header and leaving white space under the input.
+  useLayoutEffect(() => {
+    if (chatActive) {
+      // The page itself can be the scroller (container height used to
+      // grow with the inbox list), so reset window scroll too —
+      // retained scrollY hides the header and gaps the bottom.
+      window.scrollTo(0, 0);
+      if (networkMobileRef.current) networkMobileRef.current.scrollTop = 0;
+    }
+  }, [chatActive]);
 
   useEffect(() => {
     if (chatActive) {
@@ -3479,9 +3498,11 @@ export function Network() {
       {/* ══════════════════════════════════════════════
           MOBILE LAYOUT
       ══════════════════════════════════════════════ */}
-      <div className="network-mobile" style={{
+      <div className="network-mobile" ref={networkMobileRef} style={{
         background: T.bg,
-        height: '100%',
+        // main marginTop is 64; dvh (not vh/100%) so the box ends exactly
+        // at the visible viewport bottom on mobile browsers.
+        height: 'calc(100dvh - 64px)',
         minHeight: 0,
         paddingBottom: 0, // list owns bottom-nav clearance; avoid double padding
         width: '100%',
