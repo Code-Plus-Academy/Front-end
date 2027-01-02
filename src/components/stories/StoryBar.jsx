@@ -240,7 +240,7 @@ export default function StoryBar() {
               style={{
                 width: RING_SIZE,
                 height: RING_SIZE,
-                borderRadius: '50%',
+                borderRadius: 20,
                 border: 'none',
                 display: 'flex',
                 alignItems: 'center',
@@ -254,7 +254,7 @@ export default function StoryBar() {
                 style={{
                   width: AVATAR_SIZE,
                   height: AVATAR_SIZE,
-                  borderRadius: '50%',
+                  borderRadius: 18,
                   background: 'var(--s2, #1E293B)',
                   display: 'flex',
                   alignItems: 'center',
@@ -270,25 +270,30 @@ export default function StoryBar() {
                     style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 1 }}
                   />
                 ) : null}
-                {/* Plus overlay */}
-                <div
-                  aria-hidden="true"
-                  style={{
-                    position: 'absolute',
-                    right: 2,
-                    bottom: 2,
-                    width: 22,
-                    height: 22,
-                    borderRadius: '50%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    background: '#F97316',
-                    color: '#fff',
-                  }}
-                >
-                  <Plus size={15} color="#fff" strokeWidth={3} />
-                </div>
+              </div>
+              {/* Plus badge — outside the avatar so overflow:hidden never clips it */}
+              <div
+                aria-hidden="true"
+                data-story-plus-badge="true"
+                style={{
+                  position: 'absolute',
+                  right: -2,
+                  bottom: -2,
+                  width: 24,
+                  height: 24,
+                  borderRadius: '50%',
+                  border: '2.5px solid var(--surface, #FFFFFF)',
+                  boxSizing: 'border-box',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: '#F97316',
+                  color: '#fff',
+                  zIndex: 3,
+                  boxShadow: '0 2px 8px rgba(249,115,22,0.45)',
+                }}
+              >
+                <Plus size={15} color="#fff" strokeWidth={3} />
               </div>
             </div>
             <span
@@ -336,7 +341,7 @@ export default function StoryBar() {
                 style={{
                   width: RING_SIZE,
                   height: RING_SIZE,
-                  borderRadius: '50%',
+                  borderRadius: 20,
                   padding: 3,
                   position: 'relative',
                 }}
@@ -346,7 +351,7 @@ export default function StoryBar() {
                   style={{
                     position: 'absolute',
                     inset: 4,
-                    borderRadius: '50%',
+                    borderRadius: 17,
                     overflow: 'hidden',
                   }}
                 >
@@ -361,7 +366,7 @@ export default function StoryBar() {
                     }}
                   />
                 </div>
-                <span aria-hidden="true" style={{ position: 'absolute', right: 6, bottom: 6, width: 12, height: 12, borderRadius: '50%', background: 'linear-gradient(135deg,#F97316,#EC4899,#8B5CF6)' }} />
+                <span aria-hidden="true" style={{ position: 'absolute', right: 2, bottom: 2, width: 13, height: 13, borderRadius: '50%', border: '2px solid var(--surface, #FFFFFF)', boxSizing: 'border-box', zIndex: 3, background: 'linear-gradient(135deg,#F97316,#EC4899,#8B5CF6)' }} />
               </div>
               <span
                 style={{
