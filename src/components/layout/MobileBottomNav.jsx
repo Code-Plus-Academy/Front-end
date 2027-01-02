@@ -59,7 +59,7 @@ export default function MobileBottomNav() {
           right: 16,
           maxWidth: 'calc(100vw - 32px)',
           boxSizing: 'border-box',
-          zIndex: 100,
+          zIndex: 110,
           opacity: chromeVisible ? 1 : 0,
           visibility: chromeVisible ? 'visible' : 'hidden',
           transform: chromeVisible ? 'translateY(0)' : 'translateY(120%)',
@@ -83,7 +83,7 @@ export default function MobileBottomNav() {
           minWidth: 0,
         }}>
           {/* Floating Post Button - Center overlapping */}
-          <div style={{ position: 'absolute', top: -16, left: '50%', transform: 'translateX(-50%)', zIndex: 110 }}>
+          <div style={{ position: 'absolute', top: -16, left: '50%', transform: 'translateX(-50%)', zIndex: 120 }}>
             <button
               type="button"
               aria-label="Create post"

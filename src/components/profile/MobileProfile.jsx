@@ -609,10 +609,16 @@ export default function MobileProfile({
     && currentUser.username.toLowerCase() === user.username.toLowerCase();
 
   useEffect(() => {
-    const el = tabRefs.current[activeTab];
-    if (el) {
-      setTabIndicator({ left: el.offsetLeft, width: el.offsetWidth });
-    }
+    const update = () => {
+      const el = tabRefs.current[activeTab];
+      if (el) {
+        setTabIndicator({ left: el.offsetLeft, width: el.offsetWidth });
+        el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      }
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
   }, [activeTab]);
 
   // Categorize posts cleanly
@@ -641,7 +647,7 @@ export default function MobileProfile({
       width: "100%",
       boxSizing: "border-box",
       position: "relative",
-      paddingBottom: "120px", // clearance for floating bottom nav
+      paddingBottom: "calc(136px + env(safe-area-inset-bottom))", // clearance: floating bottom nav + create button
     }}>
       <style>{`
         .cert-card { transition: all 0.25s cubic-bezier(0.4,0,0.2,1); }
@@ -979,7 +985,7 @@ export default function MobileProfile({
 
           {/* Sticky Tab Bar */}
           <div style={{
-            position: "sticky", top: 4, zIndex: 100,
+            position: "sticky", top: "calc(var(--fg-header-h, 52px) + 8px)", zIndex: 90,
             backdropFilter: "blur(24px)",
             WebkitBackdropFilter: "blur(24px)",
             background: isDark ? "rgba(11, 15, 20, 0.92)" : "rgba(248, 250, 252, 0.92)",
@@ -990,10 +996,9 @@ export default function MobileProfile({
             display: "flex",
             overflowX: "auto",
             scrollbarWidth: "none",
-            marginTop: 12,
-            marginBottom: 12,
+            margin: "12px 16px",
           }}>
-            <div style={{ display: "flex", position: "relative" }}>
+            <div role="tablist" aria-label="Profile sections" style={{ display: "flex", position: "relative" }}>
               {[
                 { key: "Activity", label: "Activity", icon: LayoutGrid },
                 { key: "Content", label: "Content", icon: Film },
@@ -1009,11 +1014,12 @@ export default function MobileProfile({
                     key={tab.key}
                     ref={el => tabRefs.current[tab.key] = el}
                     onClick={() => setActiveTab(tab.key)}
+                    role="tab" aria-selected={isActive}
                     style={{
                       background: "none", border: "none", cursor: "pointer",
                       fontFamily: "'Manrope', sans-serif", 
                       fontWeight: isActive ? 800 : 500,
-                      fontSize: 12.5, padding: "12px 14px", whiteSpace: "nowrap",
+                      fontSize: 12.5, padding: "12px 14px", minHeight: 44, whiteSpace: "nowrap",
                       color: isActive ? (isDark ? "#ffffff" : "#0f172a") : (isDark ? "#94a3b8" : "#64748b"),
                       transition: "color 0.2s, font-weight 0.2s",
                       display: "flex",

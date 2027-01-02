@@ -73,7 +73,7 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
         boxSizing: 'border-box',
         WebkitOverflowScrolling: 'touch',
         overscrollBehaviorX: 'contain',
-        padding: '6px 4px 10px',
+        padding: '6px 16px 10px', scrollPaddingInline: 16,
         scrollbarWidth: 'none',
       }}>
         {/* + New Button for Profile Owner */}
@@ -104,7 +104,6 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
               color: '#00dbe9',
               transition: 'all 0.2s ease',
             }}
-            className="hover:scale-105 hover:border-cyan-400"
             >
               <Plus size={22} />
             </div>
@@ -148,7 +147,6 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
               boxShadow: '0 4px 14px rgba(0, 219, 233, 0.2)',
               transition: 'transform 0.2s ease',
             }}
-            className="hover:scale-105"
             >
               <div style={{
                 width: '100%',
@@ -165,7 +163,6 @@ export default function ProfileSnippets({ username, isOwnProfile }) {
                   <img
                     src={snippet.cover_image_url}
                     alt={snippet.title || 'Snippet'} loading="lazy" decoding="async"
-                    loading="lazy"
                     onError={() => setBrokenCovers((prev) => new Set(prev).add(snippet.id))}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                   />
