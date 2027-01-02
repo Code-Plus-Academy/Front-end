@@ -449,32 +449,22 @@ function PlatformBadge({ platform, sourceUrl }) {
 }
 
 // ── Action Bar ─────────────────────────────────────────────────────────────────
-function ActionBar({ video, t, user, onLike, onSave, onComment, onShare }) {
+function ActionBar({ video, t, user, onLike, onSave, onShare }) {
   const btns = [
     {
       key: 'like',
+      ariaLabel: `Clap, ${video.likes_count ?? video.likes_formatted ?? 0} claps`,
       icon: (
         <ClapIcon size={45} width={45} height={45} color="currentColor" filled={video.viewer_liked} />
       ),
-      label: video.likes_formatted || '0',
+      label: video.likes_formatted ?? String(video.likes_count ?? 0),
       active: video.viewer_liked,
       onClick: onLike,
       color: t.purple,
     },
     {
-      key: 'comment',
-      icon: (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-          <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
-        </svg>
-      ),
-      label: video.comments_count > 0 ? String(video.comments_count) : 'Comment',
-      active: false,
-      onClick: onComment,
-      color: t.teal,
-    },
-    {
       key: 'share',
+      ariaLabel: 'Share video',
       icon: (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
           <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
@@ -488,6 +478,7 @@ function ActionBar({ video, t, user, onLike, onSave, onComment, onShare }) {
     },
     {
       key: 'save',
+      ariaLabel: video.viewer_saved ? 'Saved' : 'Save video',
       icon: (
         <svg width="16" height="16" viewBox="0 0 24 24" fill={video.viewer_saved ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2">
           <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z" />
@@ -506,7 +497,7 @@ function ActionBar({ video, t, user, onLike, onSave, onComment, onShare }) {
       alignItems: 'center',
       gap: 10,
       width: '100%',
-      overflowX: 'auto',
+      flexWrap: 'wrap',
       WebkitOverflowScrolling: 'touch',
       scrollbarWidth: 'none',
       msOverflowStyle: 'none',
@@ -516,6 +507,8 @@ function ActionBar({ video, t, user, onLike, onSave, onComment, onShare }) {
       {btns.map(b => (
         <button
           key={b.key}
+          type="button"
+          aria-label={b.ariaLabel}
           onClick={b.onClick}
           style={{
             flex: '0 0 auto',
@@ -783,10 +776,11 @@ function DescriptionCard({ video, t }) {
   const sourceUrl = video.source_url || null;
 
   return (
-    <div style={{
+    <section aria-labelledby="vd-description-heading" style={{
       background: t.surface, border: `1px solid ${t.border}`,
       borderRadius: 14, padding: '16px 18px', marginTop: 4,
     }}>
+      <h2 id="vd-description-heading" style={{ fontFamily: "'Clash Display',sans-serif", fontSize: 15, fontWeight: 700, color: t.text, margin: '0 0 10px' }}>Description</h2>
       {/* Meta row */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 12 }}>
         {video.views_formatted && (
@@ -822,20 +816,24 @@ function DescriptionCard({ video, t }) {
         <>
           <div style={{
             fontSize: 14, color: t.sub, lineHeight: 1.7,
-            maxHeight: expanded ? 'none' : '4.8em',
+            maxHeight: expanded ? 'none' : '6.8em',
             overflow: 'hidden',
             fontFamily: "'Geist',sans-serif",
             whiteSpace: 'pre-wrap', wordBreak: 'break-word',
           }}>
             {video.description}
           </div>
-          {video.description.length > 200 && (
-            <button onClick={() => setExpanded(p => !p)}
+          {video.description.length > 160 && (
+            <button type="button" aria-expanded={expanded} onClick={() => setExpanded(p => !p)}
               style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.purple, fontSize: 13, fontWeight: 600, marginTop: 6, fontFamily: "'Geist',sans-serif", padding: 0 }}>
               {expanded ? 'Show less ▲' : 'Show more ▼'}
             </button>
           )}
         </>
+      )}
+
+      {!video.description && (
+        <p style={{ fontSize: 13, color: t.muted, fontFamily: "'Geist',sans-serif", margin: 0 }}>No description provided.</p>
       )}
 
       {/* Tags */}
@@ -867,7 +865,7 @@ function DescriptionCard({ video, t }) {
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -967,8 +965,8 @@ function ResourceAttachments({ links, t }) {
 // ── Skeleton ───────────────────────────────────────────────────────────────────
 function PageSkeleton({ t, isMobile }) {
   return (
-    <div style={{ maxWidth: 1400, margin: '0 auto', padding: isMobile ? '64px 0 80px' : '80px 0 40px' }}>
-      <div style={{ display: 'flex', gap: 28, alignItems: 'flex-start' }}>
+    <div style={{ maxWidth: 1280, margin: '0 auto', padding: isMobile ? '64px 16px 80px' : '80px 32px 40px', boxSizing: 'border-box' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'minmax(0,2fr) minmax(320px,1fr)', gap: 24, alignItems: 'start' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="skeleton" style={{ width: '100%', aspectRatio: '16/9', borderRadius: isMobile ? 0 : 16 }} />
           <div style={{ padding: isMobile ? '16px' : '20px 0' }}>
@@ -979,7 +977,7 @@ function PageSkeleton({ t, isMobile }) {
             </div>
           </div>
         </div>
-        {!isMobile && <div style={{ width: 320, flexShrink: 0 }}><div className="skeleton" style={{ height: 400, borderRadius: 16 }} /></div>}
+        {!isMobile && <div style={{ minWidth: 0 }}><div className="skeleton" style={{ height: 160, borderRadius: 16, marginBottom: 16 }} /><div className="skeleton" style={{ height: 420, borderRadius: 16 }} /></div>}
       </div>
     </div>
   );
@@ -1165,7 +1163,13 @@ export default function VideoDetailPage() {
         paddingBottom: isMobile ? 80 : 40,
         overflowX: 'hidden',
       }}>
-        <div style={{ maxWidth: 1400, margin: '0 auto' }}>
+        <style>{`
+          .vd-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:24px;align-items:start;max-width:1280px;margin:0 auto;padding:0 32px;box-sizing:border-box}
+          .vd-side{position:sticky;top:88px;min-width:0;display:flex;flex-direction:column;gap:16px}
+          @media(max-width:1024px){.vd-layout{grid-template-columns:minmax(0,1fr);padding:0 24px}.vd-side{position:static}}
+          @media(max-width:768px){.vd-layout{padding:0 16px}.vd-comments-capped>div{height:min(520px,70dvh)!important;max-height:min(520px,70dvh)!important}}
+        `}</style>
+        <div>
           {/* Moderation Status Banner */}
           {(() => {
             const s = (video?.moderation_status || video?.status || '').toLowerCase();
@@ -1185,13 +1189,10 @@ export default function VideoDetailPage() {
             }
             return null;
           })()}
-          <div style={{
-            display: 'flex', gap: 28, alignItems: 'flex-start',
-            flexDirection: isMobile ? 'column' : 'row',
-          }}>
+          <div className="vd-layout">
 
             {/* ── LEFT / MAIN ──────────────────────────────────────────────── */}
-            <div style={{ flex: 1, minWidth: 0, maxWidth: '100%' }}>
+            <main style={{ minWidth: 0, maxWidth: '100%' }}>
 
               {/* ── Smart Video Player ───────────────────────────────────── */}
               <VideoPlayer
@@ -1204,7 +1205,7 @@ export default function VideoDetailPage() {
               />
 
               {/* ── Content below player ─────────────────────────────────── */}
-              <div style={{ padding: isMobile ? '16px 16px 0' : '20px 0 0' }}>
+              <div style={{ padding: isMobile ? '16px 0 0' : '20px 0 0' }}>
 
                 {/* Title & Action Menu */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, margin: '0 0 14px' }}>
@@ -1252,16 +1253,10 @@ export default function VideoDetailPage() {
                       user={user}
                       onLike={handleLike}
                       onSave={handleSave}
-                      onComment={openComments}
                       onShare={handleShare}
                     />
                   );
                 })()}
-
-                {/* Description (with platform badge inside) */}
-                <div style={{ marginTop: 14 }}>
-                  <DescriptionCard video={video} t={t} />
-                </div>
 
                 {/* CPA Curator / Platform Creator */}
                 <div style={{ marginTop: 14 }}>
@@ -1281,29 +1276,32 @@ export default function VideoDetailPage() {
                 {/* Resources */}
                 <ResourceAttachments links={video.resource_links} t={t} />
 
-                {/* Mobile: Recommended */}
-                {isMobile && (
-                  <div style={{ marginTop: 8, overflowX: 'hidden' }}>
-                    <RecommendedVideos
-                      currentVideoId={video.id}
-                      category={video.category}
-                      isMobile
-                    />
-                  </div>
-                )}
+                {/* Recommended grid + Quick Bites rail */}
+                <div style={{ marginTop: 20, overflowX: 'hidden' }}>
+                  <RecommendedVideos
+                    currentVideoId={video.id}
+                    category={video.category}
+                    isMobile={isMobile}
+                    variant="grid"
+                  />
+                </div>
               </div>
-            </div>
+            </main>
 
-            {/* ── RIGHT: Recommended sidebar (desktop only) ─────────────── */}
-            {!isMobile && (
-              <div style={{ width: 320, flexShrink: 0 }}>
-                <RecommendedVideos
-                  currentVideoId={video.id}
-                  category={video.category}
-                  isMobile={false}
+            {/* ── SIDE: Description + Comments (replaces Up Next rail) ── */}
+            <aside className="vd-side" aria-label="Description and comments">
+              <DescriptionCard video={video} t={t} />
+              <div ref={commentRef}>
+                <CommentSheet
+                  inline
+                  capped
+                  isOpen
+                  entityId={video.id}
+                  entityType="video"
+                  user={user}
                 />
               </div>
-            )}
+            </aside>
           </div>
         </div>
       </div>
