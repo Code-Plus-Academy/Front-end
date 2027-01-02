@@ -3491,7 +3491,7 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
 
   // ── Mobile Inbox List (app Messages grammar) ──
   return (
-    <div style={{ padding: '2px 16px calc(112px + env(safe-area-inset-bottom))', position: 'relative' }}>
+    <div style={{ padding: '2px 16px calc(148px + env(safe-area-inset-bottom))', position: 'relative' }}>
       {children}
 
       {/* Network wordmark + chat search आता वरच्या mobile header मध्ये
