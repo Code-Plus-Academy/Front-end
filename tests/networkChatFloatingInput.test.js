@@ -16,5 +16,10 @@ test('network chat input floats with clear background', () => {
   assert.match(input, /sticky bottom-0 z-20/);
   // Network thread opts in and clears the last message above the bar
   assert.match(social, /themeAccent="#6D28D9"\s*\n\s*floating/);
-  assert.match(social, /padding: '8px 12px 104px 12px'/);
+  assert.match(social, /padding: '6px 10px 86px 10px'/);
+  // Gap-reduced redesign (reference screenshot): separate floating header
+  // circles/pill + overlay full height so no white gap below the input
+  assert.match(social, /data-chat-header="floating"/);
+  assert.match(social, /height: 'calc\(100dvh - var\(--fg-header-h, 52px\)\)'/);
+  assert.match(input, /max\(env\(safe-area-inset-bottom, 0px\), 6px\)/);
 });
