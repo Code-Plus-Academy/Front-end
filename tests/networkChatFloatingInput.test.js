@@ -20,6 +20,12 @@ test('network chat input floats with clear background', () => {
   // Gap-reduced redesign (reference screenshot): separate floating header
   // circles/pill + overlay full height so no white gap below the input
   assert.match(social, /data-chat-header="floating"/);
-  assert.match(social, /height: 'calc\(100dvh - var\(--fg-header-h, 52px\)\)'/);
+  assert.match(social, /data-chat-overlay="inset"/);
+  assert.match(social, /bottom: 0,/);
+  assert.match(social, /height: 'calc\(100dvh - 64px\)'/);
+  // Retained inbox scroll must not shift the overlay (header hidden +
+  // white gap under input): reset container scroll on chat open.
+  assert.match(social, /networkMobileRef\.current\.scrollTop = 0/);
+  assert.match(social, /window\.scrollTo\(0, 0\)/);
   assert.match(input, /max\(env\(safe-area-inset-bottom, 0px\), 6px\)/);
 });
