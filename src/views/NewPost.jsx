@@ -1022,23 +1022,7 @@ export default function NewPost() {
         </div>
 
         {/* ── Page Header (upload redesign: light, mobile-first) ── */}
-        <div className="np-header" style={{ textAlign: isMobile ? 'left' : 'center', marginBottom: isMobile ? 14 : 24 }}>
-          <h1 className="np-title" style={{
-            fontFamily: T.fontHead,
-            fontSize: 'clamp(1.625rem, 6vw, 2.25rem)',
-            fontWeight: 800,
-            margin: '0 0 6px',
-            color: T.text,
-            letterSpacing: '-0.02em',
-            lineHeight: 1.15,
-          }}>
-            Create New Content
-          </h1>
-          <p style={{ fontFamily: T.fontBody, fontSize: 'clamp(0.875rem, 2.5vw, 1rem)', color: T.textMuted, margin: isMobile ? 0 : '0 auto', fontWeight: 500, maxWidth: '42rem', lineHeight: 1.55, textWrap: 'balance' }}>
-            {isPersonal
-              ? 'Share your ideas, progress and knowledge with the community.'
-              : 'Choose what you want to share. Publish once — uploading continues in the background.'}
-          </p>
+        <div className="np-header" style={{ textAlign: isMobile ? 'left' : 'center', marginBottom: isPersonal ? (isMobile ? 14 : 24) : 0 }}>
           {isPersonal && (
             <span style={{ display: 'inline-block', marginTop: 10, padding: '4px 12px', borderRadius: 99, background: T.accentSoft, color: T.accent, fontFamily: T.fontBody, fontSize: 12, fontWeight: 700 }}>
               Personal account
@@ -1164,16 +1148,6 @@ export default function NewPost() {
         </p>
         </>
         )}
-
-        {/* ── Steps ── */}
-        <div aria-hidden="true" style={{ display: 'flex', gap: 6, marginBottom: isMobile ? 16 : 22 }}>
-          {['Choose', 'Add media', 'Details', 'Publish'].map((step, i) => (
-            <div key={step} style={{ flex: 1 }}>
-              <div style={{ height: 4, borderRadius: 99, background: i === 0 ? `linear-gradient(90deg, ${T.accent}, ${T.cyan})` : T.elevated }} />
-              <div style={{ fontSize: 11, fontWeight: 700, color: i === 0 ? T.accentLight : T.textDim, marginTop: 6, fontFamily: T.fontBody }}>{step}</div>
-            </div>
-          ))}
-        </div>
 
         {/* ── Form & Preview Layout ── */}
         <form onSubmit={handleSubmit} style={{ width: '100%' }}>
