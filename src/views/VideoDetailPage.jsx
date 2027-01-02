@@ -775,6 +775,7 @@ function OriginalCreatorCard({ video, t }) {
 function DescriptionCard({ video, t }) {
   const [expanded, setExpanded] = useState(false);
   const color = catColor(video.category);
+  const difficultyColor = DIFFICULTY_COLORS[video.difficulty] || t.purple;
   const platform = video.source_platform || detectPlatform(video.source_url || video.video_url);
   const sourceUrl = video.source_url || null;
 
@@ -799,9 +800,9 @@ function DescriptionCard({ video, t }) {
         {video.difficulty && (
           <span style={{
             fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 99,
-            background: `${DIFFICULTY_COLORS[video.difficulty]}22`,
-            color: DIFFICULTY_COLORS[video.difficulty],
-            border: `1px solid ${DIFFICULTY_COLORS[video.difficulty]}44`,
+            background: `${difficultyColor}22`,
+            color: difficultyColor,
+            border: `1px solid ${difficultyColor}44`,
             fontFamily: "'JetBrains Mono',monospace", letterSpacing: '0.04em',
           }}>
             {video.difficulty.toUpperCase()}
@@ -828,17 +829,20 @@ function DescriptionCard({ video, t }) {
           }}>
             {video.description}
           </div>
-          {(video.description.length > 160 || (video.tags?.length || 0) > 6) && (
-            <button type="button" className="vd-show-more" aria-expanded={expanded} onClick={() => setExpanded(p => !p)}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.purple, fontSize: 13, fontWeight: 600, marginTop: 2, fontFamily: "'Geist',sans-serif", padding: '0 4px', minHeight: 44, borderRadius: 8 }}>
-              {expanded ? 'Show less ▲' : 'Show more ▼'}
-            </button>
-          )}
         </>
       )}
 
       {!video.description && (
         <p style={{ fontSize: 13, color: t.muted, fontFamily: "'Geist',sans-serif", margin: 0 }}>No description provided.</p>
+      )}
+
+      {/* Expand covers description text and the collapsed tag list, so it
+          must render even when there is no description but >6 tags. */}
+      {((video.description?.length || 0) > 160 || (video.tags?.length || 0) > 6) && (
+        <button type="button" className="vd-show-more" aria-expanded={expanded} onClick={() => setExpanded(p => !p)}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.purple, fontSize: 13, fontWeight: 600, marginTop: 2, fontFamily: "'Geist',sans-serif", padding: '0 4px', minHeight: 44, borderRadius: 8 }}>
+          {expanded ? 'Show less ▲' : 'Show more ▼'}
+        </button>
       )}
 
       {/* Tags */}
@@ -1175,8 +1179,8 @@ export default function VideoDetailPage() {
       }}>
         <style>{`
           .vd-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:24px;align-items:start;max-width:1280px;margin:0 auto;padding:0 32px;box-sizing:border-box}
-          .vd-side{position:sticky;top:88px;min-width:0;display:flex;flex-direction:column;gap:16px}
-          @media(max-width:1024px){.vd-layout{grid-template-columns:minmax(0,1fr);padding:0 24px}.vd-side{position:static}}
+          .vd-side{position:sticky;top:88px;min-width:0;display:flex;flex-direction:column;gap:16px;max-height:calc(100dvh - 104px);overflow-y:auto;scrollbar-width:thin;padding-bottom:4px}
+          @media(max-width:1024px){.vd-layout{grid-template-columns:minmax(0,1fr);padding:0 24px}.vd-side{position:static;max-height:none;overflow-y:visible}}
           @media(max-width:768px){.vd-layout{padding:0 16px}.vd-comments-capped>div{max-height:min(520px,70dvh)!important}}
           .vd-action-btn:active{transform:scale(.96)}
           .vd-action-btn:focus-visible,.vd-show-more:focus-visible{outline:2px solid currentColor;outline-offset:2px}
