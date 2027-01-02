@@ -43,16 +43,9 @@ export const AuthProvider = ({ children }) => {
     return null;
   });
 
-  const [authStatus, setAuthStatus] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('cpa_access_token');
-      const cached = localStorage.getItem('cpa_user');
-      if (token && cached) {
-        return 'authenticated';
-      }
-    }
-    return 'loading';
-  });
+  // Cached browser data is display-only. Do not mark a user authenticated until
+  // the backend verifies the HttpOnly session via /auth/me (or refresh recovery).
+  const [authStatus, setAuthStatus] = useState('loading');
 
   const [loading, setLoading] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -185,6 +178,11 @@ export const AuthProvider = ({ children }) => {
     const handleAuthStatusEvent = (event) => {
       if (!isMounted || !event?.detail?.status) return;
       const nextStatus = event.detail.status;
+      if (nextStatus === 'authenticated') {
+        // A client event is only a revalidation signal, never proof of identity.
+        revalidateOrRecoverSession().catch(() => {});
+        return;
+      }
       setAuthStatus(nextStatus);
       if (nextStatus === 'unauthenticated') {
         setUser(null);
@@ -194,10 +192,10 @@ export const AuthProvider = ({ children }) => {
       if (!isMounted) return;
       if (event.key === 'cpa_access_token' && event.newValue) {
         api.defaults.headers.common['Authorization'] = `Bearer ${event.newValue}`;
-        setAuthStatus('authenticated');
+        revalidateOrRecoverSession().catch(() => {});
       } else if (event.key === 'cpa_user' && event.newValue === null) {
         setUser(null);
-        setAuthStatus('unauthenticated');
+        revalidateOrRecoverSession().catch(() => {});
       }
     };
     if (typeof window !== 'undefined') {
@@ -265,9 +263,12 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('cpa_user', JSON.stringify(normalized));
     }
     setUser(normalized || rawUser);
-    setAuthStatus('authenticated');
-    setLoading(false);
-  }, []);
+    // Login response data is not cached-session proof. Confirm the HttpOnly
+    // session with the backend before marking the client authenticated.
+    setAuthStatus('loading');
+    setLoading(true);
+    revalidateOrRecoverSession().finally(() => setLoading(false));
+  }, [revalidateOrRecoverSession]);
 
   const logout = useCallback(async () => {
     const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('cpa_refresh_token') : null;
