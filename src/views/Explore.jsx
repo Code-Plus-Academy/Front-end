@@ -99,10 +99,10 @@ const TYPE_META = {
   'project-showcase':  { icon: '◉', color: '#0891B2', mono: 'project'    },
   'tech-deep-dive':    { icon: '⬡', color: '#3B82F6', mono: 'deep-dive'  },
   'learning-path':     { icon: '▷', color: '#E11D48', mono: 'learning'   },
-  'resource-article':  { icon: '⬢', color: '#F97316', mono: 'resource'   },
+  'resource-article':  { icon: '⬢', color: '#2563EB', mono: 'resource'   },
   'repository-article':{ icon: '⬡', color: '#B45309', mono: 'repo'       },
   'document-article':  { icon: '◆', color: '#4F46E5', mono: 'doc'        },
-  'toolkit':           { icon: '⬢', color: '#F97316', mono: 'toolkit'    },
+  'toolkit':           { icon: '⬢', color: '#6D28D9', mono: 'toolkit'    },
   'comparison':        { icon: '◈', color: '#16A34A', mono: 'compare'    },
   'code-playground':   { icon: '▷', color: '#E11D48', mono: 'playground' },
 };
@@ -112,9 +112,9 @@ const COVER_GRAD = {
   'project-showcase':  'linear-gradient(145deg,#002a38,#001520)',
   'tech-deep-dive':    'linear-gradient(145deg,#0a1a4a,#1a0a4a)',
   'learning-path':     'linear-gradient(145deg,#3a0018,#180008)',
-  'resource-article':  'linear-gradient(145deg,#3a0e00,#1a0500)',
+  'resource-article':  'linear-gradient(145deg,#172554,#0a0830)',
   'repository-article':'linear-gradient(145deg,#2a1a00,#140c00)',
-  'toolkit':           'linear-gradient(145deg,#3a0e00,#1a0500)',
+  'toolkit':           'linear-gradient(145deg,#2a0060,#12002e)',
 };
 function typeMeta(pageType) {
   return TYPE_META[pageType] || { icon: '◆', color: '#4F46E5', mono: pageType || 'article' };
@@ -963,7 +963,7 @@ function ArticleCardSkeleton({ t }) {
    TRENDING SECTION
 ───────────────────────────────────────────────────────────────────────────── */
 function TrendingSection({ posts, loading, t, onPostClick }) {
-  const colors = ['#7A00FF', '#16A34A', '#DC2626', '#3B82F6', '#F97316', '#0891B2'];
+  const colors = ['#7A00FF', '#16A34A', '#DC2626', '#3B82F6', '#DB2777', '#0891B2'];
   return (
     <div style={{
       background: t.card, borderRadius: 12, border: `1px solid ${t.border}`,
@@ -2374,9 +2374,9 @@ export default function Explore() {
         boxSizing: 'border-box',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-          <div style={{ width: 7, height: 7, borderRadius: '50%', background: 'rgb(249, 115, 22)', boxShadow: '0 0 6px rgb(249, 115, 22)', flexShrink: 0 }} />
-          <span style={{ fontFamily: 'Manrope, sans-serif', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgb(249, 115, 22)' }}>Trending</span>
-          <div style={{ flex: 1, height: 1, background: 'rgb(249, 115, 22)', opacity: 0.18 }} />
+          <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#6D28D9', boxShadow: '0 0 6px rgba(109,40,217,0.55)', flexShrink: 0 }} />
+          <span style={{ fontFamily: 'Manrope, sans-serif', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#6D28D9' }}>Trending</span>
+          <div style={{ flex: 1, height: 1, background: '#6D28D9', opacity: 0.18 }} />
         </div>
         
         {/* Trending Live section */}
