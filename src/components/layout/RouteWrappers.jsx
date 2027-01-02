@@ -213,7 +213,11 @@ export function AppLayout({ children, hideNav = false, noPadding = false, fullBl
   const showFooter = showFooterProp !== undefined ? showFooterProp : !isPrivate(location.pathname);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', ...(fullBleed ? { height: '100dvh', overflow: 'hidden' } : {}), background: 'var(--bg)', color: 'var(--text)' }}>
+    // fullBleed uses lvh (not dvh): on the founder's mobile browser dvh
+    // stayed shorter than the visible screen, leaving a white gap below
+    // the chat input; lvh fills the screen and the keyboard offset in
+    // MessageInput handles the virtual keyboard (2027-01-02).
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: fullBleed ? '100lvh' : '100vh', ...(fullBleed ? { height: '100lvh', overflow: 'hidden' } : {}), background: 'var(--bg)', color: 'var(--text)' }}>
       {!effectiveHideNav && <Navbar />}
       {!effectiveHideNav && <SidebarRail forceCollapsed={chatMode} />}
       {/* Layouts that manage their own spacing pass noPadding=true */}
@@ -228,7 +232,10 @@ export function AppLayout({ children, hideNav = false, noPadding = false, fullBl
       }}>
         <div className={`app-content-pad${(noPadding||fullBleed) ? ' no-pad' : ''}`} style={{
           flex: 1, minHeight: 0, display:'flex', flexDirection:'column',
-          ...(fullBleed ? {height:'calc(100dvh - var(--fg-header-h, 64px))',overflow:'hidden'} : noPadding ? {} : { padding: '16px 24px' }),
+          // fullBleed fills the flex column (main already offsets the
+          // header); a dvh calc here mismatched the wrapper height and
+          // left a white gap under the chat input (2027-01-02).
+          ...(fullBleed ? {overflow:'hidden'} : noPadding ? {} : { padding: '16px 24px' }),
         }}>
           {(noPadding||fullBleed) ? children : (
             <div style={{ width: '100%', minWidth:0 }}>
