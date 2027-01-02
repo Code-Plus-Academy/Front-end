@@ -31,7 +31,7 @@ test('pr167 followup: solid sticky, honest duration, network height/header',()=>
  assert.match(card,/0\+:0\{2\}/); assert.match(card,/Play video/);
  assert.match(social,/calc\(100dvh - var\(--fg-header-h/); assert.doesNotMatch(social,/^\s+Network\n\s+<\/h1>/m);
  assert.match(nav,/network-complete-rounded\.svg/);
- assert.match(social,/overflowY: isChatActive \? 'hidden' : 'auto'/); assert.match(social,/background: isChipActive \? '#C2410C'/); assert.doesNotMatch(social,/background: isChipActive \? '#7C3AED'/); assert.match(css,/\.material-symbols-rounded\{display:inline-block;width:1em/);
+ assert.match(social,/overflowY: isChatActive \? 'hidden' : 'auto'/); assert.match(social,/background: isChipActive \? '#6D28D9'/); assert.doesNotMatch(social,/#C2410C|#EA580C/); assert.match(css,/\.material-symbols-rounded\{display:inline-block;width:1em/);
  assert.match(dock,/startsWith\('\/explore'\)/); assert.doesNotMatch(side,/Manage profile/);
  assert.doesNotMatch(side,/hub-sidebar-footer \{ display: none/);
 });
@@ -160,13 +160,17 @@ test('network header uses network svg wordmark, no FocusGram logo',()=>{
  assert.ok(nav.indexOf('data-network-header-brand') < nav.indexOf('<FocusGramBrand size={34}'));
 });
 
-test('network brand bigger, tighter chat spacing, orange brand colours',()=>{
+test('network brand bigger, tighter chat spacing, FocusGram brand colours (orange is Studio)',()=>{
  const nav=read('../src/components/layout/Navbar.jsx'),social=read('../src/views/Social.jsx'),input=read('../src/components/direct/MessageInput.jsx');
  assert.match(nav,/network-complete-rounded\.svg" alt="Network" style=\{\{ height: 40/);
  assert.match(nav,/fg-header-logo-network \{ transform: none/);
  assert.match(social,/margin: '4px 10px 0'/); assert.match(social,/padding: '8px 12px 16px 12px'/);
- assert.match(social,/linear-gradient\(135deg, #EA580C 0%, #C2410C 100%\)/);
- assert.doesNotMatch(social,/#7C3AED|#2563EB 100%/);
- assert.match(input,/linear-gradient\(135deg, #F97316 0%, #C2410C 100%\)/);
- assert.doesNotMatch(input,/text-purple-500|#8B5CF6/);
+ assert.match(social,/linear-gradient\(135deg, #7A00FF 0%, #2563EB 100%\)/);
+ assert.doesNotMatch(social,/#C2410C|#EA580C|#F97316/);
+ assert.match(input,/linear-gradient\(135deg, #7A00FF 0%, #2563EB 100%\)/);
+ assert.doesNotMatch(input,/orange|#C2410C/);
+ assert.doesNotMatch(nav,/#C2410C|249,115,22/);
+ // gap regression: chat overlay absolute top-0 inside .network-mobile, not fixed+header-h (double offset)
+ assert.match(social,/mobile-chat-overlay"\n        style=\{\{[\s\S]*?position: 'absolute',\n          top: 0,/);
+ assert.doesNotMatch(social,/mobile-chat-overlay"\n        style=\{\{\n          position: 'fixed',\n          top: 'var\(--fg-header-h/);
 });

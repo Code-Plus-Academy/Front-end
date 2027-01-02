@@ -491,8 +491,8 @@ export default function Navbar({ notifCount = 0 }) {
                 className="hub-icon-action"
                 style={{
                   width: 44, height: 44, padding: 0, borderRadius: '50%',
-                  color: isSearchPage ? '#C2410C' : 'var(--text)',
-                  background: isSearchPage ? 'rgba(249,115,22,0.14)' : 'transparent',
+                  color: isSearchPage ? '#6D28D9' : 'var(--text)',
+                  background: isSearchPage ? 'rgba(124,58,237,0.14)' : 'transparent',
                 }}
               >
                 <span className="material-symbols-rounded" style={{ fontSize: 24, fontVariationSettings: isSearchPage ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}>search</span>
@@ -716,23 +716,23 @@ export default function Navbar({ notifCount = 0 }) {
                   to="/settings"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label="Settings"
-                  style={{ width: 56, height: 56, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(249,115,22,0.12)', color: '#C2410C', textDecoration: 'none' }}
+                  style={{ width: 56, height: 56, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(124,58,237,0.12)', color: '#6D28D9', textDecoration: 'none' }}
                 >
                   <Settings size={24} strokeWidth={2} />
                 </Link>
                 <Link
                   to="/search"
                   onClick={() => setMobileNavOpen(false)}
-                  style={{ flex: 1, height: 48, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'rgba(249,115,22,0.12)', color: 'var(--text)', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}
+                  style={{ flex: 1, height: 48, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'rgba(124,58,237,0.12)', color: 'var(--text)', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}
                 >
-                  <Search size={22} strokeWidth={2.2} style={{ color: '#C2410C', flexShrink: 0 }} />
+                  <Search size={22} strokeWidth={2.2} style={{ color: '#6D28D9', flexShrink: 0 }} />
                   Search
                 </Link>
                 <Link
                   to="/posts/new"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label="Create post"
-                  style={{ width: 48, height: 48, borderRadius: 16, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(249,115,22,0.12)', color: '#C2410C', textDecoration: 'none' }}
+                  style={{ width: 48, height: 48, borderRadius: 16, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(124,58,237,0.12)', color: '#6D28D9', textDecoration: 'none' }}
                 >
                   <PenSquare size={24} strokeWidth={2} />
                 </Link>
