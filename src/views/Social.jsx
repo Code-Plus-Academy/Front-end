@@ -1224,7 +1224,8 @@ function ThreadPanel({ conversationId, onBack }) {
           minHeight: 0,
           width: '100%',
           overflowY: 'auto',
-          padding: '8px 12px 16px 12px',
+          // Bottom clearance so the last message sits above the floating input bar.
+          padding: '8px 12px 104px 12px',
           display: 'flex',
           flexDirection: 'column',
           gap: 10,
@@ -1392,6 +1393,7 @@ function ThreadPanel({ conversationId, onBack }) {
         placeholder="Message"
         isDark={T.isDark}
         themeAccent="#6D28D9"
+        floating
       />
 
       {/* Customizable Chat Wallpaper Picker Modal */}

@@ -45,6 +45,7 @@ export default function MessageInput({
   themeAccent = '#6D28D9',
   replyingTo = null,
   onCancelReply = () => {},
+  floating = false,
 }) {
   const [text, setText] = useState('');
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -345,12 +346,24 @@ export default function MessageInput({
   return (
     <div
       ref={containerRef}
-      className="message-input-container w-full sticky bottom-0 z-20 flex flex-col box-border px-3 sm:px-4 pt-2 pb-[calc(max(env(safe-area-inset-bottom,0px),16px)+10px)] sm:pb-3.5"
+      data-floating-input={floating ? 'true' : undefined}
+      className={floating
+        ? 'message-input-container w-full absolute left-0 right-0 z-30 flex flex-col box-border px-3 sm:px-4 pt-2'
+        : 'message-input-container w-full sticky bottom-0 z-20 flex flex-col box-border px-3 sm:px-4 pt-2 pb-[calc(max(env(safe-area-inset-bottom,0px),16px)+10px)] sm:pb-3.5'}
       style={{
-        bottom: viewportBottomOffset > 0 ? `${viewportBottomOffset}px` : '0px',
+        // Floating over the messages with a fully clear (transparent)
+        // background — the chat wallpaper shows through around the pill,
+        // no solid white strip under the bar (founder screenshot 2027-01-02).
+        bottom: floating
+          ? `calc(${viewportBottomOffset}px + max(env(safe-area-inset-bottom, 0px), 10px))`
+          : (viewportBottomOffset > 0 ? `${viewportBottomOffset}px` : '0px'),
         transition: 'bottom 0.12s ease-out',
         background: 'transparent',
+        backgroundColor: 'transparent',
         backdropFilter: 'none',
+        WebkitBackdropFilter: 'none',
+        border: 'none',
+        boxShadow: 'none',
       }}
     >
       <style>{`
@@ -508,9 +521,10 @@ export default function MessageInput({
         <div
           className="flex-1 flex items-center rounded-full px-3.5 py-1.5 transition-all gap-1.5"
           style={{
-            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.88)' : '#FFFFFF',
+            backgroundColor: isDark ? 'rgba(30, 41, 59, 0.55)' : 'rgba(255, 255, 255, 0.72)',
             border: isDark ? '1.5px solid rgba(255, 255, 255, 0.12)' : '1.5px solid rgba(0, 0, 0, 0.1)',
-            backdropFilter: 'blur(20px)',
+            backdropFilter: 'blur(20px) saturate(1.4)',
+            WebkitBackdropFilter: 'blur(20px) saturate(1.4)',
             boxShadow: isDark
               ? '0 4px 20px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06)'
               : '0 4px 20px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.8)',
