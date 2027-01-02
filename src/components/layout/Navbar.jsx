@@ -309,7 +309,7 @@ export default function Navbar({ notifCount = 0 }) {
             ) : isNotesPage ? (
               <NotesArenaBrand size={52} wordmarkHeight={44} showIcon={false} showSubtitle={false} />
             ) : (
-              <span aria-hidden="true" style={{ width: 4 }} />
+              <span data-focusgram-wordmark style={{ display: 'flex', alignItems: 'center' }}><FocusGramBrand size={30} wordmarkHeight={28} showIcon={false} showWordmark showSubtitle={false} /></span>
             )}
           </Link>
 
