@@ -319,25 +319,46 @@ export default function MessageInput({
 
   const [viewportBottomOffset, setViewportBottomOffset] = useState(0);
 
-  // Mobile virtual keyboard visualViewport auto-docking
+  // Mobile virtual keyboard visualViewport auto-docking.
+  // innerHeight - visualViewport.height is NOT just the keyboard: on
+  // Android browsers it also includes the browser toolbar / layout-vs-
+  // visual viewport difference, so using it raw lifted the floating input
+  // hundreds of px above the bottom with a big white gap under it even
+  // with no keyboard open (founder screenshot 2027-01-02). Capture that
+  // difference as a baseline while no keyboard is open and only dock by
+  // the amount beyond it; also require the input to be focused.
   useEffect(() => {
     if (typeof window === 'undefined' || !window.visualViewport) return;
+    let baseline = null;
 
     const handleViewportChange = () => {
       const vv = window.visualViewport;
       if (!vv) return;
-      const keyboardHeight = Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0));
+      const diff = Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0));
+      const focused = containerRef.current?.contains(document.activeElement);
+      if (!focused) {
+        baseline = diff;
+        setViewportBottomOffset(0);
+        return;
+      }
+      if (baseline === null) baseline = diff;
+      const keyboardHeight = Math.max(0, diff - baseline);
       setViewportBottomOffset(keyboardHeight > 60 ? keyboardHeight : 0);
     };
 
+    handleViewportChange();
     window.visualViewport.addEventListener('resize', handleViewportChange);
     window.visualViewport.addEventListener('scroll', handleViewportChange);
+    window.addEventListener('resize', handleViewportChange);
+    document.addEventListener('focusin', handleViewportChange);
+    document.addEventListener('focusout', handleViewportChange);
 
     return () => {
-      if (window.visualViewport) {
-        window.visualViewport.removeEventListener('resize', handleViewportChange);
-        window.visualViewport.removeEventListener('scroll', handleViewportChange);
-      }
+      window.visualViewport?.removeEventListener('resize', handleViewportChange);
+      window.visualViewport?.removeEventListener('scroll', handleViewportChange);
+      window.removeEventListener('resize', handleViewportChange);
+      document.removeEventListener('focusin', handleViewportChange);
+      document.removeEventListener('focusout', handleViewportChange);
     };
   }, []);
 
