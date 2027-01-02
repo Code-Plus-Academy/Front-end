@@ -34,6 +34,15 @@ const nextConfig = {
   ],
   async headers() {
     const noIndex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
+    const securityHeaders = [
+      { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'X-Frame-Options', value: 'DENY' },
+      { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+      { key: 'Content-Security-Policy-Report-Only', value: "default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; media-src 'self' blob: https:; worker-src 'self' blob:; frame-src 'self' https://accounts.google.com https://challenges.cloudflare.com; form-action 'self' https:; frame-ancestors 'none'" },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
+    ];
     return [
       // Hidden from Google (founder: download/beta + private app screens).
       // Header works even for client-rendered pages without metadata.
@@ -56,6 +65,7 @@ const nextConfig = {
           { key: 'Expires', value: '0' },
         ],
       },
+      { source: '/:path*', headers: securityHeaders },
     ];
   },
   async rewrites() {
