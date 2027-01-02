@@ -1159,7 +1159,7 @@ function ThreadPanel({ conversationId, onBack }) {
               <ArrowLeft size={20} />
             </button>
           )}
-          {other && (
+          {other ? (
             <Link to={`/u/${other.username}`} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, textDecoration: 'none' }}>
               <div style={{
                 position: 'relative',
