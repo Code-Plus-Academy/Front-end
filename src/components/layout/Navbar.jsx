@@ -305,7 +305,6 @@ export default function Navbar({ notifCount = 0 }) {
                   <circle cx="5" cy="6" r="2.4" fill="currentColor"/><circle cx="19" cy="6" r="2.4" fill="currentColor"/><circle cx="12" cy="18" r="2.4" fill="currentColor"/>
                   <path d="M7.2 7.2 10.4 16M16.8 7.2 13.6 16M7.4 6h9.2"/>
                 </svg>
-                <span style={{ fontSize: 27, lineHeight: 1, fontWeight: 850, letterSpacing: '-0.8px', background: 'linear-gradient(90deg,#7C3AED,#2563EB,#06B6D4)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>Network</span>
               </span>
             ) : isNotesPage ? (
               <NotesArenaBrand size={52} wordmarkHeight={44} showIcon={false} showSubtitle={false} />
