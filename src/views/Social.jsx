@@ -1124,7 +1124,7 @@ function ThreadPanel({ conversationId, onBack }) {
     >
       {/* Thread header */}
       <div style={{
-        margin: '10px 12px 4px',
+        margin: '6px 12px 2px',
         padding: '6px 8px 6px 6px',
         background: T.isDark ? 'rgba(30,41,59,0.92)' : 'rgba(255,255,255,0.94)',
         border: `1px solid ${T.cardBorder}`,
@@ -1178,7 +1178,7 @@ function ThreadPanel({ conversationId, onBack }) {
                   right: 1,
                   width: 10,
                   height: 10,
-                  background: '#22c55e',
+                  background: (other.is_active ?? other.isActive) ? '#22c55e' : '#94a3b8',
                   borderRadius: '50%',
                   border: `2px solid ${T.surface || '#0f172a'}`,
                 }} />
@@ -1198,6 +1198,8 @@ function ThreadPanel({ conversationId, onBack }) {
                 </div>
               </div>
             </Link>
+          ) : (
+            <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: T.text, paddingLeft: 8 }}>Chat</div>
           )}
         </div>
 
@@ -3116,7 +3118,7 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
         className="mobile-chat-overlay"
         style={{
           position: 'fixed',
-          top: 'var(--fg-header-h, 58px)',
+          top: 'var(--fg-header-h, 52px)',
           left: 0,
           right: 0,
           bottom: 0,
@@ -3475,7 +3477,7 @@ export function Network() {
       ══════════════════════════════════════════════ */}
       <div className="network-mobile" style={{
         background: T.bg,
-        height: isChatActive ? 'calc(100dvh - var(--fg-header-h, 58px))' : 'auto',
+        height: isChatActive ? 'calc(100dvh - var(--fg-header-h, 52px))' : 'auto',
         minHeight: isChatActive ? 'none' : '100dvh',
         paddingBottom: isChatActive ? 0 : 80,
         width: '100%',
@@ -3505,7 +3507,7 @@ export function Network() {
       {/* ══════════════════════════════════════════════
           DESKTOP LAYOUT
       ══════════════════════════════════════════════ */}
-      <div className="network-desktop" style={{ height: 'calc(100dvh - var(--fg-header-h, 94px))', minHeight: 'calc(100dvh - var(--fg-header-h, 94px))', background: T.bg, padding: 12, boxSizing: 'border-box' }}>
+      <div className="network-desktop" style={{ height: 'calc(100dvh - var(--fg-header-h, 56px))', minHeight: 'calc(100dvh - var(--fg-header-h, 56px))', background: T.bg, padding: 12, boxSizing: 'border-box' }}>
         <div style={{ flex: 1, width: '100%', height: '100%', minHeight: 0 }}>
           <EmbeddedDM
             targetUser={dmTarget}
