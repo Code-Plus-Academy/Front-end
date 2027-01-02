@@ -3,42 +3,46 @@ import Link from 'next/link';
 
 /**
  * Structural sections for Notes Arena, adapted (not copied) from a
- * verb-led, numbered-journey reference pattern and customised to
+ * Tron-reference landing pattern (ticker, hairlines, numbered tiles) and customised to
  * FocusGram: light, soft corners, mobile-first, real data only.
  * Copy describes only what the product actually does — no invented
  * counts, institutions or outcomes.
  */
 
 const css = `
-  .ns-section{margin:0 0 48px}
-  .ns-eyebrow{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--green,#0e9f6e);margin:0 0 8px}
-  .ns-title{font-family:var(--font-display,inherit);font-size:clamp(22px,4vw,30px);font-weight:800;line-height:1.15;color:var(--text);margin:0 0 8px}
-  .ns-sub{color:var(--sub);font-size:14.5px;line-height:1.6;margin:0 0 20px;max-width:640px}
-  .ns-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-  .ns-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-  .ns-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:22px}
-  .ns-num{font-size:13px;font-weight:800;color:var(--green,#0e9f6e);letter-spacing:.08em;margin-bottom:12px}
-  .ns-card h3{font-size:16px;font-weight:750;color:var(--text);margin:0 0 6px;line-height:1.35}
-  .ns-card p{font-size:13.5px;line-height:1.6;color:var(--sub);margin:0}
-  .ns-contrast{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  .ns-contrast .ns-card ul{margin:10px 0 0;padding-left:18px;color:var(--sub);font-size:13.5px;line-height:1.9}
-  .ns-contrast .is-library{border-color:var(--green,#0e9f6e)}
-  .ns-dual{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  .ns-dual a{display:block;text-decoration:none;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:24px;transition:border-color .2s,transform .2s}
-  .ns-dual a:hover{border-color:var(--green,#0e9f6e);transform:translateY(-2px)}
-  .ns-dual h3{font-size:18px;font-weight:800;color:var(--text);margin:0 0 6px}
-  .ns-dual p{font-size:13.5px;color:var(--sub);line-height:1.6;margin:0 0 14px}
-  .ns-cta{font-size:13px;font-weight:800;color:var(--green,#0e9f6e)}
-  .ns-empty{border:1.5px dashed var(--border);border-radius:20px;padding:28px 22px;text-align:center;color:var(--sub);background:var(--surface)}
+  .ns-section{margin:0 0 56px}
+  .ns-eyebrow{font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--sub);margin:0 0 10px}
+  .ns-title{font-family:var(--font-display,inherit);font-size:clamp(1.7rem,3.6vw,2.6rem);font-weight:900;line-height:1.05;letter-spacing:-.03em;text-transform:uppercase;color:var(--text);margin:0 0 24px;max-width:720px}
+  .ns-sub{color:var(--sub);font-size:14.5px;line-height:1.6;margin:-12px 0 24px;max-width:640px}
+  .ns-grid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--border);border-left:1px solid var(--border)}
+  .ns-grid4{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--border);border-left:1px solid var(--border)}
+  .ns-card{background:var(--surface);border-right:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:0;padding:26px 24px;position:relative}
+  .ns-card:before{content:'';position:absolute;top:0;left:0;width:34px;height:3px;background:linear-gradient(92deg,#22c3ee,#8b3dff,#ff3da6)}
+  .ns-num{font-size:12px;font-weight:800;color:var(--sub);letter-spacing:.16em;margin-bottom:28px}
+  .ns-card h3{font-size:17px;font-weight:800;color:var(--text);margin:0 0 8px;line-height:1.3}
+  .ns-card p{font-size:13.5px;line-height:1.65;color:var(--sub);margin:0}
+  .ns-contrast{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--border)}
+  .ns-contrast .ns-card{border:0}
+  .ns-contrast .ns-card ul{margin:12px 0 0;padding-left:18px;color:var(--sub);font-size:13.5px;line-height:1.9}
+  .ns-contrast .is-library{background:#0b0830}
+  .ns-contrast .is-library h3{color:#fff}
+  .ns-contrast .is-library ul{color:rgba(255,255,255,.78)}
+  .ns-dual{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--border);border-left:1px solid var(--border)}
+  .ns-dual a{display:block;text-decoration:none;background:var(--surface);border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:30px 26px;transition:background .2s}
+  .ns-dual a:hover{background:var(--s2)}
+  .ns-dual h3{font-family:var(--font-display,inherit);font-size:24px;font-weight:850;letter-spacing:-.02em;color:var(--text);margin:0 0 8px}
+  .ns-dual p{font-size:13.5px;color:var(--sub);line-height:1.65;margin:0 0 16px}
+  .ns-cta{font-size:13px;font-weight:800;color:var(--text);border-bottom:2px solid #8b3dff;padding-bottom:2px}
+  .ns-empty{border:1.5px dashed var(--border);border-radius:14px;padding:28px 22px;text-align:center;color:var(--sub);background:var(--surface);margin-bottom:56px}
   .ns-empty h3{color:var(--text);font-size:16px;margin:0 0 6px}
   .ns-empty p{font-size:13.5px;line-height:1.6;margin:0 auto 14px;max-width:440px}
-  .ns-empty a{font-weight:800;color:var(--green,#0e9f6e);text-decoration:none;font-size:13.5px}
+  .ns-empty a{font-weight:800;color:var(--text);text-decoration:none;font-size:13.5px;border-bottom:2px solid #8b3dff}
   .ns-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 0 24px}
-  .ns-step{border:1px solid var(--border);border-radius:16px;padding:14px 16px;background:var(--s2,#f6faf8)}
+  .ns-step{border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:var(--s2,#f6faf8)}
   .ns-step b{display:block;font-size:13.5px;color:var(--text);margin:4px 0 2px}
   .ns-step span{font-size:12.5px;color:var(--sub);line-height:1.5}
   @media(max-width:900px){.ns-grid4{grid-template-columns:repeat(2,1fr)}}
-  @media(max-width:680px){.ns-grid,.ns-contrast,.ns-dual,.ns-steps{grid-template-columns:1fr}.ns-grid4{grid-template-columns:1fr}.ns-card,.ns-dual a{padding:18px}}
+  @media(max-width:680px){.ns-grid,.ns-contrast,.ns-dual,.ns-steps{grid-template-columns:1fr}.ns-grid4{grid-template-columns:1fr}.ns-grid,.ns-grid4,.ns-dual{border-left:0}.ns-card,.ns-dual a{border-right:0;padding:22px 2px}.ns-contrast .ns-card{padding:22px 18px}}
 `;
 
 export function NotesBenefitTrio() {
@@ -53,8 +57,8 @@ export function NotesBenefitTrio() {
       <p className="ns-eyebrow">Why Notes Arena</p>
       <h2 className="ns-title" id="ns-benefits">One library, organised the way you study</h2>
       <div className="ns-grid">
-        {items.map(([t, d]) => (
-          <div className="ns-card" key={t}><h3>{t}</h3><p>{d}</p></div>
+        {items.map(([t, d], i) => (
+          <div className="ns-card" key={t}><div className="ns-num">0{i + 1} / 03</div><h3>{t}</h3><p>{d}</p></div>
         ))}
       </div>
     </section>
