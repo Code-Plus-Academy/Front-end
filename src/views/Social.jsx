@@ -1123,13 +1123,10 @@ function ThreadPanel({ conversationId, onBack }) {
       }}
     >
       {/* Thread header */}
-      <div style={{
-        margin: '4px 10px 0',
-        padding: '6px 8px 6px 6px',
-        background: T.isDark ? 'rgba(30,41,59,0.92)' : 'rgba(255,255,255,0.94)',
-        border: `1px solid ${T.cardBorder}`,
-        borderRadius: 9999,
-        boxShadow: '0 4px 18px rgba(15,23,42,0.08)',
+      <div data-chat-header="floating" style={{
+        margin: '6px 10px 0',
+        padding: 0,
+        background: 'transparent',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -1142,15 +1139,16 @@ function ThreadPanel({ conversationId, onBack }) {
             <button
               onClick={onBack}
               style={{
-                background: T.isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF',
+                background: T.isDark ? 'rgba(30,41,59,0.92)' : 'rgba(255,255,255,0.94)',
                 border: `1px solid ${T.cardBorder}`,
+                boxShadow: '0 4px 18px rgba(15,23,42,0.10)',
                 cursor: 'pointer',
                 color: T.text,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 flexShrink: 0,
                 padding: 0,
                 borderRadius: '50%',
@@ -1160,7 +1158,7 @@ function ThreadPanel({ conversationId, onBack }) {
             </button>
           )}
           {other ? (
-            <Link to={`/u/${other.username}`} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, textDecoration: 'none' }}>
+            <Link to={`/u/${other.username}`} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1, textDecoration: 'none', background: T.isDark ? 'rgba(30,41,59,0.92)' : 'rgba(255,255,255,0.94)', border: `1px solid ${T.cardBorder}`, borderRadius: 9999, boxShadow: '0 4px 18px rgba(15,23,42,0.10)', padding: '3px 14px 3px 4px', height: 44, boxSizing: 'border-box' }}>
               <div style={{
                 position: 'relative',
                 padding: 2,
@@ -1171,7 +1169,7 @@ function ThreadPanel({ conversationId, onBack }) {
                 justifyContent: 'center',
                 flexShrink: 0,
               }}>
-                <UserAvatar user={other} size={38} rounded="50%" />
+                <UserAvatar user={other} size={34} rounded="50%" />
                 <div style={{
                   position: 'absolute',
                   bottom: 1,
@@ -1208,7 +1206,7 @@ function ThreadPanel({ conversationId, onBack }) {
             type="button"
             title="Chat Wallpaper & Settings"
             onClick={() => setShowWallpaperModal(true)}
-            style={{ width: 40, height: 40, borderRadius: '50%', background: T.isDark ? 'rgba(255,255,255,0.06)' : '#FFFFFF', border: `1px solid ${T.cardBorder}`, color: T.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.15s', flexShrink: 0 }}
+            style={{ width: 44, height: 44, borderRadius: '50%', background: T.isDark ? 'rgba(30,41,59,0.92)' : 'rgba(255,255,255,0.94)', border: `1px solid ${T.cardBorder}`, boxShadow: '0 4px 18px rgba(15,23,42,0.10)', color: T.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.15s', flexShrink: 0 }}
           >
             <MoreVertical size={19} />
           </button>
@@ -1225,10 +1223,10 @@ function ThreadPanel({ conversationId, onBack }) {
           width: '100%',
           overflowY: 'auto',
           // Bottom clearance so the last message sits above the floating input bar.
-          padding: '8px 12px 104px 12px',
+          padding: '6px 10px 86px 10px',
           display: 'flex',
           flexDirection: 'column',
-          gap: 10,
+          gap: 6,
           boxSizing: 'border-box',
           background: 'transparent',
         }}
@@ -1263,7 +1261,7 @@ function ThreadPanel({ conversationId, onBack }) {
           return (
             <div key={msg.id} style={{ display: 'contents' }}>
             {showDateSeparator && (
-              <div style={{ display: 'flex', justifyContent: 'center', margin: '2px 0 8px 0', width: '100%' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', margin: '2px 0 4px 0', width: '100%' }}>
                 <div style={{ padding: '4px 14px', borderRadius: 20, background: T.isDark ? 'rgba(30, 41, 59, 0.75)' : 'rgba(255, 255, 255, 0.85)', border: T.isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 0, 0, 0.06)', backdropFilter: 'blur(12px)', fontSize: 11, fontWeight: 600, color: T.isDark ? '#cbd5e1' : '#475569', boxShadow: '0 2px 6px rgba(0,0,0,0.06)', letterSpacing: '0.02em' }}>
                   {formatDateSeparator(msg.created_at)}
                 </div>
@@ -1378,7 +1376,7 @@ function ThreadPanel({ conversationId, onBack }) {
             </div>
           );
         })}
-        <div ref={bottomRef} style={{ height: '20px' }} />
+        <div ref={bottomRef} style={{ height: '4px' }} />
       </div>
 
       {/* WhatsApp Floating Curved MessageInput */}
@@ -3127,7 +3125,9 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
           top: 0,
           left: 0,
           right: 0,
-          bottom: 0,
+          // Full height to viewport bottom (founder screenshot: big white
+          // gap below the floating input because the wrapper ended early).
+          height: 'calc(100dvh - var(--fg-header-h, 52px))',
           zIndex: 99999,
           display: 'flex',
           flexDirection: 'column',

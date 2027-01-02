@@ -348,14 +348,14 @@ export default function MessageInput({
       ref={containerRef}
       data-floating-input={floating ? 'true' : undefined}
       className={floating
-        ? 'message-input-container w-full absolute left-0 right-0 z-30 flex flex-col box-border px-3 sm:px-4 pt-2'
+        ? 'message-input-container w-full absolute left-0 right-0 z-30 flex flex-col box-border px-2.5 sm:px-4 pt-1.5'
         : 'message-input-container w-full sticky bottom-0 z-20 flex flex-col box-border px-3 sm:px-4 pt-2 pb-[calc(max(env(safe-area-inset-bottom,0px),16px)+10px)] sm:pb-3.5'}
       style={{
         // Floating over the messages with a fully clear (transparent)
         // background — the chat wallpaper shows through around the pill,
         // no solid white strip under the bar (founder screenshot 2027-01-02).
         bottom: floating
-          ? `calc(${viewportBottomOffset}px + max(env(safe-area-inset-bottom, 0px), 10px))`
+          ? `calc(${viewportBottomOffset}px + max(env(safe-area-inset-bottom, 0px), 6px))`
           : (viewportBottomOffset > 0 ? `${viewportBottomOffset}px` : '0px'),
         transition: 'bottom 0.12s ease-out',
         background: 'transparent',
