@@ -470,3 +470,14 @@ body:not(.light-mode) .logo-light-mode { display: none !important; }
   -webkit-text-fill-color: transparent;
   animation: gradient-flow 6s ease infinite;
 }
+
+/* Mobile: cookie-consent shield/trigger must clear the floating bottom nav */
+@media (max-width: 768px) {
+  [class*="consiva" i][class*="shield" i],
+  [id*="consiva" i][id*="shield" i],
+  [class*="consiva" i][class*="trigger" i],
+  [class*="cookie" i][class*="shield" i] {
+    bottom: calc(104px + env(safe-area-inset-bottom)) !important;
+    z-index: 105 !important;
+  }
+}
