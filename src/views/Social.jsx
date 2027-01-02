@@ -17,6 +17,7 @@
  */
 
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Helmet } from 'react-helmet-async';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { articlePath } from '../lib/contentLinks';
@@ -3454,22 +3455,20 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
 
   // ── Thread active view ──
   if (activeConv || newConvUser) {
-    return (
+    // Portal to <body> + position:fixed: the overlay then fills the real
+    // viewport below the navbar no matter what height the layout chain
+    // (100dvh wrapper / main margin / network-mobile) computes on a given
+    // mobile browser. Absolute-in-container left a large white gap below
+    // the floating input whenever that chain came up short of the visible
+    // screen (founder screenshots 2027-01-02, repeated). Portal also
+    // escapes main{will-change:transform}, which otherwise becomes the
+    // containing block for fixed descendants.
+    return createPortal(
       <div
-        className="mobile-chat-overlay" data-chat-overlay="inset"
+        className="mobile-chat-overlay" data-chat-overlay="fixed-portal"
         style={{
-          // Absolute inside .network-mobile (relative, already below the
-          // navbar via main marginTop). Fixed + top:header-h double-counted
-          // the header: main{will-change:transform} is the containing block
-          // for fixed descendants, leaving a blank gap under the navbar.
-          position: 'absolute',
-          // Fill the .network-mobile box exactly (inset 0). The old
-          // calc(100dvh - header) height mismatched the container
-          // (main marginTop is 64, mobile header is 52, 100vh != 100dvh),
-          // and with the inbox scroll position retained the absolute
-          // overlay shifted up: chat header hidden above the navbar and
-          // a big white gap below the floating input (2027-01-02).
-          top: 0,
+          position: 'fixed',
+          top: 'var(--fg-header-h, 56px)',
           left: 0,
           right: 0,
           bottom: 0,
@@ -3485,7 +3484,8 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
           ? <NewConvPanel targetUser={newConvUser} onBack={handleBack} onConvCreated={(id) => { loadInbox(); openConv(id); }} />
           : <ThreadPanel conversationId={activeConv} onBack={handleBack} />
         }
-      </div>
+      </div>,
+      document.body
     );
   }
 
