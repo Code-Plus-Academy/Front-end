@@ -51,34 +51,36 @@ export default function MobileBottomNav() {
 
   return (
     <div 
-      className="mobile-bottom-nav" 
+      className="mobile-bottom-nav" data-floating-bottom-nav="true" 
         style={{ 
           position: 'fixed', 
-          bottom: 'calc(16px + env(safe-area-inset-bottom))', 
-          left: 16,
-          right: 16,
-          maxWidth: 'calc(100vw - 32px)',
+          bottom: 'calc(20px + env(safe-area-inset-bottom))', 
+          left: 20,
+          right: 20,
+          maxWidth: 480,
+          marginInline: 'auto',
           boxSizing: 'border-box',
           zIndex: 110,
           opacity: chromeVisible ? 1 : 0,
           visibility: chromeVisible ? 'visible' : 'hidden',
           transform: chromeVisible ? 'translateY(0)' : 'translateY(120%)',
           pointerEvents: chromeVisible ? 'auto' : 'none',
+          transition: 'transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.25s ease',
         }}
       >
         <nav aria-label="Primary" style={{
           position: 'relative',
           width: '100%',
-          background: 'color-mix(in srgb, var(--surface) 92%, transparent)',
+          background: 'color-mix(in srgb, var(--surface) 82%, transparent)',
           backdropFilter: 'blur(24px)', 
           WebkitBackdropFilter: 'blur(24px)',
           border: '1px solid var(--border)',
-          boxShadow: '0 8px 28px rgba(15, 23, 42, 0.14), 0 -4px 16px rgba(122,0,255,0.04)',
+          boxShadow: '0 18px 44px rgba(15, 23, 42, 0.22), 0 4px 14px rgba(122,0,255,0.10), inset 0 1px 0 rgba(255,255,255,0.55)',
           display: 'flex', 
           justifyContent: 'space-around', 
           alignItems: 'center',
-          padding: '8px 12px',
-          borderRadius: 32,
+          padding: '9px 12px',
+          borderRadius: 999,
           boxSizing: 'border-box',
           minWidth: 0,
         }}>

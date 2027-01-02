@@ -1,0 +1,13 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert';
+const nav = readFileSync(new URL('../src/components/layout/MobileBottomNav.jsx', import.meta.url), 'utf8');
+assert.match(nav, /data-floating-bottom-nav="true"/);
+assert.match(nav, /position: 'fixed'/);
+assert.match(nav, /bottom: 'calc\(20px \+ env\(safe-area-inset-bottom\)\)'/);
+assert.match(nav, /left: 20/);
+assert.match(nav, /right: 20/);
+assert.match(nav, /maxWidth: 480/);
+assert.match(nav, /marginInline: 'auto'/);
+assert.match(nav, /borderRadius: 999/);
+assert.match(nav, /backdropFilter: 'blur\(24px\)'/);
+console.log('floatingBottomNav: ok');
