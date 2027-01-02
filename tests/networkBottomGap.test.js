@@ -1,4 +1,5 @@
-const fs=require('fs'),assert=require('assert');
+import fs from 'node:fs';
+import assert from 'node:assert';
 const social=fs.readFileSync('src/views/Social.jsx','utf8');
 const input=fs.readFileSync('src/components/direct/MessageInput.jsx','utf8');
 assert.match(social,/createPortal\(/);

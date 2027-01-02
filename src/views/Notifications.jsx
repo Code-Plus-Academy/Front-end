@@ -72,7 +72,7 @@ const TYPE_ACTION = {
 };
 
 const TYPE_COLOR = {
-  like: '#EC4899', clap: '#F59E0B', save: '#F97316',
+  like: '#EC4899', clap: '#F59E0B', save: '#6D28D9',
   comment: '#EC4899', reply: '#EC4899',
   follow: '#0EA5E9', new_follower: '#0EA5E9', follow_suggestion: '#0EA5E9',
   follow_request: '#A855F7', follow_request_accepted: '#10B981',

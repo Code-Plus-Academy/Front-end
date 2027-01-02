@@ -34,7 +34,29 @@ const nextConfig = {
   ],
   async headers() {
     const noIndex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
+    // LIVE-01: main web shipped no HSTS/frame/referrer/permissions headers.
+    // Enforced CSP is frame-ancestors only: layout loads inline GTM +
+    // Consiva SDK + Google/Fontshare fonts, so a full enforced CSP would
+    // break the app today. The broad policy runs report-only until
+    // violations are reviewed. SAMEORIGIN/'self' (not DENY/'none')
+    // because the Material PDF viewer frames a same-origin embed.
+    // camera/microphone stay (self) for story/chat capture; no
+    // geolocation/payment/usb use exists in the codebase.
+    const securityHeaders = [
+      { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+      { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+      {
+        key: 'Content-Security-Policy-Report-Only',
+        value: "default-src 'self'; base-uri 'self'; object-src 'self' https: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; media-src 'self' blob: https:; worker-src 'self' blob:; frame-src 'self' https:; form-action 'self' https:; frame-ancestors 'self'",
+      },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'Permissions-Policy', value: 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()' },
+      { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
+    ];
     return [
+      { source: '/:path*', headers: securityHeaders },
       // Hidden from Google (founder: download/beta + private app screens).
       // Header works even for client-rendered pages without metadata.
       ...['/download', '/beta/:path*', '/login', '/register', '/feed', '/network',
@@ -115,8 +137,16 @@ const nextConfig = {
         permanent: true,
       },
       {
+        // Typo routes kept only as permanent redirects for old links.
+        // app/articel/by/page.jsx and app/attendace/page.jsx are dead
+        // code behind these redirects and can be deleted in a follow-up.
         source: '/articel/:path*',
         destination: '/articles/:path*',
+        permanent: true,
+      },
+      {
+        source: '/attendace',
+        destination: '/attendance',
         permanent: true,
       },
       {

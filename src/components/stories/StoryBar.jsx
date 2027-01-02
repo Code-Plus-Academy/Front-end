@@ -287,10 +287,10 @@ export default function StoryBar() {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background: '#F97316',
+                  background: 'linear-gradient(135deg,#7A00FF,#2563EB)',
                   color: '#fff',
                   zIndex: 3,
-                  boxShadow: '0 2px 8px rgba(249,115,22,0.45)',
+                  boxShadow: '0 2px 8px rgba(109,40,217,0.45)',
                 }}
               >
                 <Plus size={15} color="#fff" strokeWidth={3} />
@@ -366,7 +366,11 @@ export default function StoryBar() {
                     }}
                   />
                 </div>
-                <span aria-hidden="true" style={{ position: 'absolute', right: 2, bottom: 2, width: 13, height: 13, borderRadius: '50%', border: '2px solid var(--surface, #FFFFFF)', boxSizing: 'border-box', zIndex: 3, background: 'linear-gradient(135deg,#F97316,#EC4899,#8B5CF6)' }} />
+                {/* Presence dot: green when the payload says active/online, grey when it
+                    says offline. Stories GraphQL carries no presence field, so when
+                    presence is unknown this stays the brand-gradient unseen marker
+                    instead of fabricating online state. Orange is Studio-only. */}
+                <span aria-hidden="true" data-story-presence-dot="true" style={{ position: 'absolute', right: 2, bottom: 2, width: 13, height: 13, borderRadius: '50%', border: '2px solid var(--surface, #FFFFFF)', boxSizing: 'border-box', zIndex: 3, background: (story.is_active ?? story.isActive ?? story.is_online ?? story.user?.is_active ?? story.user?.is_online) === true ? '#22c55e' : (story.is_active ?? story.isActive ?? story.is_online ?? story.user?.is_active ?? story.user?.is_online) === false ? '#94a3b8' : 'linear-gradient(135deg,#7A00FF,#2563EB)' }} />
               </div>
               <span
                 style={{

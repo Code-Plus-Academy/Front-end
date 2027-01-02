@@ -14,5 +14,6 @@ test('story row is borderless: no card, dashed ring or gradient ring',()=>{
  assert.doesNotMatch(story,/2px dashed/);
  assert.doesNotMatch(story,/conic-gradient/);
  assert.doesNotMatch(story,/--shadow-card/);
- assert.match(story,/background: '#F97316'/);
+ assert.match(story,/linear-gradient\(135deg,#7A00FF,#2563EB\)/);
+ assert.doesNotMatch(story,/#F97316|249,115,22/);
 });

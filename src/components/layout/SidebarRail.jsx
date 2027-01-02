@@ -393,7 +393,7 @@ export default function SidebarRail({ forceCollapsed = false }) {
 
         /* Grouped sections: hairline divider + quiet heading (expanded) */
         .hub-official-tile { padding: 0 !important; background: transparent !important; }
-        .hub-sidebar [data-nav-id="network"] yt-icon { background: rgba(249,115,22,0.14); color: #C2410C; }
+        .hub-sidebar [data-nav-id="network"] yt-icon { background: rgba(109,40,217,0.12); color: #6D28D9; }
         .hub-sidebar-scroll { overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; width: 100%; scrollbar-width: none; }
         .hub-sidebar-scroll::-webkit-scrollbar { display: none; }
         .hub-sidebar-divider { height: 1px; margin: 6px 12px; background: rgba(127,127,127,0.22); border: none; }
