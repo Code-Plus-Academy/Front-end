@@ -4,3 +4,4 @@ const social=readFileSync(new URL('../src/views/Social.jsx',import.meta.url),'ut
 assert.match(nav,/createPortal/);assert.match(nav,/document\.body/);assert.match(nav,/data-network-floating-nav/);
 assert.match(social,/calc\(148px \+ env\(safe-area-inset-bottom\)\)/);
 console.log('ok');
+assert.match(nav,/data-nav-shrunk/);assert.match(nav,/capture: true/);assert.match(nav,/scale\(0\.92\)/);
