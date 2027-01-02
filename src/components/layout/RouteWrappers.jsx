@@ -213,11 +213,11 @@ export function AppLayout({ children, hideNav = false, noPadding = false, fullBl
   const showFooter = showFooterProp !== undefined ? showFooterProp : !isPrivate(location.pathname);
 
   return (
-    // fullBleed uses lvh (not dvh): on the founder's mobile browser dvh
-    // stayed shorter than the visible screen, leaving a white gap below
-    // the chat input; lvh fills the screen and the keyboard offset in
-    // MessageInput handles the virtual keyboard (2027-01-02).
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: fullBleed ? '100lvh' : '100vh', ...(fullBleed ? { height: '100lvh', overflow: 'hidden' } : {}), background: 'var(--bg)', color: 'var(--text)' }}>
+    // fullBleed uses dvh: it tracks the visible viewport as the mobile
+    // browser toolbar shows/hides. 100lvh made the wrapper taller than
+    // the visible screen, leaving a white gap below the floating chat
+    // input (founder screenshot 2027-01-02).
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: fullBleed ? '100dvh' : '100vh', ...(fullBleed ? { height: '100dvh', overflow: 'hidden' } : {}), background: 'var(--bg)', color: 'var(--text)' }}>
       {!effectiveHideNav && <Navbar />}
       {!effectiveHideNav && <SidebarRail forceCollapsed={chatMode} />}
       {/* Layouts that manage their own spacing pass noPadding=true */}

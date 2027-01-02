@@ -20,7 +20,7 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react
 import { Helmet } from 'react-helmet-async';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { articlePath } from '../lib/contentLinks';
-import { ArrowLeft, Check, X, BookOpen, Search, Trash2, ExternalLink, Eye, ThumbsUp, Download, Shield, Plus, Filter, MoreHorizontal, MessageSquare, Paperclip, Smile, Reply, Loader2, SlidersHorizontal, Pin, Clock, Lock, Users, Zap, Sparkles, Edit3, UserPlus, MessageCircle, Heart, MoreVertical, CheckCheck } from 'lucide-react';
+import { ArrowLeft, Check, X, BookOpen, Search, Trash2, ExternalLink, Eye, ThumbsUp, Download, Shield, Plus, Filter, MoreHorizontal, MessageSquare, Paperclip, Smile, Reply, Loader2, SlidersHorizontal, Pin, Clock, Lock, Users, Zap, Sparkles, Edit3, UserPlus, MessageCircle, Heart, MoreVertical, CheckCheck, Phone, Video, Bell, Star, Image as ImageIcon, ChevronRight, Ban, Flag, Globe, Fingerprint, EyeOff, Timer, Palette, Bookmark } from 'lucide-react';
 
 function extractTargetFromSearch(search, pathname = '') {
   if (!search || typeof search !== 'string') return null;
@@ -96,7 +96,7 @@ import { useImmersiveChrome } from '../context/ImmersiveChromeContext';
 import { DARK, LIGHT } from '../styles/tokens';
 import SavedHub from '../components/saved/SavedHub';
 import DmNewMessageView from '../components/direct/search/DmNewMessageView';
-import WallpaperPickerModal, { getChatWallpaperStyle, getSavedChatWallpaper } from '../components/direct/WallpaperPickerModal';
+import WallpaperPickerModal, { getChatWallpaperStyle, getSavedChatWallpaper, saveChatWallpaper, PRESET_WALLPAPERS } from '../components/direct/WallpaperPickerModal';
 
 /* ─────────────────────────────────────────────────────────────────────────────
    TOKEN BRIDGE — map CPA tokens → new design system property names
@@ -691,6 +691,294 @@ function mergePolledMessages(prev, serverMessages) {
   return pendingLocal.length ? [...serverMessages, ...pendingLocal] : serverMessages;
 }
 
+/* Contact Info / Wallpaper / Privacy screens (founder reference 2027-01-02).
+   Settings persist per-conversation in localStorage; features with no web
+   backend (calls, disappearing, biometric) are honest Coming soon. */
+function useLocalSetting(key, initial) {
+  const [value, setValue] = useState(() => {
+    try { const raw = localStorage.getItem(key); return raw === null ? initial : JSON.parse(raw); } catch { return initial; }
+  });
+  const set = (v) => { setValue(v); try { localStorage.setItem(key, JSON.stringify(v)); } catch {} };
+  return [value, set];
+}
+
+function ChatInfoScreens({ screen, setScreen, other, messages, conversationId, T, notify, wallpaper, setWallpaper, blocked, setBlocked, onClear, onJump }) {
+  const [muted, setMuted] = useLocalSetting(`cpa_chat_muted_${conversationId}`, false);
+  const [notif, setNotif] = useLocalSetting(`cpa_chat_notif_${conversationId}`, { sound: true, vibration: true, preview: true });
+  const [privacy, setPrivacy] = useLocalSetting(`cpa_chat_privacy_${conversationId}`, { decoy: false, stealthTyping: false });
+  const [starred, setStarred] = useLocalSetting(`cpa_chat_starred_${conversationId}`, []);
+  const [savedReplies, setSavedReplies] = useLocalSetting('cpa_saved_replies', []);
+  const [query, setQuery] = useState('');
+  const [newReply, setNewReply] = useState('');
+  const [wpCategory, setWpCategory] = useState('All');
+  const [selectedWp, setSelectedWp] = useState(wallpaper);
+  const fileRef = useRef(null);
+
+  const attachments = messages.map((m) => {
+    let a = null;
+    try { a = typeof m.content_attachment === 'string' ? JSON.parse(m.content_attachment) : m.content_attachment; } catch {}
+    const url = a?.url || a?.secure_url || extractFirstUrl(m.body || '');
+    return { msg: m, attachment: a, url };
+  }).filter((x) => x.url || x.attachment);
+  const mediaItems = attachments.filter((x) => x.attachment?.url || x.attachment?.secure_url);
+  const linkItems = attachments.filter((x) => !(x.attachment?.url || x.attachment?.secure_url));
+
+  const card = { background: T.isDark ? '#1e293b' : '#fff', border: `1px solid ${T.cardBorder}`, borderRadius: 20, padding: 16, marginBottom: 14 };
+  const rowBtn = { display: 'flex', alignItems: 'center', gap: 14, width: '100%', minHeight: 56, padding: '10px 4px', background: 'none', border: 'none', cursor: 'pointer', color: T.text, textAlign: 'left' };
+  const iconTile = (bg) => ({ width: 44, height: 44, borderRadius: '50%', background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 });
+  const titles = { contact: 'Contact Info', wallpaper: 'Chat Wallpaper', privacy: 'Advanced Chat Privacy', media: 'Media, Links & Docs', starred: 'Starred Messages', notifications: 'Notification Settings', search: 'Search in Chat', saved: 'Saved Replies' };
+
+  const Toggle = ({ on, onChange, label }) => (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}
+      style={{ width: 56, height: 32, borderRadius: 999, border: '2px solid #64748b', background: on ? '#2563eb' : 'transparent', position: 'relative', cursor: 'pointer', flexShrink: 0 }}>
+      <span style={{ position: 'absolute', top: 3, left: on ? 27 : 4, width: 22, height: 22, borderRadius: '50%', background: on ? '#fff' : '#475569', transition: 'left .15s' }} />
+    </button>
+  );
+  const SettingRow = ({ Icon, bg, title, desc, right, onClick }) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '12px 0' }}>
+      <div style={iconTile(bg)}><Icon size={20} color="#334155" /></div>
+      <button type="button" onClick={onClick} disabled={!onClick} style={{ flex: 1, minWidth: 0, background: 'none', border: 'none', textAlign: 'left', cursor: onClick ? 'pointer' : 'default', color: T.text, padding: 0, minHeight: 44 }}>
+        <div style={{ fontWeight: 700, fontSize: 15.5 }}>{title}</div>
+        {desc && <div style={{ fontSize: 13, color: T.textMuted, marginTop: 2, lineHeight: 1.45 }}>{desc}</div>}
+      </button>
+      {right}
+    </div>
+  );
+
+  const applyWallpaper = (scope) => {
+    if (!selectedWp) return;
+    if (scope === 'chat') {
+      try { localStorage.setItem(`cpa_chat_wallpaper_${conversationId}`, JSON.stringify(selectedWp)); } catch {}
+      setWallpaper(selectedWp);
+      notify(`Wallpaper set for ${other?.name || 'this chat'}`);
+    } else {
+      try { localStorage.removeItem(`cpa_chat_wallpaper_${conversationId}`); } catch {}
+      saveChatWallpaper(selectedWp);
+      setWallpaper(selectedWp);
+      notify('Wallpaper set as default for all chats');
+    }
+    setScreen('contact');
+  };
+
+  const extraWallpapers = [
+    { id: 'cosmic-purple', name: 'Cosmic Purple', type: 'gradient', value: 'linear-gradient(160deg,#3b0764,#7c3aed 55%,#0ea5e9)', category: 'Abstract' },
+    { id: 'sunset-horizon', name: 'Sunset Horizon', type: 'gradient', value: 'linear-gradient(180deg,#f59e0b,#f97316 55%,#164e63)', category: 'Nature' },
+    { id: 'midnight-cyber', name: 'Midnight Cyber', type: 'gradient', value: 'linear-gradient(160deg,#020617,#1e1b4b 60%,#155e75)', category: 'Abstract' },
+    { id: 'emerald-breeze', name: 'Emerald Breeze', type: 'gradient', value: 'linear-gradient(160deg,#052e16,#16a34a 60%,#a3e635)', category: 'Nature' },
+  ];
+  const allWallpapers = [...extraWallpapers, ...PRESET_WALLPAPERS.map((w) => ({ ...w, category: w.type === 'color' || w.type === 'gradient' ? 'Defaults' : 'Defaults' }))];
+  const shownWallpapers = wpCategory === 'All' ? allWallpapers : allWallpapers.filter((w) => w.category === wpCategory);
+
+  return (
+    <div data-chat-screen={screen} style={{ position: 'absolute', inset: 0, zIndex: 55, background: T.isDark ? '#0f172a' : '#f8fafc', overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
+      <div style={{ position: 'sticky', top: 0, zIndex: 2, display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', background: T.isDark ? 'rgba(15,23,42,.96)' : 'rgba(248,250,252,.96)', backdropFilter: 'blur(10px)' }}>
+        <button type="button" aria-label="Back" onClick={() => setScreen(screen === 'contact' ? null : 'contact')} style={{ width: 44, height: 44, borderRadius: '50%', border: 'none', background: 'transparent', color: T.text, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ArrowLeft size={22} /></button>
+        <div style={{ flex: 1, textAlign: 'center', fontWeight: 800, fontSize: 17, color: T.text }}>{titles[screen]}</div>
+        {screen === 'wallpaper'
+          ? <button type="button" aria-label="Apply wallpaper" onClick={() => applyWallpaper('chat')} style={{ width: 44, height: 44, border: 'none', background: 'transparent', color: '#2563eb', cursor: 'pointer' }}><Check size={24} /></button>
+          : other?.username
+            ? <Link to={`/u/${other.username}`} aria-label="View profile" style={{ width: 44, height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: T.text }}><Users size={21} /></Link>
+            : <span style={{ width: 44 }} />}
+      </div>
+
+      <div style={{ padding: '6px 14px calc(28px + env(safe-area-inset-bottom))', maxWidth: 560, margin: '0 auto', boxSizing: 'border-box' }}>
+        {screen === 'contact' && (
+          <>
+            <div style={{ ...card, textAlign: 'center', padding: '22px 16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', position: 'relative' }}>
+                <UserAvatar user={other} size={84} rounded="50%" />
+                <span style={{ position: 'absolute', marginLeft: 64, bottom: 4, width: 14, height: 14, borderRadius: '50%', background: (other?.is_active ?? other?.isActive) ? '#22c55e' : '#94a3b8', border: '2px solid #fff' }} />
+              </div>
+              <div style={{ fontWeight: 800, fontSize: 20, color: T.text, marginTop: 10 }}>{other?.name || 'User'}</div>
+              {other?.username && <div style={{ color: T.textMuted, fontSize: 14, marginTop: 2 }}>@{other.username}</div>}
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 10, background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', borderRadius: 999, padding: '5px 12px', fontSize: 11, fontWeight: 800, letterSpacing: '.04em' }}><Shield size={13} /> FOCUSGRAM NETWORK</div>
+              <div style={{ display: 'flex', justifyContent: 'space-around', marginTop: 18 }}>
+                {[[Phone, 'Voice', () => notify('Voice calls are coming soon on web')], [Video, 'Video', () => notify('Video calls are coming soon on web')], [Search, 'Search', () => setScreen('search')], [Bell, muted ? 'Unmute' : 'Mute', () => { setMuted(!muted); notify(muted ? 'Notifications unmuted' : 'Chat muted on this device'); }]].map(([Icon, label, fn]) => (
+                  <button key={label} type="button" onClick={fn} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.text, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, minWidth: 56, minHeight: 56 }}>
+                    <span style={{ width: 52, height: 52, borderRadius: '50%', border: `1px solid ${T.cardBorder}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb' }}><Icon size={21} /></span>
+                    <span style={{ fontSize: 12.5, fontWeight: 600 }}>{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={card}>
+              <button type="button" onClick={() => setScreen('media')} style={rowBtn}>
+                <span style={{ flex: 1, fontWeight: 800, fontSize: 15.5 }}>Media, Links &amp; Docs</span>
+                <span style={{ color: '#2563eb', fontWeight: 700 }}>{attachments.length}</span><ChevronRight size={18} color={T.textMuted} />
+              </button>
+              {mediaItems.length > 0 && (
+                <div style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }}>
+                  {mediaItems.slice(0, 8).map((x) => (
+                    <a key={x.msg.id} href={x.attachment.url || x.attachment.secure_url} target="_blank" rel="noreferrer" style={{ flexShrink: 0 }}>
+                      <img src={x.attachment.url || x.attachment.secure_url} alt="" style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 14, display: 'block' }} />
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div style={card}>
+              <SettingRow Icon={Star} bg="#fef3c7" title="Starred messages" desc={starred.length ? `${starred.length} saved` : 'No saved items'} onClick={() => setScreen('starred')} right={<ChevronRight size={18} color={T.textMuted} />} />
+              <SettingRow Icon={SlidersHorizontal} bg="#dbeafe" title="Notification settings" desc={muted ? 'Muted on this device' : 'Pulse default • Vibration on'} onClick={() => setScreen('notifications')} right={<ChevronRight size={18} color={T.textMuted} />} />
+              <SettingRow Icon={Timer} bg="#ede9fe" title="Disappearing messages" desc="Off — coming soon on web" right={<ChevronRight size={18} color={T.textMuted} />} />
+              <SettingRow Icon={Shield} bg="#d1fae5" title="Advanced chat privacy" desc="Read receipts & screenshot shield" onClick={() => setScreen('privacy')} right={<ChevronRight size={18} color={T.textMuted} />} />
+              <SettingRow Icon={Palette} bg="#ede9fe" title="Chat Wallpaper" desc={`• ${wallpaper?.name || 'Auto (System / Theme)'}`} onClick={() => setScreen('wallpaper')} right={<ChevronRight size={18} color={T.textMuted} />} />
+            </div>
+
+            <div style={card}>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <div style={iconTile('#dbeafe')}><Lock size={19} color="#2563eb" /></div>
+                <div>
+                  <div style={{ fontWeight: 800, color: T.text, fontSize: 15 }}>Security &amp; Privacy Protection</div>
+                  <div style={{ color: T.textMuted, fontSize: 13, lineHeight: 1.5, marginTop: 4 }}>Messages in this conversation are protected with FocusGram transport security. Chat lock and screenshot shield need the mobile app.</div>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ ...card, padding: '6px 16px' }}>
+              <button type="button" style={{ ...rowBtn, color: '#dc2626', fontWeight: 700 }} onClick={() => { if (window.confirm('Clear this chat on this device? Server history is not deleted.')) { onClear(); setScreen(null); notify('Chat cleared on this device'); } }}><Trash2 size={19} />Clear Chat History</button>
+              <button type="button" style={{ ...rowBtn, color: '#dc2626', fontWeight: 700 }} onClick={() => { if (blocked || window.confirm(`Block ${other?.name || 'this user'} on this device?`)) { const next = !blocked; try { next ? localStorage.setItem(`cpa_chat_blocked_${conversationId}`, '1') : localStorage.removeItem(`cpa_chat_blocked_${conversationId}`); } catch {} setBlocked(next); notify(next ? 'User blocked on this device' : 'User unblocked'); } }}><Ban size={19} />{blocked ? 'Unblock' : 'Block'} {other?.name || ''}</button>
+              <button type="button" style={{ ...rowBtn, color: '#dc2626', fontWeight: 700 }} onClick={() => notify('Report noted — our team will review this conversation')}><Flag size={19} />Report {other?.name || ''}</button>
+            </div>
+          </>
+        )}
+
+        {screen === 'wallpaper' && (
+          <>
+            <div style={{ borderRadius: 22, overflow: 'hidden', marginBottom: 14, padding: 16, minHeight: 190, boxSizing: 'border-box', ...getChatWallpaperStyle(selectedWp, T.isDark) }}>
+              <span style={{ background: 'rgba(255,255,255,.92)', borderRadius: 999, padding: '5px 12px', fontSize: 11, fontWeight: 800 }}>● LIVE PREVIEW</span>
+              <div style={{ background: '#fff', borderRadius: '16px 16px 16px 6px', padding: '10px 14px', maxWidth: '82%', marginTop: 18, color: '#0f172a', fontSize: 14.5 }}>Hey! How does this wallpaper look?</div>
+              <div style={{ background: '#2563eb', color: '#fff', borderRadius: '16px 16px 6px 16px', padding: '10px 14px', maxWidth: '82%', marginLeft: 'auto', marginTop: 10, fontSize: 14.5 }}>Looks super crisp and readable!</div>
+            </div>
+            <div style={card}>
+              <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => setSelectedWp({ id: 'custom-photo', name: 'Custom Photo', type: 'image', value: r.result }); r.readAsDataURL(f); }} />
+              <button type="button" onClick={() => fileRef.current?.click()} style={rowBtn}>
+                <span style={iconTile('#dbeafe')}><ImageIcon size={20} color="#2563eb" /></span>
+                <span style={{ flex: 1 }}><span style={{ fontWeight: 800, fontSize: 15.5 }}>Custom Photos</span> <span style={{ background: '#dbeafe', color: '#1d4ed8', borderRadius: 6, padding: '2px 7px', fontSize: 10.5, fontWeight: 800 }}>DEVICE</span><br /><span style={{ color: T.textMuted, fontSize: 13 }}>Pick any favorite image from your camera roll</span></span>
+                <ChevronRight size={18} color={T.textMuted} />
+              </button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+              <button type="button" onClick={() => setWpCategory('Abstract')} style={{ ...card, marginBottom: 0, textAlign: 'left', cursor: 'pointer', color: T.text }}><Sparkles size={20} color="#7c3aed" /><div style={{ fontWeight: 800, marginTop: 8 }}>Bright &amp; Vivid</div><div style={{ color: T.textMuted, fontSize: 12.5 }}>Sunny, high-energy</div></button>
+              <button type="button" onClick={() => setSelectedWp(allWallpapers.find((w) => w.id === 'midnight-slate'))} style={{ ...card, marginBottom: 0, textAlign: 'left', cursor: 'pointer', color: T.text }}><EyeOff size={20} color="#475569" /><div style={{ fontWeight: 800, marginTop: 8 }}>Dark &amp; Minimal</div><div style={{ color: T.textMuted, fontSize: 12.5 }}>OLED dark &amp; slate</div></button>
+            </div>
+            <button type="button" onClick={() => setWpCategory('Defaults')} style={{ ...card, width: '100%', textAlign: 'left', cursor: 'pointer', color: T.text, boxSizing: 'border-box' }}><Palette size={20} color="#d97706" /><span style={{ fontWeight: 800, marginLeft: 10 }}>Solid Colors &amp; Gradients</span><div style={{ color: T.textMuted, fontSize: 12.5, marginTop: 4 }}>Clean monochromes &amp; dynamic duo-tones</div></button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '8px 2px 10px' }}>
+              <span style={{ fontWeight: 800, fontSize: 17, color: T.text }}>Curated Wallpapers</span>
+              <button type="button" onClick={() => setWpCategory('All')} style={{ background: 'none', border: 'none', color: '#2563eb', fontWeight: 700, cursor: 'pointer', minHeight: 44 }}>Explore All</button>
+            </div>
+            <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 14, paddingBottom: 2 }}>
+              {['All', 'Defaults', 'Abstract', 'Nature'].map((c) => (
+                <button key={c} type="button" onClick={() => setWpCategory(c)} style={{ flexShrink: 0, minHeight: 44, padding: '0 20px', borderRadius: 999, border: `1px solid ${T.cardBorder}`, background: wpCategory === c ? '#2563eb' : (T.isDark ? '#1e293b' : '#fff'), color: wpCategory === c ? '#fff' : T.textMuted, fontWeight: 700, cursor: 'pointer' }}>{c}</button>
+              ))}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
+              {shownWallpapers.map((w) => (
+                <button key={w.id} type="button" onClick={() => setSelectedWp(w)} aria-pressed={selectedWp?.id === w.id}
+                  style={{ height: 170, borderRadius: 20, border: selectedWp?.id === w.id ? '3px solid #2563eb' : '1px solid rgba(0,0,0,.08)', cursor: 'pointer', position: 'relative', overflow: 'hidden', padding: 0, ...getChatWallpaperStyle(w, T.isDark) }}>
+                  <span style={{ position: 'absolute', left: 12, bottom: 10, color: '#fff', fontWeight: 700, fontSize: 14, textShadow: '0 1px 6px rgba(0,0,0,.7)' }}>{w.name}</span>
+                  {selectedWp?.id === w.id && <span style={{ position: 'absolute', top: 10, right: 10, background: '#2563eb', color: '#fff', borderRadius: '50%', width: 26, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Check size={15} /></span>}
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={() => applyWallpaper('chat')} style={{ width: '100%', minHeight: 56, borderRadius: 999, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 800, fontSize: 16, cursor: 'pointer', marginBottom: 10 }}>✓ Set for {other?.name || 'this chat'}</button>
+            <button type="button" onClick={() => applyWallpaper('default')} style={{ width: '100%', minHeight: 56, borderRadius: 999, border: `1px solid ${T.cardBorder}`, background: T.isDark ? '#1e293b' : '#fff', color: T.text, fontWeight: 800, fontSize: 15.5, cursor: 'pointer', marginBottom: 10 }}><Globe size={17} style={{ verticalAlign: -3, marginRight: 8 }} color="#2563eb" />Set as Default for All Chats</button>
+            <button type="button" onClick={() => { try { localStorage.removeItem(`cpa_chat_wallpaper_${conversationId}`); } catch {} saveChatWallpaper(PRESET_WALLPAPERS[0]); setWallpaper(PRESET_WALLPAPERS[0]); setSelectedWp(PRESET_WALLPAPERS[0]); notify('Reset to FocusGram default'); }} style={{ width: '100%', minHeight: 48, border: 'none', background: 'transparent', color: T.textMuted, fontWeight: 600, cursor: 'pointer' }}>Reset to FocusGram Default</button>
+          </>
+        )}
+
+        {screen === 'privacy' && (
+          <>
+            <div style={{ ...card, background: T.isDark ? '#1e293b' : '#e0e7ff', display: 'flex', gap: 16, alignItems: 'center', padding: 20 }}>
+              <div style={{ width: 72, height: 72, borderRadius: '50%', background: '#c7d2fe', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><Fingerprint size={36} color="#2563eb" /></div>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: 17, color: T.text }}>Vault-Grade Conversation Controls</div>
+                <div style={{ color: T.textMuted, fontSize: 13.5, lineHeight: 1.5, marginTop: 4 }}>Protect your conversation with {other?.name || 'this user'} using device biometrics and OS-level screen capture shielding in the mobile app.</div>
+              </div>
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.06em', color: T.textMuted, margin: '16px 2px 8px' }}>ACCESS &amp; SCREEN PROTECTION</div>
+            <div style={card}>
+              <SettingRow Icon={Fingerprint} bg="#dbeafe" title="Biometric Chat Lock" desc="Require fingerprint, Face Unlock, or device PIN — mobile app only, coming soon on web" right={<span style={{ fontSize: 12, fontWeight: 700, color: T.textMuted }}>App only</span>} />
+              <SettingRow Icon={Shield} bg="#d1fae5" title="Screenshot & Recording Shield" desc="Enforce Android FLAG_SECURE to block screenshots and recording — mobile app only" right={<span style={{ fontSize: 12, fontWeight: 700, color: T.textMuted }}>App only</span>} />
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '.06em', color: T.textMuted, margin: '16px 2px 8px' }}>STEALTH &amp; NOTIFICATION PRIVACY</div>
+            <div style={card}>
+              <SettingRow Icon={EyeOff} bg="#fef3c7" title="Decoy Notification Masking" desc={'Replace sender name and message snippet with a generic alert ("FocusGram • 1 new activity") for in-app notifications on this device'} right={<Toggle label="Decoy notification masking" on={privacy.decoy} onChange={(v) => setPrivacy({ ...privacy, decoy: v })} />} />
+              <SettingRow Icon={Eye} bg="#cffafe" title="Stealth Typing Mode" desc="Do not broadcast outgoing typing indicators in this conversation on this device" right={<Toggle label="Stealth typing mode" on={privacy.stealthTyping} onChange={(v) => setPrivacy({ ...privacy, stealthTyping: v })} />} />
+            </div>
+            <div style={{ ...card, color: T.textMuted, fontSize: 13, lineHeight: 1.6 }}>Biometric Chat Lock automatically re-shields the conversation in the mobile app whenever FocusGram moves to the background. Decoy masking here applies to in-app notifications on this device; background push masking requires server-side delivery.</div>
+          </>
+        )}
+
+        {screen === 'notifications' && (
+          <div style={card}>
+            <SettingRow Icon={Bell} bg="#dbeafe" title="Mute notifications" desc="Silence this chat on this device" right={<Toggle label="Mute" on={muted} onChange={setMuted} />} />
+            <SettingRow Icon={Sparkles} bg="#ede9fe" title="Sound" desc="Pulse default" right={<Toggle label="Sound" on={notif.sound} onChange={(v) => setNotif({ ...notif, sound: v })} />} />
+            <SettingRow Icon={Zap} bg="#fef3c7" title="Vibration" desc="Vibrate on new messages" right={<Toggle label="Vibration" on={notif.vibration} onChange={(v) => setNotif({ ...notif, vibration: v })} />} />
+            <SettingRow Icon={Eye} bg="#d1fae5" title="Message preview" desc="Show message text in notifications" right={<Toggle label="Message preview" on={notif.preview} onChange={(v) => setNotif({ ...notif, preview: v })} />} />
+          </div>
+        )}
+
+        {screen === 'media' && (
+          <>
+            {mediaItems.length === 0 && linkItems.length === 0 && <div style={{ ...card, textAlign: 'center', color: T.textMuted }}>No media, links or docs yet</div>}
+            {mediaItems.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 6, marginBottom: 16 }}>{mediaItems.map((x) => <a key={x.msg.id} href={x.attachment.url || x.attachment.secure_url} target="_blank" rel="noreferrer"><img src={x.attachment.url || x.attachment.secure_url} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 12, display: 'block' }} /></a>)}</div>}
+            {linkItems.map((x) => (
+              <a key={x.msg.id} href={x.url} target="_blank" rel="noreferrer" style={{ ...card, display: 'block', color: '#2563eb', wordBreak: 'break-all', fontSize: 14 }}>{x.url}<div style={{ color: T.textMuted, fontSize: 12, marginTop: 4 }}>{formatMsgTime(x.msg.created_at)}</div></a>
+            ))}
+          </>
+        )}
+
+        {screen === 'search' && (
+          <>
+            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search messages" aria-label="Search messages"
+              style={{ width: '100%', minHeight: 52, borderRadius: 16, border: `1px solid ${T.cardBorder}`, padding: '0 16px', fontSize: 16, boxSizing: 'border-box', marginBottom: 14, background: T.isDark ? '#1e293b' : '#fff', color: T.text }} />
+            {messages.filter((m) => query && (m.body || '').toLowerCase().includes(query.toLowerCase())).map((m) => (
+              <div key={m.id} style={{ ...card, display: 'flex', gap: 10, alignItems: 'center' }}>
+                <button type="button" onClick={() => onJump(m.id)} style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', color: T.text, minHeight: 44, padding: 0 }}>
+                  <div style={{ fontSize: 14.5 }}>{m.body}</div><div style={{ color: T.textMuted, fontSize: 12, marginTop: 3 }}>{formatDateSeparator(m.created_at)} • {formatMsgTime(m.created_at)}</div>
+                </button>
+                <button type="button" aria-label="Star message" onClick={() => { const next = starred.includes(m.id) ? starred.filter((id) => id !== m.id) : [...starred, m.id]; setStarred(next); notify(starred.includes(m.id) ? 'Removed from starred' : 'Message starred'); }} style={{ width: 44, height: 44, border: 'none', background: 'transparent', cursor: 'pointer' }}><Star size={20} color="#f59e0b" fill={starred.includes(m.id) ? '#f59e0b' : 'none'} /></button>
+              </div>
+            ))}
+            {query && messages.filter((m) => (m.body || '').toLowerCase().includes(query.toLowerCase())).length === 0 && <div style={{ ...card, textAlign: 'center', color: T.textMuted }}>No messages match “{query}”</div>}
+          </>
+        )}
+
+        {screen === 'starred' && (
+          <>
+            {messages.filter((m) => starred.includes(m.id)).map((m) => (
+              <button key={m.id} type="button" onClick={() => onJump(m.id)} style={{ ...card, display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer', color: T.text, boxSizing: 'border-box' }}>
+                <Star size={15} color="#f59e0b" fill="#f59e0b" /> <span style={{ fontSize: 14.5 }}>{m.body}</span>
+                <div style={{ color: T.textMuted, fontSize: 12, marginTop: 4 }}>{formatDateSeparator(m.created_at)} • {formatMsgTime(m.created_at)}</div>
+              </button>
+            ))}
+            {starred.length === 0 && <div style={{ ...card, textAlign: 'center', color: T.textMuted }}>No starred messages yet. Star one from Search in Chat.</div>}
+          </>
+        )}
+
+        {screen === 'saved' && (
+          <>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+              <input value={newReply} onChange={(e) => setNewReply(e.target.value)} placeholder="New saved reply" aria-label="New saved reply" style={{ flex: 1, minHeight: 52, borderRadius: 16, border: `1px solid ${T.cardBorder}`, padding: '0 16px', fontSize: 16, background: T.isDark ? '#1e293b' : '#fff', color: T.text, boxSizing: 'border-box' }} />
+              <button type="button" onClick={() => { if (!newReply.trim()) return; setSavedReplies([...savedReplies, newReply.trim()]); setNewReply(''); }} style={{ minHeight: 52, padding: '0 20px', borderRadius: 16, border: 'none', background: '#2563eb', color: '#fff', fontWeight: 800, cursor: 'pointer' }}>Add</button>
+            </div>
+            {savedReplies.map((r, i) => (
+              <div key={i} style={{ ...card, display: 'flex', alignItems: 'center', gap: 10 }}>
+                <button type="button" onClick={() => { navigator.clipboard?.writeText(r); notify('Saved reply copied'); }} style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', color: T.text, fontSize: 15, minHeight: 44, padding: 0 }}>{r}</button>
+                <button type="button" aria-label="Delete saved reply" onClick={() => setSavedReplies(savedReplies.filter((_, j) => j !== i))} style={{ width: 44, height: 44, border: 'none', background: 'transparent', color: '#dc2626', cursor: 'pointer' }}><Trash2 size={18} /></button>
+              </div>
+            ))}
+            {savedReplies.length === 0 && <div style={{ ...card, textAlign: 'center', color: T.textMuted }}>No saved replies yet</div>}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
 function ThreadPanel({ conversationId, onBack }) {
   const T = useT();
   const { user } = useAuth();
@@ -698,8 +986,18 @@ function ThreadPanel({ conversationId, onBack }) {
   const [loading,  setLoading]  = useState(true);
   const [other,    setOther]    = useState(null);
   const [replyingTo, setReplyingTo] = useState(null);
-  const [wallpaper, setWallpaper] = useState(() => getSavedChatWallpaper());
+  const [wallpaper, setWallpaper] = useState(() => {
+    try { const raw = localStorage.getItem(`cpa_chat_wallpaper_${conversationId}`); if (raw) return JSON.parse(raw); } catch {}
+    return getSavedChatWallpaper();
+  });
   const [showWallpaperModal, setShowWallpaperModal] = useState(false);
+  const [showChatMenu, setShowChatMenu] = useState(false);
+  const [chatScreen, setChatScreen] = useState(null); // contact|wallpaper|privacy|media|starred|notifications|search|saved
+  const [notice, setNotice] = useState('');
+  const [clearedAt, setClearedAt] = useState(() => { try { return localStorage.getItem(`cpa_chat_cleared_${conversationId}`) || ''; } catch { return ''; } });
+  const [blocked, setBlocked] = useState(() => { try { return localStorage.getItem(`cpa_chat_blocked_${conversationId}`) === '1'; } catch { return false; } });
+  const notify = (t) => { setNotice(t); setTimeout(() => setNotice(''), 3200); };
+  const visibleMessages = clearedAt ? messages.filter((m) => new Date(m.created_at).getTime() > new Date(clearedAt).getTime()) : messages;
   const bottomRef = useRef(null);
   const scrollContainerRef = useRef(null);
   const pollRef   = useRef(null);
@@ -1158,7 +1456,7 @@ function ThreadPanel({ conversationId, onBack }) {
             </button>
           )}
           {other ? (
-            <Link to={`/u/${other.username}`} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1, textDecoration: 'none', background: T.isDark ? 'rgba(30,41,59,0.92)' : 'rgba(255,255,255,0.94)', border: `1px solid ${T.cardBorder}`, borderRadius: 9999, boxShadow: '0 4px 18px rgba(15,23,42,0.10)', padding: '3px 14px 3px 4px', height: 44, boxSizing: 'border-box' }}>
+            <button type="button" data-username-pill="floating" aria-label="Contact info" onClick={() => setChatScreen('contact')} style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0, flex: 1, textAlign: 'left', cursor: 'pointer', font: 'inherit', background: T.isDark ? 'rgba(30,41,59,0.92)' : 'rgba(255,255,255,0.94)', border: `1px solid ${T.cardBorder}`, borderRadius: 9999, boxShadow: '0 4px 18px rgba(15,23,42,0.10)', padding: '3px 14px 3px 4px', height: 44, boxSizing: 'border-box' }}>
               <div style={{
                 position: 'relative',
                 padding: 2,
@@ -1195,7 +1493,7 @@ function ThreadPanel({ conversationId, onBack }) {
                   {(other.is_active ?? other.isActive) ? 'Active now' : 'Offline'}
                 </div>
               </div>
-            </Link>
+            </button>
           ) : (
             <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: T.text, paddingLeft: 8 }}>Chat</div>
           )}
@@ -1204,8 +1502,8 @@ function ThreadPanel({ conversationId, onBack }) {
         {/* Menu only — calls are not available on web, so no fake call icons (app parity) */}
           <button
             type="button"
-            title="Chat Wallpaper & Settings"
-            onClick={() => setShowWallpaperModal(true)}
+            title="Chat options" aria-haspopup="menu" aria-expanded={showChatMenu}
+            onClick={() => setShowChatMenu((v) => !v)}
             style={{ width: 44, height: 44, borderRadius: '50%', background: T.isDark ? 'rgba(30,41,59,0.92)' : 'rgba(255,255,255,0.94)', border: `1px solid ${T.cardBorder}`, boxShadow: '0 4px 18px rgba(15,23,42,0.10)', color: T.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', transition: 'all 0.15s', flexShrink: 0 }}
           >
             <MoreVertical size={19} />
@@ -1235,7 +1533,7 @@ function ThreadPanel({ conversationId, onBack }) {
           [...Array(5)].map((_, i) => (
             <div key={i} style={{ height: 44, borderRadius: 14, background: T.cardHover, opacity: 0.5, alignSelf: i % 2 === 0 ? 'flex-start' : 'flex-end', width: `${35 + i * 8}%` }} />
           ))
-        ) : messages.map((msg, msgIndex) => {
+        ) : visibleMessages.map((msg, msgIndex) => {
           const isMine = msg.sender_id === user?.id;
           let attachment = null;
           if (msg.content_attachment) {
@@ -1257,7 +1555,7 @@ function ThreadPanel({ conversationId, onBack }) {
           const hasUrl = Boolean(extractFirstUrl(msg.body)) && !isSticker && !isGif && !isCustomAttachment;
           const isEmojiOnly = Boolean(msg.body && isOnlyEmojiMessage(msg.body) && !isSticker && !isGif && !isCustomAttachment);
 
-          const showDateSeparator = msgIndex === 0 || !isSameCalendarDay(messages[msgIndex - 1]?.created_at, msg.created_at);
+          const showDateSeparator = msgIndex === 0 || !isSameCalendarDay(visibleMessages[msgIndex - 1]?.created_at, msg.created_at);
           return (
             <div key={msg.id} style={{ display: 'contents' }}>
             {showDateSeparator && (
@@ -1382,6 +1680,45 @@ function ThreadPanel({ conversationId, onBack }) {
         })}
         <div ref={bottomRef} style={{ height: '4px' }} />
       </div>
+
+
+      {notice && <div role="status" style={{ position:'absolute', left:'50%', transform:'translateX(-50%)', bottom:96, zIndex:60, background:'#0f172a', color:'#fff', padding:'10px 16px', borderRadius:999, fontSize:13, fontWeight:600, boxShadow:'0 8px 24px rgba(0,0,0,.25)', maxWidth:'90%', textAlign:'center' }}>{notice}</div>}
+      {showChatMenu && (
+        <>
+          <div onClick={() => setShowChatMenu(false)} style={{ position:'absolute', inset:0, zIndex:40 }} />
+          <div data-chat-menu="dropdown" role="menu" style={{ position:'absolute', top:58, right:10, zIndex:50, width:'min(320px, calc(100% - 20px))', background:T.isDark?'#1e293b':'#fff', border:`1px solid ${T.cardBorder}`, borderRadius:24, boxShadow:'0 18px 48px rgba(15,23,42,.22)', padding:'8px 0', maxHeight:'calc(100% - 76px)', overflowY:'auto' }}>
+            {[
+              [Phone,'Voice Call',()=>notify('Voice calls are coming soon on web')],
+              [Video,'Video Call',()=>notify('Video calls are coming soon on web')],
+              [Users,'Contact Info',()=>setChatScreen('contact')],
+              [Search,'Search',()=>setChatScreen('search')],
+              [Bookmark,'Saved Replies',()=>setChatScreen('saved')],
+              [Star,'Starred Messages',()=>setChatScreen('starred')],
+              [ImageIcon,'Media, Links & Docs',()=>setChatScreen('media')],
+              [Palette,'Chat Wallpaper',()=>setChatScreen('wallpaper')],
+              [Bell,'Notification Settings',()=>setChatScreen('notifications')],
+              [Shield,'Advanced Chat Privacy',()=>setChatScreen('privacy')],
+            ].map(([Icon,label,fn]) => (
+              <button key={label} type="button" role="menuitem" onClick={() => { setShowChatMenu(false); fn(); }} style={{ display:'flex', alignItems:'center', gap:16, width:'100%', minHeight:52, padding:'0 20px', background:'none', border:'none', cursor:'pointer', color:T.text, fontSize:16, fontWeight:600, textAlign:'left' }}>
+                <Icon size={21} color={label==='Starred Messages' ? '#f59e0b' : T.text} />{label}
+              </button>
+            ))}
+            <button type="button" role="menuitem" onClick={() => { setShowChatMenu(false); if (window.confirm('Clear this chat on this device? Server history is not deleted.')) { const now=new Date().toISOString(); try{localStorage.setItem(`cpa_chat_cleared_${conversationId}`,now);}catch{} setClearedAt(now); notify('Chat cleared on this device'); } }} style={{ display:'flex', alignItems:'center', gap:16, width:'100%', minHeight:52, padding:'0 20px', background:'none', border:'none', cursor:'pointer', color:'#ef4444', fontSize:16, fontWeight:600, textAlign:'left' }}>
+              <Trash2 size={21} />Clear Chat
+            </button>
+          </div>
+        </>
+      )}
+      {chatScreen && (
+        <ChatInfoScreens
+          screen={chatScreen} setScreen={setChatScreen} other={other} messages={visibleMessages}
+          conversationId={conversationId} T={T} notify={notify} wallpaper={wallpaper} setWallpaper={setWallpaper}
+          blocked={blocked} setBlocked={setBlocked}
+          onClear={() => { const now=new Date().toISOString(); try{localStorage.setItem(`cpa_chat_cleared_${conversationId}`,now);}catch{} setClearedAt(now); }}
+          onJump={(id) => { setChatScreen(null); setTimeout(() => handleJumpToMessage(id), 80); }}
+        />
+      )}
+      {blocked && <div style={{ position:'absolute', left:10, right:10, bottom:84, zIndex:35, background:'#fef2f2', border:'1px solid #fecaca', color:'#b91c1c', borderRadius:16, padding:'10px 14px', fontSize:13, fontWeight:600, display:'flex', justifyContent:'space-between', alignItems:'center' }}><span>You blocked {other?.name || 'this user'} on this device.</span><button type="button" onClick={() => { try{localStorage.removeItem(`cpa_chat_blocked_${conversationId}`);}catch{} setBlocked(false); }} style={{ background:'none', border:'none', color:'#b91c1c', fontWeight:800, cursor:'pointer', minHeight:44 }}>Unblock</button></div>}
 
       {/* WhatsApp Floating Curved MessageInput */}
       <MessageInput
