@@ -300,7 +300,7 @@ export default function Navbar({ notifCount = 0 }) {
             style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flexShrink: 0, textDecoration: 'none', minHeight: 44 }}
           >
             {isNetworkPage ? (
-              <span data-network-header-brand style={{ display: 'flex', alignItems: 'center', gap: 9, color: '#7C3AED' }}>
+              <span data-network-header-brand style={{ display: 'flex', alignItems: 'center', gap: 9, color: '#C2410C' }}>
                 <svg xmlns="http://www.w3.org/2000/svg" height="34" viewBox="0 0 24 24" width="34" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2}>
                   <circle cx="5" cy="6" r="2.4" fill="currentColor"/><circle cx="19" cy="6" r="2.4" fill="currentColor"/><circle cx="12" cy="18" r="2.4" fill="currentColor"/>
                   <path d="M7.2 7.2 10.4 16M16.8 7.2 13.6 16M7.4 6h9.2"/>
@@ -493,8 +493,8 @@ export default function Navbar({ notifCount = 0 }) {
                 className="hub-icon-action"
                 style={{
                   width: 44, height: 44, padding: 0, borderRadius: '50%',
-                  color: isSearchPage ? '#7C3AED' : 'var(--text)',
-                  background: isSearchPage ? 'rgba(124,58,237,0.12)' : 'transparent',
+                  color: isSearchPage ? '#C2410C' : 'var(--text)',
+                  background: isSearchPage ? 'rgba(249,115,22,0.14)' : 'transparent',
                 }}
               >
                 <span className="material-symbols-rounded" style={{ fontSize: 24, fontVariationSettings: isSearchPage ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}>search</span>
@@ -510,7 +510,7 @@ export default function Navbar({ notifCount = 0 }) {
               {(<>
                 <Link ref={notifAnchorRef} to="/notifications" aria-label="Notifications" aria-expanded={notifOpen} onClick={(e)=>{if(window.innerWidth>=900 && !e.metaKey && !e.ctrlKey){e.preventDefault();setNotifOpen(v=>!v)}}} className={`fg-header-bell${isNotesPage ? ' fg-bell-notes' : ''}`} style={{ position: 'relative' }}>
                   <button className="hub-icon-action" style={{ position: 'relative' }}>
-                    <span className="material-symbols-rounded" style={{ fontSize: 22, fontVariationSettings: "'FILL' 0, 'wght' 400" }}>notifications</span>
+                    <span className="material-symbols-rounded" style={{ fontSize: 24, fontVariationSettings: "'FILL' 0, 'wght' 400" }}>notifications</span>
                     {unreadNotifications > 0 && (
                       <span className="badge-pop fg-notif-badge" style={{
                         position: 'absolute', top: -3, right: -3, minWidth: 15, height: 15,
@@ -718,25 +718,25 @@ export default function Navbar({ notifCount = 0 }) {
                   to="/settings"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label="Settings"
-                  style={{ width: 56, height: 56, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(124,58,237,0.10)', color: '#7C3AED', textDecoration: 'none' }}
+                  style={{ width: 56, height: 56, borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(249,115,22,0.12)', color: '#C2410C', textDecoration: 'none' }}
                 >
-                  <Settings size={26} />
+                  <Settings size={24} strokeWidth={2} />
                 </Link>
                 <Link
                   to="/search"
                   onClick={() => setMobileNavOpen(false)}
-                  style={{ flex: 1, height: 48, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'rgba(124,58,237,0.10)', color: 'var(--text)', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}
+                  style={{ flex: 1, height: 48, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, background: 'rgba(249,115,22,0.12)', color: 'var(--text)', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}
                 >
-                  <Search size={22} style={{ color: '#7C3AED' }} />
+                  <Search size={22} strokeWidth={2.2} style={{ color: '#C2410C', flexShrink: 0 }} />
                   Search
                 </Link>
                 <Link
                   to="/posts/new"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label="Create post"
-                  style={{ width: 48, height: 48, borderRadius: 16, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(124,58,237,0.10)', color: '#7C3AED', textDecoration: 'none' }}
+                  style={{ width: 48, height: 48, borderRadius: 16, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(249,115,22,0.12)', color: '#C2410C', textDecoration: 'none' }}
                 >
-                  <PenSquare size={26} />
+                  <PenSquare size={24} strokeWidth={2} />
                 </Link>
               </div>
               {user && (
