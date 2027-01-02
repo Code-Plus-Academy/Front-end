@@ -174,3 +174,12 @@ test('network brand bigger, tighter chat spacing, FocusGram brand colours (orang
  assert.match(social,/mobile-chat-overlay"\n        style=\{\{[\s\S]*?position: 'absolute',\n          top: 0,/);
  assert.doesNotMatch(social,/mobile-chat-overlay"\n        style=\{\{\n          position: 'fixed',\n          top: 'var\(--fg-header-h/);
 });
+
+test('network header search replaces universal search, no duplicate below',()=>{
+ const nav=read('../src/components/layout/Navbar.jsx'),social=read('../src/views/Social.jsx');
+ assert.match(nav,/to=\{isNetworkPage \? '\/network\/search\?=' : '\/search\?focus=1'\}/);
+ assert.match(nav,/data-network-chat-search/);
+ assert.match(nav,/aria-label=\{isNetworkPage \? 'Search friends' : 'Open search'\}/);
+ assert.doesNotMatch(social,/aria-label="Search friends" title="Search friends"/);
+ assert.match(social,/aria-label="New message"/);
+});
