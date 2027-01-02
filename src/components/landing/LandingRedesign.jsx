@@ -492,21 +492,109 @@ function AppSections(){
   {img:'MESSAGES_SHOT',alt:'FocusGram Messages — real app screen',k:'MESSAGES / NETWORK',def:'Talk to your people, meet new ones.',job:'Direct messages and a network of people who share your interests — without leaving FocusGram.',who:'For conversations, questions, collaboration, staying in touch.',h:'/network',cta:'Meet your network'},
   {img:'FEED_SHOT',alt:'FocusGram community — real app screen',k:'COMMUNITY',def:'A circle that shares, improves and returns material.',job:'Your circle keeps knowledge moving: one person shares, the next improves it, everyone uses the better version.',who:'For friend groups, teams, communities and anyone tired of scrolling solo.',h:'/feed',cta:'Join the circle'},
  ];
- return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
+ // Desktop only: pinned horizontal scroll — vertical page scroll moves the
+ // section cards sideways, one by one (01 FEED -> 02 EXPLORE -> ... -> 08).
+ // Mobile / reduced-motion keep the original stacked grid unchanged.
+ const wrapRef=useRef(null);const [prog,setProg]=useState(0);const [pinned,setPinned]=useState(false);const [phase,setPhase]=useState('before');
+ useEffect(()=>{const mq=window.matchMedia('(min-width:1024px) and (prefers-reduced-motion: no-preference)');
+  const update=()=>{setPinned(mq.matches);if(!mq.matches||!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();const total=r.height-window.innerHeight;
+   setProg(Math.min(1,Math.max(0,(64-r.top)/Math.max(1,total-64)))*(items.length-1));
+   setPhase(r.top>64?'before':(r.bottom<window.innerHeight?'after':'during'));};
+  update();window.addEventListener('scroll',update,{passive:true});window.addEventListener('resize',update);
+  return()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)};},[]);
+ // Snap: the cards must never rest between two sections (half of one card
+ // cut off on the left, half of the next on the right). When scrolling
+ // stops while pinned, settle to the nearest section — left or right,
+ // whichever is closer — so it only ever stops on a full card.
+ useEffect(()=>{const mq=window.matchMedia('(min-width:1024px) and (prefers-reduced-motion: no-preference)');
+  let timer=null,raf=null,touching=false;
+  const cancel=()=>{if(raf)cancelAnimationFrame(raf);raf=null;};
+  const snap=()=>{if(touching||raf||!mq.matches||!wrapRef.current)return;
+   const r=wrapRef.current.getBoundingClientRect();
+   if(r.top>64||r.bottom<window.innerHeight)return; // only while pinned
+   const total=r.height-window.innerHeight;
+   const p=Math.min(1,Math.max(0,(64-r.top)/Math.max(1,total-64)))*(items.length-1);
+   const i=Math.round(p);if(Math.abs(p-i)<0.03)return; // already on a card
+   const start=window.scrollY;
+   const target=start+r.top-64+(i/(items.length-1))*Math.max(1,total-64);
+   if(Math.abs(target-start)<2)return;
+   const t0=performance.now(),dur=380;
+   const stepFn=(t)=>{const q=Math.min(1,(t-t0)/dur);const ease=1-Math.pow(1-q,3);
+    window.scrollTo(0,start+(target-start)*ease);
+    if(q<1)raf=requestAnimationFrame(stepFn);else raf=null;};
+   raf=requestAnimationFrame(stepFn);};
+  const schedule=()=>{if(raf)return;clearTimeout(timer);timer=setTimeout(snap,140);};
+  // User scrolls again mid-snap: hand control back, re-snap after idle.
+  const interrupt=()=>{cancel();schedule();};
+  const onTouchStart=()=>{touching=true;cancel();clearTimeout(timer);};
+  const onTouchEnd=()=>{touching=false;schedule();};
+  const onKey=(e)=>{if(['ArrowDown','ArrowUp','PageDown','PageUp',' ','Home','End'].includes(e.key))interrupt();};
+  window.addEventListener('scroll',schedule,{passive:true});
+  window.addEventListener('wheel',interrupt,{passive:true});
+  window.addEventListener('touchstart',onTouchStart,{passive:true});
+  window.addEventListener('touchend',onTouchEnd,{passive:true});
+  window.addEventListener('touchcancel',onTouchEnd,{passive:true});
+  window.addEventListener('keydown',onKey);
+  return()=>{clearTimeout(timer);cancel();window.removeEventListener('scroll',schedule);
+   window.removeEventListener('wheel',interrupt);
+   window.removeEventListener('touchstart',onTouchStart);
+   window.removeEventListener('touchend',onTouchEnd);
+   window.removeEventListener('touchcancel',onTouchEnd);
+   window.removeEventListener('keydown',onKey);};},[]);
+ const step=Math.min(items.length-1,Math.round(prog));
+ // Land exactly on the card (same maths as prog/snap), never between cards.
+ const go=(i)=>{if(!wrapRef.current)return;const r=wrapRef.current.getBoundingClientRect();
+  const total=r.height-window.innerHeight;
+  const top=window.scrollY+r.top-64+(i/(items.length-1))*Math.max(1,total-64);
+  window.scrollTo({top,behavior:'smooth'})};
+ const card=(b,i,desk)=>(<article key={b.k} className="fg-card fg-mpad fg-section-card" style={desk
+   ?{width:'min(880px,76vw)',flexShrink:0,height:'min(54vh,500px)',display:'flex',gap:36,padding:'44px 48px',background:'#fff',border:`1px solid ${LINE}`,borderRadius:24,boxShadow:'0 20px 50px rgba(139,61,255,.10)',opacity:1-Math.min(.45,Math.abs(prog-i)*.45),transform:`scale(${1-Math.min(.04,Math.abs(prog-i)*.04)})`}
+   :{borderLeft:i%2?`1px solid ${LINE}`:'none',borderTop:i>1?`1px solid ${LINE}`:'none',display:'flex',gap:28,padding:'40px 44px',background:'#fff'}}>
+    <div className="fg-section-text" style={{flex:1,minWidth:0,alignSelf:'center'}}>
+    <p className="fg-eyebrow" style={GRADT}>{String(i+1).padStart(2,'0')} — Section</p>
+    <h3 style={{fontSize:desk?44:34,lineHeight:1.1,margin:'14px 0 0',letterSpacing:'-.02em'}}>{b.k}</h3>
+    <p style={{fontSize:desk?22:20,lineHeight:1.45,fontWeight:600,marginTop:14}}>{b.def}</p>
+    <p style={{fontSize:16,lineHeight:1.7,color:'#222',marginTop:12}}>{b.job}</p>
+    <p style={{fontSize:15,lineHeight:1.65,color:'#555',marginTop:12}}><strong style={{color:'#111'}}>Who it is for:</strong> {b.who}</p>
+    <p style={{marginTop:20}}><a href={b.h} style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',color:PURPLE}}>{b.cta} <span className="fg-arrow">→</span></a></p></div>
+    <div className="fg-section-img" style={desk?{width:216,flexShrink:0,alignSelf:'stretch',overflow:'hidden',background:PAPER,borderRadius:18,border:`1px solid ${LINE}`}:{width:132,flexShrink:0,alignSelf:'flex-start',height:264,overflow:'hidden',background:PAPER,borderRadius:18,border:`1px solid ${LINE}`}}><img src={shots?.[b.img]} alt={b.alt} loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top'}}/></div>
+   </article>);
+ if(!pinned)return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
   <div className="fg-sechead" style={{padding:'96px 64px 48px'}}><p className="fg-eyebrow">Inside the app</p>
   <h2 className="fg-h2" style={{marginTop:24,maxWidth:960}}>Every section, <span style={GRADT}>defined plainly.</span></h2>
   <p className="fg-body" style={{marginTop:24,maxWidth:680}}>Eight sections, one direction. Each card says what the section is, what job it does for you, and who it is for — no guessing.</p></div>
   <div className="fg-sections" style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',borderTop:`1px solid ${LINE}`,background:'#fff'}}>
-   {items.map((b,i)=>(<article key={b.k} className="fg-card fg-mpad fg-section-card" style={{borderLeft:i%2?`1px solid ${LINE}`:'none',borderTop:i>1?`1px solid ${LINE}`:'none',display:'flex',gap:28,padding:'40px 44px',background:'#fff'}}>
-    <div className="fg-section-text" style={{flex:1,minWidth:0}}>
-    <p className="fg-eyebrow" style={GRADT}>{String(i+1).padStart(2,'0')} — Section</p>
-    <h3 style={{fontSize:34,lineHeight:1.1,margin:'14px 0 0',letterSpacing:'-.02em'}}>{b.k}</h3>
-    <p style={{fontSize:20,lineHeight:1.45,fontWeight:600,marginTop:14}}>{b.def}</p>
-    <p style={{fontSize:16,lineHeight:1.7,color:'#222',marginTop:12}}>{b.job}</p>
-    <p style={{fontSize:15,lineHeight:1.65,color:'#555',marginTop:12}}><strong style={{color:'#111'}}>Who it is for:</strong> {b.who}</p>
-    <p style={{marginTop:20}}><a href={b.h} style={{fontFamily:MONO,fontSize:12,letterSpacing:'.12em',textTransform:'uppercase',color:PURPLE}}>{b.cta} <span className="fg-arrow">→</span></a></p></div>
-    <div className="fg-section-img" style={{width:132,flexShrink:0,alignSelf:'flex-start',height:264,overflow:'hidden',background:PAPER,borderRadius:18,border:`1px solid ${LINE}`}}><img src={shots?.[b.img]} alt={b.alt} loading="lazy" decoding="async" style={{width:'100%',height:'100%',objectFit:'cover',objectPosition:'top'}}/></div>
-   </article>))}
+   {items.map((b,i)=>card(b,i,false))}
+  </div>
+ </section>);
+ // NOTE: global CSS overflow-x:hidden breaks position:sticky, so the pinned
+ // panel uses fixed positioning while the tall wrap is in view (KnowledgeFlow pattern).
+ const panelStyle=phase==='during'
+  ?{position:'fixed',top:64,left:0,right:0,height:'calc(100vh - 64px)',background:PAPER,zIndex:5,overflow:'hidden',display:'flex',flexDirection:'column',justifyContent:'center'}
+  :{position:'absolute',left:0,right:0,height:'calc(100vh - 64px)',overflow:'hidden',display:'flex',flexDirection:'column',justifyContent:'center',...(phase==='before'?{top:0}:{bottom:0})};
+ return(<section className="fg-frame fg-gridbg" style={{background:PAPER,borderTop:`1px solid ${LINE}`}}>
+  <div ref={wrapRef} style={{height:'560vh',position:'relative'}}>
+   <div style={panelStyle}>
+    <div style={{display:'flex',alignItems:'flex-end',justifyContent:'space-between',gap:48,padding:'0 64px'}}>
+     <div><p className="fg-eyebrow">Inside the app</p>
+     <h2 className="fg-h2" style={{marginTop:16,fontSize:'clamp(40px,3.2vw,56px)'}}>Every section, <span style={GRADT}>defined plainly.</span></h2></div>
+     <div style={{minWidth:280,paddingBottom:6}}>
+      <p style={{fontFamily:MONO,fontSize:14,letterSpacing:'.14em',color:PURPLE,margin:0}}>{String(step+1).padStart(2,'0')} / {String(items.length).padStart(2,'0')} — {items[step].k}</p>
+      <div style={{marginTop:14,height:6,borderRadius:99,background:'#EFE9F8',position:'relative'}}><div style={{position:'absolute',left:0,top:0,bottom:0,width:`${(prog/(items.length-1))*100}%`,background:GRAD,borderRadius:99}}/></div>
+      <p style={{fontFamily:MONO,fontSize:11,letterSpacing:'.12em',color:'#7A6AA0',marginTop:10}}>KEEP SCROLLING — SECTIONS MOVE SIDEWAYS →</p>
+     </div>
+    </div>
+    <div style={{overflow:'hidden',marginTop:40}}>
+     <div style={{display:'flex',gap:24,padding:'8px 64px 24px',willChange:'transform',transform:`translateX(calc(${-prog} * (min(880px,76vw) + 24px)))`}}>
+      {items.map((b,i)=>card(b,i,true))}
+     </div>
+    </div>
+    <div style={{display:'flex',alignItems:'center',gap:10,padding:'0 64px'}}>
+     <button onClick={()=>go(Math.max(0,step-1))} disabled={step===0} style={{height:48,padding:'0 22px',background:'#fff',border:`1px solid ${LINE}`,borderRadius:14,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',cursor:'pointer',opacity:step===0?.4:1}}>← PREV</button>
+     <button onClick={()=>go(Math.min(items.length-1,step+1))} disabled={step===items.length-1} style={{height:48,padding:'0 22px',background:'#fff',border:`1px solid ${LINE}`,borderRadius:14,fontFamily:MONO,fontSize:12,letterSpacing:'.12em',cursor:'pointer',opacity:step===items.length-1?.4:1}}>NEXT →</button>
+     <div style={{display:'flex',alignItems:'center',gap:8,marginLeft:20}}>{items.map((x,i)=>(<button key={x.k} onClick={()=>go(i)} aria-label={`Section ${i+1}: ${x.k}`} style={{width:i===step?26:10,height:10,borderRadius:5,border:`1px solid ${INK}`,background:i===step?GRAD:'#fff',cursor:'pointer',padding:0,transition:'all .3s ease'}}/>))}</div>
+    </div>
+   </div>
   </div>
  </section>);
 }
