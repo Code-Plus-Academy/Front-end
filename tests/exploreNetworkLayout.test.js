@@ -31,7 +31,7 @@ test('pr167 followup: solid sticky, honest duration, network height/header',()=>
  assert.match(card,/0\+:0\{2\}/); assert.match(card,/Play video/);
  assert.match(social,/calc\(100dvh - var\(--fg-header-h/); assert.doesNotMatch(social,/^\s+Network\n\s+<\/h1>/m);
  assert.doesNotMatch(nav,/network-complete-rounded/); assert.match(css,/\.material-symbols-rounded\{display:inline-block;width:1em/);
- assert.match(dock,/startsWith\('\/explore'\)/); assert.match(side,/Manage profile/);
+ assert.match(dock,/startsWith\('\/explore'\)/); assert.doesNotMatch(side,/Manage profile/);
  assert.doesNotMatch(side,/hub-sidebar-footer \{ display: none/);
 });
 

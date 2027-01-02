@@ -263,8 +263,8 @@ export default function Navbar({ notifCount = 0 }) {
           .nav-hide-mobile { display: none !important; }
           .nav-show-mobile { display: flex !important; }
           /* Mobile header — app sarkha: clean white bar, floating pill nahi */
-          :root { --fg-header-h: 58px; }
-          .glass-nav-explore { padding: 0 8px 0 14px !important; margin: 0 !important; border-radius: 0 !important; height: 58px !important; background: var(--surface, #ffffff) !important; background-color: var(--surface, #ffffff) !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
+          :root { --fg-header-h: 52px; }
+          .glass-nav-explore { padding: 0 8px 0 14px !important; margin: 0 !important; border-radius: 0 !important; height: 52px !important; background: var(--surface, #ffffff) !important; background-color: var(--surface, #ffffff) !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
           .fg-header-logo { transform: scale(0.8); transform-origin: left center; margin-right: -36px; }
           .fg-header-actions { gap: 0 !important; }
           .fg-header-actions .hub-icon-action { width: 44px; height: 44px; padding: 0; color: var(--text); border-radius: 50%; }
@@ -279,8 +279,8 @@ export default function Navbar({ notifCount = 0 }) {
           .fg-bell-notes { display: none !important; }
           /* Desktop header — mobile header pattern adapt (founder 2026-12-27):
              clean flat bar, floating pill nahi, FocusGram header, circular actions */
-          :root { --fg-header-h: 94px; }
-          .glass-nav-explore { padding: 0 16px 0 20px !important; margin: 0 !important; border-radius: 0 !important; height: var(--fg-header-h, 94px) !important; background: var(--surface, #ffffff) !important; background-color: var(--surface, #ffffff) !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
+          :root { --fg-header-h: 56px; }
+          .glass-nav-explore { padding: 0 16px 0 20px !important; margin: 0 !important; border-radius: 0 !important; height: var(--fg-header-h, 56px) !important; background: var(--surface, #ffffff) !important; background-color: var(--surface, #ffffff) !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
           .fg-header-actions { gap: 4px !important; }
           .fg-header-actions .hub-icon-action { width: 44px; height: 44px; padding: 0; color: var(--text); border-radius: 50%; }
           .fg-header-actions .material-symbols-rounded { font-size: 25px !important; }
@@ -310,11 +310,7 @@ export default function Navbar({ notifCount = 0 }) {
             ) : isNotesPage ? (
               <NotesArenaBrand size={52} wordmarkHeight={44} showIcon={false} showSubtitle={false} />
             ) : (
-              <>
-                <span style={{ display: 'flex', alignItems: 'center' }}>
-                  <FocusGramBrand size={34} iconSize={40} wordmarkHeight={26} showSubtitle={false} />
-                </span>
-              </>
+              <span aria-hidden="true" style={{ width: 4 }} />
             )}
           </Link>
 
@@ -642,7 +638,7 @@ export default function Navbar({ notifCount = 0 }) {
 
             {user ? (
               <div style={{ padding: '6px 8px 18px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+                <Link to={user.username ? `/u/${user.username}` : '/settings'} onClick={() => setMobileNavOpen(false)} aria-label="View your profile" style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, textDecoration: 'none' }}>
                   <span style={{ width: 48, height: 48, borderRadius: '50%', padding: 3, flexShrink: 0, background: 'linear-gradient(135deg,#22C3EE,#3B5BFF,#8B3DFF,#FF3DA6)', display: 'flex', boxSizing: 'border-box' }}>
                     <img
                       src={user.avatar_url || '/default-profile.svg'}
@@ -656,15 +652,6 @@ export default function Navbar({ notifCount = 0 }) {
                       <span style={{ display: 'block', fontSize: 14, color: 'var(--sub)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>
                     )}
                   </span>
-                </div>
-                <Link
-                  to={user.username ? `/u/${user.username}` : '/settings'}
-                  onClick={() => setMobileNavOpen(false)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 7, marginTop: 14, maxWidth: '100%', boxSizing: 'border-box', padding: '8px 14px', borderRadius: 999, border: '1.5px solid rgba(124,58,237,0.45)', color: '#7C3AED', fontSize: 13.5, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap', overflow: 'hidden' }}
-                >
-                  <CircleUserRound size={17} style={{ flexShrink: 0 }} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>Manage your profile</span>
-                  <ArrowRight size={16} style={{ flexShrink: 0 }} />
                 </Link>
               </div>
             ) : (
@@ -763,7 +750,7 @@ export default function Navbar({ notifCount = 0 }) {
                   Log out
                 </button>
               )}
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 14px', marginTop: 14, padding: '0 6px', fontSize: 13, color: 'var(--sub)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'nowrap', gap: '4px 8px', whiteSpace: 'nowrap', marginTop: 14, padding: '0 6px', fontSize: 13, color: 'var(--sub)' }}>
                 <Link to="/privacy" onClick={() => setMobileNavOpen(false)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--sub)', textDecoration: 'none' }}>
                   <Shield size={15} /> Privacy policy
                 </Link>

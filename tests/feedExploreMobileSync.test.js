@@ -9,7 +9,7 @@ const tokens = read('../src/styles/tokens.css');
 
 test('desktop sidebar synced to mobile groups', () => {
   for (const h of ['MAIN', 'EXPLORE', 'PREFERENCES']) assert.match(sidebar, new RegExp(h));
-  assert.match(sidebar, /Manage your profile/);
+  assert.doesNotMatch(sidebar, /Manage (your )?profile/);
   assert.match(sidebar, /hub-sidebar-search/);
   assert.match(sidebar, /Privacy policy/);
   assert.match(sidebar, /Terms of Service/);

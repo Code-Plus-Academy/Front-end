@@ -427,8 +427,8 @@ export default function SidebarRail({ forceCollapsed = false }) {
           display: inline-flex; align-items: center; justify-content: center; fill: currentColor; flex-shrink: 0;
         }
         .hub-sidebar-bottom { flex-shrink: 0; display: flex; align-items: center; gap: 6px; width: 100%; padding: 4px 4px 0; box-sizing: border-box; }
-        .hub-sidebar-legal { display: flex; flex-wrap: wrap; gap: 0 5px; align-items: center; padding: 0 2px; font-size: 10.5px; min-width: 0; flex: 1; }
-        .hub-sidebar-legal a { min-height: 36px; padding: 4px 1px; display: inline-flex; align-items: center; white-space: nowrap; color: var(--sub); text-decoration: none; }
+        .hub-sidebar-legal { display: flex; flex-wrap: nowrap; gap: 0 4px; white-space: nowrap; align-items: center; padding: 0 2px; font-size: 10px; min-width: 0; flex: 1; }
+        .hub-sidebar-legal a { min-height: 28px; padding: 2px 0; display: inline-flex; align-items: center; white-space: nowrap; color: var(--sub); text-decoration: none; }
         .hub-sidebar-legal a:hover { color: var(--text); }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer { display: block; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer .hub-sidebar-heading { display: none; }
@@ -436,7 +436,7 @@ export default function SidebarRail({ forceCollapsed = false }) {
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer a { flex: none; width: 52px; min-height: 44px; font-size: 8.5px; gap: 2px; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-footer-icon { width: 28px; height: 28px; padding: 6px; }
         .hub-sidebar yt-icon, .hub-sidebar .yt-icon-shape { overflow: visible !important; }
-        .hub-sidebar-bottom { padding-bottom: 46px; } /* expand chevron clears the cookie-consent shield at bottom-left */
+        .hub-sidebar-bottom { padding-bottom: 8px; } /* expand chevron clears the cookie-consent shield at bottom-left */
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-legal { display: none; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-bottom { justify-content: center; }
         .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) .hub-sidebar-toggle { margin-left: 0; }
@@ -449,7 +449,6 @@ export default function SidebarRail({ forceCollapsed = false }) {
           .hub-sidebar-heading { padding: 5px 14px 2px; }
           .hub-sidebar-divider { margin: 4px 12px; }
           .hub-sidebar-profile { padding: 0 10px 5px; }
-          .hub-sidebar-manage { display: none !important; }
           .hub-sidebar-footer a { min-height: 46px; }
           .hub-sidebar-footer-icon { width: 28px; height: 28px; padding: 7px; }
           .hub-sidebar--collapsed:not(.hub-sidebar--hover-expanded) tp-yt-paper-item { height: 48px; padding: 4px 2px 3px; }
@@ -481,7 +480,7 @@ export default function SidebarRail({ forceCollapsed = false }) {
         style={{
           position: 'fixed',
           left: 16,
-          top: 'calc(var(--fg-header-h, 94px) + 12px)',
+          top: 'calc(var(--fg-header-h, 56px) + 8px)',
           borderRadius: '28px',
           bottom: 12,
           display: 'flex',
@@ -491,7 +490,7 @@ export default function SidebarRail({ forceCollapsed = false }) {
       >
         {user && (
           <div className="hub-sidebar-profile">
-            <a href={user.username ? `/u/${user.username}` : '/settings'} aria-label="Manage your profile"
+            <a href={user.username ? `/u/${user.username}` : '/settings'} aria-label="View your profile"
               onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); navigate(user.username ? `/u/${user.username}` : '/settings'); }}
               style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'var(--text)', minWidth: 0 }}>
               <span style={{ width: 42, height: 42, borderRadius: '50%', padding: 2, background: 'var(--fg-brand-gradient, linear-gradient(90deg,#FF3DA6,#8B3DFF,#22C3EE))', flexShrink: 0, boxSizing: 'border-box' }}>
@@ -501,7 +500,6 @@ export default function SidebarRail({ forceCollapsed = false }) {
               <span className="hub-sidebar-profile-text" style={{ minWidth: 0, flex: 1 }}>
                 <span title={user.name || user.username || 'FocusGram'} style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', fontFamily: "'Manrope', system-ui, sans-serif", fontSize: 15, lineHeight: 1.25, fontWeight: 800, overflow: 'hidden', overflowWrap: 'anywhere' }}>{user.name || user.username || 'FocusGram'}</span>
                 {user.username && <span style={{ display: 'block', fontSize: 13, color: 'var(--sub)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>@{user.username}</span>}
-                <span className="hub-sidebar-manage" style={{ display: 'inline-block', marginTop: 5, fontSize: 12, fontWeight: 700, color: 'var(--fg-accent, #7C3AED)', border: '1px solid var(--fg-accent, #7C3AED)', borderRadius: 999, padding: '4px 8px', whiteSpace: 'nowrap', maxWidth: '100%', boxSizing: 'border-box' }}>Manage profile →</span>
               </span>
             </a>
           </div>
