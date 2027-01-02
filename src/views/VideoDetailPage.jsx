@@ -821,7 +821,7 @@ function DescriptionCard({ video, t }) {
           <div style={{
             fontSize: 14, color: t.sub, lineHeight: 1.7,
             display: expanded ? 'block' : '-webkit-box',
-            WebkitLineClamp: expanded ? undefined : 4,
+            WebkitLineClamp: expanded ? undefined : 2,
             WebkitBoxOrient: 'vertical',
             overflow: 'hidden',
             fontFamily: "'Geist',sans-serif",
@@ -838,7 +838,7 @@ function DescriptionCard({ video, t }) {
 
       {/* Expand covers description text and the collapsed tag list, so it
           must render even when there is no description but >6 tags. */}
-      {((video.description?.length || 0) > 160 || (video.tags?.length || 0) > 6) && (
+      {((video.description?.length || 0) > 90 || (video.tags?.length || 0) > 6) && (
         <button type="button" className="vd-show-more" aria-expanded={expanded} onClick={() => setExpanded(p => !p)}
           style={{ background: 'none', border: 'none', cursor: 'pointer', color: t.purple, fontSize: 13, fontWeight: 600, marginTop: 2, fontFamily: "'Geist',sans-serif", padding: '0 4px', minHeight: 44, borderRadius: 8 }}>
           {expanded ? 'Show less ▲' : 'Show more ▼'}

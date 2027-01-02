@@ -66,7 +66,7 @@ test('capped comments: own scroll list, composer stays in panel', () => {
 
 test('open-ui polish: compact empty comments, tags collapse, DOM order, keyboard quick bites', () => {
   assert.match(page, /video\.tags\.slice\(0, 6\)/);
-  assert.match(page, /WebkitLineClamp: expanded \? undefined : 4/);
+  assert.match(page, /WebkitLineClamp: expanded \? undefined : 2/);
   assert.match(page, /vd-action-btn:active/);
   assert.match(page, /prefers-reduced-motion:reduce/);
   assert.match(comments, /padding: capped \? '28px 24px'/);
@@ -81,11 +81,19 @@ test('render loop: tags expand without description, difficulty fallback, sticky 
   const noDesc = page.indexOf('No description provided.');
   const showMore = page.indexOf('vd-show-more');
   assert.ok(noDesc >= 0 && showMore > noDesc, 'show-more after no-description branch');
-  assert.match(page, /\(video\.description\?\.length \|\| 0\) > 160/);
+  assert.match(page, /\(video\.description\?\.length \|\| 0\) > 90/);
   assert.match(page, /difficultyColor = DIFFICULTY_COLORS\[video\.difficulty\] \|\| t\.purple/);
   assert.doesNotMatch(page, /DIFFICULTY_COLORS\[video\.difficulty\]\}22/);
   // Sticky side taller than viewport must scroll internally on desktop,
   // and return to normal flow at <=1024 (no nested scroll on mobile)
   assert.match(page, /\.vd-side\{[^}]*max-height:calc\(100dvh - 104px\);overflow-y:auto/);
   assert.match(page, /\.vd-side\{position:static;max-height:none;overflow-y:visible\}/);
+});
+
+test('founder 2027-01-03: sidebar description collapsed to exactly 2 lines', () => {
+  assert.match(page, /WebkitLineClamp: expanded \? undefined : 2,/);
+  assert.doesNotMatch(page, /WebkitLineClamp: expanded \? undefined : 4/);
+  // toggle reachable whenever 2-line clamp could hide text, tags still 6 collapsed
+  assert.match(page, /video\.tags\.slice\(0, 6\)/);
+  assert.match(page, /aria-expanded=\{expanded\}/);
 });
