@@ -9,3 +9,8 @@ test('chat header: offline dot not green, no blank header gap',()=>{
  assert.doesNotMatch(s,/var\(--fg-header-h, 58px\)/);
  assert.match(s,/margin: '6px 12px 2px'/);
 });
+test('network list bottom-nav padding single clearance',()=>{
+ const s=read('../src/views/Social.jsx');
+ assert.match(s,/8px 16px calc\(112px \+ env\(safe-area-inset-bottom\)\)/);
+ assert.doesNotMatch(s,/paddingBottom: isChatActive \? 0 : 80/);
+});
