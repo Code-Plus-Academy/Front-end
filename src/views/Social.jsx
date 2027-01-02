@@ -2526,10 +2526,10 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
                       padding: '5px 12px',
                       borderRadius: 9999,
                       border: isActiveChip
-                        ? '1px solid #7C3AED'
+                        ? '1px solid #C2410C'
                         : `1px solid ${T.isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0'}`,
                       background: isActiveChip
-                        ? 'linear-gradient(135deg, #8B5CF6, #6D28D9)'
+                        ? 'linear-gradient(135deg, #EA580C, #C2410C)'
                         : (T.isDark ? 'transparent' : '#FFFFFF'),
                       color: isActiveChip ? '#FFFFFF' : T.textMuted,
                       fontFamily: FONT.body,
@@ -2538,7 +2538,7 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
                       cursor: 'pointer',
                       flexShrink: 0,
                       transition: 'all 0.15s ease',
-                      boxShadow: isActiveChip ? '0 2px 8px rgba(124, 58, 237, 0.35)' : 'none',
+                      boxShadow: isActiveChip ? '0 2px 8px rgba(194, 65, 12, 0.35)' : 'none',
                     }}
                   >
                     <span>{chip.label}</span>
@@ -2547,8 +2547,8 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
                         fontSize: 9.5,
                         fontFamily: FONT.mono,
                         fontWeight: 800,
-                        background: isActiveChip ? '#FFFFFF' : '#8B5CF6',
-                        color: isActiveChip ? '#6D28D9' : '#FFFFFF',
+                        background: isActiveChip ? '#FFFFFF' : '#C2410C',
+                        color: isActiveChip ? '#C2410C' : '#FFFFFF',
                         borderRadius: 999,
                         padding: '0 5px',
                       }}>
@@ -3149,7 +3149,7 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
           <button onClick={handleOpenSearch} aria-label="Search friends" title="Search friends" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? '#1E1E2E' : '#F1F5F9', color: T.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <Search size={20} />
           </button>
-          <button onClick={handleOpenSearch} aria-label="New message" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? 'rgba(124,58,237,0.22)' : 'rgba(124,58,237,0.12)', color: '#7C3AED', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+          <button onClick={handleOpenSearch} aria-label="New message" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? 'rgba(249,115,22,0.22)' : 'rgba(249,115,22,0.12)', color: '#C2410C', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <Edit3 size={20} />
           </button>
         </div>
@@ -3172,7 +3172,7 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
                 display: 'flex', alignItems: 'center', gap: 6,
                 padding: '6px 14px', borderRadius: 18,
                 border: isChipActive ? 'none' : `1px solid ${T.isDark ? 'rgba(255,255,255,0.12)' : '#E5E7EB'}`,
-                background: isChipActive ? '#7C3AED' : (T.isDark ? 'rgba(255,255,255,0.05)' : '#F8FAFC'),
+                background: isChipActive ? '#C2410C' : (T.isDark ? 'rgba(255,255,255,0.05)' : '#F8FAFC'),
                 color: isChipActive ? '#FFFFFF' : (T.isDark ? '#CBD5E1' : '#334155'),
                 fontFamily: FONT.body, fontWeight: isChipActive ? 700 : 600, fontSize: 12.5,
                 cursor: 'pointer', flexShrink: 0, transition: 'all 0.15s ease',
@@ -3477,11 +3477,17 @@ export function Network() {
       ══════════════════════════════════════════════ */}
       <div className="network-mobile" style={{
         background: T.bg,
-        height: isChatActive ? 'calc(100dvh - var(--fg-header-h, 52px))' : 'auto',
-        minHeight: isChatActive ? 'none' : '100dvh',
+        height: '100%',
+        minHeight: 0,
         paddingBottom: 0, // list owns bottom-nav clearance; avoid double padding
         width: '100%',
-        overflow: isChatActive ? 'hidden' : 'visible',
+        // fullBleed wrapper is overflow:hidden + fixed height, so the mobile
+        // list must own its scroll or the page is locked (founder screenshot).
+        overflowY: isChatActive ? 'hidden' : 'auto',
+        overflowX: 'hidden',
+        WebkitOverflowScrolling: 'touch',
+        overscrollBehavior: 'contain',
+        touchAction: 'pan-y',
         position: 'relative'
       }}>
 

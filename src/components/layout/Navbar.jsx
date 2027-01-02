@@ -300,11 +300,8 @@ export default function Navbar({ notifCount = 0 }) {
             style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flexShrink: 0, textDecoration: 'none', minHeight: 44 }}
           >
             {isNetworkPage ? (
-              <span data-network-header-brand style={{ display: 'flex', alignItems: 'center', gap: 9, color: '#C2410C' }}>
-                <svg xmlns="http://www.w3.org/2000/svg" height="34" viewBox="0 0 24 24" width="34" focusable="false" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2}>
-                  <circle cx="5" cy="6" r="2.4" fill="currentColor"/><circle cx="19" cy="6" r="2.4" fill="currentColor"/><circle cx="12" cy="18" r="2.4" fill="currentColor"/>
-                  <path d="M7.2 7.2 10.4 16M16.8 7.2 13.6 16M7.4 6h9.2"/>
-                </svg>
+              <span data-network-header-brand style={{ display: 'flex', alignItems: 'center' }}>
+                <img src="/network-complete-rounded.svg" alt="Network" style={{ height: 30, width: 'auto', display: 'block' }} />
               </span>
             ) : isNotesPage ? (
               <NotesArenaBrand size={52} wordmarkHeight={44} showIcon={false} showSubtitle={false} />
