@@ -159,3 +159,14 @@ test('network header uses network svg wordmark, no FocusGram logo',()=>{
  assert.match(nav,/<circle cx="5" cy="6"/);
  assert.ok(nav.indexOf('data-network-header-brand') < nav.indexOf('<FocusGramBrand size={34}'));
 });
+
+test('network brand bigger, tighter chat spacing, orange brand colours',()=>{
+ const nav=read('../src/components/layout/Navbar.jsx'),social=read('../src/views/Social.jsx'),input=read('../src/components/direct/MessageInput.jsx');
+ assert.match(nav,/network-complete-rounded\.svg" alt="Network" style=\{\{ height: 40/);
+ assert.match(nav,/fg-header-logo-network \{ transform: none/);
+ assert.match(social,/margin: '4px 10px 0'/); assert.match(social,/padding: '8px 12px 16px 12px'/);
+ assert.match(social,/linear-gradient\(135deg, #EA580C 0%, #C2410C 100%\)/);
+ assert.doesNotMatch(social,/#7C3AED|#2563EB 100%/);
+ assert.match(input,/linear-gradient\(135deg, #F97316 0%, #C2410C 100%\)/);
+ assert.doesNotMatch(input,/text-purple-500|#8B5CF6/);
+});

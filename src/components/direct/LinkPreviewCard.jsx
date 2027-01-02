@@ -136,7 +136,7 @@ export default function LinkPreviewCard({ preview, isMine = false }) {
             ) : isVideo ? (
               <Video size={36} color="#ef4444" />
             ) : (
-              <Film size={36} color="#ec4899" />
+              <Film size={36} color="#F97316" />
             )}
             <span style={{ fontSize: '11px', fontWeight: 700, color: 'rgba(255, 255, 255, 0.7)', fontFamily: 'monospace' }}>
               {isNotes ? 'NOTES ARENA' : 'CODE PLUS ACADEMY'}

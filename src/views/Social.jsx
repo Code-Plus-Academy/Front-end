@@ -1124,7 +1124,7 @@ function ThreadPanel({ conversationId, onBack }) {
     >
       {/* Thread header */}
       <div style={{
-        margin: '6px 12px 2px',
+        margin: '4px 10px 0',
         padding: '6px 8px 6px 6px',
         background: T.isDark ? 'rgba(30,41,59,0.92)' : 'rgba(255,255,255,0.94)',
         border: `1px solid ${T.cardBorder}`,
@@ -1165,7 +1165,7 @@ function ThreadPanel({ conversationId, onBack }) {
                 position: 'relative',
                 padding: 2,
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #a855f7, #ec4899)',
+                background: 'linear-gradient(135deg, #F97316, #C2410C)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1224,10 +1224,10 @@ function ThreadPanel({ conversationId, onBack }) {
           minHeight: 0,
           width: '100%',
           overflowY: 'auto',
-          padding: '16px 18px 24px 18px',
+          padding: '8px 12px 16px 12px',
           display: 'flex',
           flexDirection: 'column',
-          gap: 16,
+          gap: 10,
           boxSizing: 'border-box',
           background: 'transparent',
         }}
@@ -1279,7 +1279,7 @@ function ThreadPanel({ conversationId, onBack }) {
                   ? 'transparent'
                   : (isCustomAttachment
                     ? 'transparent'
-                    : (isGif ? 'transparent' : (isMine ? 'linear-gradient(135deg, #2C6BED 0%, #2563EB 100%)' : (T.isDark ? 'rgba(30, 41, 59, 0.92)' : '#FFFFFF')))),
+                    : (isGif ? 'transparent' : (isMine ? 'linear-gradient(135deg, #EA580C 0%, #C2410C 100%)' : (T.isDark ? 'rgba(30, 41, 59, 0.92)' : '#FFFFFF')))),
                 border: isSticker || isCustomAttachment || isGif || isEmojiOnly
                   ? 'none'
                   : (isMine ? '1px solid rgba(255, 255, 255, 0.18)' : `1px solid ${T.cardBorder}`),
@@ -1391,7 +1391,7 @@ function ThreadPanel({ conversationId, onBack }) {
         onSendAttachment={handleSendAttachment}
         placeholder="Message"
         isDark={T.isDark}
-        themeAccent={T.accent}
+        themeAccent="#C2410C"
       />
 
       {/* Customizable Chat Wallpaper Picker Modal */}
@@ -1723,7 +1723,7 @@ function ConversationCard({ conv, isActive, isPinned, onSelect, onTogglePin, T, 
                 fontSize: 9,
                 fontWeight: 700,
                 background: role.bg || '#EDE9FE',
-                color: role.text || '#7C3AED',
+                color: role.text || '#C2410C',
                 border: `1px solid ${role.border || '#DDD6FE'}`,
                 borderRadius: 6,
                 padding: '1px 5px',
@@ -1821,7 +1821,7 @@ function WelcomeArtwork({ T, FONT, onStartChat }) {
           <path d="M10 80 C 35 45, 55 70, 85 45 C 95 35, 105 25, 115 15" stroke="#A78BFA" strokeWidth="1.6" strokeDasharray="3 4" strokeLinecap="round" fill="none" opacity="0.75" />
           <g transform="translate(100, 5) rotate(-10)">
             <polygon points="0,15 26,0 15,28 10,17" fill="#8B5CF6" />
-            <polygon points="26,0 10,17 2,14" fill="#7C3AED" />
+            <polygon points="26,0 10,17 2,14" fill="#C2410C" />
           </g>
         </svg>
       </div>
@@ -1854,7 +1854,7 @@ function WelcomeArtwork({ T, FONT, onStartChat }) {
           width: 125,
           height: 90,
           borderRadius: '26px 26px 26px 8px',
-          background: 'linear-gradient(145deg, #9333EA 0%, #7C3AED 45%, #6366F1 100%)',
+          background: 'linear-gradient(145deg, #EA580C 0%, #C2410C 45%, #C2410C 100%)',
           boxShadow: '0 18px 38px rgba(124, 58, 237, 0.32), inset 0 2px 4px rgba(255,255,255,0.3)',
           display: 'flex',
           alignItems: 'center',
@@ -1887,12 +1887,12 @@ function WelcomeArtwork({ T, FONT, onStartChat }) {
         }}>
           {/* Eyes */}
           <div style={{ display: 'flex', gap: 14 }}>
-            <span style={{ width: 4.5, height: 4.5, borderRadius: '50%', background: '#7C3AED' }} />
-            <span style={{ width: 4.5, height: 4.5, borderRadius: '50%', background: '#7C3AED' }} />
+            <span style={{ width: 4.5, height: 4.5, borderRadius: '50%', background: '#C2410C' }} />
+            <span style={{ width: 4.5, height: 4.5, borderRadius: '50%', background: '#C2410C' }} />
           </div>
           {/* Smile curve */}
           <svg width="22" height="10" viewBox="0 0 22 10" fill="none">
-            <path d="M2 2 Q 11 10, 20 2" stroke="#7C3AED" strokeWidth="2" strokeLinecap="round" fill="none" />
+            <path d="M2 2 Q 11 10, 20 2" stroke="#C2410C" strokeWidth="2" strokeLinecap="round" fill="none" />
           </svg>
         </div>
       </div>
@@ -2020,7 +2020,7 @@ function WelcomeArtwork({ T, FONT, onStartChat }) {
         <div>Ideas</div>
         <div>+ Teamwork</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          = Impact <span style={{ color: '#7C3AED' }}>💜</span>
+          = Impact <span style={{ color: '#C2410C' }}>💜</span>
         </div>
       </div>
     </div>
@@ -2350,7 +2350,7 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
                   borderRadius: '50%',
                   background: T.isDark ? 'rgba(255,255,255,0.06)' : '#F8FAFC',
                   border: `1px solid ${T.isDark ? 'rgba(255,255,255,0.1)' : '#E2E8F0'}`,
-                  color: '#7C3AED',
+                  color: '#C2410C',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -2360,7 +2360,7 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
                 onMouseEnter={e => e.currentTarget.style.background = T.isDark ? 'rgba(255,255,255,0.12)' : '#F1F5F9'}
                 onMouseLeave={e => e.currentTarget.style.background = T.isDark ? 'rgba(255,255,255,0.06)' : '#F8FAFC'}
               >
-                <Plus size={16} color="#7C3AED" />
+                <Plus size={16} color="#C2410C" />
               </button>
 
               {/* Options Dropdown Trigger */}
@@ -2373,7 +2373,7 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
                   borderRadius: '50%',
                   background: showOptionsMenu || activeTab === 'requests' ? '#EDE9FE' : (T.isDark ? 'rgba(255,255,255,0.06)' : '#F8FAFC'),
                   border: `1px solid ${showOptionsMenu || activeTab === 'requests' ? '#DDD6FE' : (T.isDark ? 'rgba(255,255,255,0.1)' : '#E2E8F0')}`,
-                  color: showOptionsMenu || activeTab === 'requests' ? '#7C3AED' : T.textMuted,
+                  color: showOptionsMenu || activeTab === 'requests' ? '#C2410C' : T.textMuted,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -2422,11 +2422,11 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
                       padding: '8px 12px', borderRadius: 10, border: 'none', background: 'transparent',
                       color: T.text, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'left',
                     }}
-                    className="hover:bg-purple-500/10"
+                    className="hover:bg-orange-500/10"
                   >
                     <span>Message Requests</span>
                     {requests.length > 0 && (
-                      <span style={{ background: '#7C3AED', color: '#fff', borderRadius: 99, padding: '1px 6px', fontSize: 10, fontWeight: 700 }}>
+                      <span style={{ background: '#C2410C', color: '#fff', borderRadius: 99, padding: '1px 6px', fontSize: 10, fontWeight: 700 }}>
                         {requests.length}
                       </span>
                     )}
@@ -2438,7 +2438,7 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
                       padding: '8px 12px', borderRadius: 10, border: 'none', background: 'transparent',
                       color: T.text, fontSize: 12.5, fontWeight: 600, cursor: 'pointer', textAlign: 'left',
                     }}
-                    className="hover:bg-purple-500/10"
+                    className="hover:bg-orange-500/10"
                   >
                     <span>Show All Chats</span>
                   </button>
@@ -2481,7 +2481,7 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
             {/* Shortcut / Spin / Clear badge */}
             <div style={{ position: 'absolute', right: 12, display: 'flex', alignItems: 'center', gap: 4 }}>
               {isSearchingGlobal ? (
-                <Loader2 size={13} className="animate-spin" color="#7C3AED" />
+                <Loader2 size={13} className="animate-spin" color="#C2410C" />
               ) : query ? (
                 <button onClick={() => setQuery('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: T.textMuted, display: 'flex', padding: 0 }}>
                   <X size={13} />
@@ -2570,7 +2570,7 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
                 borderRadius: '50%',
                 background: showOptionsMenu ? '#EDE9FE' : (T.isDark ? 'transparent' : '#FFFFFF'),
                 border: `1px solid ${showOptionsMenu ? '#8B5CF6' : (T.isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0')}`,
-                color: showOptionsMenu ? '#7C3AED' : T.textMuted,
+                color: showOptionsMenu ? '#C2410C' : T.textMuted,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -2691,13 +2691,13 @@ function EmbeddedDM({ targetUser = null, targetUsername = null, isSearchPage = f
                           background: isMatchingActive ? 'rgba(124, 58, 237, 0.15)' : 'transparent',
                           border: `1px solid ${isMatchingActive ? '#8B5CF6' : 'transparent'}`,
                         }}
-                        className="hover:bg-purple-500/10"
+                        className="hover:bg-orange-500/10"
                       >
                         <UserAvatar user={gu} size={42} rounded="50%" />
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 2 }}>
                             <span style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 13.5, color: isMatchingActive ? '#8B5CF6' : T.text }}>{gu.name}</span>
-                            <span style={{ fontSize: 9, fontWeight: 700, background: '#EDE9FE', color: '#7C3AED', border: '1px solid #DDD6FE', borderRadius: 4, padding: '0 4px', fontFamily: FONT.mono }}>{role.label}</span>
+                            <span style={{ fontSize: 9, fontWeight: 700, background: '#FFF7ED', color: '#C2410C', border: '1px solid #FED7AA', borderRadius: 4, padding: '0 4px', fontFamily: FONT.mono }}>{role.label}</span>
                           </div>
                           <div style={{ fontSize: 11, color: T.textMuted, fontFamily: FONT.mono }}>@{gu.username} {gu.bio ? `· ${gu.bio}` : ''}</div>
                         </div>
@@ -3140,11 +3140,11 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
 
   // ── Mobile Inbox List (app Messages grammar) ──
   return (
-    <div style={{ padding: '8px 16px calc(112px + env(safe-area-inset-bottom))', position: 'relative' }}>
+    <div style={{ padding: '2px 16px calc(112px + env(safe-area-inset-bottom))', position: 'relative' }}>
       {children}
 
       {/* Network wordmark आता वरच्या mobile header मध्ये आहे (Navbar) — इथे फक्त search + compose */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: 12 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: 8 }}>
         <div style={{ display: 'flex', gap: 10 }}>
           <button onClick={handleOpenSearch} aria-label="Search friends" title="Search friends" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? '#1E1E2E' : '#F1F5F9', color: T.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <Search size={20} />
