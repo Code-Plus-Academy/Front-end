@@ -473,15 +473,18 @@ export default function Navbar({ notifCount = 0 }) {
 
           {/* Header search: icon only (founder 2027-01-01) — no input in
               the header; clicking opens the Search page, whose sticky
-              search bar is the single search input. Network keeps its own
-              chat search, so no duplicate icon there. */}
+              search bar is the single search input. On Network the
+              universal search is hidden and this slot is the chat /
+              new-message search instead (founder 2027-01-02) — the
+              duplicate search button below the header is removed. */}
           {(
             <Link
-              to="/search?focus=1"
+              to={isNetworkPage ? '/network/search?=' : '/search?focus=1'}
               className="fg-header-search"
-              aria-label="Open search"
+              data-network-chat-search={isNetworkPage ? 'true' : undefined}
+              aria-label={isNetworkPage ? 'Search friends' : 'Open search'}
               aria-current={isSearchPage ? 'page' : undefined}
-              title="Search"
+              title={isNetworkPage ? 'Search friends' : 'Search'}
               style={{ position: 'relative', display: 'flex', textDecoration: 'none' }}
             >
               <button

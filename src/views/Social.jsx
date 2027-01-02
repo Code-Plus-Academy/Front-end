@@ -3147,12 +3147,10 @@ function MobileChatView({ children, devs = [], targetUser = null, targetUsername
     <div style={{ padding: '2px 16px calc(112px + env(safe-area-inset-bottom))', position: 'relative' }}>
       {children}
 
-      {/* Network wordmark आता वरच्या mobile header मध्ये आहे (Navbar) — इथे फक्त search + compose */}
+      {/* Network wordmark + chat search आता वरच्या mobile header मध्ये
+          आहेत (Navbar) — इथे फक्त compose (founder 2027-01-02) */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: 8 }}>
         <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={handleOpenSearch} aria-label="Search friends" title="Search friends" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? '#1E1E2E' : '#F1F5F9', color: T.text, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-            <Search size={20} />
-          </button>
           <button onClick={handleOpenSearch} aria-label="New message" style={{ width: 38, height: 38, borderRadius: '50%', border: 'none', background: T.isDark ? 'rgba(124,58,237,0.22)' : 'rgba(124,58,237,0.12)', color: '#6D28D9', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
             <Edit3 size={20} />
           </button>
