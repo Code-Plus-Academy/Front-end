@@ -196,44 +196,15 @@ export default function StoryBar() {
 
       {/* ───────── Main StoryBar Container ───────── */}
       <div
+        data-story-row="borderless"
         style={{
-          borderRadius: 'clamp(14px, 1.8vw, 20px)',
-          background: 'var(--surface)',
-          boxShadow: 'var(--shadow-card)',
-          padding: 'clamp(14px, 1.6vw, 20px)',
+          background: 'transparent',
+          border: 'none',
+          boxShadow: 'none',
+          padding: '10px 2px 6px',
           position: 'relative',
-          overflow: 'hidden',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          transition: 'background-color 0.2s ease, box-shadow 0.2s ease',
         }}
       >
-        {/* Ambient glow effects */}
-        <div
-          style={{
-            position: 'absolute',
-            top: -40,
-            left: '15%',
-            width: 160,
-            height: 160,
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(59, 124, 255, 0.06) 0%, transparent 70%)',
-            pointerEvents: 'none',
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            bottom: -40,
-            right: '10%',
-            width: 140,
-            height: 140,
-            borderRadius: '50%',
-            background: 'radial-gradient(circle, rgba(147, 51, 234, 0.06) 0%, transparent 70%)',
-            pointerEvents: 'none',
-          }}
-        />
-
         {/* ── Story Avatars Row ── */}
         <div
           ref={scrollRef}
@@ -270,12 +241,12 @@ export default function StoryBar() {
                 width: RING_SIZE,
                 height: RING_SIZE,
                 borderRadius: '50%',
-                border: '2px dashed var(--primary, #3B7CFF)',
+                border: 'none',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 0 18px rgba(59, 124, 255, 0.15)',
-                transition: 'box-shadow 0.3s ease, border-color 0.3s ease',
+                boxShadow: 'none',
+                
                 position: 'relative',
               }}
             >
@@ -296,21 +267,27 @@ export default function StoryBar() {
                   <img
                     src={user.avatar_url}
                     alt={user.username || 'You'}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.5, filter: 'brightness(0.7)' }}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 1 }}
                   />
                 ) : null}
                 {/* Plus overlay */}
                 <div
+                  aria-hidden="true"
                   style={{
                     position: 'absolute',
-                    inset: 0,
+                    right: 2,
+                    bottom: 2,
+                    width: 22,
+                    height: 22,
+                    borderRadius: '50%',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    background: user?.avatar_url ? 'rgba(0,0,0,0.35)' : 'transparent',
+                    background: '#F97316',
+                    color: '#fff',
                   }}
                 >
-                  <Plus size={24} color="var(--primary, #3B7CFF)" strokeWidth={2.5} />
+                  <Plus size={15} color="#fff" strokeWidth={3} />
                 </div>
               </div>
             </div>
@@ -364,30 +341,11 @@ export default function StoryBar() {
                   position: 'relative',
                 }}
               >
-                {/* Spinning conic gradient ring */}
+                {/* Avatar — borderless, unseen shown by dot */}
                 <div
                   style={{
                     position: 'absolute',
-                    inset: 0,
-                    borderRadius: '50%',
-                    background: 'conic-gradient(from 0deg, #3B7CFF, #9333EA, #34C77B, #3B7CFF)',
-                    animation: 'storyRingSpin 4s linear infinite',
-                  }}
-                />
-                {/* Inner cutout (creates the ring effect) */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 3,
-                    borderRadius: '50%',
-                    background: 'var(--surface)',
-                  }}
-                />
-                {/* Avatar */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 5,
+                    inset: 4,
                     borderRadius: '50%',
                     overflow: 'hidden',
                   }}
@@ -403,6 +361,7 @@ export default function StoryBar() {
                     }}
                   />
                 </div>
+                <span aria-hidden="true" style={{ position: 'absolute', right: 6, bottom: 6, width: 12, height: 12, borderRadius: '50%', background: 'linear-gradient(135deg,#F97316,#EC4899,#8B5CF6)' }} />
               </div>
               <span
                 style={{
@@ -487,7 +446,7 @@ export default function StoryBar() {
                   onClick={fetchStories}
                   style={{
                     background: 'var(--s3)',
-                    border: '1px solid var(--border-bright)',
+                    border: 'none',
                     borderRadius: 8,
                     padding: '4px 12px',
                     fontSize: 12,
