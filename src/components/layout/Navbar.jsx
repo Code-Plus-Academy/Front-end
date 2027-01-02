@@ -266,6 +266,7 @@ export default function Navbar({ notifCount = 0 }) {
           :root { --fg-header-h: 52px; }
           .glass-nav-explore { padding: 0 8px 0 14px !important; margin: 0 !important; border-radius: 0 !important; height: 52px !important; background: var(--surface, #ffffff) !important; background-color: var(--surface, #ffffff) !important; opacity: 1 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-bottom: 1px solid var(--border) !important; box-shadow: none !important; }
           .fg-header-logo { transform: scale(0.8); transform-origin: left center; margin-right: -36px; }
+          .fg-header-logo-network { transform: none !important; margin-right: 0 !important; }
           .fg-header-actions { gap: 0 !important; }
           .fg-header-actions .hub-icon-action { width: 44px; height: 44px; padding: 0; color: var(--text); border-radius: 50%; }
           .fg-header-actions .material-symbols-rounded { font-size: 25px !important; }
@@ -295,13 +296,13 @@ export default function Navbar({ notifCount = 0 }) {
           <Link
             to={isNetworkPage ? '/network' : isNotesPage ? '/notes' : (user ? '/feed' : '/')}
             aria-label={isNetworkPage ? 'Network' : 'FocusGram home'}
-            className="fg-header-logo"
+            className={isNetworkPage ? "fg-header-logo fg-header-logo-network" : "fg-header-logo"}
             /* flexShrink 0: logo kadhich compress/overlap hou naye (50% zoom var tutat hota) */
             style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', flexShrink: 0, textDecoration: 'none', minHeight: 44 }}
           >
             {isNetworkPage ? (
               <span data-network-header-brand style={{ display: 'flex', alignItems: 'center' }}>
-                <img src="/network-complete-rounded.svg" alt="Network" style={{ height: 30, width: 'auto', display: 'block' }} />
+                <img src="/network-complete-rounded.svg" alt="Network" style={{ height: 40, width: 'auto', display: 'block' }} />
               </span>
             ) : isNotesPage ? (
               <NotesArenaBrand size={52} wordmarkHeight={44} showIcon={false} showSubtitle={false} />
